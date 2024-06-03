@@ -1,0 +1,7027 @@
+# Copyright (C) 2020 mailchimp-for-wp
+# This file is distributed under the same license as the mailchimp-for-wp package.
+msgid ""
+msgstr ""
+"Project-Id-Version: CRM WordPress Plugin - RepairBuddy\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2024-04-01 02:00+0500\n"
+"PO-Revision-Date: 2024-04-01 02:00+0500\n"
+"Last-Translator: \n"
+"Language-Team: עִבְרִית\n"
+"Language: he_IL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Poedit-Basepath: ..\n"
+"X-Poedit-KeywordsList: __;_e;_ex:1,2c;_n:1,2;_n_noop:1,2;_nx:1,2,4c;"
+"_nx_noop:1,2,3c;_x:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;"
+"esc_html_e;esc_html_x:1,2c\n"
+"X-Poedit-SourceCharset: UTF-8\n"
+"X-Generator: Poedit 3.4.2\n"
+"X-Loco-Version: 2.5.5; wp-5.8.2\n"
+"X-Poedit-SearchPath-0: .\n"
+"X-Poedit-SearchPathExcluded-0: *.js\n"
+
+#: activate.php:25
+msgid "New Order"
+msgstr "הזמנה חדשה"
+
+#: activate.php:26
+msgid "Quote"
+msgstr "ציטוט"
+
+#: activate.php:27
+msgid "Cancelled"
+msgstr "מבוטל"
+
+#: activate.php:28
+msgid "In Process"
+msgstr "בתהליך"
+
+#: activate.php:29
+msgid "In Service"
+msgstr "בשירות"
+
+#: activate.php:30
+msgid "Ready/Complete"
+msgstr "מוכן/מושלם"
+
+#: activate.php:31
+msgid "Delivered"
+msgstr "נמסר"
+
+#: activate.php:64 lib/includes/classes/class-payment_functions.php:122
+#: lib/includes/main_page.php:74
+msgid "Job Status"
+msgstr "סטטוס עבודה"
+
+#: activate.php:80
+#, fuzzy
+#| msgid "Device"
+msgid "Book Device"
+msgstr "התקן"
+
+#: activate.php:97
+#, fuzzy
+#| msgid "Account Links"
+msgid "My Account"
+msgstr "קישורי חשבון"
+
+#: activate.php:114
+#, fuzzy
+#| msgid "Services"
+msgid "Our Services"
+msgstr "שירותים"
+
+#: activate.php:130 admin_menu.php:28
+#: lib/includes/classes/class-dashboard.php:92
+#: lib/includes/classes/class-reports_customers.php:137
+#: lib/includes/classes/class-reports_customers.php:238
+#: lib/includes/classes/class-reports_technicians.php:144
+#: lib/includes/classes/class-reports_technicians.php:246
+#: lib/includes/reports/report_functions.php:183
+#: lib/includes/wc_products.php:21
+msgid "Parts"
+msgstr "חלקים"
+
+#: activate.php:166
+msgid "No Status"
+msgstr "ללא סטטוס"
+
+#: activate.php:167
+msgid "Credit"
+msgstr "קרדיט"
+
+#: activate.php:168
+msgid "Paid"
+msgstr "שולם"
+
+#: activate.php:169
+msgid "Partially Paid"
+msgstr "שולם חלקית"
+
+#: activate.php:220 lib/includes/classes/class-devices.php:500
+#: lib/includes/classes/class-devices.php:517
+#: lib/includes/classes/class-devices.php:541
+#: lib/includes/classes/class-estimates.php:1116
+#: lib/includes/classes/class-payment_functions.php:58
+#: lib/includes/classes/class-reports_customers.php:96
+#: lib/includes/classes/class-reports_customers.php:133
+#: lib/includes/classes/class-reports_customers.php:236
+#: lib/includes/classes/class-reports_technicians.php:140
+#: lib/includes/reports/repair_label.php:46
+#: lib/includes/reports/repair_order.php:90
+#: lib/includes/reports/report_functions.php:179
+#: lib/includes/theme_functions.php:1582 lib/includes/wc_jobs.php:1244
+#: lib/includes/wc_reminder_logs.php:36 lib/includes/wc_reminder_logs.php:62
+msgid "Customer"
+msgstr "לקוח"
+
+#: activate.php:230 lib/includes/classes/class-reports_technicians.php:103
+#: lib/includes/classes/class-reports_technicians.php:244
+#: lib/includes/reports/report_functions.php:485
+#: lib/includes/theme_functions.php:1588
+msgid "Technician"
+msgstr "טכנאי"
+
+#: activate.php:240 lib/includes/theme_functions.php:1585
+msgid "Store Manager"
+msgstr ""
+
+#: admin_menu.php:16
+msgid "Computer Repair"
+msgstr "תיקון מחשב"
+
+#: admin_menu.php:23
+msgid "Repair Services"
+msgstr "שירותי תיקונים"
+
+#: admin_menu.php:23 lib/includes/classes/class-dashboard.php:80
+#: lib/includes/classes/class-reports_customers.php:138
+#: lib/includes/classes/class-reports_customers.php:239
+#: lib/includes/classes/class-reports_technicians.php:145
+#: lib/includes/classes/class-reports_technicians.php:247
+#: lib/includes/reports/report_functions.php:184 lib/includes/wc_services.php:9
+#: lib/includes/wc_services.php:10 lib/includes/wc_services.php:21
+msgid "Services"
+msgstr "שירותים"
+
+#: admin_menu.php:26 lib/includes/classes/class-dashboard.php:86
+#: lib/includes/wc_products.php:8 lib/includes/wc_products.php:9
+msgid "Products"
+msgstr "מוצרים"
+
+#: admin_menu.php:30
+msgid "Repair Jobs"
+msgstr "עבודות תיקון"
+
+#: admin_menu.php:30 lib/includes/classes/class-dashboard.php:53
+#: lib/includes/classes/class-reports_customers.php:237
+#: lib/includes/classes/class-reports_technicians.php:245
+#: lib/includes/wc_clients.php:80 lib/includes/wc_clients.php:199
+#: lib/includes/wc_jobs.php:13 lib/includes/wc_jobs.php:14
+#: lib/includes/wc_jobs.php:25 lib/includes/wc_technicians.php:75
+#: lib/includes/wc_technicians.php:177
+msgid "Jobs"
+msgstr "עבודות"
+
+#: admin_menu.php:32
+msgid "Print Screen"
+msgstr "צילום מסך"
+
+#: admin_menu.php:34 lib/includes/classes/class-dashboard.php:98
+#: lib/includes/classes/class-device-services.php:222
+#: lib/includes/classes/class-device-services.php:593
+#: lib/includes/classes/class-devices.php:41
+#: lib/includes/classes/class-devices.php:116
+#: lib/includes/classes/class-devices.php:376
+#: lib/includes/classes/class-devices.php:495
+#: lib/includes/classes/class-estimates.php:479
+#: lib/includes/classes/class-estimates.php:811
+#: lib/includes/classes/class-estimates.php:1110
+#: lib/includes/classes/class-maintenance_reminder.php:160
+#: lib/includes/classes/class-maintenance_reminder.php:858
+#: lib/includes/classes/class-maintenance_reminder.php:960
+#: lib/includes/classes/class-rb_myaccount.php:158
+#: lib/includes/classes/class-rb_myaccount.php:182
+#: lib/includes/classes/class-rb_myaccount.php:222
+#: lib/includes/classes/class-rb_myaccount.php:403
+#: lib/includes/classes/class-reports_customers.php:124
+#: lib/includes/classes/class-reports_customers.php:227
+#: lib/includes/classes/class-reports_technicians.php:131
+#: lib/includes/classes/class-reports_technicians.php:235
+#: lib/includes/reports/large_invoice.php:25
+#: lib/includes/reports/large_invoice.php:389
+#: lib/includes/reports/repair_label.php:27
+#: lib/includes/reports/repair_order.php:30
+#: lib/includes/reports/report_functions.php:170
+#: lib/includes/reports/report_functions.php:467
+#: lib/includes/theme_functions.php:999 lib/includes/theme_functions.php:2553
+#: lib/includes/theme_functions.php:4251 lib/includes/wc_devices.php:3
+#: lib/includes/wc_jobs.php:378 lib/includes/wc_jobs.php:826
+#: lib/includes/wc_jobs.php:1238 lib/includes/wc_jobs.php:1496
+#: lib/shortcodes/book_device_and_services.php:78
+#: lib/shortcodes/book_my_service.php:75 lib/shortcodes/book_my_service.php:734
+#: lib/shortcodes/start_job_by_device.php:20
+#: lib/shortcodes/start_job_by_device.php:289
+#: lib/shortcodes/type_grouped_service.php:103
+#: lib/shortcodes/wc_book_my_warranty.php:102
+msgid "Device"
+msgstr "התקן"
+
+#: admin_menu.php:35 lib/includes/classes/class-dashboard.php:163
+#: lib/includes/classes/class-devices.php:43
+#: lib/includes/classes/class-devices.php:119
+#: lib/includes/classes/class-devices.php:494
+#: lib/includes/classes/class-rb_myaccount.php:48
+#: lib/includes/classes/class-rb_myaccount.php:181
+#: lib/includes/wc_devices.php:4
+msgid "Devices"
+msgstr "התקנים"
+
+#: admin_menu.php:36 lib/includes/classes/class-booking-settings.php:40
+#: lib/includes/classes/class-device-services.php:143
+#: lib/includes/classes/class-device-services.php:523
+#: lib/includes/classes/class-devices.php:42
+#: lib/includes/classes/class-devices.php:125
+#: lib/includes/classes/class-devices.php:377
+#: lib/includes/classes/class-maintenance_reminder.php:518
+#: lib/includes/classes/class-maintenance_reminder.php:653
+#: lib/includes/classes/class-rb_myaccount.php:223
+#: lib/includes/classes/class-rb_myaccount.php:399
+#: lib/includes/wc_devices.php:43
+msgid "Device Brand"
+msgstr "מותג המכשיר"
+
+#: admin_menu.php:37 lib/includes/classes/class-devices.php:48
+#: lib/includes/classes/class-devices.php:129 lib/includes/wc_devices.php:44
+msgid "Device Brands"
+msgstr "מותגי מכשירים"
+
+#: admin_menu.php:38 lib/includes/classes/class-devices.php:139
+#, fuzzy
+#| msgid "Service Types"
+msgid "Device Types"
+msgstr "סוגי שירות"
+
+#: admin_menu.php:47
+msgid "Clients"
+msgstr "לקוחות"
+
+#: admin_menu.php:49 lib/includes/classes/class-dashboard.php:123
+msgid "Technicians"
+msgstr "טכנאים"
+
+#: admin_menu.php:51 lib/includes/classes/class-dashboard.php:128
+#, fuzzy
+#| msgid "Manage Clients"
+msgid "Managers"
+msgstr "ניהול לקוחות"
+
+#: admin_menu.php:53 lib/includes/classes/class-dashboard.php:133
+msgid "Reports"
+msgstr ""
+
+#: admin_menu.php:55 lib/includes/wc_reminder_logs.php:23
+msgid "Reminder Logs"
+msgstr ""
+
+#: admin_menu.php:58
+#, fuzzy
+#| msgid "Customer"
+msgid "Customer "
+msgstr "לקוח"
+
+#: lib/includes/classes/class-booking-settings.php:28
+#: lib/includes/classes/class-booking-settings.php:53
+#, fuzzy
+#| msgid "Settings"
+msgid "Booking Settings"
+msgstr "הגדרות"
+
+#: lib/includes/classes/class-booking-settings.php:41
+#: lib/includes/classes/class-device-services.php:66
+#: lib/includes/classes/class-device-services.php:452
+#: lib/includes/classes/class-devices.php:45
+#: lib/includes/classes/class-devices.php:46
+#: lib/includes/classes/class-devices.php:135
+#: lib/includes/classes/class-devices.php:378
+#: lib/includes/classes/class-maintenance_reminder.php:78
+#: lib/includes/classes/class-maintenance_reminder.php:519
+#: lib/includes/classes/class-maintenance_reminder.php:654
+#: lib/includes/classes/class-rb_myaccount.php:224
+#: lib/includes/classes/class-rb_myaccount.php:400
+#: lib/includes/wc_devices.php:232 lib/includes/wc_devices.php:233
+#: lib/shortcodes/type_grouped_service.php:22
+#: lib/shortcodes/wc_book_my_warranty.php:21
+#, fuzzy
+#| msgid "Service Type"
+msgid "Device Type"
+msgstr "סוג שירות"
+
+#: lib/includes/classes/class-booking-settings.php:60
+#: lib/includes/classes/class-booking-settings.php:67
+#, fuzzy
+#| msgid "Select Products"
+msgid "Select default "
+msgstr "בחר מוצרים"
+
+#: lib/includes/classes/class-booking-settings.php:61
+#: lib/includes/classes/class-booking-settings.php:68
+msgid "Keep selected on booking page"
+msgstr ""
+
+#: lib/includes/classes/class-booking-settings.php:79
+#: lib/includes/classes/class-devices.php:169
+#: lib/includes/classes/class-estimates.php:115
+#: lib/includes/classes/class-wcrb_services.php:77
+#: lib/includes/classes/class-wcrb_styling.php:73
+#: lib/includes/classes/class-wcrb_taxes.php:134
+#, fuzzy
+#| msgid "Update "
+msgid "Update Options"
+msgstr "עדכון"
+
+#: lib/includes/classes/class-booking-settings.php:93
+#: lib/includes/classes/class-devices.php:184
+#: lib/includes/classes/class-estimates.php:129
+#: lib/includes/classes/class-maintenance_reminder.php:395
+#: lib/includes/classes/class-payment_functions.php:770
+#: lib/includes/classes/class-wcrb_services.php:91
+#: lib/includes/classes/class-wcrb_styling.php:87
+#: lib/includes/classes/class-wcrb_taxes.php:264
+msgid "Couldn't verify nonce please reload page."
+msgstr ""
+
+#: lib/includes/classes/class-booking-settings.php:102
+#: lib/includes/classes/class-default_pages.php:57
+#: lib/includes/classes/class-device-services.php:435
+#: lib/includes/classes/class-devices.php:233
+#: lib/includes/classes/class-estimates.php:138
+#: lib/includes/classes/class-wcrb_services.php:102
+#: lib/includes/classes/class-wcrb_styling.php:96
+#: lib/includes/classes/class-wcrb_taxes.php:275
+#, fuzzy
+#| msgid "Settings saved!"
+msgid "Settings updated!"
+msgstr "הגדרות נשמרו!"
+
+#: lib/includes/classes/class-dashboard.php:75
+#: lib/includes/classes/class-dashboard.php:158
+#: lib/includes/classes/class-rb_myaccount.php:57
+msgid "Tickets"
+msgstr ""
+
+#: lib/includes/classes/class-dashboard.php:105
+#: lib/includes/classes/class-devices.php:314 lib/includes/wc_products.php:45
+msgid "Brands"
+msgstr "מותגים"
+
+#: lib/includes/classes/class-dashboard.php:111
+#: lib/includes/classes/class-devices.php:350
+msgid "Types"
+msgstr ""
+
+#: lib/includes/classes/class-dashboard.php:118
+#, fuzzy
+#| msgid "Customer"
+msgid "Customers"
+msgstr "לקוח"
+
+#: lib/includes/classes/class-dashboard.php:164
+#: lib/includes/classes/class-rb_myaccount.php:72
+msgid "Book"
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:26
+msgid "Pages Setup"
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:59
+#: lib/includes/classes/class-payment_functions.php:472
+#: lib/includes/classes/class-sms_system.php:475
+#: lib/includes/classes/class-wcrb_taxes.php:249
+#: lib/includes/theme_functions.php:116
+msgid "Invalid Form"
+msgstr "טופס לא חוקי"
+
+#: lib/includes/classes/class-default_pages.php:81
+msgid "You may change pages which have related shortcodes."
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:90
+msgid "Select Status Check Page"
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:96
+#, fuzzy
+#| msgid "Select Parts"
+msgid "Select status page"
+msgstr "בחר חלקים"
+
+#: lib/includes/classes/class-default_pages.php:109
+#: lib/includes/classes/class-default_pages.php:252
+msgid "A page that have shortcode "
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:110
+msgid ""
+"If set this would be used to send link to customers for status check in "
+"email and other notification mediums."
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:117
+#, fuzzy
+#| msgid "Select Device"
+msgid "Select Device Booking Page"
+msgstr "תבחר מכשיר"
+
+#: lib/includes/classes/class-default_pages.php:123
+msgid "Select booking page"
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:136
+msgid "A page for booking process with shortcode "
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:144
+#, fuzzy
+#| msgid "Select Customer"
+msgid "Select My Account Page"
+msgstr "בחר לקוח"
+
+#: lib/includes/classes/class-default_pages.php:150
+#, fuzzy
+#| msgid "Select Customer"
+msgid "Select my account page"
+msgstr "בחר לקוח"
+
+#: lib/includes/classes/class-default_pages.php:163
+msgid "A page for customer account with shortcode "
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:164
+msgid ""
+"If you are using WooCommerce you can use its my account page which can "
+"display job history to customers as well"
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:172
+#, fuzzy
+#| msgid "Select Services"
+msgid "Select Services Page"
+msgstr "בחר שירותים"
+
+#: lib/includes/classes/class-default_pages.php:178
+#, fuzzy
+#| msgid "Select Services"
+msgid "Select services page"
+msgstr "בחר שירותים"
+
+#: lib/includes/classes/class-default_pages.php:191
+msgid "A page lists services should have shortcode "
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:199
+#, fuzzy
+#| msgid "Select Parts"
+msgid "Select Parts Page"
+msgstr "בחר חלקים"
+
+#: lib/includes/classes/class-default_pages.php:205
+#, fuzzy
+#| msgid "Select Parts"
+msgid "Select parts page"
+msgstr "בחר חלקים"
+
+#: lib/includes/classes/class-default_pages.php:218
+msgid "A page lists parts should have shortcode "
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:219
+msgid "If you are using WooCommerce products as parts then its not needed."
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:225
+msgid "Redirect user after login."
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:233
+msgid "Select Page for customer to redirect after login"
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:239
+#, fuzzy
+#| msgid "Select customer if does not exist!"
+msgid "Select customer page after login"
+msgstr "בחר לקוח אם לא קיים!"
+
+#: lib/includes/classes/class-default_pages.php:253
+msgid "If you want to use WooCommerce My Account page please select that."
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:260
+msgid "Turn on Customer Registration on My Account Page"
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:271
+msgid ""
+"If checked customer registration form will appear in my account page which "
+"have shortcode "
+msgstr ""
+
+#: lib/includes/classes/class-default_pages.php:278
+#: lib/includes/classes/class-sms_system.php:121
+msgid "Submit"
+msgstr ""
+
+#: lib/includes/classes/class-device-services.php:26
+#, fuzzy
+#| msgid "Select tax for service"
+msgid "Set Prices for Devices"
+msgstr "בחר מס לשירות"
+
+#: lib/includes/classes/class-device-services.php:42
+msgid ""
+"Service ID couldn not be found, please publish or update serviceto get price "
+"settings"
+msgstr ""
+
+#: lib/includes/classes/class-device-services.php:44
+msgid ""
+"Please note If set deivce price that will override manufacture price, if set "
+"manufacture price that will override type price. And if only type price is "
+"set that will apply to all devices related to that type or manufacture"
+msgstr ""
+
+#: lib/includes/classes/class-device-services.php:71
+#: lib/includes/classes/class-device-services.php:148
+#: lib/includes/classes/class-device-services.php:227
+#: lib/includes/classes/class-device-services.php:598
+#, fuzzy
+#| msgid "Service Type"
+msgid "Set price by "
+msgstr "סוג שירות"
+
+#: lib/includes/classes/class-device-services.php:76
+#: lib/includes/classes/class-device-services.php:153
+msgid "Update prices to apply to related devices"
+msgstr ""
+
+#: lib/includes/classes/class-device-services.php:78
+#: lib/includes/classes/class-device-services.php:156
+#: lib/includes/classes/class-device-services.php:235
+#, fuzzy
+#| msgid "Update "
+msgid "Update Prices"
+msgstr "עדכון"
+
+#: lib/includes/classes/class-device-services.php:82
+#: lib/includes/classes/class-device-services.php:160
+#: lib/includes/classes/class-device-services.php:239
+#: lib/includes/classes/class-devices.php:505
+#: lib/includes/classes/class-devices.php:529
+#: lib/includes/classes/class-maintenance_reminder.php:75
+#: lib/includes/classes/class-payment_functions.php:344
+#: lib/includes/classes/class-payment_functions.php:894
+#: lib/includes/classes/class-rb_myaccount.php:195
+#: lib/includes/classes/class-wcrb_taxes.php:69 lib/includes/main_page.php:697
+#: lib/includes/theme_functions.php:2728 lib/includes/wc_clients.php:59
+#: lib/includes/wc_clients.php:178 lib/includes/wc_managers.php:63
+#: lib/includes/wc_managers.php:154 lib/includes/wc_reminder_logs.php:30
+#: lib/includes/wc_reminder_logs.php:56 lib/includes/wc_technicians.php:57
+#: lib/includes/wc_technicians.php:159
+msgid "ID"
+msgstr "מזהה"
+
+#: lib/includes/classes/class-device-services.php:83
+#: lib/includes/classes/class-device-services.php:161
+#: lib/includes/classes/class-device-services.php:240
+#: lib/includes/classes/class-device-services.php:464
+#: lib/includes/classes/class-device-services.php:535
+#: lib/includes/classes/class-device-services.php:605
+#: lib/includes/classes/class-estimates.php:615
+#: lib/includes/classes/class-estimates.php:669
+#: lib/includes/classes/class-estimates.php:721
+#: lib/includes/classes/class-estimates.php:757
+#: lib/includes/classes/class-maintenance_reminder.php:76
+#: lib/includes/classes/class-payment_functions.php:345
+#: lib/includes/classes/class-wcrb_taxes.php:70 lib/includes/main_page.php:698
+#: lib/includes/wc_clients.php:62 lib/includes/wc_clients.php:181
+#: lib/includes/wc_jobs.php:566 lib/includes/wc_jobs.php:620
+#: lib/includes/wc_jobs.php:672 lib/includes/wc_jobs.php:708
+#: lib/includes/wc_managers.php:66 lib/includes/wc_managers.php:157
+#: lib/includes/wc_technicians.php:60 lib/includes/wc_technicians.php:162
+msgid "Name"
+msgstr "שם"
+
+#: lib/includes/classes/class-device-services.php:84
+#: lib/includes/classes/class-device-services.php:162
+#: lib/includes/classes/class-device-services.php:241
+#: lib/includes/classes/class-device-services.php:465
+#: lib/includes/classes/class-device-services.php:536
+#: lib/includes/classes/class-device-services.php:606
+#: lib/includes/classes/class-estimates.php:619
+#: lib/includes/classes/class-estimates.php:674
+#: lib/includes/classes/class-estimates.php:725
+#: lib/includes/classes/class-estimates.php:761
+#: lib/includes/reports/large_invoice.php:410
+#: lib/includes/reports/large_invoice.php:468
+#: lib/includes/reports/large_invoice.php:525
+#: lib/includes/reports/large_invoice.php:582
+#: lib/includes/reports/large_invoice.php:671
+#: lib/includes/reports/large_invoice.php:696
+#: lib/includes/reports/large_invoice.php:722
+#: lib/includes/reports/large_invoice.php:748 lib/includes/wc_jobs.php:570
+#: lib/includes/wc_jobs.php:625 lib/includes/wc_jobs.php:676
+#: lib/includes/wc_jobs.php:712 lib/includes/wc_products.php:122
+#: lib/includes/wc_products.php:230 lib/includes/wc_products.php:372
+msgid "Price"
+msgstr "מחיר"
+
+#: lib/includes/classes/class-device-services.php:85
+#: lib/includes/classes/class-device-services.php:163
+#: lib/includes/classes/class-device-services.php:242
+#: lib/includes/classes/class-maintenance_reminder.php:598
+#: lib/includes/classes/class-maintenance_reminder.php:610
+#: lib/includes/classes/class-maintenance_reminder.php:622
+#: lib/includes/classes/class-maintenance_reminder.php:767
+#: lib/includes/classes/class-maintenance_reminder.php:777
+#: lib/includes/classes/class-maintenance_reminder.php:787
+#: lib/includes/classes/class-payment_functions.php:1113
+#: lib/includes/classes/class-wcrb_taxes.php:197
+#: lib/includes/theme_functions.php:2031
+msgid "Active"
+msgstr "פעיל"
+
+#: lib/includes/classes/class-device-services.php:130
+#: lib/includes/classes/class-device-services.php:208
+#: lib/includes/classes/class-device-services.php:209
+#: lib/includes/classes/class-device-services.php:289
+#: lib/includes/classes/class-device-services.php:290
+#, fuzzy
+#| msgid "Add Customer"
+msgid "Add some"
+msgstr "הוסף לקוח"
+
+#: lib/includes/classes/class-device-services.php:130
+#: lib/includes/classes/class-device-services.php:208
+#: lib/includes/classes/class-device-services.php:289
+msgid "to set prices"
+msgstr ""
+
+#: lib/includes/classes/class-device-services.php:232
+msgid ""
+"You may update manufacutre or type prices to apply to related devices as "
+"well."
+msgstr ""
+
+#: lib/includes/classes/class-device-services.php:347
+msgid "You are trying to post "
+msgstr ""
+
+#: lib/includes/classes/class-device-services.php:347
+msgid "while your server allows max_input_vars "
+msgstr ""
+
+#: lib/includes/classes/class-device-services.php:349
+msgid "Couldn't verify nonce please reload pages."
+msgstr ""
+
+#: lib/includes/classes/class-device-services.php:355
+msgid "Service could not identified"
+msgstr ""
+
+#: lib/includes/classes/class-device-services.php:457
+#: lib/includes/classes/class-device-services.php:528
+#, fuzzy
+#| msgid "Price"
+msgid "Price by "
+msgstr "מחיר"
+
+#: lib/includes/classes/class-devices.php:27
+#, fuzzy
+#| msgid "Device Brands"
+msgid "Devices & Brands"
+msgstr "מותגי מכשירים"
+
+#: lib/includes/classes/class-devices.php:39
+#: lib/includes/classes/class-devices.php:104
+#: lib/includes/classes/class-estimates.php:535
+#: lib/includes/classes/class-payment_functions.php:902
+#: lib/includes/reports/large_invoice.php:204
+#: lib/includes/theme_functions.php:3652 lib/includes/theme_functions.php:4263
+#: lib/includes/wc_jobs.php:434 lib/shortcodes/book_my_service.php:782
+msgid "Note"
+msgstr ""
+
+#: lib/includes/classes/class-devices.php:40
+#: lib/includes/classes/class-devices.php:107
+#: lib/includes/classes/class-devices.php:497
+#: lib/includes/classes/class-estimates.php:525
+#: lib/includes/classes/class-rb_myaccount.php:184
+#: lib/includes/classes/class-rb_myaccount.php:220
+#: lib/includes/classes/class-rb_myaccount.php:402
+#: lib/includes/reports/large_invoice.php:208
+#: lib/includes/theme_functions.php:4260 lib/includes/wc_jobs.php:424
+#: lib/shortcodes/book_my_service.php:772
+#, fuzzy
+#| msgid "Lost Password"
+msgid "Pin Code/Password"
+msgstr "סיסמה אבודה"
+
+#: lib/includes/classes/class-devices.php:49
+#: lib/includes/classes/class-devices.php:144
+#: lib/includes/classes/class-devices.php:496
+#: lib/includes/classes/class-estimates.php:480
+#: lib/includes/classes/class-estimates.php:812
+#: lib/includes/classes/class-estimates.php:1133
+#: lib/includes/classes/class-rb_myaccount.php:183
+#: lib/includes/classes/class-rb_myaccount.php:219
+#: lib/includes/classes/class-rb_myaccount.php:401
+#: lib/includes/reports/large_invoice.php:26
+#: lib/includes/reports/repair_label.php:28
+#: lib/includes/reports/repair_order.php:31
+#: lib/includes/theme_functions.php:4252 lib/includes/wc_jobs.php:379
+#: lib/includes/wc_jobs.php:827 lib/includes/wc_jobs.php:1266
+#: lib/shortcodes/book_my_service.php:735
+#: lib/shortcodes/start_job_by_device.php:21
+msgid "ID/IMEI"
+msgstr "ID/IMEI"
+
+#: lib/includes/classes/class-devices.php:75
+#, fuzzy
+#| msgid "Devices"
+msgid "Brands & Devices"
+msgstr "התקנים"
+
+#: lib/includes/classes/class-devices.php:82
+msgid "Enable Pin Code Field in Jobs page"
+msgstr ""
+
+#: lib/includes/classes/class-devices.php:85
+msgid "Show Pin Code in Invoices/Emails/Status Check"
+msgstr ""
+
+#: lib/includes/classes/class-devices.php:94
+#, fuzzy
+#| msgid "Disable Parts and Use WooCommerce Products"
+msgid "Replace devices & brands with WooCommerce products"
+msgstr "השבת חלקים והשתמש במוצרי WooCommerce"
+
+#: lib/includes/classes/class-devices.php:99
+#, fuzzy
+#| msgid "Other Items "
+msgid "Other Labels"
+msgstr "פריטים אחרים"
+
+#: lib/includes/classes/class-devices.php:102
+msgid "Note label like Device Note"
+msgstr ""
+
+#: lib/includes/classes/class-devices.php:106
+#, fuzzy
+#| msgid "Lost Password"
+msgid "Pin Code/Password Label"
+msgstr "סיסמה אבודה"
+
+#: lib/includes/classes/class-devices.php:111
+#, fuzzy
+#| msgid "Device"
+msgid "Device Label"
+msgstr "התקן"
+
+#: lib/includes/classes/class-devices.php:114
+#, fuzzy
+#| msgid "Device"
+msgid "Singular device label"
+msgstr "התקן"
+
+#: lib/includes/classes/class-devices.php:118
+#, fuzzy
+#| msgid "Device"
+msgid "Plural device label"
+msgstr "התקן"
+
+#: lib/includes/classes/class-devices.php:122
+#, fuzzy
+#| msgid "Device Brand"
+msgid "Device Brand Label"
+msgstr "מותג המכשיר"
+
+#: lib/includes/classes/class-devices.php:123
+#, fuzzy
+#| msgid "Device Brand"
+msgid "Singular device brand label"
+msgstr "מותג המכשיר"
+
+#: lib/includes/classes/class-devices.php:127
+#, fuzzy
+#| msgid "Device Brand"
+msgid "Plural device brand label"
+msgstr "מותג המכשיר"
+
+#: lib/includes/classes/class-devices.php:132
+#, fuzzy
+#| msgid "Device"
+msgid "Device Type Label"
+msgstr "התקן"
+
+#: lib/includes/classes/class-devices.php:133
+msgid "Singular device type label"
+msgstr ""
+
+#: lib/includes/classes/class-devices.php:137
+msgid "Plural device type label"
+msgstr ""
+
+#: lib/includes/classes/class-devices.php:142
+#, fuzzy
+#| msgid "ID/IMEI"
+msgid "ID/IMEI Label"
+msgstr "ID/IMEI"
+
+#: lib/includes/classes/class-devices.php:146
+msgid "Offer pickup and delivery?"
+msgstr "מציעים איסוף ומשלוח?"
+
+#: lib/includes/classes/class-devices.php:149
+msgid "Pick up and delievery charges"
+msgstr "דמי איסוף ומשלוח"
+
+#: lib/includes/classes/class-devices.php:151
+msgid "Enter the Pick up and delievery charges here"
+msgstr "הזן את דמי האיסוף והמשלוח כאן"
+
+#: lib/includes/classes/class-devices.php:153
+#, fuzzy
+#| msgid "Offer laptop rental?"
+msgid "Offer device rental?"
+msgstr "מציעים השכרת מחשב נייד?"
+
+#: lib/includes/classes/class-devices.php:156
+#, fuzzy
+#| msgid "Device Brand"
+msgid "Device rent"
+msgstr "מותג המכשיר"
+
+#: lib/includes/classes/class-devices.php:157
+#, fuzzy
+#| msgid "Device Brand"
+msgid "Device rent per day"
+msgstr "מותג המכשיר"
+
+#: lib/includes/classes/class-devices.php:159
+#, fuzzy
+#| msgid "Enter the Laptop rent for one day"
+msgid "Enter the device rent for one day"
+msgstr "הזן את השכירות של מחשב נייד ליום אחד"
+
+#: lib/includes/classes/class-devices.php:160
+msgid "Device rent per week"
+msgstr ""
+
+#: lib/includes/classes/class-devices.php:162
+#, fuzzy
+#| msgid "Enter the Laptop rent for one week"
+msgid "Enter the Device rent for one week"
+msgstr "הזן את ההשכרה של מחשב נייד לשבוע אחד"
+
+#: lib/includes/classes/class-devices.php:253
+#, fuzzy
+#| msgid "Required fields cannot be left empty."
+msgid "Brand and device names cannot be empty."
+msgstr "לא ניתן להשאיר שדות חובה ריקים."
+
+#: lib/includes/classes/class-devices.php:276
+#, fuzzy
+#| msgid "Device Brand"
+msgid "Device Added"
+msgstr "מותג המכשיר"
+
+#: lib/includes/classes/class-devices.php:279
+msgid "Device with same name already exists"
+msgstr ""
+
+#: lib/includes/classes/class-devices.php:313
+#: lib/includes/classes/class-maintenance_reminder.php:79
+#: lib/includes/wc_products.php:46 lib/includes/wc_products.php:55
+#: lib/includes/wc_products.php:59 lib/includes/wc_products.php:386
+msgid "Brand"
+msgstr "מותג"
+
+#: lib/includes/classes/class-devices.php:316
+#: lib/includes/classes/class-devices.php:352
+#: lib/includes/theme_functions.php:2555
+#, fuzzy
+#| msgid "Select tax"
+msgid "Select"
+msgstr "בחר מס"
+
+#: lib/includes/classes/class-devices.php:318
+#: lib/includes/classes/class-devices.php:354
+msgid "For All "
+msgstr ""
+
+#: lib/includes/classes/class-devices.php:349
+msgid "Type"
+msgstr ""
+
+#: lib/includes/classes/class-devices.php:381
+#: lib/includes/classes/class-rb_myaccount.php:227
+#: lib/includes/wc_devices.php:6 lib/includes/wc_devices.php:55
+#: lib/includes/wc_devices.php:244
+#, fuzzy
+#| msgid "Add New"
+msgid "Add New "
+msgstr "הוסף חדש"
+
+#: lib/includes/classes/class-devices.php:390
+#: lib/includes/classes/class-maintenance_reminder.php:525
+#: lib/includes/classes/class-maintenance_reminder.php:671
+#: lib/includes/classes/class-payment_functions.php:1071
+#: lib/includes/theme_functions.php:1376 lib/includes/theme_functions.php:1633
+#: lib/includes/theme_functions.php:1785 lib/includes/theme_functions.php:1987
+msgid "There are some errors in your form."
+msgstr "יש כמה שגיאות בטופס שלך."
+
+#: lib/includes/classes/class-devices.php:397
+#: lib/includes/classes/class-devices.php:405
+#: lib/includes/classes/class-estimates.php:493
+#: lib/includes/classes/class-rb_myaccount.php:237
+#: lib/includes/classes/class-rb_myaccount.php:244 lib/includes/wc_jobs.php:392
+#: lib/shortcodes/book_device_and_services.php:33
+#: lib/shortcodes/book_device_and_services.php:80
+#: lib/shortcodes/book_my_service.php:32 lib/shortcodes/book_my_service.php:77
+#: lib/shortcodes/type_grouped_service.php:26
+#: lib/shortcodes/type_grouped_service.php:66
+#: lib/shortcodes/type_grouped_service.php:105
+#: lib/shortcodes/wc_book_my_warranty.php:25
+#: lib/shortcodes/wc_book_my_warranty.php:65
+#: lib/shortcodes/wc_book_my_warranty.php:104
+#, fuzzy
+#| msgid "Select tax"
+msgid "Select "
+msgstr "בחר מס"
+
+#: lib/includes/classes/class-devices.php:401
+#: lib/includes/classes/class-devices.php:409
+#: lib/includes/classes/class-devices.php:425
+#: lib/includes/classes/class-rb_myaccount.php:281
+#, fuzzy
+#| msgid "Add Tax"
+msgid "Add "
+msgstr "הוסף מס"
+
+#: lib/includes/classes/class-devices.php:413
+#: lib/includes/classes/class-rb_myaccount.php:252
+#, fuzzy
+#| msgid "Name"
+msgid " Name"
+msgstr "שם"
+
+#: lib/includes/classes/class-devices.php:459
+#: lib/includes/classes/class-maintenance_reminder.php:1062
+msgid "There is no record available"
+msgstr ""
+
+#: lib/includes/classes/class-devices.php:491 lib/includes/main_page.php:4
+#: lib/includes/wc_clients.php:6 lib/includes/wc_employees.php:4
+#: lib/includes/wc_managers.php:4 lib/includes/wc_print_functionality.php:11
+#: lib/includes/wc_reminder_logs.php:9 lib/includes/wc_reports.php:7
+#: lib/includes/wc_technicians.php:4
+msgid "You do not have sufficient permissions to access this page."
+msgstr "אין לך מספיק הרשאות לגשת לדף זה."
+
+#: lib/includes/classes/class-emails.php:22
+msgid "Please reset your password if you do not have your password."
+msgstr ""
+
+#: lib/includes/classes/class-emails.php:24
+#, fuzzy, php-format
+#| msgid "Lost Password"
+msgid "Password: %s"
+msgstr "סיסמה אבודה"
+
+#: lib/includes/classes/class-emails.php:39
+msgid "Hi there,"
+msgstr ""
+
+#: lib/includes/classes/class-emails.php:40
+#, php-format
+msgid "Welcome to %s! Here's how to log in:"
+msgstr ""
+
+#: lib/includes/classes/class-emails.php:42
+#, php-format
+msgid "Username: %s"
+msgstr ""
+
+#: lib/includes/classes/class-emails.php:43
+#, fuzzy, php-format
+#| msgid "Email"
+msgid "Email: %s"
+msgstr "דוא\"ל"
+
+#: lib/includes/classes/class-emails.php:45
+#, php-format
+msgid "If you have any problems, please contact us at %s."
+msgstr ""
+
+#: lib/includes/classes/class-emails.php:46
+msgid "Thank You!"
+msgstr ""
+
+#: lib/includes/classes/class-emails.php:48
+#, php-format
+msgid "[%s] Your credentials."
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:46
+#: lib/includes/classes/class-estimates.php:150
+#: lib/includes/classes/class-estimates.php:159
+#: lib/includes/classes/class-estimates.php:160
+#: lib/includes/classes/class-estimates.php:171
+msgid "Estimates"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:65
+#, fuzzy
+#| msgid "Settings"
+msgid "Estimate Settings"
+msgstr "הגדרות"
+
+#: lib/includes/classes/class-estimates.php:75
+msgid "Disable Estimates"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:86
+msgid "Disable estimates and reload page "
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:92
+msgid "Booking & Quote Forms"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:103
+msgid "Send booking forms & quote forms to jobs instead of estimates "
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:106
+msgid ""
+"You should have set the page with status check shortcode in Pages Setup menu "
+"for Select Status Check Page, for estimate approval and rejection links to "
+"be sent in email and work."
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:150
+#, fuzzy
+#| msgid "Repair Services"
+msgid "Repair Estimates"
+msgstr "שירותי תיקונים"
+
+#: lib/includes/classes/class-estimates.php:157
+#, fuzzy
+#| msgid "Add New Customer"
+msgid "Add New Estimate"
+msgstr "הוסף לקוח חדש"
+
+#: lib/includes/classes/class-estimates.php:158
+msgid "Estimate"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:161
+#, fuzzy
+#| msgid "Edit store"
+msgid "Edit Estimate"
+msgstr "ערוך חנות"
+
+#: lib/includes/classes/class-estimates.php:162
+#, fuzzy
+#| msgid "New store"
+msgid "New Estimate"
+msgstr "חנות חדשה"
+
+#: lib/includes/classes/class-estimates.php:163
+#, fuzzy
+#| msgid "View store"
+msgid "View Estimate"
+msgstr "צפה בחנות"
+
+#: lib/includes/classes/class-estimates.php:164
+#, fuzzy
+#| msgid "Search store"
+msgid "Search Estimate"
+msgstr "חפש בחנות"
+
+#: lib/includes/classes/class-estimates.php:165
+#, fuzzy
+#| msgid "No service found"
+msgid "No Estimate found"
+msgstr "לא נמצא שירות"
+
+#: lib/includes/classes/class-estimates.php:166
+#, fuzzy
+#| msgid "No store in trash"
+msgid "No Estimate in trash"
+msgstr "אין חנות בפח"
+
+#: lib/includes/classes/class-estimates.php:172
+#, fuzzy
+#| msgid "Parts Section"
+msgid "Estimates Section"
+msgstr "מדור חלקים"
+
+#: lib/includes/classes/class-estimates.php:190 lib/includes/wc_jobs.php:47
+msgid "Order Information"
+msgstr "מידע על ההזמנה"
+
+#: lib/includes/classes/class-estimates.php:193
+#: lib/includes/classes/class-estimates.php:467 lib/includes/wc_jobs.php:50
+#: lib/includes/wc_jobs.php:366 lib/shortcodes/book_device_and_services.php:202
+#: lib/shortcodes/book_my_service.php:210 lib/shortcodes/request_quote.php:93
+#: lib/shortcodes/start_job_by_device.php:154
+#: lib/shortcodes/type_grouped_service.php:235
+#: lib/shortcodes/wc_book_my_warranty.php:213
+msgid "Job Details"
+msgstr "פרטי עבודה"
+
+#: lib/includes/classes/class-estimates.php:206
+#: lib/includes/classes/class-estimates.php:339 lib/includes/wc_jobs.php:70
+#: lib/includes/wc_jobs.php:238 lib/includes/wc_jobs.php:741
+msgid "You have no access to this job!"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:223
+#: lib/includes/reports/large_invoice.php:712 lib/includes/wc_jobs.php:88
+msgid "Products Total"
+msgstr "סה\"כ מוצרים"
+
+#: lib/includes/classes/class-estimates.php:230
+#: lib/includes/classes/class-reports_customers.php:164
+#: lib/includes/classes/class-reports_technicians.php:171
+#: lib/includes/reports/large_invoice.php:686
+#: lib/includes/reports/report_functions.php:209 lib/includes/wc_jobs.php:95
+msgid "Parts Total"
+msgstr "חלקים סך הכל"
+
+#: lib/includes/classes/class-estimates.php:236
+#: lib/includes/classes/class-reports_customers.php:167
+#: lib/includes/classes/class-reports_technicians.php:174
+#: lib/includes/reports/large_invoice.php:738
+#: lib/includes/reports/report_functions.php:212 lib/includes/wc_jobs.php:101
+msgid "Services Total"
+msgstr "שירותים סך הכל"
+
+#: lib/includes/classes/class-estimates.php:241
+#: lib/includes/classes/class-reports_customers.php:170
+#: lib/includes/classes/class-reports_technicians.php:177
+#: lib/includes/reports/large_invoice.php:764
+#: lib/includes/reports/report_functions.php:215 lib/includes/wc_jobs.php:106
+msgid "Extras Total"
+msgstr "תוספות סך הכל"
+
+#: lib/includes/classes/class-estimates.php:248
+#: lib/includes/reports/large_invoice.php:709 lib/includes/wc_jobs.php:113
+msgid "Products Tax"
+msgstr "מס מוצרים"
+
+#: lib/includes/classes/class-estimates.php:257
+#: lib/includes/reports/large_invoice.php:683 lib/includes/wc_jobs.php:122
+msgid "Parts Tax"
+msgstr "מס חלקי חילוף"
+
+#: lib/includes/classes/class-estimates.php:263
+#: lib/includes/reports/large_invoice.php:735 lib/includes/wc_jobs.php:128
+msgid "Services Tax"
+msgstr "שירותים מס"
+
+#: lib/includes/classes/class-estimates.php:268
+#: lib/includes/reports/large_invoice.php:761 lib/includes/wc_jobs.php:133
+msgid "Extras Tax"
+msgstr "מס תוספות"
+
+#: lib/includes/classes/class-estimates.php:274
+#: lib/includes/classes/class-reports_customers.php:176
+#: lib/includes/classes/class-reports_technicians.php:183
+#: lib/includes/reports/large_invoice.php:258
+#: lib/includes/reports/report_functions.php:221 lib/includes/wc_jobs.php:139
+msgid "Grand Total"
+msgstr "סכום כולל"
+
+#: lib/includes/classes/class-estimates.php:279
+#: lib/includes/classes/class-payment_functions.php:539
+#: lib/includes/reports/large_invoice.php:261 lib/includes/wc_jobs.php:144
+msgid "Received"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:284
+#: lib/includes/classes/class-payment_functions.php:78
+#: lib/includes/classes/class-payment_functions.php:223
+#: lib/includes/reports/large_invoice.php:262 lib/includes/wc_jobs.php:149
+#: lib/includes/wc_jobs.php:1249
+msgid "Balance"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:293 lib/includes/wc_jobs.php:201
+msgid "Order Notes:"
+msgstr "הערות הזמנה:"
+
+#: lib/includes/classes/class-estimates.php:310
+#, fuzzy
+#| msgid "Repair Jobs"
+msgid "Convert to Repair Job"
+msgstr "עבודות תיקון"
+
+#: lib/includes/classes/class-estimates.php:314
+#, fuzzy
+#| msgid "Print Repair Order"
+msgid "View Repair Order"
+msgstr "הדפס הזמנת תיקון"
+
+#: lib/includes/classes/class-estimates.php:315
+msgid "Estimate already have been converted to repair job. "
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:315
+msgid "This estimate was rejected and cannot be converted back."
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:320
+#: lib/includes/classes/class-estimates.php:1209
+msgid "Print Estimate"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:321 lib/includes/main_page.php:288
+#: lib/includes/wc_jobs.php:220
+msgid "Email Customer"
+msgstr "דוא\"ל ללקוח"
+
+#: lib/includes/classes/class-estimates.php:322
+msgid ""
+"If you have set job status page, estimate email will include links for "
+"approve or reject estimate by customer."
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:353
+#: lib/includes/classes/class-estimates.php:1115
+#: lib/includes/reports/large_invoice.php:45 lib/includes/wc_jobs.php:252
+#: lib/includes/wc_jobs.php:1243
+msgid "Case Number"
+msgstr "מספר תיק"
+
+#: lib/includes/classes/class-estimates.php:367 lib/includes/wc_jobs.php:266
+#: lib/includes/wc_jobs.php:1247 lib/shortcodes/start_job_by_device.php:43
+msgid "Delivery Date"
+msgstr "תאריך משלוח"
+
+#: lib/includes/classes/class-estimates.php:377 lib/includes/wc_jobs.php:276
+#, fuzzy
+#| msgid "Pickup and delivery"
+msgid "Pickup Date"
+msgstr "איסוף ומשלוח"
+
+#: lib/includes/classes/class-estimates.php:389
+#: lib/includes/classes/class-estimates.php:400
+#: lib/includes/classes/class-reports_technicians.php:48
+#: lib/includes/classes/class-reports_technicians.php:50
+#: lib/includes/wc_jobs.php:288 lib/includes/wc_jobs.php:299
+msgid "Select Technician"
+msgstr "בחר טכנאי"
+
+#: lib/includes/classes/class-estimates.php:402 lib/includes/wc_jobs.php:301
+msgid "Add New Technician"
+msgstr "הוסף טכנאי חדש"
+
+#: lib/includes/classes/class-estimates.php:421 lib/includes/wc_jobs.php:320
+#: lib/shortcodes/start_job_by_device.php:54
+msgid "Add New Customer"
+msgstr "הוסף לקוח חדש"
+
+#: lib/includes/classes/class-estimates.php:446
+#: lib/includes/classes/class-estimates.php:1162
+#: lib/includes/reports/large_invoice.php:105
+#: lib/includes/theme_functions.php:1424 lib/includes/theme_functions.php:1684
+#: lib/includes/theme_functions.php:4946 lib/includes/wc_clients.php:74
+#: lib/includes/wc_clients.php:193 lib/includes/wc_jobs.php:345
+#: lib/includes/wc_jobs.php:1295 lib/includes/wc_technicians.php:72
+#: lib/includes/wc_technicians.php:174
+#: lib/shortcodes/book_device_and_services.php:176
+#: lib/shortcodes/book_my_service.php:184 lib/shortcodes/my_account.php:78
+#: lib/shortcodes/request_quote.php:75
+#: lib/shortcodes/start_job_by_device.php:136
+#: lib/shortcodes/type_grouped_service.php:209
+msgid "Company"
+msgstr "חברה"
+
+#: lib/includes/classes/class-estimates.php:447
+#: lib/includes/classes/class-estimates.php:1165
+#: lib/includes/reports/large_invoice.php:106
+#: lib/includes/reports/repair_order.php:109
+#: lib/includes/theme_functions.php:1431 lib/includes/theme_functions.php:1691
+#: lib/includes/theme_functions.php:4947 lib/includes/wc_clients.php:77
+#: lib/includes/wc_clients.php:196 lib/includes/wc_jobs.php:346
+#: lib/includes/wc_jobs.php:1298
+#: lib/shortcodes/book_device_and_services.php:184
+#: lib/shortcodes/book_my_service.php:192
+#: lib/shortcodes/type_grouped_service.php:217
+#, fuzzy
+#| msgid "Tax (%)"
+msgid "Tax ID"
+msgstr "מס (%)"
+
+#: lib/includes/classes/class-estimates.php:451
+#: lib/includes/reports/large_invoice.php:111
+#: lib/includes/reports/repair_order.php:110
+#: lib/includes/theme_functions.php:1438 lib/includes/theme_functions.php:1700
+#: lib/includes/theme_functions.php:4951 lib/includes/wc_clients.php:71
+#: lib/includes/wc_clients.php:190 lib/includes/wc_jobs.php:350
+#: lib/includes/wc_managers.php:75 lib/includes/wc_managers.php:166
+#: lib/includes/wc_managers.php:280 lib/includes/wc_technicians.php:69
+#: lib/includes/wc_technicians.php:171
+#: lib/shortcodes/book_device_and_services.php:192
+#: lib/shortcodes/book_my_service.php:200 lib/shortcodes/my_account.php:84
+#: lib/shortcodes/request_quote.php:82
+#: lib/shortcodes/start_job_by_device.php:143
+#: lib/shortcodes/type_grouped_service.php:225
+#: lib/shortcodes/wc_book_my_warranty.php:195
+msgid "Address"
+msgstr "כתובת"
+
+#: lib/includes/classes/class-estimates.php:471 lib/includes/wc_jobs.php:370
+msgid "Enter details about job."
+msgstr "הזן פרטים על המשרה."
+
+#: lib/includes/classes/class-estimates.php:502 lib/includes/wc_jobs.php:401
+#, fuzzy
+#| msgid "Add new device"
+msgid "Add New Device"
+msgstr "הוסף מכשיר חדש"
+
+#: lib/includes/classes/class-estimates.php:544 lib/includes/wc_jobs.php:443
+#, fuzzy
+#| msgid "Address"
+msgid "Add"
+msgstr "כתובת"
+
+#: lib/includes/classes/class-estimates.php:576 lib/includes/wc_jobs.php:527
+msgid "Amounts are"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:580 lib/includes/wc_jobs.php:531
+msgid "Tax Exclusive"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:581 lib/includes/wc_jobs.php:532
+msgid "Tax Inclusive"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:596 lib/includes/wc_jobs.php:547
+msgid "Select Products"
+msgstr "בחר מוצרים"
+
+#: lib/includes/classes/class-estimates.php:603 lib/includes/wc_jobs.php:554
+#, fuzzy
+#| msgid "Search Products"
+msgid "Search product ..."
+msgstr "חפש מוצרים"
+
+#: lib/includes/classes/class-estimates.php:607 lib/includes/wc_jobs.php:558
+msgid "Add Product"
+msgstr "הוסף מוצר"
+
+#: lib/includes/classes/class-estimates.php:616
+#: lib/includes/reports/large_invoice.php:466
+#: lib/includes/reports/large_invoice.php:694 lib/includes/wc_jobs.php:567
+msgid "SKU"
+msgstr "מק\"ט"
+
+#: lib/includes/classes/class-estimates.php:618
+#: lib/includes/classes/class-estimates.php:673
+#: lib/includes/classes/class-estimates.php:724
+#: lib/includes/classes/class-estimates.php:760
+#: lib/includes/reports/large_invoice.php:409
+#: lib/includes/reports/large_invoice.php:467
+#: lib/includes/reports/large_invoice.php:524
+#: lib/includes/reports/large_invoice.php:581
+#: lib/includes/reports/large_invoice.php:670
+#: lib/includes/reports/large_invoice.php:695
+#: lib/includes/reports/large_invoice.php:721
+#: lib/includes/reports/large_invoice.php:747
+#: lib/includes/theme_functions.php:3665 lib/includes/wc_jobs.php:569
+#: lib/includes/wc_jobs.php:624 lib/includes/wc_jobs.php:675
+#: lib/includes/wc_jobs.php:711
+msgid "Qty"
+msgstr "כמות"
+
+#: lib/includes/classes/class-estimates.php:622
+#: lib/includes/classes/class-estimates.php:623
+#: lib/includes/classes/class-estimates.php:677
+#: lib/includes/classes/class-estimates.php:678
+#: lib/includes/classes/class-estimates.php:728
+#: lib/includes/classes/class-estimates.php:729
+#: lib/includes/classes/class-estimates.php:764
+#: lib/includes/classes/class-estimates.php:765
+#: lib/includes/classes/class-reports_customers.php:140
+#: lib/includes/classes/class-reports_customers.php:241
+#: lib/includes/classes/class-reports_technicians.php:147
+#: lib/includes/classes/class-reports_technicians.php:249
+#: lib/includes/reports/large_invoice.php:413
+#: lib/includes/reports/large_invoice.php:471
+#: lib/includes/reports/large_invoice.php:528
+#: lib/includes/reports/large_invoice.php:585
+#: lib/includes/reports/large_invoice.php:639
+#: lib/includes/reports/large_invoice.php:674
+#: lib/includes/reports/large_invoice.php:699
+#: lib/includes/reports/large_invoice.php:725
+#: lib/includes/reports/large_invoice.php:751
+#: lib/includes/reports/report_functions.php:186 lib/includes/wc_jobs.php:573
+#: lib/includes/wc_jobs.php:574 lib/includes/wc_jobs.php:628
+#: lib/includes/wc_jobs.php:629 lib/includes/wc_jobs.php:679
+#: lib/includes/wc_jobs.php:680 lib/includes/wc_jobs.php:715
+#: lib/includes/wc_jobs.php:716
+msgid "Tax"
+msgstr "מַס"
+
+#: lib/includes/classes/class-estimates.php:626
+#: lib/includes/classes/class-estimates.php:681
+#: lib/includes/classes/class-estimates.php:732
+#: lib/includes/classes/class-estimates.php:768
+#: lib/includes/classes/class-reports_customers.php:141
+#: lib/includes/classes/class-reports_customers.php:242
+#: lib/includes/classes/class-reports_technicians.php:148
+#: lib/includes/classes/class-reports_technicians.php:250
+#: lib/includes/reports/large_invoice.php:415
+#: lib/includes/reports/large_invoice.php:473
+#: lib/includes/reports/large_invoice.php:530
+#: lib/includes/reports/large_invoice.php:587
+#: lib/includes/reports/large_invoice.php:641
+#: lib/includes/reports/large_invoice.php:676
+#: lib/includes/reports/large_invoice.php:702
+#: lib/includes/reports/large_invoice.php:728
+#: lib/includes/reports/large_invoice.php:753
+#: lib/includes/reports/report_functions.php:187
+#: lib/includes/theme_functions.php:2732 lib/includes/wc_jobs.php:577
+#: lib/includes/wc_jobs.php:632 lib/includes/wc_jobs.php:683
+#: lib/includes/wc_jobs.php:719
+msgid "Total"
+msgstr "סה\"כ"
+
+#: lib/includes/classes/class-estimates.php:641 lib/includes/wc_jobs.php:592
+msgid "Selected Parts"
+msgstr "חלקים נבחרים"
+
+#: lib/includes/classes/class-estimates.php:643 lib/includes/wc_jobs.php:594
+msgid "Select Parts"
+msgstr "בחר חלקים"
+
+#: lib/includes/classes/class-estimates.php:651 lib/includes/wc_jobs.php:602
+#, fuzzy
+#| msgid "Add New"
+msgid "Add New Part"
+msgstr "הוסף חדש"
+
+#: lib/includes/classes/class-estimates.php:660
+#: lib/includes/classes/class-parts.php:161 lib/includes/wc_jobs.php:611
+msgid "Add Part"
+msgstr "הוסף חלק"
+
+#: lib/includes/classes/class-estimates.php:670
+#: lib/includes/classes/class-estimates.php:758
+#: lib/includes/reports/large_invoice.php:408
+#: lib/includes/reports/large_invoice.php:523
+#: lib/includes/reports/large_invoice.php:580
+#: lib/includes/reports/large_invoice.php:668
+#: lib/includes/reports/large_invoice.php:720
+#: lib/includes/reports/large_invoice.php:746 lib/includes/wc_jobs.php:621
+#: lib/includes/wc_jobs.php:709
+msgid "Code"
+msgstr "קוד"
+
+#: lib/includes/classes/class-estimates.php:671
+#: lib/includes/reports/large_invoice.php:669 lib/includes/wc_jobs.php:622
+#: lib/includes/wc_products.php:116 lib/includes/wc_products.php:229
+#: lib/includes/wc_products.php:368
+msgid "Capacity"
+msgstr "קיבולת"
+
+#: lib/includes/classes/class-estimates.php:693 lib/includes/wc_jobs.php:644
+#: lib/shortcodes/book_my_service.php:93
+#: lib/shortcodes/type_grouped_service.php:122
+msgid "Select Services"
+msgstr "בחר שירותים"
+
+#: lib/includes/classes/class-estimates.php:702 lib/includes/wc_jobs.php:653
+#, fuzzy
+#| msgid "Add new Service"
+msgid "Add New Service"
+msgstr "הוסף שירות חדש"
+
+#: lib/includes/classes/class-estimates.php:711
+#: lib/includes/classes/class-services.php:149 lib/includes/wc_jobs.php:662
+msgid "Add Service"
+msgstr "הוסף שירות"
+
+#: lib/includes/classes/class-estimates.php:722
+#: lib/includes/classes/class-services.php:132 lib/includes/wc_jobs.php:673
+#: lib/includes/wc_services.php:110 lib/includes/wc_services.php:298
+#: lib/includes/wc_services.php:332
+msgid "Service Code"
+msgstr "קוד שירות"
+
+#: lib/includes/classes/class-estimates.php:742 lib/includes/wc_jobs.php:693
+msgid "Other Items "
+msgstr "פריטים אחרים"
+
+#: lib/includes/classes/class-estimates.php:742 lib/includes/wc_jobs.php:693
+msgid "e.g Rent Or Used Cable Or Used Transistor etc"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:743 lib/includes/wc_jobs.php:694
+#, fuzzy
+#| msgid "Add new store"
+msgid "Add Inline Item"
+msgstr "הוסף סטטוס חדש"
+
+#: lib/includes/classes/class-estimates.php:1114 lib/includes/wc_jobs.php:79
+#: lib/includes/wc_jobs.php:1242
+msgid "Order ID"
+msgstr "מספר הזמנה"
+
+#: lib/includes/classes/class-estimates.php:1118
+#, fuzzy
+#| msgid "Extras Total"
+msgid "Estimate Total"
+msgstr "תוספות סך הכל"
+
+#: lib/includes/classes/class-estimates.php:1119
+#, fuzzy
+#| msgid "Tax Status"
+msgid "Estimate Status"
+msgstr "מצב מס"
+
+#: lib/includes/classes/class-estimates.php:1120
+#: lib/includes/classes/class-maintenance_reminder.php:85
+#: lib/includes/classes/class-payment_functions.php:349
+#: lib/includes/classes/class-wcrb_taxes.php:74 lib/includes/main_page.php:710
+#: lib/includes/wc_jobs.php:1252
+msgid "Actions"
+msgstr "פעולות"
+
+#: lib/includes/classes/class-estimates.php:1156 lib/includes/wc_jobs.php:1289
+msgid "P"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:1159 lib/includes/wc_jobs.php:1292
+msgid "E"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:1198
+msgid "Pending"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:1200
+#: lib/includes/reports/large_invoice.php:166
+msgid "Rejected"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:1202
+#: lib/includes/reports/large_invoice.php:164
+msgid "Approved"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:1210
+#, fuzzy
+#| msgid "Email Customer"
+msgid "Email estimate to customer"
+msgstr "דוא\"ל ללקוח"
+
+#: lib/includes/classes/class-estimates.php:1211 lib/includes/wc_jobs.php:1380
+#, fuzzy
+#| msgid "View Product"
+msgid "View or Edit"
+msgstr "צפה במוצר"
+
+#: lib/includes/classes/class-estimates.php:1224
+#: lib/includes/theme_functions.php:4909
+#, fuzzy
+#| msgid "No store in trash"
+msgid "Something is not right"
+msgstr "אין חנות בפח"
+
+#: lib/includes/classes/class-estimates.php:1230
+msgid "Something did not go right"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:1230
+msgid "Repair Job is generated with ID : "
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:1339
+msgid "Job Converted through estimate"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:1353
+#: lib/includes/classes/class-estimates.php:1369
+msgid "Incomplete submission"
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:1357
+#, fuzzy
+#| msgid "Unknown form."
+msgid "Unknonwn choice"
+msgstr "טופס לא ידוע."
+
+#: lib/includes/classes/class-estimates.php:1363
+msgid "Already accepted or rejected."
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:1375
+msgid ""
+"We are sorry to know you have rejected our estimate. Please get in touch to "
+"find a better way."
+msgstr ""
+
+#: lib/includes/classes/class-estimates.php:1380
+msgid ""
+"Thank you for approving the estimate your job have been started. Please "
+"check status of your job below using Case#."
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:32
+#: lib/includes/classes/class-maintenance_reminder.php:51
+msgid "Maintenance Reminders"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:52
+msgid "Jobs should have delivery date set for reminders to work"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:56
+msgid "Add New Maintenance Reminder"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:60
+msgid "View Reminder Logs"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:66
+msgid ""
+"Activation of plugin is required to run reminders. However you can still add "
+"and edit reminders"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:77
+msgid "Interval"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:80
+#: lib/includes/main_page.php:273 lib/includes/reports/large_invoice.php:88
+#: lib/includes/reports/large_invoice.php:123
+#: lib/includes/reports/repair_order.php:69
+#: lib/includes/reports/repair_order.php:103
+#: lib/includes/reports/report_functions.php:260
+#: lib/includes/theme_functions.php:1406 lib/includes/theme_functions.php:1663
+#: lib/includes/theme_functions.php:1815 lib/includes/wc_clients.php:65
+#: lib/includes/wc_clients.php:184 lib/includes/wc_managers.php:69
+#: lib/includes/wc_managers.php:160 lib/includes/wc_managers.php:259
+#: lib/includes/wc_reminder_logs.php:45 lib/includes/wc_reminder_logs.php:71
+#: lib/includes/wc_technicians.php:63 lib/includes/wc_technicians.php:165
+#: lib/shortcodes/book_device_and_services.php:142
+#: lib/shortcodes/book_my_service.php:150 lib/shortcodes/my_account.php:64
+#: lib/shortcodes/request_quote.php:40
+#: lib/shortcodes/start_job_by_device.php:102
+#: lib/shortcodes/type_grouped_service.php:175
+#: lib/shortcodes/wc_book_my_warranty.php:161
+#: lib/templates/emails/email_head.php:45
+msgid "Email"
+msgstr "דוא\"ל"
+
+#: lib/includes/classes/class-maintenance_reminder.php:81
+#: lib/includes/classes/class-sms_system.php:29
+#: lib/includes/wc_reminder_logs.php:48 lib/includes/wc_reminder_logs.php:74
+msgid "SMS"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:82
+#: lib/includes/wc_reminder_logs.php:42 lib/includes/wc_reminder_logs.php:68
+msgid "Reminder"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:83
+msgid "Last Run"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:84
+msgid "Test"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:112
+msgid "Send test to admin"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:115
+#: lib/includes/classes/class-payment_functions.php:367
+#: lib/includes/main_page.php:743 lib/includes/wc_clients.php:115
+#: lib/includes/wc_managers.php:107 lib/includes/wc_technicians.php:107
+msgid "Edit"
+msgstr "ערוך"
+
+#: lib/includes/classes/class-maintenance_reminder.php:137
+#: lib/includes/classes/class-maintenance_reminder.php:140
+#, fuzzy
+#| msgid "Email Is Required."
+msgid "To email is required"
+msgstr "נדרש דוא\"ל."
+
+#: lib/includes/classes/class-maintenance_reminder.php:152
+#: lib/includes/classes/class-maintenance_reminder.php:854
+msgid "No message defined to email"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:162
+#: lib/includes/classes/class-maintenance_reminder.php:895
+msgid "Maintenance reminder for your "
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:182
+#, fuzzy
+#| msgid "The email have been sent to the customer."
+msgid "Test email have been sent"
+msgstr "המייל נשלח ללקוח."
+
+#: lib/includes/classes/class-maintenance_reminder.php:208
+msgid "Send test email for "
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:212
+msgid "Enter Email Address"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:218
+#, fuzzy
+#| msgid "Email"
+msgid "Send Email"
+msgstr "דוא\"ל"
+
+#: lib/includes/classes/class-maintenance_reminder.php:250
+#, fuzzy
+#| msgid "Core Features"
+msgid "Pro feature"
+msgstr "תכונות ליבה"
+
+#: lib/includes/classes/class-maintenance_reminder.php:295
+msgid "Cannot run yet time have not reached"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:307
+msgid "Reminder is inactive"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:399
+#, fuzzy
+#| msgid "First name required."
+msgid "Reminder name is required."
+msgstr "נדרש שם פרטי."
+
+#: lib/includes/classes/class-maintenance_reminder.php:402
+#, fuzzy
+#| msgid "Select Device"
+msgid "Please select interval to send reminder."
+msgstr "תבחר מכשיר"
+
+#: lib/includes/classes/class-maintenance_reminder.php:405
+msgid "Add some description to recognize purpose of reminder."
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:408
+msgid "Reminders need email body detail to submit."
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:411
+msgid "Select device type for which this reminder is."
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:414
+msgid "Select a brand for which this reminder is."
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:417
+msgid "Turn on email reminder or deactivate it."
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:420
+msgid "Turn on SMS reminder or deactivate."
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:423
+msgid "Keep reminder active or deactive."
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:458
+#, fuzzy
+#| msgid "You have added tax rate."
+msgid "You have added reminder."
+msgstr "הוספת שיעור מס."
+
+#: lib/includes/classes/class-maintenance_reminder.php:481
+#, fuzzy
+#| msgid "You have added status."
+msgid "You have updated reminder."
+msgstr "הוספת סטטוס."
+
+#: lib/includes/classes/class-maintenance_reminder.php:521
+msgid "Update Maintenance Reminder"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:529
+#: lib/includes/classes/class-maintenance_reminder.php:679
+#, fuzzy
+#| msgid "Service Name"
+msgid "Reminder Name"
+msgstr "שם השירות"
+
+#: lib/includes/classes/class-maintenance_reminder.php:535
+#: lib/includes/classes/class-maintenance_reminder.php:686
+msgid "Run After"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:544
+#: lib/includes/classes/class-maintenance_reminder.php:688
+#, fuzzy
+#| msgid "Select tax"
+msgid "Select Time Interval"
+msgstr "בחר מס"
+
+#: lib/includes/classes/class-maintenance_reminder.php:545
+#: lib/includes/classes/class-maintenance_reminder.php:689
+msgid "7 Days"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:546
+#: lib/includes/classes/class-maintenance_reminder.php:690
+msgid "30 Days"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:547
+#: lib/includes/classes/class-maintenance_reminder.php:691
+#: lib/includes/classes/class-maintenance_reminder.php:692
+msgid "90 Days"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:548
+msgid "180 Days"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:549
+#: lib/includes/classes/class-maintenance_reminder.php:693
+msgid "365 Days"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:554
+#: lib/includes/classes/class-maintenance_reminder.php:701
+#: lib/includes/classes/class-payment_functions.php:347
+#: lib/includes/classes/class-payment_functions.php:1102
+#: lib/includes/classes/class-wcrb_taxes.php:71 lib/includes/main_page.php:700
+#: lib/includes/theme_functions.php:2020 lib/includes/wc_jobs.php:478
+msgid "Description"
+msgstr "תיאור"
+
+#: lib/includes/classes/class-maintenance_reminder.php:561
+#: lib/includes/classes/class-maintenance_reminder.php:710
+#, fuzzy
+#| msgid "Installation Message"
+msgid "Email Message"
+msgstr "הודעת התקנה"
+
+#: lib/includes/classes/class-maintenance_reminder.php:562
+#: lib/includes/classes/class-maintenance_reminder.php:567
+#: lib/includes/classes/class-maintenance_reminder.php:711
+#: lib/includes/classes/class-maintenance_reminder.php:728
+msgid "Keywords available to use"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:567
+#: lib/includes/classes/class-maintenance_reminder.php:728
+msgid "SMS Message"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:573
+#: lib/includes/classes/class-maintenance_reminder.php:582
+#: lib/includes/classes/class-maintenance_reminder.php:738
+#: lib/includes/classes/class-maintenance_reminder.php:749
+msgid "For "
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:591
+#: lib/includes/classes/class-maintenance_reminder.php:764
+msgid "Activate Email Reminder"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:597
+#: lib/includes/classes/class-maintenance_reminder.php:766
+#, fuzzy
+#| msgid "Order Status"
+msgid "Email Reminder Status"
+msgstr "מצב הזמנה"
+
+#: lib/includes/classes/class-maintenance_reminder.php:599
+#: lib/includes/classes/class-maintenance_reminder.php:611
+#: lib/includes/classes/class-maintenance_reminder.php:623
+#: lib/includes/classes/class-maintenance_reminder.php:768
+#: lib/includes/classes/class-maintenance_reminder.php:778
+#: lib/includes/classes/class-maintenance_reminder.php:788
+#: lib/includes/classes/class-payment_functions.php:1114
+#: lib/includes/classes/class-wcrb_taxes.php:198
+#: lib/includes/theme_functions.php:2032
+msgid "Inactive"
+msgstr "לֹא פָּעִיל"
+
+#: lib/includes/classes/class-maintenance_reminder.php:603
+#: lib/includes/classes/class-maintenance_reminder.php:774
+msgid "Activate SMS Reminder"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:609
+#: lib/includes/classes/class-maintenance_reminder.php:776
+#, fuzzy
+#| msgid "Order Status"
+msgid "SMS Reminder Status"
+msgstr "מצב הזמנה"
+
+#: lib/includes/classes/class-maintenance_reminder.php:615
+#: lib/includes/classes/class-maintenance_reminder.php:621
+#: lib/includes/classes/class-maintenance_reminder.php:784
+#: lib/includes/classes/class-maintenance_reminder.php:786
+#, fuzzy
+#| msgid "Order Status"
+msgid "Reminder Status"
+msgstr "מצב הזמנה"
+
+#: lib/includes/classes/class-maintenance_reminder.php:634
+#, fuzzy
+#| msgid "Update Brand"
+msgid "Update Reminder"
+msgstr "עדכן את המותג"
+
+#: lib/includes/classes/class-maintenance_reminder.php:635
+#: lib/includes/classes/class-maintenance_reminder.php:805
+#: lib/includes/classes/class-payment_functions.php:1136
+#, fuzzy
+#| msgid "(*) fields are required"
+msgid "fields are required"
+msgstr "שדות נדרשים"
+
+#: lib/includes/classes/class-maintenance_reminder.php:657
+#: lib/includes/classes/class-payment_functions.php:1042
+#: lib/includes/theme_functions.php:1957
+#, fuzzy
+#| msgid "Add New"
+msgid "Add new"
+msgstr "הוסף חדש"
+
+#: lib/includes/classes/class-maintenance_reminder.php:664
+msgid "Maintenance Reminder"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:821
+msgid "Job ID and Reminder ID are required to send email reminder"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:827
+#: lib/includes/classes/class-maintenance_reminder.php:932
+#, fuzzy
+#| msgid "Order Information"
+msgid "Customer not set for this job"
+msgstr "מידע על ההזמנה"
+
+#: lib/includes/classes/class-maintenance_reminder.php:835
+msgid "Could not find the email for customer"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:841
+#: lib/includes/classes/class-maintenance_reminder.php:946
+msgid "Customer opted out for this email"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:848
+#, fuzzy
+#| msgid "Email is not valid"
+msgid "Email is not active to send"
+msgstr "האימייל אינו חוקי"
+
+#: lib/includes/classes/class-maintenance_reminder.php:927
+msgid "Job ID and Reminder ID are required to send SMS reminder"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:940
+msgid "Could not find the phone number of customer"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:953
+msgid "SMS is not active to send"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:958
+msgid "No message defined to sms"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:1022
+msgid "Is not an array"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:1025
+#, fuzzy
+#| msgid "Requires a customer id."
+msgid "Missing customer id"
+msgstr "דורש מזהה לקוח."
+
+#: lib/includes/classes/class-maintenance_reminder.php:1028
+msgid "Missing Job id"
+msgstr ""
+
+#: lib/includes/classes/class-maintenance_reminder.php:1031
+msgid "Missing reminder id"
+msgstr ""
+
+#: lib/includes/classes/class-parts.php:31
+msgid "Part name, manufacturing code and price are required fields."
+msgstr ""
+
+#: lib/includes/classes/class-parts.php:55
+msgid ""
+"Part Added to add featured image, features and other information go to parts."
+msgstr ""
+
+#: lib/includes/classes/class-parts.php:58
+msgid "Part with same name already exists"
+msgstr ""
+
+#: lib/includes/classes/class-parts.php:91
+#: lib/includes/classes/class-parts.php:124
+#, fuzzy
+#| msgid "Select tax"
+msgid "Select Brand"
+msgstr "בחר מס"
+
+#: lib/includes/classes/class-parts.php:109
+#, fuzzy
+#| msgid "Add a new customer"
+msgid "Add a new part"
+msgstr "הוסף לקוח חדש"
+
+#: lib/includes/classes/class-parts.php:117
+#: lib/includes/reports/large_invoice.php:407
+#: lib/includes/reports/large_invoice.php:667 lib/includes/wc_products.php:227
+msgid "Part Name"
+msgstr "שם חלקי"
+
+#: lib/includes/classes/class-parts.php:128
+#, fuzzy
+#| msgid "Add New Brand"
+msgid "Add Brand"
+msgstr "הוסף מותג חדש"
+
+#: lib/includes/classes/class-parts.php:136 lib/includes/wc_products.php:98
+#: lib/includes/wc_products.php:356
+msgid "Manufacturing Code"
+msgstr "קוד ייצור"
+
+#: lib/includes/classes/class-parts.php:142 lib/includes/wc_products.php:104
+#: lib/includes/wc_products.php:228 lib/includes/wc_products.php:360
+msgid "Stock Code"
+msgstr "קוד מלאי"
+
+#: lib/includes/classes/class-parts.php:150
+#, fuzzy
+#| msgid "Price"
+msgid "Part Price"
+msgstr "מחיר"
+
+#: lib/includes/classes/class-parts.php:164
+#: lib/includes/classes/class-payment_functions.php:142
+#: lib/includes/classes/class-payment_functions.php:292
+#: lib/includes/classes/class-services.php:152
+#: lib/includes/classes/class-wcrb_taxes.php:214
+#: lib/includes/theme_functions.php:1491 lib/includes/theme_functions.php:1756
+#: lib/includes/theme_functions.php:1860 lib/includes/theme_functions.php:1937
+#: lib/includes/theme_functions.php:2066 lib/includes/wc_managers.php:315
+msgid "(*) fields are required"
+msgstr "שדות נדרשים"
+
+#: lib/includes/classes/class-payment_functions.php:71
+#, fuzzy
+#| msgid "Case Number"
+msgid "Case number"
+msgstr "מספר תיק"
+
+#: lib/includes/classes/class-payment_functions.php:75
+#: lib/includes/classes/class-payment_functions.php:221
+msgid "Payable"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:77
+#: lib/includes/classes/class-payment_functions.php:222
+msgid "Paying"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:84
+#: lib/includes/classes/class-payment_functions.php:230
+msgid "Notes"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:94
+#: lib/includes/classes/class-payment_functions.php:238
+#, fuzzy
+#| msgid "Payment Status"
+msgid "Payment Date"
+msgstr "מצב תשלום"
+
+#: lib/includes/classes/class-payment_functions.php:105
+#: lib/includes/classes/class-payment_functions.php:251
+#: lib/includes/classes/class-payment_functions.php:313
+#: lib/includes/reports/large_invoice.php:47
+#: lib/includes/theme_functions.php:3651 lib/includes/wc_jobs.php:176
+#: lib/includes/wc_jobs.php:1251
+msgid "Payment Status"
+msgstr "מצב תשלום"
+
+#: lib/includes/classes/class-payment_functions.php:106
+#: lib/includes/classes/class-payment_functions.php:252
+#, fuzzy
+#| msgid "Select Parts"
+msgid "Select Status"
+msgstr "בחר חלקים"
+
+#: lib/includes/classes/class-payment_functions.php:112
+#: lib/includes/classes/class-payment_functions.php:263
+#, fuzzy
+#| msgid "Payment"
+msgid "Payment Method"
+msgstr "תשלום"
+
+#: lib/includes/classes/class-payment_functions.php:114
+#: lib/includes/classes/class-payment_functions.php:265
+#, fuzzy
+#| msgid "Select tax"
+msgid "Select Method"
+msgstr "בחר מס"
+
+#: lib/includes/classes/class-payment_functions.php:124
+#, fuzzy
+#| msgid "Tax Status"
+msgid "Change job status"
+msgstr "מצב מס"
+
+#: lib/includes/classes/class-payment_functions.php:129
+#, fuzzy
+#| msgid "Payment"
+msgid "Payment Amount"
+msgstr "תשלום"
+
+#: lib/includes/classes/class-payment_functions.php:140
+#: lib/includes/classes/class-payment_functions.php:291
+#, fuzzy
+#| msgid "Payment"
+msgid "Add Payment"
+msgstr "תשלום"
+
+#: lib/includes/classes/class-payment_functions.php:149
+msgid "Not payable balance"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:152
+msgid "Could not find the job id"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:169
+#: lib/includes/classes/class-payment_functions.php:214
+msgid "Make a payment"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:189
+msgid "Take On-Site Payment"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:194
+msgid "Generate Online Payment Link"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:274
+#: lib/includes/classes/class-payment_functions.php:904
+#: lib/includes/theme_functions.php:3654
+msgid "Amount"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:336
+#, fuzzy
+#| msgid "Payment Status"
+msgid "Add New Payment Status"
+msgstr "מצב תשלום"
+
+#: lib/includes/classes/class-payment_functions.php:346
+#: lib/includes/main_page.php:699
+msgid "Slug"
+msgstr "שבלול"
+
+#: lib/includes/classes/class-payment_functions.php:348
+#: lib/includes/classes/class-payment_functions.php:901
+#: lib/includes/classes/class-payment_functions.php:1063
+#: lib/includes/classes/class-payment_functions.php:1109
+#: lib/includes/classes/class-reports_customers.php:135
+#: lib/includes/classes/class-reports_technicians.php:142
+#: lib/includes/classes/class-wcrb_taxes.php:73 lib/includes/main_page.php:709
+#: lib/includes/reports/report_functions.php:181
+#: lib/includes/theme_functions.php:1979 lib/includes/theme_functions.php:2027
+msgid "Status"
+msgstr "סטטוס"
+
+#: lib/includes/classes/class-payment_functions.php:366
+#: lib/includes/classes/class-wcrb_taxes.php:89 lib/includes/main_page.php:742
+#, fuzzy
+#| msgid "Tax Status"
+msgid "Change Status"
+msgstr "מצב מס"
+
+#: lib/includes/classes/class-payment_functions.php:377
+#, fuzzy
+#| msgid "Payment Status"
+msgid "Payment Methods"
+msgstr "מצב תשלום"
+
+#: lib/includes/classes/class-payment_functions.php:382
+#, fuzzy
+#| msgid "Select Parts"
+msgid "Select Payment Methods"
+msgstr "בחר חלקים"
+
+#: lib/includes/classes/class-payment_functions.php:411
+#, fuzzy
+#| msgid "Update "
+msgid "Update Methods"
+msgstr "עדכון"
+
+#: lib/includes/classes/class-payment_functions.php:442
+#: lib/includes/theme_functions.php:84
+msgid "Name required"
+msgstr "שם (חובה"
+
+#: lib/includes/classes/class-payment_functions.php:444
+#: lib/includes/theme_functions.php:86
+msgid "Slug is required"
+msgstr "יש צורך בשבלול"
+
+#: lib/includes/classes/class-payment_functions.php:458
+#: lib/includes/theme_functions.php:102
+#, fuzzy
+#| msgid "You have added status."
+msgid "You have updated status."
+msgstr "הוספת סטטוס."
+
+#: lib/includes/classes/class-payment_functions.php:468
+#, fuzzy
+#| msgid "You have added status."
+msgid "You have added payment status."
+msgstr "הוספת סטטוס."
+
+#: lib/includes/classes/class-payment_functions.php:485
+msgid "Woo Method and WooCommerce should be active."
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:490
+#: lib/includes/classes/class-payment_functions.php:495
+#, fuzzy
+#| msgid "Unknown form."
+msgid "Unknown data!"
+msgstr "טופס לא ידוע."
+
+#: lib/includes/classes/class-payment_functions.php:499
+msgid "Pro feature! Plugin activation required."
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:514
+msgid ""
+"The remaining amount is less than 1 which is not enough to create "
+"WooCommerce Order."
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:521
+msgid "Existing WooCommerce order numbers for this job"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:528
+msgid "Something went wrong."
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:563
+#, fuzzy
+#| msgid "Payment"
+msgid "Payment link"
+msgstr "תשלום"
+
+#: lib/includes/classes/class-payment_functions.php:563
+#, fuzzy
+#| msgid "New Order"
+msgid "View Order"
+msgstr "הזמנה חדשה"
+
+#: lib/includes/classes/class-payment_functions.php:574
+#, fuzzy
+#| msgid "The email have been sent to the customer."
+msgid "Order generated and sent to customer."
+msgstr "המייל נשלח ללקוח."
+
+#: lib/includes/classes/class-payment_functions.php:607
+msgid "Online Payment Link for You Job"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:611
+msgid "Please find your online payment link below."
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:615
+#, fuzzy
+#| msgid "Pick and delivery charges"
+msgid "Please pay online by "
+msgstr "דמי איסוף ומשלוח"
+
+#: lib/includes/classes/class-payment_functions.php:615
+msgid "Clicking Here"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:617
+msgid "Copy the url : "
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:622
+#, fuzzy
+#| msgid "Enter details about job."
+msgid "Check details about your job online"
+msgstr "הזן פרטים על המשרה."
+
+#: lib/includes/classes/class-payment_functions.php:623
+#: lib/includes/theme_functions.php:3045 lib/includes/theme_functions.php:3485
+#: lib/shortcodes/book_my_service.php:706
+msgid "Click to open in browser"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:632
+msgid "Payment link sent"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:645
+#, fuzzy
+#| msgid "Parts"
+msgid "Part"
+msgstr "חלקים"
+
+#: lib/includes/classes/class-payment_functions.php:650
+#: lib/includes/wc_services.php:8
+msgid "Service"
+msgstr "שירות"
+
+#: lib/includes/classes/class-payment_functions.php:655
+#: lib/includes/reports/large_invoice.php:398
+msgid "Other"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:660
+#: lib/includes/wc_products.php:7
+msgid "Product"
+msgstr "מוצר"
+
+#: lib/includes/classes/class-payment_functions.php:729
+msgid "Order is waiting payment."
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:730
+msgid "Order created via RepairBuddy CRM by staff"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:748
+#, fuzzy
+#| msgid "User Updated!"
+msgid "Payment methods updated!"
+msgstr "משתמש עודכן!"
+
+#: lib/includes/classes/class-payment_functions.php:751
+#: lib/includes/classes/class-payment_functions.php:755
+#, fuzzy
+#| msgid "Invalid Form"
+msgid "Invalid format"
+msgstr "טופס לא חוקי"
+
+#: lib/includes/classes/class-payment_functions.php:783
+#, fuzzy
+#| msgid "Unknown form."
+msgid "Unknown Job."
+msgstr "טופס לא ידוע."
+
+#: lib/includes/classes/class-payment_functions.php:785
+msgid "Cannot identify your access."
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:787
+msgid "Status, Method and amount is required."
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:812
+#, fuzzy
+#| msgid "Payment"
+msgid "Payment added!"
+msgstr "תשלום"
+
+#: lib/includes/classes/class-payment_functions.php:864
+#, fuzzy
+#| msgid "Payment"
+msgid "Payment added"
+msgstr "תשלום"
+
+#: lib/includes/classes/class-payment_functions.php:895
+msgid "ON"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:897
+msgid "JOB"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:899
+#: lib/includes/theme_functions.php:3649
+#, fuzzy
+#| msgid "Delivered"
+msgid "Receiver"
+msgstr "נמסר"
+
+#: lib/includes/classes/class-payment_functions.php:900
+#: lib/includes/theme_functions.php:3650
+msgid "Method"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:903
+msgid "Validity"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:950
+#: lib/includes/reports/large_invoice.php:44
+#: lib/includes/reports/repair_order.php:85
+msgid "Order"
+msgstr "להזמין"
+
+#: lib/includes/classes/class-payment_functions.php:1048
+#: lib/includes/theme_functions.php:1626 lib/includes/theme_functions.php:1963
+msgid "Update"
+msgstr "עדכון"
+
+#: lib/includes/classes/class-payment_functions.php:1080
+#: lib/includes/theme_functions.php:1996
+msgid "Status Name"
+msgstr "שם סטטוס"
+
+#: lib/includes/classes/class-payment_functions.php:1084
+#: lib/includes/theme_functions.php:2000
+msgid "Name the status to recognize."
+msgstr "תן שם לסטטוס שיש לזהות."
+
+#: lib/includes/classes/class-payment_functions.php:1090
+#: lib/includes/theme_functions.php:2006
+msgid "Status Slug"
+msgstr "Slug סטטוס"
+
+#: lib/includes/classes/class-payment_functions.php:1094
+#: lib/includes/theme_functions.php:2010
+msgid "Slug is required to recognize the status make sure to not change it."
+msgstr "Slug נדרש לזהות את המצב הקפד לא לשנות אותו."
+
+#: lib/includes/classes/class-payment_functions.php:1306
+msgid "Pay Now"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:1327
+msgid "Cash"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:1334
+msgid "Bank Transfer"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:1341
+#, fuzzy
+#| msgid "Check Now!"
+msgid "Check"
+msgstr "בדוק עכשיו!"
+
+#: lib/includes/classes/class-payment_functions.php:1348
+msgid "Swipe Transaction"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:1355
+#, fuzzy
+#| msgid "Payment"
+msgid "Mobile Payments"
+msgstr "תשלום"
+
+#: lib/includes/classes/class-payment_functions.php:1362
+msgid "WooCommerce"
+msgstr ""
+
+#: lib/includes/classes/class-payment_functions.php:1366
+msgid "WooCommerce needs to be active to process orders."
+msgstr ""
+
+#: lib/includes/classes/class-rb_myaccount.php:52 lib/includes/main_page.php:54
+msgid "Dashboard"
+msgstr "לוח מחוונים"
+
+#: lib/includes/classes/class-rb_myaccount.php:62
+msgid "My "
+msgstr ""
+
+#: lib/includes/classes/class-rb_myaccount.php:76
+msgid "Edit Profile"
+msgstr "ערוך פרופיל"
+
+#: lib/includes/classes/class-rb_myaccount.php:80
+msgid "Logout"
+msgstr "להתנתק"
+
+#: lib/includes/classes/class-rb_myaccount.php:124
+#: lib/includes/theme_functions.php:3128
+msgid "You do not have permission to view this record."
+msgstr "אין לך הרשאה לצפות ברשומה זו."
+
+#: lib/includes/classes/class-rb_myaccount.php:128
+msgid "Go Back"
+msgstr ""
+
+#: lib/includes/classes/class-rb_myaccount.php:130
+#: lib/includes/theme_functions.php:3134
+msgid ""
+"Here you can check your jobs and their statuses also you can request new "
+"quote."
+msgstr ""
+"כאן אתה יכול לבדוק את המשרות שלך ואת הסטטוסים שלהן גם אתה יכול לבקש הצעת "
+"מחיר חדשה."
+
+#: lib/includes/classes/class-rb_myaccount.php:131
+#: lib/includes/theme_functions.php:3135
+msgid "Filter Jobs"
+msgstr "עבודות סינון"
+
+#: lib/includes/classes/class-rb_myaccount.php:161
+msgid "You can book a new"
+msgstr ""
+
+#: lib/includes/classes/class-rb_myaccount.php:187
+msgid "Your"
+msgstr ""
+
+#: lib/includes/classes/class-rb_myaccount.php:190
+#, fuzzy
+#| msgid "Add Field"
+msgid "Add Your"
+msgstr "הוסף שדה"
+
+#: lib/includes/classes/class-rb_myaccount.php:196 lib/includes/wc_jobs.php:477
+msgid "Label"
+msgstr ""
+
+#: lib/includes/classes/class-rb_myaccount.php:388
+#: lib/shortcodes/book_my_service.php:245
+#: lib/shortcodes/book_my_service.php:339
+#: lib/shortcodes/book_my_service.php:421 lib/shortcodes/my_account.php:227
+#: lib/shortcodes/order_status.php:54 lib/shortcodes/request_quote.php:126
+#: lib/shortcodes/start_job_by_device.php:183
+#: lib/shortcodes/type_grouped_service.php:269
+msgid "Something is wrong with your submission!"
+msgstr "משהו לא בסדר בהגשה שלך!"
+
+#: lib/includes/classes/class-rb_myaccount.php:395
+#, fuzzy
+#| msgid "Email Customer"
+msgid "Missing customer"
+msgstr "דוא\"ל ללקוח"
+
+#: lib/includes/classes/class-rb_myaccount.php:408
+#, fuzzy
+#| msgid "Select Device"
+msgid "Please select "
+msgstr "תבחר מכשיר"
+
+#: lib/includes/classes/class-rb_myaccount.php:411
+#: lib/includes/classes/class-rb_myaccount.php:414
+#, fuzzy
+#| msgid "Please enter job details."
+msgid "Please enter "
+msgstr "נא להזין את פרטי המשרה."
+
+#: lib/includes/classes/class-rb_myaccount.php:429
+msgid "You already have device with same "
+msgstr ""
+
+#: lib/includes/classes/class-rb_myaccount.php:467
+#, fuzzy
+#| msgid "User Updated!"
+msgid "Records updated!"
+msgstr "משתמש עודכן!"
+
+#: lib/includes/classes/class-reports_customers.php:27
+#: lib/includes/classes/class-reports_technicians.php:27
+#: lib/includes/reports/report_functions.php:24
+msgid "Select options to generate report"
+msgstr ""
+
+#: lib/includes/classes/class-reports_customers.php:35
+#: lib/includes/classes/class-reports_technicians.php:35
+#: lib/includes/reports/report_functions.php:31
+#, fuzzy
+#| msgid "Order Date"
+msgid "From Date"
+msgstr "תאריך הזמנה"
+
+#: lib/includes/classes/class-reports_customers.php:41
+#: lib/includes/classes/class-reports_technicians.php:41
+#: lib/includes/reports/report_functions.php:37
+msgid "To Date"
+msgstr ""
+
+#: lib/includes/classes/class-reports_customers.php:48
+#: lib/includes/theme_functions.php:4795
+#: lib/shortcodes/start_job_by_device.php:51
+#: lib/shortcodes/start_job_by_device.php:52
+msgid "Select Customer"
+msgstr "בחר לקוח"
+
+#: lib/includes/classes/class-reports_customers.php:56
+#: lib/includes/classes/class-reports_technicians.php:62
+#: lib/includes/classes/class-sms_system.php:110
+#: lib/includes/reports/report_functions.php:45
+#, fuzzy
+#| msgid "Select tax for service"
+msgid "Select job status to include"
+msgstr "בחר מס לשירות"
+
+#: lib/includes/classes/class-reports_customers.php:63
+#: lib/includes/classes/class-reports_technicians.php:69
+#: lib/includes/reports/report_functions.php:50
+msgid "Select payment status to include"
+msgstr ""
+
+#: lib/includes/classes/class-reports_customers.php:76
+#: lib/includes/classes/class-reports_technicians.php:82
+#: lib/includes/reports/report_functions.php:60
+msgid "Generate Report"
+msgstr ""
+
+#: lib/includes/classes/class-reports_customers.php:87
+#: lib/includes/classes/class-reports_customers.php:197
+#: lib/includes/classes/class-reports_technicians.php:94
+#: lib/includes/classes/class-reports_technicians.php:204
+#: lib/includes/reports/report_functions.php:137
+msgid "Report is not defined"
+msgstr ""
+
+#: lib/includes/classes/class-reports_customers.php:103
+#: lib/includes/classes/class-reports_technicians.php:110
+msgid "Jobs Summary By - "
+msgstr ""
+
+#: lib/includes/classes/class-reports_customers.php:121
+#: lib/includes/classes/class-reports_customers.php:224
+#: lib/includes/classes/class-reports_technicians.php:128
+#: lib/includes/classes/class-reports_technicians.php:232
+#: lib/includes/reports/report_functions.php:167
+msgid "Today"
+msgstr ""
+
+#: lib/includes/classes/class-reports_customers.php:122
+#: lib/includes/classes/class-reports_customers.php:225
+#: lib/includes/classes/class-reports_technicians.php:129
+#: lib/includes/classes/class-reports_technicians.php:233
+#: lib/includes/reports/report_functions.php:168
+msgid "Statement Period"
+msgstr ""
+
+#: lib/includes/classes/class-reports_customers.php:132
+#: lib/includes/classes/class-reports_technicians.php:139
+#: lib/includes/reports/report_functions.php:178
+#: lib/includes/theme_functions.php:3648 lib/includes/wc_reminder_logs.php:33
+#: lib/includes/wc_reminder_logs.php:59
+msgid "Date"
+msgstr ""
+
+#: lib/includes/classes/class-reports_customers.php:133
+#: lib/includes/classes/class-reports_technicians.php:140
+#: lib/includes/reports/report_functions.php:179
+msgid "Tech"
+msgstr ""
+
+#: lib/includes/classes/class-reports_customers.php:134
+#: lib/includes/classes/class-reports_technicians.php:141
+#: lib/includes/reports/report_functions.php:180
+#, fuzzy
+#| msgid "Delivered"
+msgid "Delivery"
+msgstr "נמסר"
+
+#: lib/includes/classes/class-reports_customers.php:136
+#: lib/includes/classes/class-reports_technicians.php:143
+#: lib/includes/reports/report_functions.php:182
+#: lib/includes/theme_functions.php:2734
+msgid "Payment"
+msgstr "תשלום"
+
+#: lib/includes/classes/class-reports_customers.php:139
+#: lib/includes/classes/class-reports_customers.php:240
+#: lib/includes/classes/class-reports_technicians.php:146
+#: lib/includes/classes/class-reports_technicians.php:248
+#: lib/includes/reports/report_functions.php:185
+#, fuzzy
+#| msgid "Extras Tax"
+msgid "Extras"
+msgstr "מס תוספות"
+
+#: lib/includes/classes/class-reports_customers.php:173
+#: lib/includes/classes/class-reports_technicians.php:180
+#: lib/includes/reports/report_functions.php:218
+#, fuzzy
+#| msgid "Parts Total"
+msgid "Taxes Total"
+msgstr "חלקים סך הכל"
+
+#: lib/includes/classes/class-reports_customers.php:185
+#: lib/includes/classes/class-reports_customers.php:297
+#: lib/includes/classes/class-reports_technicians.php:192
+#: lib/includes/classes/class-reports_technicians.php:305
+#: lib/includes/reports/report_functions.php:230
+msgid "This is computer generated statement does not need signature."
+msgstr ""
+
+#: lib/includes/classes/class-reports_customers.php:188
+#: lib/includes/classes/class-reports_customers.php:300
+#: lib/includes/classes/class-reports_technicians.php:195
+#: lib/includes/classes/class-reports_technicians.php:308
+#: lib/includes/reports/large_invoice.php:271
+#: lib/includes/reports/repair_label.php:65
+#: lib/includes/reports/repair_order.php:197
+#: lib/includes/reports/report_functions.php:233
+msgid "Print"
+msgstr "הדפס"
+
+#: lib/includes/classes/class-reports_customers.php:207
+msgid "Customers Job Summary"
+msgstr ""
+
+#: lib/includes/classes/class-reports_customers.php:235
+#: lib/includes/classes/class-reports_technicians.php:243
+msgid "Sr#"
+msgstr ""
+
+#: lib/includes/classes/class-reports_customers.php:263
+#: lib/includes/classes/class-reports_technicians.php:271
+msgid "Undefined"
+msgstr ""
+
+#: lib/includes/classes/class-reports_customers.php:309
+#: lib/includes/classes/class-reports_technicians.php:317
+#: lib/includes/reports/report_functions.php:289
+#: lib/includes/theme_functions.php:2664
+msgid "You are not logged in."
+msgstr "אתה לא מחובר."
+
+#: lib/includes/classes/class-reports_customers.php:348
+#: lib/includes/classes/class-reports_technicians.php:356
+#: lib/includes/reports/report_functions.php:331
+msgid "Couldn't find any post related to given date range."
+msgstr ""
+
+#: lib/includes/classes/class-reports_technicians.php:214
+#, fuzzy
+#| msgid "Technicians"
+msgid "Technicians Job Summary"
+msgstr "טכנאים"
+
+#: lib/includes/classes/class-services.php:30
+msgid "Service name and service cost are required fields."
+msgstr ""
+
+#: lib/includes/classes/class-services.php:52
+msgid ""
+"Service Added to add featured image, warranty and other information go to "
+"services."
+msgstr ""
+
+#: lib/includes/classes/class-services.php:55
+msgid "Service with same name already exists"
+msgstr ""
+
+#: lib/includes/classes/class-services.php:87
+#, fuzzy
+#| msgid "Select Service Tax"
+msgid "Select Service Type"
+msgstr "בחר מס שירות"
+
+#: lib/includes/classes/class-services.php:105
+#, fuzzy
+#| msgid "Add new Service"
+msgid "Add a new service"
+msgstr "הוסף שירות חדש"
+
+#: lib/includes/classes/class-services.php:113
+#: lib/includes/reports/large_invoice.php:522
+#: lib/includes/reports/large_invoice.php:719 lib/includes/wc_services.php:331
+msgid "Service Name"
+msgstr "שם השירות"
+
+#: lib/includes/classes/class-services.php:120
+#, fuzzy
+#| msgid "Select tax"
+msgid "Select Type"
+msgstr "בחר מס"
+
+#: lib/includes/classes/class-services.php:124
+#, fuzzy
+#| msgid "Add New Service Type"
+msgid "Add Service Type"
+msgstr "הוסף סוג שירות חדש"
+
+#: lib/includes/classes/class-services.php:138 lib/includes/wc_services.php:334
+msgid "Service Cost"
+msgstr "עלות שירות"
+
+#: lib/includes/classes/class-sms_system.php:48
+msgid ""
+"Activation of plugin is required to send SMS. However you can still add and "
+"gateways reminders"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:53
+msgid "Select your SMS Gateway and enter its API codes."
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:63
+msgid "Activate SMS for selective statuses"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:78
+#: lib/includes/classes/class-sms_system.php:84
+#, fuzzy
+#| msgid "Select tax"
+msgid "Select SMS Gateway"
+msgstr "בחר מס"
+
+#: lib/includes/classes/class-sms_system.php:102
+msgid "Send message when status changed to"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:112
+msgid ""
+"To make SMS working do not forget to add message in status message field by "
+"editing the status."
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:130
+msgid "Last SMS Response"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:149
+msgid "Twilio"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:150
+msgid "Releans"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:151
+msgid "Capitole Mobile"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:152
+msgid "Bite Lietuva"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:153
+msgid "SMSChef"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:203
+#, fuzzy
+#| msgid "Account Links"
+msgid "Account SID"
+msgstr "קישורי חשבון"
+
+#: lib/includes/classes/class-sms_system.php:215
+msgid "Auth Token"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:227
+#, fuzzy
+#| msgid "Phone Number"
+msgid "From Number"
+msgstr "מספר טלפון"
+
+#: lib/includes/classes/class-sms_system.php:246
+#, fuzzy
+#| msgid "Order ID"
+msgid "Sender ID"
+msgstr "מספר הזמנה"
+
+#: lib/includes/classes/class-sms_system.php:258
+msgid "API Key"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:279
+msgid "Secret"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:290
+msgid "Mode (devices, credits)"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:301
+#, fuzzy
+#| msgid "Device"
+msgid "Device ID"
+msgstr "התקן"
+
+#: lib/includes/classes/class-sms_system.php:312
+msgid "Sim (1, 2, 3)"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:333
+#: lib/includes/classes/class-sms_system.php:379
+msgid "Username"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:338
+msgid "Your connection ID (login)"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:346
+#: lib/includes/classes/class-sms_system.php:392
+#: lib/includes/classes/class-sms_system.php:397
+#, fuzzy
+#| msgid "Lost Password"
+msgid "Password"
+msgstr "סיסמה אבודה"
+
+#: lib/includes/classes/class-sms_system.php:351
+msgid ""
+"Your API password (available via \"SMS\" > \"My API\" > \"API settings\")"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:359
+msgid "Sender"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:364
+msgid ""
+"(Optional) by default short number or personalized sender (11 characters "
+"max.)"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:384
+msgid "Your Username"
+msgstr ""
+
+#: lib/includes/classes/class-sms_system.php:473
+#, fuzzy
+#| msgid "Settings saved!"
+msgid "Settings have been saved!"
+msgstr "הגדרות נשמרו!"
+
+#: lib/includes/classes/class-sms_system.php:666
+#: lib/includes/classes/class-sms_system.php:729
+#: lib/includes/classes/class-sms_system.php:771
+#: lib/includes/classes/class-sms_system.php:813
+#: lib/includes/classes/class-sms_system.php:855
+msgid "SMS Sent Successfully"
+msgstr ""
+
+#: lib/includes/classes/class-wcrb_services.php:28
+#: lib/includes/classes/class-wcrb_services.php:51
+#, fuzzy
+#| msgid "Services Section"
+msgid "Service Settings"
+msgstr "מדור שירותים"
+
+#: lib/includes/classes/class-wcrb_services.php:38
+#: lib/templates/theme-parts/single-rep_services.php:36
+msgid ""
+"Below you can check price by type or brand and to get accurate value check "
+"devices."
+msgstr ""
+
+#: lib/includes/classes/class-wcrb_services.php:39
+#, fuzzy
+#| msgid "Service"
+msgid "Book Service"
+msgstr "שירות"
+
+#: lib/includes/classes/class-wcrb_services.php:57
+#: lib/includes/classes/class-wcrb_services.php:68
+#, fuzzy
+#| msgid "Service Price"
+msgid "Single Service Price Sidebar "
+msgstr "מחיר שירות"
+
+#: lib/includes/classes/class-wcrb_services.php:58
+msgid "Add some description for prices on single service page sidebar"
+msgstr ""
+
+#: lib/includes/classes/class-wcrb_services.php:65
+msgid "Disable Booking on Service Page?"
+msgstr ""
+
+#: lib/includes/classes/class-wcrb_styling.php:30
+#: lib/includes/classes/class-wcrb_styling.php:47
+msgid "Styling"
+msgstr ""
+
+#: lib/includes/classes/class-wcrb_styling.php:56
+#, fuzzy
+#| msgid "Primary Tax"
+msgid "Primary Color "
+msgstr "מס ראשוני"
+
+#: lib/includes/classes/class-wcrb_styling.php:63
+msgid "Secondary Color "
+msgstr ""
+
+#: lib/includes/classes/class-wcrb_taxes.php:32
+#, fuzzy
+#| msgid "Enable Taxes"
+msgid "Manage Taxes"
+msgstr "אפשר מסים"
+
+#: lib/includes/classes/class-wcrb_taxes.php:61
+msgid "Add New Tax"
+msgstr "הוסף מס חדש"
+
+#: lib/includes/classes/class-wcrb_taxes.php:72
+msgid "Rate (%)"
+msgstr "ציון (%)"
+
+#: lib/includes/classes/class-wcrb_taxes.php:95
+#, fuzzy
+#| msgid "Settings"
+msgid "Tax Settings"
+msgstr "הגדרות"
+
+#: lib/includes/classes/class-wcrb_taxes.php:102
+msgid "Enable Taxes"
+msgstr "אפשר מסים"
+
+#: lib/includes/classes/class-wcrb_taxes.php:105
+#, fuzzy
+#| msgid "Parts Tax"
+msgid "Default Tax"
+msgstr "מס חלקי חילוף"
+
+#: lib/includes/classes/class-wcrb_taxes.php:107
+#: lib/includes/theme_functions.php:513 lib/includes/theme_functions.php:656
+#: lib/includes/theme_functions.php:791 lib/includes/theme_functions.php:932
+#: lib/includes/theme_functions.php:1094 lib/includes/theme_functions.php:1171
+#: lib/includes/theme_functions.php:1269 lib/includes/theme_functions.php:1336
+msgid "Select tax"
+msgstr "בחר מס"
+
+#: lib/includes/classes/class-wcrb_taxes.php:123
+msgid "Invoice Amounts Are"
+msgstr ""
+
+#: lib/includes/classes/class-wcrb_taxes.php:125
+msgid "Exclusive of Tax"
+msgstr ""
+
+#: lib/includes/classes/class-wcrb_taxes.php:126
+msgid "Inclusive of Tax"
+msgstr ""
+
+#: lib/includes/classes/class-wcrb_taxes.php:151
+msgid "Add new tax"
+msgstr "הוסף מס חדש"
+
+#: lib/includes/classes/class-wcrb_taxes.php:166
+msgid "Tax Name"
+msgstr "שם מס"
+
+#: lib/includes/classes/class-wcrb_taxes.php:170
+msgid "Name of tax to recognize."
+msgstr "שם המס שיש להכיר."
+
+#: lib/includes/classes/class-wcrb_taxes.php:176
+msgid "Tax Description"
+msgstr "תיאור מס"
+
+#: lib/includes/classes/class-wcrb_taxes.php:185
+msgid "Tax Rate"
+msgstr "שיעור מס"
+
+#: lib/includes/classes/class-wcrb_taxes.php:189
+msgid "Only numbers like 15 for 15% , 0 for 0%, 25 for 25%."
+msgstr "רק מספרים כמו 15 עבור 15%, 0 עבור 0%, 25 עבור 25%."
+
+#: lib/includes/classes/class-wcrb_taxes.php:195
+msgid "Tax Status"
+msgstr "מצב מס"
+
+#: lib/includes/classes/class-wcrb_taxes.php:211
+msgid "Add Tax"
+msgstr "הוסף מס"
+
+#: lib/includes/classes/class-wcrb_taxes.php:237
+msgid "Tax name required"
+msgstr "נדרש שם מס"
+
+#: lib/includes/classes/class-wcrb_taxes.php:239
+msgid "Tax rate is empty or not number"
+msgstr "שיעור המס ריק או לא מספר"
+
+#: lib/includes/classes/class-wcrb_taxes.php:246
+msgid "You have added tax rate."
+msgstr "הוספת שיעור מס."
+
+#: lib/includes/classes/class-wcrb_taxes.php:305 lib/includes/wc_jobs.php:907
+msgid "Invoice Amounts are set to"
+msgstr ""
+
+#: lib/includes/classes/class-wcrb_taxes.php:306 lib/includes/wc_jobs.php:908
+msgid "Tax exclusive"
+msgstr ""
+
+#: lib/includes/classes/class-woo_functions.php:48
+msgid "Stock added back in Woo inventory."
+msgstr ""
+
+#: lib/includes/classes/class-woo_functions.php:71
+msgid "Stock reduced from Woo inventory."
+msgstr ""
+
+#: lib/includes/currency_functions.php:34
+msgid "United Arab Emirates dirham"
+msgstr ""
+
+#: lib/includes/currency_functions.php:35
+msgid "Afghan afghani"
+msgstr ""
+
+#: lib/includes/currency_functions.php:36
+msgid "Albanian lek"
+msgstr ""
+
+#: lib/includes/currency_functions.php:37
+msgid "Armenian dram"
+msgstr ""
+
+#: lib/includes/currency_functions.php:38
+msgid "Netherlands Antillean guilder"
+msgstr ""
+
+#: lib/includes/currency_functions.php:39
+msgid "Angolan kwanza"
+msgstr ""
+
+#: lib/includes/currency_functions.php:40
+msgid "Argentine peso"
+msgstr ""
+
+#: lib/includes/currency_functions.php:41
+msgid "Australian dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:42
+msgid "Aruban florin"
+msgstr ""
+
+#: lib/includes/currency_functions.php:43
+msgid "Azerbaijani manat"
+msgstr ""
+
+#: lib/includes/currency_functions.php:44
+msgid "Bosnia and Herzegovina convertible mark"
+msgstr ""
+
+#: lib/includes/currency_functions.php:45
+msgid "Barbadian dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:46
+msgid "Bangladeshi taka"
+msgstr ""
+
+#: lib/includes/currency_functions.php:47
+msgid "Bulgarian lev"
+msgstr ""
+
+#: lib/includes/currency_functions.php:48
+msgid "Bahraini dinar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:49
+msgid "Burundian franc"
+msgstr ""
+
+#: lib/includes/currency_functions.php:50
+msgid "Bermudian dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:51
+msgid "Brunei dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:52
+msgid "Bolivian boliviano"
+msgstr ""
+
+#: lib/includes/currency_functions.php:53
+msgid "Brazilian real"
+msgstr ""
+
+#: lib/includes/currency_functions.php:54
+msgid "Bahamian dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:55
+msgid "Bitcoin"
+msgstr ""
+
+#: lib/includes/currency_functions.php:56
+msgid "Bhutanese ngultrum"
+msgstr ""
+
+#: lib/includes/currency_functions.php:57
+msgid "Botswana pula"
+msgstr ""
+
+#: lib/includes/currency_functions.php:58
+msgid "Belarusian ruble (old)"
+msgstr ""
+
+#: lib/includes/currency_functions.php:59
+msgid "Belarusian ruble"
+msgstr ""
+
+#: lib/includes/currency_functions.php:60
+msgid "Belize dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:61
+msgid "Canadian dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:62
+msgid "Congolese franc"
+msgstr ""
+
+#: lib/includes/currency_functions.php:63
+msgid "Swiss franc"
+msgstr ""
+
+#: lib/includes/currency_functions.php:64
+msgid "Chilean peso"
+msgstr ""
+
+#: lib/includes/currency_functions.php:65
+msgid "Chinese yuan"
+msgstr ""
+
+#: lib/includes/currency_functions.php:66
+msgid "Colombian peso"
+msgstr ""
+
+#: lib/includes/currency_functions.php:67
+msgid "Costa Rican col&oacute;n"
+msgstr ""
+
+#: lib/includes/currency_functions.php:68
+msgid "Cuban convertible peso"
+msgstr ""
+
+#: lib/includes/currency_functions.php:69
+msgid "Cuban peso"
+msgstr ""
+
+#: lib/includes/currency_functions.php:70
+msgid "Cape Verdean escudo"
+msgstr ""
+
+#: lib/includes/currency_functions.php:71
+msgid "Czech koruna"
+msgstr ""
+
+#: lib/includes/currency_functions.php:72
+msgid "Djiboutian franc"
+msgstr ""
+
+#: lib/includes/currency_functions.php:73
+msgid "Danish krone"
+msgstr ""
+
+#: lib/includes/currency_functions.php:74
+msgid "Dominican peso"
+msgstr ""
+
+#: lib/includes/currency_functions.php:75
+msgid "Algerian dinar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:76
+msgid "Egyptian pound"
+msgstr ""
+
+#: lib/includes/currency_functions.php:77
+msgid "Eritrean nakfa"
+msgstr ""
+
+#: lib/includes/currency_functions.php:78
+msgid "Ethiopian birr"
+msgstr ""
+
+#: lib/includes/currency_functions.php:79
+msgid "Euro"
+msgstr ""
+
+#: lib/includes/currency_functions.php:80
+msgid "Fijian dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:81
+msgid "Falkland Islands pound"
+msgstr ""
+
+#: lib/includes/currency_functions.php:82
+msgid "Pound sterling"
+msgstr ""
+
+#: lib/includes/currency_functions.php:83
+msgid "Georgian lari"
+msgstr ""
+
+#: lib/includes/currency_functions.php:84
+msgid "Guernsey pound"
+msgstr ""
+
+#: lib/includes/currency_functions.php:85
+msgid "Ghana cedi"
+msgstr ""
+
+#: lib/includes/currency_functions.php:86
+msgid "Gibraltar pound"
+msgstr ""
+
+#: lib/includes/currency_functions.php:87
+msgid "Gambian dalasi"
+msgstr ""
+
+#: lib/includes/currency_functions.php:88
+msgid "Guinean franc"
+msgstr ""
+
+#: lib/includes/currency_functions.php:89
+msgid "Guatemalan quetzal"
+msgstr ""
+
+#: lib/includes/currency_functions.php:90
+msgid "Guyanese dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:91
+msgid "Hong Kong dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:92
+msgid "Honduran lempira"
+msgstr ""
+
+#: lib/includes/currency_functions.php:93
+msgid "Croatian kuna"
+msgstr ""
+
+#: lib/includes/currency_functions.php:94
+msgid "Haitian gourde"
+msgstr ""
+
+#: lib/includes/currency_functions.php:95
+msgid "Hungarian forint"
+msgstr ""
+
+#: lib/includes/currency_functions.php:96
+msgid "Indonesian rupiah"
+msgstr ""
+
+#: lib/includes/currency_functions.php:97
+msgid "Israeli new shekel"
+msgstr ""
+
+#: lib/includes/currency_functions.php:98
+msgid "Manx pound"
+msgstr ""
+
+#: lib/includes/currency_functions.php:99
+msgid "Indian rupee"
+msgstr ""
+
+#: lib/includes/currency_functions.php:100
+msgid "Iraqi dinar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:101
+msgid "Iranian rial"
+msgstr ""
+
+#: lib/includes/currency_functions.php:102
+msgid "Iranian toman"
+msgstr ""
+
+#: lib/includes/currency_functions.php:103
+msgid "Icelandic kr&oacute;na"
+msgstr ""
+
+#: lib/includes/currency_functions.php:104
+msgid "Jersey pound"
+msgstr ""
+
+#: lib/includes/currency_functions.php:105
+msgid "Jamaican dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:106
+msgid "Jordanian dinar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:107
+msgid "Japanese yen"
+msgstr ""
+
+#: lib/includes/currency_functions.php:108
+msgid "Kenyan shilling"
+msgstr ""
+
+#: lib/includes/currency_functions.php:109
+msgid "Kyrgyzstani som"
+msgstr ""
+
+#: lib/includes/currency_functions.php:110
+msgid "Cambodian riel"
+msgstr ""
+
+#: lib/includes/currency_functions.php:111
+msgid "Comorian franc"
+msgstr ""
+
+#: lib/includes/currency_functions.php:112
+msgid "North Korean won"
+msgstr ""
+
+#: lib/includes/currency_functions.php:113
+msgid "South Korean won"
+msgstr ""
+
+#: lib/includes/currency_functions.php:114
+msgid "Kuwaiti dinar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:115
+msgid "Cayman Islands dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:116
+msgid "Kazakhstani tenge"
+msgstr ""
+
+#: lib/includes/currency_functions.php:117
+msgid "Lao kip"
+msgstr ""
+
+#: lib/includes/currency_functions.php:118
+msgid "Lebanese pound"
+msgstr ""
+
+#: lib/includes/currency_functions.php:119
+msgid "Sri Lankan rupee"
+msgstr ""
+
+#: lib/includes/currency_functions.php:120
+msgid "Liberian dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:121
+msgid "Lesotho loti"
+msgstr ""
+
+#: lib/includes/currency_functions.php:122
+msgid "Libyan dinar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:123
+msgid "Moroccan dirham"
+msgstr ""
+
+#: lib/includes/currency_functions.php:124
+msgid "Moldovan leu"
+msgstr ""
+
+#: lib/includes/currency_functions.php:125
+msgid "Malagasy ariary"
+msgstr ""
+
+#: lib/includes/currency_functions.php:126
+msgid "Macedonian denar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:127
+msgid "Burmese kyat"
+msgstr ""
+
+#: lib/includes/currency_functions.php:128
+msgid "Mongolian t&ouml;gr&ouml;g"
+msgstr ""
+
+#: lib/includes/currency_functions.php:129
+msgid "Macanese pataca"
+msgstr ""
+
+#: lib/includes/currency_functions.php:130
+msgid "Mauritanian ouguiya"
+msgstr ""
+
+#: lib/includes/currency_functions.php:131
+msgid "Mauritian rupee"
+msgstr ""
+
+#: lib/includes/currency_functions.php:132
+msgid "Maldivian rufiyaa"
+msgstr ""
+
+#: lib/includes/currency_functions.php:133
+msgid "Malawian kwacha"
+msgstr ""
+
+#: lib/includes/currency_functions.php:134
+msgid "Mexican peso"
+msgstr ""
+
+#: lib/includes/currency_functions.php:135
+msgid "Malaysian ringgit"
+msgstr ""
+
+#: lib/includes/currency_functions.php:136
+msgid "Mozambican metical"
+msgstr ""
+
+#: lib/includes/currency_functions.php:137
+msgid "Namibian dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:138
+msgid "Nigerian naira"
+msgstr ""
+
+#: lib/includes/currency_functions.php:139
+msgid "Nicaraguan c&oacute;rdoba"
+msgstr ""
+
+#: lib/includes/currency_functions.php:140
+msgid "Norwegian krone"
+msgstr ""
+
+#: lib/includes/currency_functions.php:141
+msgid "Nepalese rupee"
+msgstr ""
+
+#: lib/includes/currency_functions.php:142
+msgid "New Zealand dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:143
+msgid "Omani rial"
+msgstr ""
+
+#: lib/includes/currency_functions.php:144
+msgid "Panamanian balboa"
+msgstr ""
+
+#: lib/includes/currency_functions.php:145
+msgid "Sol"
+msgstr ""
+
+#: lib/includes/currency_functions.php:146
+msgid "Papua New Guinean kina"
+msgstr ""
+
+#: lib/includes/currency_functions.php:147
+msgid "Philippine peso"
+msgstr ""
+
+#: lib/includes/currency_functions.php:148
+msgid "Pakistani rupee"
+msgstr ""
+
+#: lib/includes/currency_functions.php:149
+msgid "Polish z&#x142;oty"
+msgstr ""
+
+#: lib/includes/currency_functions.php:150
+msgid "Transnistrian ruble"
+msgstr ""
+
+#: lib/includes/currency_functions.php:151
+msgid "Paraguayan guaran&iacute;"
+msgstr ""
+
+#: lib/includes/currency_functions.php:152
+msgid "Qatari riyal"
+msgstr ""
+
+#: lib/includes/currency_functions.php:153
+msgid "Romanian leu"
+msgstr ""
+
+#: lib/includes/currency_functions.php:154
+msgid "Serbian dinar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:155
+msgid "Russian ruble"
+msgstr ""
+
+#: lib/includes/currency_functions.php:156
+msgid "Rwandan franc"
+msgstr ""
+
+#: lib/includes/currency_functions.php:157
+msgid "Saudi riyal"
+msgstr ""
+
+#: lib/includes/currency_functions.php:158
+msgid "Solomon Islands dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:159
+msgid "Seychellois rupee"
+msgstr ""
+
+#: lib/includes/currency_functions.php:160
+msgid "Sudanese pound"
+msgstr ""
+
+#: lib/includes/currency_functions.php:161
+msgid "Swedish krona"
+msgstr ""
+
+#: lib/includes/currency_functions.php:162
+msgid "Singapore dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:163
+msgid "Saint Helena pound"
+msgstr ""
+
+#: lib/includes/currency_functions.php:164
+msgid "Sierra Leonean leone"
+msgstr ""
+
+#: lib/includes/currency_functions.php:165
+msgid "Somali shilling"
+msgstr ""
+
+#: lib/includes/currency_functions.php:166
+msgid "Surinamese dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:167
+msgid "South Sudanese pound"
+msgstr ""
+
+#: lib/includes/currency_functions.php:168
+msgid "S&atilde;o Tom&eacute; and Pr&iacute;ncipe dobra"
+msgstr ""
+
+#: lib/includes/currency_functions.php:169
+msgid "Syrian pound"
+msgstr ""
+
+#: lib/includes/currency_functions.php:170
+msgid "Swazi lilangeni"
+msgstr ""
+
+#: lib/includes/currency_functions.php:171
+msgid "Thai baht"
+msgstr ""
+
+#: lib/includes/currency_functions.php:172
+msgid "Tajikistani somoni"
+msgstr ""
+
+#: lib/includes/currency_functions.php:173
+msgid "Turkmenistan manat"
+msgstr ""
+
+#: lib/includes/currency_functions.php:174
+msgid "Tunisian dinar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:175
+msgid "Tongan pa&#x2bb;anga"
+msgstr ""
+
+#: lib/includes/currency_functions.php:176
+msgid "Turkish lira"
+msgstr ""
+
+#: lib/includes/currency_functions.php:177
+msgid "Trinidad and Tobago dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:178
+msgid "New Taiwan dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:179
+msgid "Tanzanian shilling"
+msgstr ""
+
+#: lib/includes/currency_functions.php:180
+msgid "Ukrainian hryvnia"
+msgstr ""
+
+#: lib/includes/currency_functions.php:181
+msgid "Ugandan shilling"
+msgstr ""
+
+#: lib/includes/currency_functions.php:182
+#, fuzzy
+#| msgid "Tax Status"
+msgid "United States (US) dollar"
+msgstr "מצב מס"
+
+#: lib/includes/currency_functions.php:183
+msgid "Uruguayan peso"
+msgstr ""
+
+#: lib/includes/currency_functions.php:184
+msgid "Uzbekistani som"
+msgstr ""
+
+#: lib/includes/currency_functions.php:185
+msgid "Venezuelan bol&iacute;var"
+msgstr ""
+
+#: lib/includes/currency_functions.php:186
+msgid "Bol&iacute;var soberano"
+msgstr ""
+
+#: lib/includes/currency_functions.php:187
+msgid "Vietnamese &#x111;&#x1ed3;ng"
+msgstr ""
+
+#: lib/includes/currency_functions.php:188
+msgid "Vanuatu vatu"
+msgstr ""
+
+#: lib/includes/currency_functions.php:189
+msgid "Samoan t&#x101;l&#x101;"
+msgstr ""
+
+#: lib/includes/currency_functions.php:190
+msgid "Central African CFA franc"
+msgstr ""
+
+#: lib/includes/currency_functions.php:191
+msgid "East Caribbean dollar"
+msgstr ""
+
+#: lib/includes/currency_functions.php:192
+msgid "West African CFA franc"
+msgstr ""
+
+#: lib/includes/currency_functions.php:193
+msgid "CFP franc"
+msgstr ""
+
+#: lib/includes/currency_functions.php:194
+msgid "Yemeni rial"
+msgstr ""
+
+#: lib/includes/currency_functions.php:195
+msgid "South African rand"
+msgstr ""
+
+#: lib/includes/currency_functions.php:196
+msgid "Zambian kwacha"
+msgstr ""
+
+#: lib/includes/main_page.php:59
+#, fuzzy
+#| msgid "Settings"
+msgid "General Settings"
+msgstr "הגדרות"
+
+#: lib/includes/main_page.php:64 lib/includes/main_page.php:453
+msgid "Currency"
+msgstr "מטבע"
+
+#: lib/includes/main_page.php:69
+#, fuzzy
+#| msgid "Repair Services"
+msgid "Reports & Invoices"
+msgstr "שירותי תיקונים"
+
+#: lib/includes/main_page.php:82
+#, fuzzy
+#| msgid "Actions"
+msgid "Activation"
+msgstr "פעולות"
+
+#: lib/includes/main_page.php:88
+#, fuzzy
+#| msgid "Shortcodes"
+msgid "Shortcodes & Support"
+msgstr "קודים קצרים"
+
+#: lib/includes/main_page.php:93 lib/includes/main_page.php:825
+msgid "Addons"
+msgstr ""
+
+#: lib/includes/main_page.php:99
+msgid "Contact Us"
+msgstr ""
+
+#: lib/includes/main_page.php:104
+msgid "Chat With Us"
+msgstr ""
+
+#: lib/includes/main_page.php:149 lib/includes/theme_functions.php:4420
+msgid ""
+"I understand that I will be contacted by a representative regarding this "
+"request and I agree to the privacy policy."
+msgstr ""
+
+#: lib/includes/main_page.php:186
+msgid "Settings"
+msgstr "הגדרות"
+
+#: lib/includes/main_page.php:193
+msgid "Menu Name e.g Computer Repair"
+msgstr "שם התפריט, למשל תיקון מחשב"
+
+#: lib/includes/main_page.php:202
+msgid "Enter Menu Name Default Computer Repair"
+msgstr "הזן שם תפריט ברירת מחדל לתיקון מחשב"
+
+#: lib/includes/main_page.php:209
+#, fuzzy
+#| msgid "First Name"
+msgid "Business Name"
+msgstr "שם פרטי"
+
+#: lib/includes/main_page.php:210
+msgid "Name will be used in reports/invoices"
+msgstr ""
+
+#: lib/includes/main_page.php:225
+msgid "Business Phone"
+msgstr ""
+
+#: lib/includes/main_page.php:226
+msgid "Phone will be used in reports/invoices"
+msgstr ""
+
+#: lib/includes/main_page.php:242
+#, fuzzy
+#| msgid "Address"
+msgid "Business Address"
+msgstr "כתובת"
+
+#: lib/includes/main_page.php:243
+msgid "Address will be used in reports/invoices"
+msgstr ""
+
+#: lib/includes/main_page.php:258
+msgid "Logo to use"
+msgstr "לוגו לשימוש"
+
+#: lib/includes/main_page.php:267
+msgid "Enter url of logo"
+msgstr "הזן את כתובת האתר של הלוגו"
+
+#: lib/includes/main_page.php:273
+msgid "Where quote forms and other admin emails would be sent."
+msgstr "לאן יישלחו טפסי הצעת מחיר והודעות דוא\"ל אחרות של מנהל מערכת."
+
+#: lib/includes/main_page.php:282
+msgid "Where to send emails like Quote and other stuff."
+msgstr "לאן לשלוח מיילים כמו ציטוט ודברים אחרים."
+
+#: lib/includes/main_page.php:292
+#, fuzzy
+#| msgid "Email customer everytime job status is changed"
+msgid "Email customer everytime job status is changed."
+msgstr "אימייל ללקוח בכל פעם שסטטוס עבודה משתנה"
+
+#: lib/includes/main_page.php:298
+msgid "New User Notification"
+msgstr ""
+
+#: lib/includes/main_page.php:302
+msgid "Send email notificaiton to admin and customer on adding new user."
+msgstr ""
+
+#: lib/includes/main_page.php:308
+msgid "GDPR Acceptance on Book and Quote forms"
+msgstr ""
+
+#: lib/includes/main_page.php:320
+msgid "GDPR Acceptance text label for booking and quote"
+msgstr ""
+
+#: lib/includes/main_page.php:329
+msgid "Privacy policy or terms link"
+msgstr ""
+
+#: lib/includes/main_page.php:338
+msgid "Case # Prefix"
+msgstr ""
+
+#: lib/includes/main_page.php:347
+msgid "Case number prefix e.g CHM_ or WC_"
+msgstr ""
+
+#: lib/includes/main_page.php:353
+msgid "Case # Length for string in Case# before timestamp"
+msgstr ""
+
+#: lib/includes/main_page.php:370
+msgid "Default Country"
+msgstr ""
+
+#: lib/includes/main_page.php:386
+msgid "Disable Parts and Use WooCommerce Products"
+msgstr "השבת חלקים והשתמש במוצרי WooCommerce"
+
+#: lib/includes/main_page.php:392
+msgid ""
+"Please install and activate WooCommerce to use it. Otherwise you can rely on "
+"parts by our plugin."
+msgstr ""
+"אנא התקן והפעל את WooCommerce כדי להשתמש בו. אחרת אתה יכול לסמוך על חלקים על "
+"ידי התוסף שלנו."
+
+#: lib/includes/main_page.php:403
+msgid "Enable File Attachment in Job"
+msgstr "אפשר קובץ מצורף ב-עבודה"
+
+#: lib/includes/main_page.php:416 lib/includes/main_page.php:530
+#: lib/includes/main_page.php:673
+msgid "Save Changes"
+msgstr "שמור שינויים"
+
+#: lib/includes/main_page.php:445
+#, fuzzy
+#| msgid "Settings"
+msgid "Currency Settings"
+msgstr "הגדרות"
+
+#: lib/includes/main_page.php:468
+#, fuzzy
+#| msgid "Currency"
+msgid "Currency position"
+msgstr "מטבע"
+
+#: lib/includes/main_page.php:475
+msgid "Left"
+msgstr ""
+
+#: lib/includes/main_page.php:476
+msgid "Right"
+msgstr ""
+
+#: lib/includes/main_page.php:477
+msgid "Left with space"
+msgstr ""
+
+#: lib/includes/main_page.php:478
+msgid "Right with space"
+msgstr ""
+
+#: lib/includes/main_page.php:495
+msgid "Thousand separator"
+msgstr ""
+
+#: lib/includes/main_page.php:506
+msgid "Decimal separator"
+msgstr ""
+
+#: lib/includes/main_page.php:517
+#, fuzzy
+#| msgid "Numbers only"
+msgid "Number of decimals"
+msgstr "מספרים בלבד"
+
+#: lib/includes/main_page.php:555
+#, fuzzy
+#| msgid "Services Section"
+msgid "Reports & Invoices Settings"
+msgstr "מדור שירותים"
+
+#: lib/includes/main_page.php:561
+msgid "Print Invoice Settings"
+msgstr ""
+
+#: lib/includes/main_page.php:567
+msgid "Footer message on Print Invoice"
+msgstr ""
+
+#: lib/includes/main_page.php:576 lib/includes/main_page.php:663
+#: lib/includes/reports/large_invoice.php:267
+#: lib/includes/reports/repair_order.php:193
+msgid "Thanks for your business!"
+msgstr "תודה על העסק שלך!"
+
+#: lib/includes/main_page.php:583
+msgid "Invoice Print By"
+msgstr ""
+
+#: lib/includes/main_page.php:588
+msgid "Default (By Items)"
+msgstr ""
+
+#: lib/includes/main_page.php:589
+#, fuzzy
+#| msgid "Devices"
+msgid "By Devices"
+msgstr "התקנים"
+
+#: lib/includes/main_page.php:590
+#, fuzzy
+#| msgid "items"
+msgid "By Items"
+msgstr "פריטים"
+
+#: lib/includes/main_page.php:598
+#, fuzzy
+#| msgid "Print Repair Order"
+msgid "Repair Order Settings"
+msgstr "הדפס הזמנת תיקון"
+
+#: lib/includes/main_page.php:604
+msgid "Terms & Conditions for Repair Order"
+msgstr "תנאים והגבלות להזמנת תיקון"
+
+#: lib/includes/main_page.php:613
+msgid "On Repair Order QR Code would be generated with this link."
+msgstr "בהזמנת תיקון יווצר קוד QR עם קישור זה."
+
+#: lib/includes/main_page.php:620
+msgid "Repair Order Print Size"
+msgstr ""
+
+#: lib/includes/main_page.php:625
+msgid "Default (POS Size)"
+msgstr ""
+
+#: lib/includes/main_page.php:626
+msgid "A4"
+msgstr ""
+
+#: lib/includes/main_page.php:627
+msgid "A5"
+msgstr ""
+
+#: lib/includes/main_page.php:634
+#, fuzzy
+#| msgid "Address"
+msgid "Display Business Address Details"
+msgstr "כתובת"
+
+#: lib/includes/main_page.php:638
+msgid "Show business address, email and phone details on repair order."
+msgstr ""
+
+#: lib/includes/main_page.php:644
+msgid "Display Customer Email & Address Details"
+msgstr ""
+
+#: lib/includes/main_page.php:648
+msgid "Show customer address, email and phone details on repair order."
+msgstr ""
+
+#: lib/includes/main_page.php:654
+#, fuzzy
+#| msgid "Print Repair Order"
+msgid "Footer message on Repair Order"
+msgstr "הדפס הזמנת תיקון"
+
+#: lib/includes/main_page.php:688
+msgid "Add New Status"
+msgstr "הוסף סטטוס חדש"
+
+#: lib/includes/main_page.php:705
+msgid "Manage Woo Stock"
+msgstr ""
+
+#: lib/includes/main_page.php:772
+msgid "Shortcodes"
+msgstr "קודים קצרים"
+
+#: lib/includes/main_page.php:773
+msgid ""
+"RepairBuddy WordPress Plugin provides various shortcodes to use in different "
+"pages. Just copy a shortcode you need and paste in a page to use it. Please "
+"check Page Setup for some default created pages."
+msgstr ""
+
+#: lib/includes/main_page.php:776
+#, fuzzy
+#| msgid "Check your job status!"
+msgid "Check Repair Status"
+msgstr "בדוק את מצב העבודה שלך!"
+
+#: lib/includes/main_page.php:777
+msgid "To add check case status form create a page and insert shortcode"
+msgstr "כדי להוסיף טופס סטטוס בדיקה צור עמוד והכנס קוד קצר"
+
+#: lib/includes/main_page.php:781
+msgid "Book Device / Book Service"
+msgstr ""
+
+#: lib/includes/main_page.php:782
+msgid "Book the service with brand, device, and service selection."
+msgstr ""
+
+#: lib/includes/main_page.php:783
+msgid "Doesn't include device type or grouped services."
+msgstr ""
+
+#: lib/includes/main_page.php:786
+msgid "Grouped services with device type, brands, devices."
+msgstr ""
+
+#: lib/includes/main_page.php:789
+msgid ""
+"No service section, Services with device as dropdown. Ability to add service "
+"for each device."
+msgstr ""
+
+#: lib/includes/main_page.php:792
+msgid "To add start new job by device on front end for loged in users only"
+msgstr ""
+
+#: lib/includes/main_page.php:796
+#, fuzzy
+#| msgid "Warranty"
+msgid "For Warranty Claim"
+msgstr "אחריות"
+
+#: lib/includes/main_page.php:797
+msgid "Warranty claim can be done for WooCommerce products or Devices."
+msgstr ""
+
+#: lib/includes/main_page.php:798
+msgid ""
+"Following Shortcode let customers book their device for warranty claim. "
+"Doesn't require services to be included."
+msgstr ""
+
+#: lib/includes/main_page.php:803
+msgid "Simple Quote Form"
+msgstr ""
+
+#: lib/includes/main_page.php:804
+#, fuzzy
+#| msgid "To add request quote form into front end use"
+msgid "To add simple request quote form into front end use"
+msgstr "כדי להוסיף טופס בקשה להצעת מחיר לשימוש ממשק קצה"
+
+#: lib/includes/main_page.php:808
+msgid "My Account Page"
+msgstr ""
+
+#: lib/includes/main_page.php:809
+msgid ""
+"Note: If you are using WooCommerce then WooCommerce My Account page can list "
+"Repair Orders and Request quote section, You do not need to add separate "
+"account page in that case."
+msgstr ""
+
+#: lib/includes/main_page.php:810
+#, fuzzy
+#| msgid "To add user account page into front end use"
+msgid "To add user account page into front end create a page and use"
+msgstr "כדי להוסיף דף חשבון משתמש לשימוש ממשק קצה"
+
+#: lib/includes/main_page.php:814
+#, fuzzy
+#| msgid "Services Tax"
+msgid "Services Page"
+msgstr "שירותים מס"
+
+#: lib/includes/main_page.php:815
+msgid "To populate services create a page and insert shortcode"
+msgstr "כדי לאכלס שירותים צור עמוד והכנס קוד קצר"
+
+#: lib/includes/main_page.php:818
+#, fuzzy
+#| msgid "Parts Tax"
+msgid "Parts Page"
+msgstr "מס חלקי חילוף"
+
+#: lib/includes/main_page.php:819
+msgid "To populate parts/products create a page and insert shortcode"
+msgstr "כדי לאכלס חלקים/מוצרים צור עמוד והכנס קוד קצר"
+
+#: lib/includes/main_page.php:826
+msgid ""
+"We have some addons which you can use to extend the features of your "
+"RepairBuddy WordPress Plugin."
+msgstr ""
+
+#: lib/includes/main_page.php:832
+msgid "MultiStore - RepairBuddy"
+msgstr ""
+
+#: lib/includes/main_page.php:833
+msgid ""
+"Multistore RepairBuddy addon extends your CRM with features to have more "
+"than one stores, filter jobs based on stores. Technicians can access jobs "
+"only they have access to, Managers can access only store they have access "
+"to. Invoices can also have address of selected store on that job and much "
+"more ..."
+msgstr ""
+
+#: lib/includes/main_page.php:834 lib/includes/main_page.php:844
+msgid "Learn More"
+msgstr ""
+
+#: lib/includes/main_page.php:842
+msgid "QuickBooks Addon – RepairBuddy"
+msgstr ""
+
+#: lib/includes/main_page.php:843
+msgid ""
+"QuickBooks Addon – RepairBuddy is another great addon to expand features of "
+"your RepairBuddy supported website. Using QuickBooks addon you can easily "
+"fetch your customers from QuickBooks and also send invoices to QuickBooks "
+"from RepairBuddy. While you can manually send invoices to QuickBooks "
+"clicking button but also on status change automatically job can be sent to "
+"QuickBooks as invoice. "
+msgstr ""
+
+#: lib/includes/main_page.php:964
+msgid "Settings saved!"
+msgstr "הגדרות נשמרו!"
+
+#: lib/includes/reports/large_invoice.php:46
+msgid "Created"
+msgstr "נוצר"
+
+#: lib/includes/reports/large_invoice.php:48
+#: lib/includes/theme_functions.php:2733 lib/includes/wc_jobs.php:164
+#: lib/includes/wc_jobs.php:1250
+msgid "Order Status"
+msgstr "מצב הזמנה"
+
+#: lib/includes/reports/large_invoice.php:89
+#: lib/includes/reports/large_invoice.php:120
+#: lib/includes/reports/repair_order.php:70
+#: lib/includes/reports/repair_order.php:96
+#: lib/includes/reports/report_functions.php:261 lib/includes/wc_clients.php:68
+#: lib/includes/wc_clients.php:187 lib/includes/wc_managers.php:72
+#: lib/includes/wc_managers.php:163 lib/includes/wc_technicians.php:66
+#: lib/includes/wc_technicians.php:168 lib/templates/emails/email_head.php:46
+msgid "Phone"
+msgstr "טלפון"
+
+#: lib/includes/reports/large_invoice.php:140
+msgid "File Attachment"
+msgstr "קובץ מצורף"
+
+#: lib/includes/reports/large_invoice.php:142
+msgid "Click to view"
+msgstr "לחץ לצפייה"
+
+#: lib/includes/reports/large_invoice.php:172
+msgid "ESTIMATE"
+msgstr ""
+
+#: lib/includes/reports/large_invoice.php:181
+msgid "Order Details"
+msgstr "פרטי הזמנה"
+
+#: lib/includes/reports/large_invoice.php:412
+#: lib/includes/reports/large_invoice.php:470
+#: lib/includes/reports/large_invoice.php:527
+#: lib/includes/reports/large_invoice.php:584
+#: lib/includes/reports/large_invoice.php:673
+#: lib/includes/reports/large_invoice.php:698
+#: lib/includes/reports/large_invoice.php:724
+#: lib/includes/reports/large_invoice.php:750
+msgid "Tax (%)"
+msgstr "מס (%)"
+
+#: lib/includes/reports/large_invoice.php:465
+#: lib/includes/reports/large_invoice.php:693
+msgid "Product Name"
+msgstr "שם מוצר"
+
+#: lib/includes/reports/large_invoice.php:579
+#: lib/includes/reports/large_invoice.php:745
+msgid "Extra Name"
+msgstr "שם נוסף"
+
+#: lib/includes/reports/load.php:3
+#, fuzzy
+#| msgid "Something is wrong with your submission!"
+msgid "Something is wrong please check your url."
+msgstr "משהו לא בסדר בהגשה שלך!"
+
+#: lib/includes/reports/repair_label.php:39
+#: lib/includes/reports/repair_order.php:81
+#: lib/includes/reports/report_functions.php:483
+#: lib/includes/theme_functions.php:2729
+msgid "Case#"
+msgstr "מקרה#"
+
+#: lib/includes/reports/repair_label.php:66
+msgid "Print label to paste on device or parts for validation of claim."
+msgstr ""
+
+#: lib/includes/reports/repair_order.php:148 lib/includes/wc_services.php:123
+msgid "Cost"
+msgstr "עלות"
+
+#: lib/includes/reports/repair_order.php:156
+msgid "Problem"
+msgstr "בעיה"
+
+#: lib/includes/reports/repair_order.php:166
+msgid "Scan to read policy"
+msgstr "סרוק לקריאת מדיניות"
+
+#: lib/includes/reports/repair_order.php:172
+msgid "Scan for Terms and Conditions"
+msgstr "סרוק אחר תנאים והגבלות"
+
+#: lib/includes/reports/repair_order.php:176
+msgid "I agree to the terms and conditions."
+msgstr "אני מסכים לתנאים וההגבלות."
+
+#: lib/includes/reports/repair_order.php:181
+msgid "Signature"
+msgstr "חתימה"
+
+#: lib/includes/reports/repair_order.php:186
+msgid "Picked Up"
+msgstr "נאסף"
+
+#: lib/includes/reports/report_functions.php:89
+#: lib/includes/reports/report_functions.php:111
+msgid "Select/Unselect All"
+msgstr ""
+
+#: lib/includes/reports/report_functions.php:147
+msgid "Daily Sales Summary"
+msgstr ""
+
+#: lib/includes/theme_functions.php:112
+msgid "You have added status."
+msgstr "הוספת סטטוס."
+
+#: lib/includes/theme_functions.php:159
+#, fuzzy
+#| msgid "Tax Status"
+msgid "Tax status updated!"
+msgstr "מצב מס"
+
+#: lib/includes/theme_functions.php:182
+#, fuzzy
+#| msgid "Your Job Status is Updated!"
+msgid "Job status updated!"
+msgstr "סטטוס העבודה שלך מעודכן!"
+
+#: lib/includes/theme_functions.php:204
+#, fuzzy
+#| msgid "Tax Status"
+msgid "Payment status updated!"
+msgstr "מצב מס"
+
+#: lib/includes/theme_functions.php:227
+msgid ""
+"Now products would automatically deduct with this status from WOO inventory "
+"balance.!"
+msgstr ""
+
+#: lib/includes/theme_functions.php:233 lib/includes/theme_functions.php:288
+#: lib/templates/activation/activation_form.php:133
+#, fuzzy
+#| msgid "User Updated!"
+msgid "Record updated!"
+msgstr "משתמש עודכן!"
+
+#: lib/includes/theme_functions.php:263 lib/includes/wc_jobs.php:904
+#, fuzzy
+#| msgid "Order Status"
+msgid "Order status modified to"
+msgstr "מצב הזמנה"
+
+#: lib/includes/theme_functions.php:290
+msgid "No change same record!"
+msgstr ""
+
+#: lib/includes/theme_functions.php:295
+msgid "Order Id or Order Status missing!"
+msgstr ""
+
+#: lib/includes/theme_functions.php:334
+msgid "Duplicate User"
+msgstr "שכפול משתמש"
+
+#: lib/includes/theme_functions.php:338 lib/shortcodes/book_my_service.php:484
+#: lib/shortcodes/my_account.php:257 lib/shortcodes/request_quote.php:163
+#: lib/shortcodes/start_job_by_device.php:221
+msgid "Not a valid username"
+msgstr "לא שם משתמש חוקי"
+
+#: lib/includes/theme_functions.php:343 lib/shortcodes/book_my_service.php:457
+#: lib/shortcodes/my_account.php:254 lib/shortcodes/request_quote.php:166
+#: lib/shortcodes/start_job_by_device.php:224
+msgid "Email is not valid"
+msgstr "האימייל אינו חוקי"
+
+#: lib/includes/theme_functions.php:345
+msgid "Email already in user. Try resetting password if its your Email."
+msgstr "דוא\"ל כבר במשתמש. נסה לאפס את הסיסמה אם זה האימייל שלך."
+
+#: lib/includes/theme_functions.php:377 lib/shortcodes/book_my_service.php:514
+#: lib/shortcodes/my_account.php:302 lib/shortcodes/request_quote.php:193
+#: lib/shortcodes/start_job_by_device.php:251
+msgid "User account is created logins sent to email."
+msgstr "חשבון משתמש נוצר כניסות שנשלחו למייל."
+
+#: lib/includes/theme_functions.php:889 lib/includes/theme_functions.php:1327
+msgid "Extra name here..."
+msgstr "שם נוסף כאן..."
+
+#: lib/includes/theme_functions.php:1065 lib/includes/theme_functions.php:1318
+msgid "No ID selected"
+msgstr "לא נבחר מזהה"
+
+#: lib/includes/theme_functions.php:1368
+msgid "Add a new customer"
+msgstr "הוסף לקוח חדש"
+
+#: lib/includes/theme_functions.php:1385 lib/includes/theme_functions.php:1642
+#: lib/includes/theme_functions.php:1794 lib/includes/wc_managers.php:238
+#: lib/shortcodes/book_device_and_services.php:125
+#: lib/shortcodes/book_my_service.php:133 lib/shortcodes/my_account.php:50
+#: lib/shortcodes/request_quote.php:23
+#: lib/shortcodes/start_job_by_device.php:85
+#: lib/shortcodes/type_grouped_service.php:158
+#: lib/shortcodes/wc_book_my_warranty.php:144
+msgid "First Name"
+msgstr "שם פרטי"
+
+#: lib/includes/theme_functions.php:1389 lib/includes/theme_functions.php:1646
+#: lib/includes/theme_functions.php:1798 lib/includes/wc_managers.php:242
+msgid "First Name Is Required."
+msgstr "נדרש שם פרטי."
+
+#: lib/includes/theme_functions.php:1395 lib/includes/theme_functions.php:1652
+#: lib/includes/theme_functions.php:1804 lib/includes/wc_managers.php:248
+#: lib/shortcodes/book_device_and_services.php:132
+#: lib/shortcodes/book_my_service.php:140 lib/shortcodes/my_account.php:56
+#: lib/shortcodes/request_quote.php:30
+#: lib/shortcodes/start_job_by_device.php:92
+#: lib/shortcodes/type_grouped_service.php:165
+#: lib/shortcodes/wc_book_my_warranty.php:151
+msgid "Last Name"
+msgstr "שם משפחה"
+
+#: lib/includes/theme_functions.php:1413 lib/includes/theme_functions.php:1673
+#: lib/includes/theme_functions.php:1825 lib/includes/wc_managers.php:269
+msgid "Phone Number"
+msgstr "מספר טלפון"
+
+#: lib/includes/theme_functions.php:1448 lib/includes/theme_functions.php:1710
+#, fuzzy
+#| msgid "Postal Code"
+msgid "Postal/Zip Code"
+msgstr "מיקוד"
+
+#: lib/includes/theme_functions.php:1455 lib/includes/theme_functions.php:1717
+#: lib/includes/theme_functions.php:1837 lib/includes/wc_managers.php:289
+#: lib/shortcodes/book_device_and_services.php:159
+#: lib/shortcodes/book_my_service.php:167 lib/shortcodes/my_account.php:98
+#: lib/shortcodes/request_quote.php:58
+#: lib/shortcodes/start_job_by_device.php:119
+#: lib/shortcodes/type_grouped_service.php:192
+#: lib/shortcodes/wc_book_my_warranty.php:178
+msgid "City"
+msgstr "עִיר"
+
+#: lib/includes/theme_functions.php:1464 lib/includes/theme_functions.php:1728
+#: lib/shortcodes/my_account.php:104 lib/shortcodes/my_account.php:110
+msgid "State/Province"
+msgstr ""
+
+#: lib/includes/theme_functions.php:1471 lib/includes/theme_functions.php:1735
+msgid "Country"
+msgstr ""
+
+#: lib/includes/theme_functions.php:1487
+msgid "Add Customer"
+msgstr "הוסף לקוח"
+
+#: lib/includes/theme_functions.php:1560
+msgid "User Updated!"
+msgstr "משתמש עודכן!"
+
+#: lib/includes/theme_functions.php:1667 lib/includes/theme_functions.php:1819
+#: lib/includes/wc_managers.php:263
+msgid "Email Is Required."
+msgstr "נדרש דוא\"ל."
+
+#: lib/includes/theme_functions.php:1753 lib/includes/wc_devices.php:54
+#: lib/includes/wc_devices.php:243
+msgid "Update "
+msgstr "עדכון"
+
+#: lib/includes/theme_functions.php:1777
+msgid "Add a new technician"
+msgstr "הוסף טכנאי חדש"
+
+#: lib/includes/theme_functions.php:1844 lib/includes/wc_managers.php:296
+#: lib/shortcodes/book_device_and_services.php:166
+#: lib/shortcodes/book_my_service.php:174 lib/shortcodes/my_account.php:92
+#: lib/shortcodes/request_quote.php:65
+#: lib/shortcodes/start_job_by_device.php:126
+#: lib/shortcodes/type_grouped_service.php:199
+#: lib/shortcodes/wc_book_my_warranty.php:185
+msgid "Postal Code"
+msgstr "מיקוד"
+
+#: lib/includes/theme_functions.php:1857
+msgid "Add Technician"
+msgstr "הוסף טכנאי"
+
+#: lib/includes/theme_functions.php:1877 lib/includes/theme_functions.php:1933
+#: lib/includes/wc_jobs.php:467
+#, fuzzy
+#| msgid "Add Field"
+msgid "Add Extra Field"
+msgstr "הוסף שדה"
+
+#: lib/includes/theme_functions.php:1884 lib/includes/wc_jobs.php:476
+msgid "Date Time"
+msgstr ""
+
+#: lib/includes/theme_functions.php:1889
+#, fuzzy
+#| msgid "Device"
+msgid "Field Label"
+msgstr "התקן"
+
+#: lib/includes/theme_functions.php:1896
+msgid "Field Data"
+msgstr ""
+
+#: lib/includes/theme_functions.php:1902
+#, fuzzy
+#| msgid "Description"
+msgid "Field Description"
+msgstr "תיאור"
+
+#: lib/includes/theme_functions.php:1912
+msgid "Field Visibility"
+msgstr ""
+
+#: lib/includes/theme_functions.php:1914
+msgid "Visibility of this field"
+msgstr ""
+
+#: lib/includes/theme_functions.php:1915
+#, fuzzy
+#| msgid "Customer"
+msgid "Customer & Staff"
+msgstr "לקוח"
+
+#: lib/includes/theme_functions.php:1916
+msgid "Staff"
+msgstr ""
+
+#: lib/includes/theme_functions.php:1924
+msgid "Attach File"
+msgstr ""
+
+#: lib/includes/theme_functions.php:2042
+#, fuzzy
+#| msgid "Installation Message"
+msgid "Status Email Message"
+msgstr "הודעת התקנה"
+
+#: lib/includes/theme_functions.php:2042
+msgid ""
+"Can be used in other mediums of notifications like SMS if used. Available "
+"keywords brackets required {{KEYWORDHERE}}"
+msgstr ""
+
+#: lib/includes/theme_functions.php:2043
+msgid "This message would be sent when a job status is changed to this."
+msgstr ""
+
+#: lib/includes/theme_functions.php:2135 lib/includes/theme_functions.php:2222
+msgid "Sorry nothing to display!"
+msgstr "מצטער אין מה להציג!"
+
+#: lib/includes/theme_functions.php:2669
+msgid "Requires a customer id."
+msgstr "דורש מזהה לקוח."
+
+#: lib/includes/theme_functions.php:2730 lib/includes/wc_jobs.php:1246
+msgid "Assigned To"
+msgstr "שהוקצה ל"
+
+#: lib/includes/theme_functions.php:2731
+msgid "Order Date"
+msgstr "תאריך הזמנה"
+
+#: lib/includes/theme_functions.php:2735 lib/includes/theme_functions.php:2769
+msgid "View"
+msgstr "לִצפּוֹת"
+
+#: lib/includes/theme_functions.php:2774
+msgid "No job found!"
+msgstr "לא נמצאה עבודה!"
+
+#: lib/includes/theme_functions.php:3005
+#, fuzzy
+#| msgid "You have received a quote request."
+msgid "You have received an estimate!"
+msgstr "קיבלתם בקשת הצעת מחיר."
+
+#: lib/includes/theme_functions.php:3007
+msgid "Your Job Status is Updated!"
+msgstr "סטטוס העבודה שלך מעודכן!"
+
+#: lib/includes/theme_functions.php:3012 lib/shortcodes/book_my_service.php:697
+msgid "Hi"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3014
+msgid "We have prepared an estimate for you."
+msgstr ""
+
+#: lib/includes/theme_functions.php:3014
+msgid "Your Job Status Is Updated."
+msgstr "סטטוס העבודה שלך מעודכן."
+
+#: lib/includes/theme_functions.php:3038
+msgid ""
+"Your estimate details are listed below. You can approve or reject estimate "
+"as per your choice. If you have questions please get in touch."
+msgstr ""
+
+#: lib/includes/theme_functions.php:3038 lib/shortcodes/book_my_service.php:700
+msgid "Your Job update is below if you have any questions please reach us."
+msgstr "עדכון התפקיד שלך מופיע למטה אם יש לך שאלות כלשהן, אנא פנה אלינו."
+
+#: lib/includes/theme_functions.php:3044 lib/includes/theme_functions.php:3484
+#: lib/shortcodes/book_my_service.php:705
+#, fuzzy
+#| msgid "Check your job status!"
+msgid "Check job status online"
+msgstr "בדוק את מצב העבודה שלך!"
+
+#: lib/includes/theme_functions.php:3049
+msgid "Approve/Reject the Estimate"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3053
+msgid ""
+"Please ask site admin to turn on estimate acceptance or rejection feature."
+msgstr ""
+
+#: lib/includes/theme_functions.php:3061
+msgid "Approve Estimate"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3062
+#, fuzzy
+#| msgid "Select Customer"
+msgid "Reject Estimate"
+msgstr "בחר לקוח"
+
+#: lib/includes/theme_functions.php:3099
+#, fuzzy
+#| msgid "Print Repair Order"
+msgid "Repair Orders"
+msgstr "הדפס הזמנת תיקון"
+
+#: lib/includes/theme_functions.php:3100
+msgid "Request Quote"
+msgstr "בקש הצעת מחיר"
+
+#: lib/includes/theme_functions.php:3133
+#, fuzzy
+#| msgid "Welcom"
+msgid "Welcome"
+msgstr "ברוך הבא"
+
+#: lib/includes/theme_functions.php:3241
+msgid "Upload File"
+msgstr "העלה קובץ"
+
+#: lib/includes/theme_functions.php:3262
+msgid "Remove File"
+msgstr "להסיר קובץ"
+
+#: lib/includes/theme_functions.php:3392
+msgid "Missing id or Job ID"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3408
+#, fuzzy
+#| msgid "You have added status."
+msgid "You have added manual log."
+msgstr "הוספת סטטוס."
+
+#: lib/includes/theme_functions.php:3470
+msgid "Manual message added to your job!"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3473
+msgid "A manual message added to your job by staff."
+msgstr ""
+
+#: lib/includes/theme_functions.php:3479
+msgid "To view all details please visit our site."
+msgstr ""
+
+#: lib/includes/theme_functions.php:3479
+msgid " Your case# is: "
+msgstr ""
+
+#: lib/includes/theme_functions.php:3549
+msgid "Order Id missing, make sure post exists or published."
+msgstr ""
+
+#: lib/includes/theme_functions.php:3664
+#, fuzzy
+#| msgid "Product"
+msgid "Product Id"
+msgstr "מוצר"
+
+#: lib/includes/theme_functions.php:3686
+#, fuzzy
+#| msgid "No Job found"
+msgid "No history found."
+msgstr "לא נמצא עבודה"
+
+#: lib/includes/theme_functions.php:3748
+#, fuzzy
+#| msgid "Select Customer"
+msgid "Select Country"
+msgstr "בחר לקוח"
+
+#: lib/includes/theme_functions.php:3749
+msgid "Afghanistan"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3750
+msgid "Albania"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3751
+msgid "Algeria"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3752
+msgid "American Samoa"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3753
+msgid "Andorra"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3754
+msgid "Angola"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3755
+msgid "Anguilla"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3756
+msgid "Antarctica"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3757
+msgid "Antigua and Barbuda"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3758
+msgid "Argentina"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3759
+msgid "Armenia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3760
+msgid "Aruba"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3761
+msgid "Australia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3762
+msgid "Austria"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3763
+msgid "Azerbaijan"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3764
+msgid "Bahamas"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3765
+msgid "Bahrain"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3766
+msgid "Bangladesh"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3767
+msgid "Barbados"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3768
+msgid "Belarus"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3769
+msgid "Belgium"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3770
+msgid "Belize"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3771
+msgid "Benin"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3772
+msgid "Bermuda"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3773
+msgid "Bhutan"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3774
+msgid "Bolivia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3775
+msgid "Bosnia and Herzegovina"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3776
+msgid "Botswana"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3777
+msgid "Bouvet Island"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3778
+msgid "Brazil"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3779
+msgid "British Indian Ocean Territory"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3780
+msgid "Brunei Darussalam"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3781
+msgid "Bulgaria"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3782
+msgid "Burkina Faso"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3783
+msgid "Burundi"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3784
+msgid "Cambodia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3785
+msgid "Cameroon"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3786
+msgid "Canada"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3787
+msgid "Cape Verde"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3788
+msgid "Cayman Islands"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3789
+msgid "Central African Republic"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3790
+msgid "Chad"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3791
+msgid "Chile"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3792
+msgid "China"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3793
+msgid "Christmas Island"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3794
+msgid "Cocos (Keeling) Islands"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3795
+msgid "Colombia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3796
+msgid "Comoros"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3797
+msgid "Congo"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3798
+msgid "Congo, the Democratic Republic of the"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3799
+msgid "Cook Islands"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3800
+msgid "Costa Rica"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3801
+msgid "Cote D'Ivoire"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3802
+msgid "Croatia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3803
+msgid "Cuba"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3804
+msgid "Cyprus"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3805
+msgid "Czech Republic"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3806
+msgid "Denmark"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3807
+msgid "Djibouti"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3808
+msgid "Dominica"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3809
+msgid "Dominican Republic"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3810
+msgid "Ecuador"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3811
+msgid "Egypt"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3812
+msgid "El Salvador"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3813
+msgid "Equatorial Guinea"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3814
+msgid "Eritrea"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3815
+msgid "Estonia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3816
+msgid "Ethiopia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3817
+msgid "Falkland Islands (Malvinas)"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3818
+msgid "Faroe Islands"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3819
+msgid "Fiji"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3820
+msgid "Finland"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3821
+msgid "France"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3822
+msgid "French Guiana"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3823
+msgid "French Polynesia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3824
+msgid "French Southern Territories"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3825
+msgid "Gabon"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3826
+msgid "Gambia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3827
+msgid "Georgia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3828
+msgid "Germany"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3829
+msgid "Ghana"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3830
+msgid "Gibraltar"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3831
+msgid "Greece"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3832
+msgid "Greenland"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3833
+msgid "Grenada"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3834
+msgid "Guadeloupe"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3835
+msgid "Guam"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3836
+msgid "Guatemala"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3837
+msgid "Guinea"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3838
+msgid "Guinea-Bissau"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3839
+msgid "Guyana"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3840
+msgid "Haiti"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3841
+msgid "Heard Island and Mcdonald Islands"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3842
+msgid "Holy See (Vatican City State)"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3843
+msgid "Honduras"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3844
+msgid "Hong Kong"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3845
+msgid "Hungary"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3846
+msgid "Iceland"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3847
+msgid "India"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3848
+msgid "Indonesia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3849
+msgid "Iran, Islamic Republic"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3850
+msgid "Iraq"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3851
+msgid "Ireland"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3852
+msgid "Israel"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3853
+msgid "Italy"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3854
+msgid "Jamaica"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3855
+msgid "Japan"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3856
+msgid "Jordan"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3857
+msgid "Kazakhstan"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3858
+msgid "Kenya"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3859
+msgid "Kiribati"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3860
+msgid "Korea, Democratic People's Republic"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3861
+msgid "Korea, Republic of"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3862
+msgid "Kuwait"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3863
+msgid "Kyrgyzstan"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3864
+msgid "Lao People's Democratic Republic"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3865
+msgid "Latvia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3866
+msgid "Lebanon"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3867
+msgid "Lesotho"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3868
+msgid "Liberia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3869
+msgid "Libyan Arab Jamahiriya"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3870
+msgid "Liechtenstein"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3871
+msgid "Lithuania"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3872
+msgid "Luxembourg"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3873
+msgid "Macao"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3874
+msgid "Macedonia, the Former Yugoslav Republic of"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3875
+msgid "Madagascar"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3876
+msgid "Malawi"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3877
+msgid "Malaysia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3878
+msgid "Maldives"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3879
+msgid "Mali"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3880
+msgid "Malta"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3881
+msgid "Marshall Islands"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3882
+msgid "Martinique"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3883
+msgid "Mauritania"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3884
+msgid "Mauritius"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3885
+msgid "Mayotte"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3886
+msgid "Mexico"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3887
+msgid "Micronesia, Federated States of"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3888
+msgid "Moldova, Republic of"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3889
+msgid "Monaco"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3890
+msgid "Mongolia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3891
+msgid "Montserrat"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3892
+msgid "Morocco"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3893
+msgid "Mozambique"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3894
+msgid "Myanmar"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3895
+msgid "Namibia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3896
+msgid "Nauru"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3897
+msgid "Nepal"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3898
+msgid "Netherlands"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3899
+msgid "Netherlands Antilles"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3900
+msgid "New Caledonia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3901
+msgid "New Zealand"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3902
+msgid "Nicaragua"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3903
+msgid "Niger"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3904
+msgid "Nigeria"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3905
+msgid "Niue"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3906
+msgid "Norfolk Island"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3907
+msgid "Northern Mariana Islands"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3908
+msgid "Norway"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3909
+msgid "Oman"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3910
+msgid "Pakistan"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3911
+msgid "Palau"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3912
+msgid "Palestine"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3913
+msgid "Panama"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3914
+msgid "Papua New Guinea"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3915
+msgid "Paraguay"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3916
+msgid "Peru"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3917
+msgid "Philippines"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3918
+msgid "Pitcairn"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3919
+msgid "Poland"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3920
+msgid "Portugal"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3921
+msgid "Puerto Rico"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3922
+msgid "Qatar"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3923
+msgid "Reunion"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3924
+msgid "Romania"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3925
+msgid "Russian Federation"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3926
+msgid "Rwanda"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3927
+msgid "Saint Helena"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3928
+msgid "Saint Kitts and Nevis"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3929
+msgid "Saint Lucia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3930
+msgid "Saint Pierre and Miquelon"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3931
+msgid "Saint Vincent and the Grenadines"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3932
+msgid "Samoa"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3933
+msgid "San Marino"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3934
+msgid "Sao Tome and Principe"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3935
+msgid "Saudi Arabia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3936
+msgid "Senegal"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3937
+msgid "Serbia and Montenegro"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3938
+msgid "Seychelles"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3939
+msgid "Sierra Leone"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3940
+msgid "Singapore"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3941
+msgid "Slovakia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3942
+msgid "Slovenia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3943
+msgid "Solomon Islands"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3944
+msgid "Somalia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3945
+msgid "South Africa"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3946
+msgid "South Georgia and the South Sandwich Islands"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3947
+msgid "Spain"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3948
+msgid "Sri Lanka"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3949
+msgid "Sudan"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3950
+msgid "Suriname"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3951
+msgid "Svalbard and Jan Mayen"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3952
+msgid "Swaziland"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3953
+msgid "Sweden"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3954
+msgid "Switzerland"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3955
+msgid "Syrian Arab Republic"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3956
+msgid "Taiwan, Province of China"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3957
+msgid "Tajikistan"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3958
+msgid "Tanzania, United Republic of"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3959
+msgid "Thailand"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3960
+msgid "Timor-Leste"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3961
+msgid "Togo"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3962
+msgid "Tokelau"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3963
+msgid "Tonga"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3964
+msgid "Trinidad and Tobago"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3965
+msgid "Tunisia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3966
+msgid "Turkey"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3967
+msgid "Turkmenistan"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3968
+msgid "Turks and Caicos Islands"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3969
+msgid "Tuvalu"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3970
+msgid "Uganda"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3971
+msgid "Ukraine"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3972
+msgid "United Arab Emirates"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3973
+msgid "United Kingdom"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3974
+#, fuzzy
+#| msgid "Tax Status"
+msgid "United States"
+msgstr "מצב מס"
+
+#: lib/includes/theme_functions.php:3975
+msgid "United States Minor Outlying Islands"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3976
+msgid "Uruguay"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3977
+msgid "Uzbekistan"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3978
+msgid "Vanuatu"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3979
+msgid "Venezuela"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3980
+#, fuzzy
+#| msgid "First Name"
+msgid "Viet Nam"
+msgstr "שם פרטי"
+
+#: lib/includes/theme_functions.php:3981
+msgid "Virgin Islands, British"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3982
+msgid "Virgin Islands, U.s."
+msgstr ""
+
+#: lib/includes/theme_functions.php:3983
+msgid "Wallis and Futuna"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3984
+msgid "Western Sahara"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3985
+msgid "Yemen"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3986
+msgid "Zambia"
+msgstr ""
+
+#: lib/includes/theme_functions.php:3987
+msgid "Zimbabwe"
+msgstr ""
+
+#: lib/includes/theme_functions.php:4010
+msgid ""
+"If you don't have license or want to purchase another one click link below."
+msgstr ""
+
+#: lib/includes/theme_functions.php:4013
+msgid "Purchase License"
+msgstr ""
+
+#: lib/includes/theme_functions.php:4014
+msgid ""
+"Please check email for your account details to get your purchase code after "
+"buying plugin."
+msgstr ""
+
+#: lib/includes/theme_functions.php:4427
+msgid "Privacy Policy"
+msgstr ""
+
+#: lib/includes/theme_functions.php:4458
+msgid "The following order is related to your ticket number"
+msgstr ""
+
+#: lib/includes/theme_functions.php:4459
+msgid "Checkout details of your ticket"
+msgstr ""
+
+#: lib/includes/theme_functions.php:4459
+#, fuzzy
+#| msgid "Service Details"
+msgid "View Details"
+msgstr "פרטי שירות"
+
+#: lib/includes/theme_functions.php:4590
+#, fuzzy
+#| msgid "No Job found"
+msgid "Nothing uploaded"
+msgstr "לא נמצא עבודה"
+
+#: lib/includes/theme_functions.php:4617
+msgid "Filesize is not correct it should equal to 300 MB or less than 300 MB."
+msgstr ""
+
+#: lib/includes/theme_functions.php:4627
+msgid ""
+"Sorry this file type is not supported we accept only JPG, JPEG, PNG, GIF, "
+"SVG formats. Found"
+msgstr ""
+
+#: lib/includes/theme_functions.php:4641
+msgid "Problem could not move file to destination."
+msgstr ""
+
+#: lib/includes/theme_functions.php:4652
+msgid "Problem: Possible file upload attack. Filename:"
+msgstr ""
+
+#: lib/includes/theme_functions.php:4743
+#, fuzzy
+#| msgid "Unknown form."
+msgid "Unknown job"
+msgstr "טופס לא ידוע."
+
+#: lib/includes/theme_functions.php:4745
+#, fuzzy
+#| msgid "Slug is required"
+msgid "Label is required"
+msgstr "יש צורך בשבלול"
+
+#: lib/includes/theme_functions.php:4747
+msgid "Either add something in data field or include a file."
+msgstr ""
+
+#: lib/includes/theme_functions.php:4778
+msgid "Extra field have been added"
+msgstr ""
+
+#: lib/includes/theme_functions.php:4903
+#, fuzzy
+#| msgid "No store Related to your search"
+msgid "Nothing related to your search."
+msgstr "אין חנות קשור לחיפוש שלך"
+
+#: lib/includes/wc_clients.php:11 lib/includes/wc_managers.php:9
+#: lib/includes/wc_reminder_logs.php:13 lib/includes/wc_technicians.php:9
+msgid "You need a higher level of permission."
+msgstr "אתה צריך רמה גבוהה יותר של הרשאה."
+
+#: lib/includes/wc_clients.php:12 lib/includes/wc_managers.php:10
+#: lib/includes/wc_reminder_logs.php:14 lib/includes/wc_technicians.php:10
+msgid "Sorry, you are not allowed to list users."
+msgstr "מצטערים, אינך רשאי לרשום משתמשים."
+
+#: lib/includes/wc_clients.php:42
+msgid "Manage Clients"
+msgstr "ניהול לקוחות"
+
+#: lib/includes/wc_clients.php:45 lib/includes/wc_managers.php:49
+#: lib/includes/wc_technicians.php:43
+msgid "Add New"
+msgstr "הוסף חדש"
+
+#: lib/includes/wc_clients.php:53 lib/includes/wc_managers.php:57
+#: lib/includes/wc_technicians.php:51
+msgid "Display"
+msgstr "צָג"
+
+#: lib/includes/wc_clients.php:53 lib/includes/wc_managers.php:57
+#: lib/includes/wc_technicians.php:51
+msgid "From Total"
+msgstr "מתוך סה\"כ"
+
+#: lib/includes/wc_clients.php:53
+msgid "Clients."
+msgstr "לקוחות."
+
+#: lib/includes/wc_clients.php:120 lib/includes/wc_managers.php:112
+#: lib/includes/wc_technicians.php:112
+msgid "View Jobs"
+msgstr "הצג משרות"
+
+#: lib/includes/wc_clients.php:124 lib/includes/wc_managers.php:116
+#: lib/includes/wc_technicians.php:116
+msgid "Show more details"
+msgstr "הצג פרטים נוספים"
+
+#: lib/includes/wc_clients.php:209 lib/includes/wc_managers.php:176
+#: lib/includes/wc_technicians.php:187
+msgid "items"
+msgstr "פריטים"
+
+#: lib/includes/wc_clients.php:228 lib/includes/wc_managers.php:195
+#: lib/includes/wc_technicians.php:206
+msgid "of"
+msgstr "שֶׁל"
+
+#: lib/includes/wc_devices.php:10 lib/includes/wc_devices.php:53
+#: lib/includes/wc_devices.php:242
+#, fuzzy
+#| msgid "Edit"
+msgid "Edit "
+msgstr "ערוך"
+
+#: lib/includes/wc_devices.php:11
+#, fuzzy
+#| msgid "New Job"
+msgid "New "
+msgstr "עבודה חדשה"
+
+#: lib/includes/wc_devices.php:12
+#, fuzzy
+#| msgid "View"
+msgid "View "
+msgstr "לִצפּוֹת"
+
+#: lib/includes/wc_devices.php:13 lib/includes/wc_devices.php:49
+#: lib/includes/wc_devices.php:238
+#, fuzzy
+#| msgid "Search Job"
+msgid "Search "
+msgstr "חפש עבודה"
+
+#: lib/includes/wc_devices.php:14
+#, fuzzy
+#| msgid "No Job found"
+msgid "Nothing found"
+msgstr "לא נמצא עבודה"
+
+#: lib/includes/wc_devices.php:15
+#, fuzzy
+#| msgid "No store in trash"
+msgid "Nothing in trash"
+msgstr "אין חנות בפח"
+
+#: lib/includes/wc_devices.php:21
+#, fuzzy
+#| msgid "Jobs Section"
+msgid " Section"
+msgstr "מדור דרושים"
+
+#: lib/includes/wc_devices.php:50 lib/includes/wc_devices.php:239
+msgid "All "
+msgstr ""
+
+#: lib/includes/wc_devices.php:51 lib/includes/wc_devices.php:52
+#: lib/includes/wc_devices.php:240 lib/includes/wc_devices.php:241
+#, fuzzy
+#| msgid "Parent Type"
+msgid "Parent "
+msgstr "סוג הורה"
+
+#: lib/includes/wc_devices.php:56 lib/includes/wc_devices.php:245
+#, fuzzy
+#| msgid "New Brand Name"
+msgid "New Name"
+msgstr "שם מותג חדש"
+
+#: lib/includes/wc_devices.php:83 lib/includes/wc_devices.php:112
+#: lib/includes/wc_devices.php:271 lib/includes/wc_devices.php:300
+msgid "Image"
+msgstr ""
+
+#: lib/includes/wc_devices.php:87 lib/includes/wc_devices.php:127
+#: lib/includes/wc_devices.php:275 lib/includes/wc_devices.php:315
+#, fuzzy
+#| msgid "Add Part"
+msgid "Add Image"
+msgstr "הוסף חלק"
+
+#: lib/includes/wc_devices.php:88 lib/includes/wc_devices.php:128
+#: lib/includes/wc_devices.php:276 lib/includes/wc_devices.php:316
+#, fuzzy
+#| msgid "Remove File"
+msgid "Remove Image"
+msgstr "להסיר קובץ"
+
+#: lib/includes/wc_devices.php:213
+#, fuzzy
+#| msgid "Logout"
+msgid "Logo"
+msgstr "להתנתק"
+
+#: lib/includes/wc_devices.php:341
+msgid "Icon"
+msgstr ""
+
+#: lib/includes/wc_jobs.php:11
+msgid "Add new Job"
+msgstr "הוסף עבודה חדשה"
+
+#: lib/includes/wc_jobs.php:12 lib/includes/wc_reminder_logs.php:39
+#: lib/includes/wc_reminder_logs.php:65
+msgid "Job"
+msgstr "עבודה"
+
+#: lib/includes/wc_jobs.php:15
+msgid "Edit Job"
+msgstr "ערוך את העבודה"
+
+#: lib/includes/wc_jobs.php:16
+msgid "New Job"
+msgstr "עבודה חדשה"
+
+#: lib/includes/wc_jobs.php:17
+msgid "View Job"
+msgstr "צפה בעבודה"
+
+#: lib/includes/wc_jobs.php:18
+msgid "Search Job"
+msgstr "חפש עבודה"
+
+#: lib/includes/wc_jobs.php:19
+msgid "No Job found"
+msgstr "לא נמצא עבודה"
+
+#: lib/includes/wc_jobs.php:20
+msgid "No Job in trash"
+msgstr "אין עבודה בפח"
+
+#: lib/includes/wc_jobs.php:26
+msgid "Jobs Section"
+msgstr "מדור דרושים"
+
+#: lib/includes/wc_jobs.php:53
+#, fuzzy
+#| msgid "Payment"
+msgid "Payments"
+msgstr "תשלום"
+
+#: lib/includes/wc_jobs.php:56
+msgid "Job History"
+msgstr ""
+
+#: lib/includes/wc_jobs.php:156
+#, fuzzy
+#| msgid "Add Product"
+msgid "Add Discount"
+msgstr "הוסף מוצר"
+
+#: lib/includes/wc_jobs.php:191
+msgid "Upload Files"
+msgstr "העלה קבצים"
+
+#: lib/includes/wc_jobs.php:214
+msgid "Print Repair Order"
+msgstr "הדפס הזמנת תיקון"
+
+#: lib/includes/wc_jobs.php:215
+#, fuzzy
+#| msgid "Print Repair Order"
+msgid "Print Repair Label"
+msgstr "הדפס הזמנת תיקון"
+
+#: lib/includes/wc_jobs.php:219
+msgid "Print Order"
+msgstr "הדפס הזמנה"
+
+#: lib/includes/wc_jobs.php:466
+msgid "Attach Fields & Files"
+msgstr ""
+
+#: lib/includes/wc_jobs.php:479
+#, fuzzy
+#| msgid "Job Details"
+msgid "Detail"
+msgstr "פרטי עבודה"
+
+#: lib/includes/wc_jobs.php:480
+msgid "Visibility"
+msgstr ""
+
+#: lib/includes/wc_jobs.php:751
+msgid "Please publish post before adding history"
+msgstr ""
+
+#: lib/includes/wc_jobs.php:755
+msgid "Add manual log"
+msgstr ""
+
+#: lib/includes/wc_jobs.php:761
+msgid "Only staff can see"
+msgstr ""
+
+#: lib/includes/wc_jobs.php:762
+#, fuzzy
+#| msgid "Customer"
+msgid "Customer can see"
+msgstr "לקוח"
+
+#: lib/includes/wc_jobs.php:766
+msgid "Email customer on public message?"
+msgstr ""
+
+#: lib/includes/wc_jobs.php:771
+#, fuzzy
+#| msgid "Add Field"
+msgid "Add log"
+msgstr "הוסף שדה"
+
+#: lib/includes/wc_jobs.php:860
+msgid "Customer modified to"
+msgstr ""
+
+#: lib/includes/wc_jobs.php:873
+#, fuzzy
+#| msgid "Technician"
+msgid "Technician Modified to"
+msgstr "טכנאי"
+
+#: lib/includes/wc_jobs.php:885
+#, fuzzy
+#| msgid "Delivery Date"
+msgid "Delivery date modified to"
+msgstr "תאריך משלוח"
+
+#: lib/includes/wc_jobs.php:888
+#, fuzzy
+#| msgid "Delivery Date"
+msgid "Pickup date modified to"
+msgstr "תאריך משלוח"
+
+#: lib/includes/wc_jobs.php:891
+msgid "Case number modified to"
+msgstr ""
+
+#: lib/includes/wc_jobs.php:894
+msgid "Job details modified to"
+msgstr ""
+
+#: lib/includes/wc_jobs.php:897
+msgid "Order note modified to"
+msgstr ""
+
+#: lib/includes/wc_jobs.php:900
+#, fuzzy
+#| msgid "File Attachment"
+msgid "File attachment"
+msgstr "קובץ מצורף"
+
+#: lib/includes/wc_jobs.php:908
+msgid "Tax inclusive"
+msgstr ""
+
+#: lib/includes/wc_jobs.php:910
+#, fuzzy
+#| msgid "Payment Status"
+msgid "Payment status modified to"
+msgstr "מצב תשלום"
+
+#: lib/includes/wc_jobs.php:973
+#, fuzzy
+#| msgid "Update"
+msgid "updated"
+msgstr "עדכון"
+
+#: lib/includes/wc_jobs.php:1248
+msgid "Order Total"
+msgstr "סך כל ההזמנה"
+
+#: lib/includes/wc_jobs.php:1376
+#, fuzzy
+#| msgid "Payment"
+msgid "Take Payment"
+msgstr "תשלום"
+
+#: lib/includes/wc_jobs.php:1378
+#, fuzzy
+#| msgid "Print Screen"
+msgid "Print invoice"
+msgstr "צילום מסך"
+
+#: lib/includes/wc_jobs.php:1379
+#, fuzzy
+#| msgid "Email Customer"
+msgid "Email details to customer"
+msgstr "דוא\"ל ללקוח"
+
+#: lib/includes/wc_jobs.php:1474
+msgid "Job Status (All)"
+msgstr "סטטוס עבודה (הכל)"
+
+#: lib/includes/wc_jobs.php:1484
+#, fuzzy
+#| msgid "Customer (All)"
+msgid "Store (All)"
+msgstr "לקוח (הכל)"
+
+#: lib/includes/wc_jobs.php:1523
+msgid "Payment Status (All)"
+msgstr "סטטוס תשלום (הכל)"
+
+#: lib/includes/wc_jobs.php:1545
+msgid "Technician (All)"
+msgstr "טכנאי (הכל)"
+
+#: lib/includes/wc_managers.php:42
+msgid "Manage Store Managers"
+msgstr ""
+
+#: lib/includes/wc_managers.php:46
+msgid "If you want to change manager's store access please edit store."
+msgstr ""
+
+#: lib/includes/wc_managers.php:57
+msgid "Store Managers."
+msgstr ""
+
+#: lib/includes/wc_managers.php:221
+#, fuzzy
+#| msgid "Add a new customer"
+msgid "Add a new Manager"
+msgstr "הוסף לקוח חדש"
+
+#: lib/includes/wc_managers.php:312
+#, fuzzy
+#| msgid "Add Part"
+msgid "Add Manager"
+msgstr "הוסף חלק"
+
+#: lib/includes/wc_print_functionality.php:23
+msgid "The email have been sent to the customer."
+msgstr "המייל נשלח ללקוח."
+
+#: lib/includes/wc_products.php:6
+msgid "Add new Product"
+msgstr "הוסף מוצר חדש"
+
+#: lib/includes/wc_products.php:10
+msgid "Edit Product"
+msgstr "ערוך מוצר"
+
+#: lib/includes/wc_products.php:11
+msgid "New Product"
+msgstr "מוצר חדש"
+
+#: lib/includes/wc_products.php:12
+msgid "View Product"
+msgstr "צפה במוצר"
+
+#: lib/includes/wc_products.php:13
+msgid "Search Products"
+msgstr "חפש מוצרים"
+
+#: lib/includes/wc_products.php:14
+msgid "No product found"
+msgstr "לא נמצא מוצר"
+
+#: lib/includes/wc_products.php:15
+msgid "No product in trash"
+msgstr "אין מוצר בפח"
+
+#: lib/includes/wc_products.php:22
+msgid "Parts Section"
+msgstr "מדור חלקים"
+
+#: lib/includes/wc_products.php:47
+msgid "Search Brands"
+msgstr "חפש מותגים"
+
+#: lib/includes/wc_products.php:48
+msgid "All Brands"
+msgstr "כל המותגים"
+
+#: lib/includes/wc_products.php:49
+msgid "Parent Brand"
+msgstr "מותג האם"
+
+#: lib/includes/wc_products.php:50
+msgid "Parent Brand:"
+msgstr "מותג אב:"
+
+#: lib/includes/wc_products.php:51
+msgid "Edit Brand"
+msgstr "ערוך מותג"
+
+#: lib/includes/wc_products.php:52
+msgid "Update Brand"
+msgstr "עדכן את המותג"
+
+#: lib/includes/wc_products.php:53
+msgid "Add New Brand"
+msgstr "הוסף מותג חדש"
+
+#: lib/includes/wc_products.php:54
+msgid "New Brand Name"
+msgstr "שם מותג חדש"
+
+#: lib/includes/wc_products.php:110 lib/includes/wc_products.php:364
+msgid "Core Features"
+msgstr "תכונות ליבה"
+
+#: lib/includes/wc_products.php:124
+msgid "Numbers only"
+msgstr "מספרים בלבד"
+
+#: lib/includes/wc_products.php:138 lib/includes/wc_services.php:140
+msgid "Select Service Tax"
+msgstr "בחר מס שירות"
+
+#: lib/includes/wc_products.php:140 lib/includes/wc_services.php:142
+msgid "Select tax for service"
+msgstr "בחר מס לשירות"
+
+#: lib/includes/wc_products.php:151 lib/includes/wc_products.php:231
+#: lib/includes/wc_products.php:382 lib/includes/wc_services.php:152
+#: lib/includes/wc_services.php:312 lib/includes/wc_services.php:335
+msgid "Warranty"
+msgstr "אחריות"
+
+#: lib/includes/wc_products.php:159 lib/includes/wc_products.php:377
+msgid "Installation Charges"
+msgstr "דמי התקנה"
+
+#: lib/includes/wc_products.php:161 lib/includes/wc_products.php:168
+msgid "Leave blank to hide"
+msgstr "השאר ריק כדי להסתיר"
+
+#: lib/includes/wc_products.php:166
+msgid "Installation Message"
+msgstr "הודעת התקנה"
+
+#: lib/includes/wc_products.php:352
+msgid "Product Description"
+msgstr "תיאור מוצר"
+
+#: lib/includes/wc_products.php:355
+msgid "Product Details"
+msgstr "פרטי מוצר"
+
+#: lib/includes/wc_reports.php:14
+#, fuzzy
+#| msgid "Repair Jobs"
+msgid "RepairBuddy Reports"
+msgstr "עבודות תיקון"
+
+#: lib/includes/wc_reports.php:22
+msgid "Sales Reports"
+msgstr ""
+
+#: lib/includes/wc_reports.php:27
+msgid "Daily Sales"
+msgstr ""
+
+#: lib/includes/wc_reports.php:38
+#, fuzzy
+#| msgid "Technicians"
+msgid "Technicians Reports"
+msgstr "טכנאים"
+
+#: lib/includes/wc_reports.php:43
+#, fuzzy
+#| msgid "Technician"
+msgid "Jobs By Technician"
+msgstr "טכנאי"
+
+#: lib/includes/wc_reports.php:48
+#, fuzzy
+#| msgid "Technicians"
+msgid "Technicians Summary"
+msgstr "טכנאים"
+
+#: lib/includes/wc_reports.php:59
+#, fuzzy
+#| msgid "Order Information"
+msgid "Customers Reports"
+msgstr "מידע על ההזמנה"
+
+#: lib/includes/wc_reports.php:64
+#, fuzzy
+#| msgid "Customer"
+msgid "Jobs By Customer"
+msgstr "לקוח"
+
+#: lib/includes/wc_reports.php:69
+#, fuzzy
+#| msgid "Customer"
+msgid "Customers Summary"
+msgstr "לקוח"
+
+#: lib/includes/wc_services.php:7
+msgid "Add new Service"
+msgstr "הוסף שירות חדש"
+
+#: lib/includes/wc_services.php:11
+msgid "Edit Service"
+msgstr "ערוך שירות"
+
+#: lib/includes/wc_services.php:12
+msgid "New Service"
+msgstr "שירות חדש"
+
+#: lib/includes/wc_services.php:13
+msgid "View Service"
+msgstr "צפה בשירות"
+
+#: lib/includes/wc_services.php:14
+msgid "Search Services"
+msgstr "שירותי חיפוש"
+
+#: lib/includes/wc_services.php:15
+msgid "No service found"
+msgstr "לא נמצא שירות"
+
+#: lib/includes/wc_services.php:16
+msgid "No service in trash"
+msgstr "אין שירות באשפה"
+
+#: lib/includes/wc_services.php:22
+msgid "Services Section"
+msgstr "מדור שירותים"
+
+#: lib/includes/wc_services.php:51
+msgid "Service Types"
+msgstr "סוגי שירות"
+
+#: lib/includes/wc_services.php:52 lib/includes/wc_services.php:61
+#: lib/includes/wc_services.php:65 lib/includes/wc_services.php:306
+msgid "Service Type"
+msgstr "סוג שירות"
+
+#: lib/includes/wc_services.php:53
+msgid "Search Service Types"
+msgstr "סוגי שירותי חיפוש"
+
+#: lib/includes/wc_services.php:54
+msgid "All Service Types"
+msgstr "כל סוגי השירותים"
+
+#: lib/includes/wc_services.php:55
+msgid "Parent Type"
+msgstr "סוג הורה"
+
+#: lib/includes/wc_services.php:56
+msgid "Parent Type:"
+msgstr "סוג הורה:"
+
+#: lib/includes/wc_services.php:57
+msgid "Edit Service Type"
+msgstr "ערוך סוג שירות"
+
+#: lib/includes/wc_services.php:58
+msgid "Update Service Type"
+msgstr "סוג שירות עדכון"
+
+#: lib/includes/wc_services.php:59
+msgid "Add New Service Type"
+msgstr "הוסף סוג שירות חדש"
+
+#: lib/includes/wc_services.php:60
+msgid "New Service Type Name"
+msgstr "שם סוג שירות חדש"
+
+#: lib/includes/wc_services.php:90 lib/includes/wc_services.php:243
+msgid "Service Details"
+msgstr "פרטי שירות"
+
+#: lib/includes/wc_services.php:116 lib/includes/wc_services.php:292
+#: lib/includes/wc_services.php:333
+msgid "Time Required"
+msgstr "זמן דרוש"
+
+#: lib/includes/wc_services.php:125
+msgid "To set price by device type, manufacture or device move to section."
+msgstr ""
+
+#: lib/includes/wc_services.php:125
+#, fuzzy
+#| msgid "Search Device"
+msgid "Set Prices By Devices"
+msgstr "מכשיר חיפוש"
+
+#: lib/includes/wc_services.php:164
+msgid "Pick Up & Delivery Available"
+msgstr "ניתן לקבל איסוף ומשלוח"
+
+#: lib/includes/wc_services.php:177
+msgid "Laptop Rental Availability"
+msgstr "זמינות השכרת מחשב נייד"
+
+#: lib/includes/wc_services.php:247
+msgid "Pickup and delivery"
+msgstr "איסוף ומשלוח"
+
+#: lib/includes/wc_services.php:248 lib/includes/wc_services.php:271
+msgid "Yes"
+msgstr "כן"
+
+#: lib/includes/wc_services.php:252
+msgid "Pick and delivery charges"
+msgstr "דמי איסוף ומשלוח"
+
+#: lib/includes/wc_services.php:270
+msgid "Laptop Rental Service"
+msgstr "שירות השכרת מחשבים ניידים"
+
+#: lib/includes/wc_services.php:274
+msgid "For One Day"
+msgstr "ליום אחד"
+
+#: lib/includes/wc_services.php:279
+msgid "For one week"
+msgstr "לשבוע אחד"
+
+#: lib/includes/wc_services.php:286
+#: lib/templates/theme-parts/single-rep_services.php:28
+msgid "Service Price"
+msgstr "מחיר שירות"
+
+#: lib/includes/wc_technicians.php:40
+msgid "Manage Technicians"
+msgstr "ניהול טכנאים"
+
+#: lib/includes/wc_technicians.php:51
+msgid "Technicians."
+msgstr "טכנאים"
+
+#: lib/shortcodes/book_device_and_services.php:31
+#: lib/shortcodes/book_my_service.php:30
+#: lib/shortcodes/type_grouped_service.php:61
+#: lib/shortcodes/wc_book_my_warranty.php:60
+#, fuzzy
+#| msgid "Manufacturing Code"
+msgid "Manufacture"
+msgstr "קוד ייצור"
+
+#: lib/shortcodes/book_device_and_services.php:85
+#: lib/shortcodes/book_my_service.php:82
+#: lib/shortcodes/type_grouped_service.php:110
+#: lib/shortcodes/wc_book_my_warranty.php:109
+#, fuzzy
+#| msgid "Select Device"
+msgid "Please select a manufacture to list devices"
+msgstr "תבחר מכשיר"
+
+#: lib/shortcodes/book_device_and_services.php:86
+#: lib/shortcodes/book_my_service.php:83 lib/shortcodes/book_my_service.php:98
+#: lib/shortcodes/type_grouped_service.php:111
+#: lib/shortcodes/type_grouped_service.php:126
+#: lib/shortcodes/wc_book_my_warranty.php:110
+msgid "If you have different device or some other query please contact us."
+msgstr ""
+
+#: lib/shortcodes/book_device_and_services.php:100
+#: lib/shortcodes/book_my_service.php:109
+#: lib/shortcodes/type_grouped_service.php:134
+#: lib/shortcodes/wc_book_my_warranty.php:121
+#, fuzzy
+#| msgid "Order Information"
+msgid "Customer Information"
+msgstr "מידע על ההזמנה"
+
+#: lib/shortcodes/book_device_and_services.php:149
+#: lib/shortcodes/book_my_service.php:157 lib/shortcodes/my_account.php:70
+#: lib/shortcodes/request_quote.php:47
+#: lib/shortcodes/start_job_by_device.php:109
+#: lib/shortcodes/type_grouped_service.php:182
+#: lib/shortcodes/wc_book_my_warranty.php:168
+msgid "Phone number"
+msgstr "מספר טלפון"
+
+#: lib/shortcodes/book_device_and_services.php:213
+#: lib/shortcodes/book_my_service.php:221
+#: lib/shortcodes/type_grouped_service.php:246
+msgid "Attach Files"
+msgstr ""
+
+#: lib/shortcodes/book_device_and_services.php:218
+#: lib/shortcodes/book_my_service.php:226
+#: lib/shortcodes/type_grouped_service.php:251
+#: lib/shortcodes/wc_book_my_warranty.php:229
+msgid "Submit Request!"
+msgstr ""
+
+#: lib/shortcodes/book_my_service.php:96
+#: lib/shortcodes/type_grouped_service.php:125
+#, fuzzy
+#| msgid "Select Device"
+msgid "Please select a device to list services"
+msgstr "תבחר מכשיר"
+
+#: lib/shortcodes/book_my_service.php:321
+#: lib/shortcodes/book_my_service.php:402
+#, fuzzy
+#| msgid "We haven't found any job with your given case number!"
+msgid "We haven't found any device with your given brand! please contact us."
+msgstr "לא מצאנו עבודה עם מספר התיק הנתון שלך!"
+
+#: lib/shortcodes/book_my_service.php:391
+#: lib/shortcodes/type_grouped_service.php:371
+#, fuzzy
+#| msgid "Time Required"
+msgid "Time Required:"
+msgstr "זמן דרוש"
+
+#: lib/shortcodes/book_my_service.php:428
+#, fuzzy
+#| msgid "Invalid Form"
+msgid "Invalid or Unkown form"
+msgstr "טופס לא חוקי"
+
+#: lib/shortcodes/book_my_service.php:448 lib/shortcodes/my_account.php:248
+#: lib/shortcodes/request_quote.php:151
+#: lib/shortcodes/start_job_by_device.php:209
+msgid "Email is not valid."
+msgstr "האימייל אינו חוקי."
+
+#: lib/shortcodes/book_my_service.php:451 lib/shortcodes/my_account.php:251
+#: lib/shortcodes/request_quote.php:154
+#: lib/shortcodes/start_job_by_device.php:212
+msgid "First name required."
+msgstr "נדרש שם פרטי."
+
+#: lib/shortcodes/book_my_service.php:454
+#: lib/shortcodes/book_my_service.php:460 lib/shortcodes/request_quote.php:157
+#: lib/shortcodes/request_quote.php:228
+#: lib/shortcodes/start_job_by_device.php:215
+msgid "Please enter job details."
+msgstr "נא להזין את פרטי המשרה."
+
+#: lib/shortcodes/book_my_service.php:467
+#, fuzzy
+#| msgid "Select Device"
+msgid "Please select store."
+msgstr "תבחר מכשיר"
+
+#: lib/shortcodes/book_my_service.php:487 lib/shortcodes/request_quote.php:160
+#: lib/shortcodes/start_job_by_device.php:218
+msgid "Duplicate User. Please login to submit your quote request."
+msgstr "שכפול משתמש. אנא התחבר כדי לשלוח את בקשתך להצעת מחיר."
+
+#: lib/shortcodes/book_my_service.php:490 lib/shortcodes/request_quote.php:169
+msgid ""
+"Email already in user. Try resetting password if its your Email. Then login "
+"to submit your quote request."
+msgstr ""
+"דוא\"ל כבר במשתמש. נסה לאפס את הסיסמה אם זה האימייל שלך. לאחר מכן התחבר כדי "
+"לשלוח את בקשת הצעת המחיר שלך."
+
+#: lib/shortcodes/book_my_service.php:638
+msgid "Attached Receipt"
+msgstr ""
+
+#: lib/shortcodes/book_my_service.php:642
+#, fuzzy
+#| msgid "File Attachment"
+msgid "File attachment by customer"
+msgstr "קובץ מצורף"
+
+#: lib/shortcodes/book_my_service.php:649
+#, fuzzy
+#| msgid "Service Code"
+msgid "Purchase Date"
+msgstr "קוד שירות"
+
+#: lib/shortcodes/book_my_service.php:653
+msgid "Declared date of purchase"
+msgstr ""
+
+#: lib/shortcodes/book_my_service.php:663
+#, fuzzy
+#| msgid ""
+#| "We have received your quote request we would get back to you asap! Thanks."
+msgid ""
+"We have received your quote request we would get back to you asap! Thanks. "
+"Refresh the page to book more devices. "
+msgstr "קיבלנו את בקשתך להצעת מחיר ונחזור אליך בהקדם! תודה."
+
+#: lib/shortcodes/book_my_service.php:664
+#, fuzzy
+#| msgid "Your Case Number..."
+msgid "Your case number is "
+msgstr "מספר פנייה שלך..."
+
+#: lib/shortcodes/book_my_service.php:666 lib/shortcodes/request_quote.php:266
+#: lib/shortcodes/start_job_by_device.php:349
+msgid "Your case is already registered with us."
+msgstr "הפנייה שלך כבר רשום אצלנו."
+
+#: lib/shortcodes/book_my_service.php:677
+msgid "New booking"
+msgstr ""
+
+#: lib/shortcodes/book_my_service.php:680 lib/shortcodes/request_quote.php:281
+msgid "You have received a quote request."
+msgstr "קיבלתם בקשת הצעת מחיר."
+
+#: lib/shortcodes/book_my_service.php:681 lib/shortcodes/request_quote.php:282
+msgid "First Name: ."
+msgstr "שם פרטי: ."
+
+#: lib/shortcodes/book_my_service.php:682 lib/shortcodes/request_quote.php:283
+msgid "Last Name: ."
+msgstr "שם משפחה: ."
+
+#: lib/shortcodes/book_my_service.php:684
+#, fuzzy
+#| msgid "Select Service Tax"
+msgid "Requested Service: "
+msgstr "בחר מס שירות"
+
+#: lib/shortcodes/book_my_service.php:685
+#, fuzzy
+#| msgid "Device:"
+msgid "For Device: "
+msgstr "התקן:"
+
+#: lib/shortcodes/book_my_service.php:686 lib/shortcodes/request_quote.php:284
+msgid "Job Details: ."
+msgstr "פרטי עבודה: ."
+
+#: lib/shortcodes/book_my_service.php:694
+msgid "We have received your booking order!"
+msgstr ""
+
+#: lib/shortcodes/book_my_service.php:698
+msgid "Thank you for booking. We will get back to you asap.."
+msgstr ""
+
+#: lib/shortcodes/book_my_service.php:791
+#, fuzzy
+#| msgid "Select Services"
+msgid "Select Service"
+msgstr "בחר שירותים"
+
+#: lib/shortcodes/list_products.php:33 lib/shortcodes/list_services.php:43
+msgid "Sorry, no product matched your criteria."
+msgstr "מצטערים, אף מוצר לא תואם את הקריטריונים שלך."
+
+#: lib/shortcodes/my_account.php:42
+msgid "Register"
+msgstr ""
+
+#: lib/shortcodes/my_account.php:122
+#, fuzzy
+#| msgid "Phone Number"
+msgid "Account Number"
+msgstr "מספר טלפון"
+
+#: lib/shortcodes/my_account.php:131
+msgid "Register Account!"
+msgstr ""
+
+#: lib/shortcodes/my_account.php:145
+msgid "Login"
+msgstr ""
+
+#: lib/shortcodes/my_account.php:149
+#, fuzzy
+#| msgid "Lost Password"
+msgid "Lost Password?"
+msgstr "סיסמה אבודה"
+
+#: lib/shortcodes/my_account.php:260 lib/shortcodes/my_account.php:263
+#: lib/shortcodes/my_account.php:276
+msgid "A user already exists with same email please try to reset password."
+msgstr ""
+
+#: lib/shortcodes/order_status.php:25
+msgid "Check your job status!"
+msgstr "בדוק את מצב העבודה שלך!"
+
+#: lib/shortcodes/order_status.php:26
+msgid ""
+"Please enter your case# which you may received in email or from our outlet."
+msgstr "אנא הזן את המקרה שלך, שאולי קיבלת בדוא\"ל או מהשקע שלנו."
+
+#: lib/shortcodes/order_status.php:35
+msgid "Your Case Number..."
+msgstr "מספר פנייה שלך..."
+
+#: lib/shortcodes/order_status.php:37
+msgid "Check Now!"
+msgstr "בדוק עכשיו!"
+
+#: lib/shortcodes/order_status.php:77
+msgid "Job History Show/Hide"
+msgstr ""
+
+#: lib/shortcodes/order_status.php:88
+msgid "We haven't found any job with your given case number!"
+msgstr "לא מצאנו עבודה עם מספר התיק הנתון שלך!"
+
+#: lib/shortcodes/request_quote.php:14
+msgid "Request a quote now!"
+msgstr "בקש הצעת מחיר עכשיו!"
+
+#: lib/shortcodes/request_quote.php:15
+msgid "Fill in the form below to get your quote."
+msgstr "מלא את הטופס למטה כדי לקבל הצעת מחיר."
+
+#: lib/shortcodes/request_quote.php:106
+msgid "Request Quote!"
+msgstr "בקש הצעת מחיר!"
+
+#: lib/shortcodes/request_quote.php:110
+msgid "Required fields cannot be left empty."
+msgstr "לא ניתן להשאיר שדות חובה ריקים."
+
+#: lib/shortcodes/request_quote.php:133
+#: lib/shortcodes/start_job_by_device.php:190
+msgid "Unknown form."
+msgstr "טופס לא ידוע."
+
+#: lib/shortcodes/request_quote.php:263
+msgid ""
+"We have received your quote request we would get back to you asap! Thanks."
+msgstr "קיבלנו את בקשתך להצעת מחיר ונחזור אליך בהקדם! תודה."
+
+#: lib/shortcodes/request_quote.php:277
+msgid "New quote request"
+msgstr "בקשת הצעת מחיר חדשה"
+
+#: lib/shortcodes/start_job_by_device.php:32
+#, fuzzy
+#| msgid "Search Job"
+msgid "Start a Job"
+msgstr "חפש עבודה"
+
+#: lib/shortcodes/start_job_by_device.php:36
+#, fuzzy
+#| msgid "New Job"
+msgid "Start a New Job"
+msgstr "עבודה חדשה"
+
+#: lib/shortcodes/start_job_by_device.php:54
+msgid "Select customer if does not exist!"
+msgstr "בחר לקוח אם לא קיים!"
+
+#: lib/shortcodes/start_job_by_device.php:161
+#, fuzzy
+#| msgid "Created"
+msgid "Create Job"
+msgstr "נוצר"
+
+#: lib/shortcodes/start_job_by_device.php:227
+msgid ""
+"Email already exists in customers, please use different email or search "
+"customer above."
+msgstr ""
+
+#: lib/shortcodes/start_job_by_device.php:274
+msgid "Please select a customer or add new customer."
+msgstr ""
+
+#: lib/shortcodes/start_job_by_device.php:284
+#, fuzzy
+#| msgid "Email Customer"
+msgid "Invalid Customer."
+msgstr "דוא\"ל ללקוח"
+
+#: lib/shortcodes/start_job_by_device.php:292
+#, fuzzy
+#| msgid "Select Device"
+msgid "Please Select."
+msgstr "תבחר מכשיר"
+
+#: lib/shortcodes/start_job_by_device.php:297
+#, fuzzy
+#| msgid "Please enter job details."
+msgid "Please add job details."
+msgstr "נא להזין את פרטי המשרה."
+
+#: lib/shortcodes/start_job_by_device.php:302
+#, fuzzy
+#| msgid "Pick and delivery charges"
+msgid "Please add delivery date."
+msgstr "דמי איסוף ומשלוח"
+
+#: lib/shortcodes/start_job_by_device.php:346
+#, fuzzy
+#| msgid "Your case is already registered with us."
+msgid "A new case have been registered with Case# "
+msgstr "הפנייה שלך כבר רשום אצלנו."
+
+#: lib/shortcodes/type_grouped_service.php:62
+#: lib/shortcodes/wc_book_my_warranty.php:61
+#, fuzzy
+#| msgid "Manufacturing Code"
+msgid "Manufactures"
+msgstr "קוד ייצור"
+
+#: lib/shortcodes/type_grouped_service.php:71
+#: lib/shortcodes/wc_book_my_warranty.php:70
+#, fuzzy
+#| msgid "Select Device"
+msgid "Please select a type to list "
+msgstr "תבחר מכשיר"
+
+#: lib/shortcodes/type_grouped_service.php:72
+#: lib/shortcodes/wc_book_my_warranty.php:71
+msgid "If you have different type or some other query please contact us."
+msgstr ""
+
+#: lib/shortcodes/wc_book_my_warranty.php:203
+msgid "Date of Purchase"
+msgstr ""
+
+#: lib/shortcodes/wc_book_my_warranty.php:224
+msgid "Attach Receipt"
+msgstr ""
+
+#: lib/templates/activation/activation_form.php:19
+msgid "Purchaser Email"
+msgstr ""
+
+#: lib/templates/activation/activation_form.php:27
+#, fuzzy
+#| msgid "Service Code"
+msgid "Purchase Code"
+msgstr "קוד שירות"
+
+#: lib/templates/activation/activation_form.php:35
+msgid "Verify Purchase"
+msgstr ""
+
+#: lib/templates/activation/activation_form.php:100
+#, fuzzy
+#| msgid "Add Product"
+msgid "Invalid Product"
+msgstr "הוסף מוצר"
+
+#: lib/templates/activation/activation_form.php:131
+msgid "Your purchase details updated."
+msgstr ""
+
+#: lib/templates/activation/activation_form.php:170
+msgid "Licensed to"
+msgstr ""
+
+#: lib/templates/activation/activation_form.php:174
+msgid "License Expiry"
+msgstr ""
+
+#: lib/templates/activation/activation_form.php:178
+msgid "License State"
+msgstr ""
+
+#: lib/templates/theme-parts/single-rep_devices.php:41
+#: lib/templates/theme-parts/single-rep_services.php:86
+#, fuzzy
+#| msgid "No Job found"
+msgid "Nothing related found"
+msgstr "לא נמצא עבודה"
+
+#~ msgid "Wrranty"
+#~ msgstr "אחריות"
+
+#~ msgid "Repair Shop CRM Plugin"
+#~ msgstr "פלאגין של Repair Shop CRM"
+
+#~ msgid "Taxes"
+#~ msgstr "מיסים"
+
+#~ msgid "Laptop rent for one day"
+#~ msgstr "השכרת מחשב נייד ליום אחד"
+
+#~ msgid "Laptop rent for one week"
+#~ msgstr "השכרת מחשב נייד לשבוע"
+
+#~ msgid "Currency Symbol e.g $"
+#~ msgstr "סמל מטבע, למשל $"
+
+#~ msgid "or use"
+#~ msgstr "או להשתמש"
+
+#~ msgid "in WordPress template"
+#~ msgstr "בתבנית וורדפרס"
+
+#, fuzzy
+#~| msgid "Request Quote"
+#~ msgid "Request Quote / Booking"
+#~ msgstr "בקש הצעת מחיר"
+
+#~ msgid "Tax ($)"
+#~ msgstr "Tax (%)"
+
+#, fuzzy
+#~| msgid "Thanks for your business!"
+#~ msgid "Thank you for your business!"
+#~ msgstr "תודה על העסק שלך!"
+
+#~ msgid "Select technician if does not exist!"
+#~ msgstr "בחר טכנאי אם לא קיים!"
+
+#~ msgid "Service Description"
+#~ msgstr "תיאור השירות"
+
+#~ msgid "Store"
+#~ msgstr "חנות"
+
+#~ msgid "Stores"
+#~ msgstr "חנויות"
+
+#~ msgid ""
+#~ "Every store have its own manager who have access to all jobs, "
+#~ "technicians, clients of that store. While admin can view all stores and "
+#~ "its data."
+#~ msgstr ""
+#~ "לכל חנות יש מנהל משלה שיש לו גישה לכל המשרות, הטכנאים, הלקוחות של אותה "
+#~ "חנות. אמנם מנהל יכול להציג את כל החנויות והנתונים שלה."
+
+#~ msgid "Login Below!"
+#~ msgstr "התחבר למטה!"
+
+#~ msgid "ID/IMEI:"
+#~ msgstr "ID/IMEI"
+
+#~ msgid "Edit Device"
+#~ msgstr "ערוך מכשיר"
+
+#~ msgid "New Device"
+#~ msgstr "מכשיר חדש"
+
+#~ msgid "View Device"
+#~ msgstr "הצג מכשיר"
+
+#~ msgid "No device found"
+#~ msgstr "לא נמצא מכשיר"
+
+#~ msgid "No device in trash"
+#~ msgstr "אין מכשיר באשפה"
+
+#~ msgid "Devices Section"
+#~ msgstr "מדור התקנים"
+
+#~ msgid "Search Device Brands"
+#~ msgstr "חיפוש מותגי מכשירים"
+
+#~ msgid "All Device Brands"
+#~ msgstr "כל מותגי המכשירים"
+
+#~ msgid "Parent Device Brand"
+#~ msgstr "מותג מכשיר אב"
+
+#~ msgid "Parent Device Brand:"
+#~ msgstr "מותג מכשיר אב:"
+
+#~ msgid "Edit Device Brand"
+#~ msgstr "ערוך את מותג המכשיר"
+
+#~ msgid "Update Device Brand"
+#~ msgstr "עדכן את מותג המכשיר"
+
+#~ msgid "Add New Device Brand"
+#~ msgstr "הוסף מותג מכשיר חדש"
+
+#~ msgid "Device ID/IMEI"
+#~ msgstr "מזהה מכשיר/IMEI"
+
+#, fuzzy
+#~| msgid "Device ID/IMEI"
+#~ msgid "Device ID/IMEI modified to"
+#~ msgstr "מזהה מכשיר/IMEI"
+
+#, fuzzy
+#~| msgid "Devices Section"
+#~ msgid "Device modified to"
+#~ msgstr "מדור התקנים"
+
+#~ msgid "Add Status"
+#~ msgstr "הוסף סטטוס"
