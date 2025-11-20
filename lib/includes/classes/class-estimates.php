@@ -19,14 +19,13 @@ class WCRB_ESTIMATES {
         add_action( 'wc_rb_settings_tab_body', array( $this, 'add_estimate_tab_in_settings_body' ), 10, 2 );
 		add_action( 'wp_ajax_wc_rb_update_estimate_settings', array( $this, 'wc_rb_update_estimate_settings' ) );
 		add_action( 'wp_ajax_wcrb_generate_repair_order_from_estimate', array( $this, 'wcrb_generate_repair_order_from_estimate' ) );
+		add_action( 'wp_ajax_wcrb_send_estimate_to_customer', array( $this, 'wcrb_send_estimate_to_customer' ) );
 
 		$wcrb_turn_estimates_on = get_option( 'wcrb_turn_estimates_on' );
 
 		if ( $wcrb_turn_estimates_on != 'on' ) {
 			//Register Estimate Post type.
 			add_action( 'init', array( $this, 'wcrb_estimates_post_type' ) );
-
-			add_action( 'admin_menu', array( $this, 'wcrb_estimate_admin_menu' ), 99 );
 
 			add_action( 'add_meta_boxes', array( $this, 'wcrb_estimate_features' ), 15 );
 
@@ -67,6 +66,50 @@ class WCRB_ESTIMATES {
 		
 		$setting_body .= '<form data-async data-abide class="needs-validation" novalidate method="post" data-success-class=".estimate_success_msg">';
 
+		$setting_body .= '<div class="wc-rb-grey-bg-box">';
+		$setting_body .= '<h2>' . esc_html__( 'Estimate Email To Customer', 'computer-repair-shop' ) . '</h2>';
+		$setting_body .= '<div class="grid-container"><div class="grid-x grid-padding-x">';
+
+		$menu_name_p 	= get_option( 'blogname' );
+		$value 		  = ( ! empty ( get_option( 'estimate_email_subject_to_customer' ) ) ) ? get_option( 'estimate_email_subject_to_customer' ) : 'You have received an estimate! | ' . $menu_name_p;
+
+		$setting_body .= '<div class="medium-12 cell"><label for="estimate_email_subject_to_customer">
+							' . esc_html__( 'Email subject', 'computer-repair-shop' ) . '
+								<input type="text" id="estimate_email_subject_to_customer" name="estimate_email_subject_to_customer" value="' . esc_html( $value ) . '" />
+							</label></div>';
+
+		$saved_message = ( empty( get_option( 'estimate_email_body_to_customer' ) ) ) ? '' : get_option( 'estimate_email_body_to_customer' );
+
+$message = 'Hello {{customer_full_name}},
+
+We have prepared an estimate for you. If you have further questions please contact us.
+
+Your estimate details are listed below. You can approve or reject estimate as per your choice. If you have questions please get in touch.
+
+Approve/Reject the Estimate
+
+{{start_approve_estimate_link}}Approve Estimate{{end_approve_estimate_link}}
+
+{{start_reject_estimate_link}}Reject Estimate {{end_reject_estimate_link}}
+
+
+{{order_invoice_details}}
+
+Thank you again for your business!';
+							
+		$saved_message = ( empty( $saved_message ) ) ? $message : $saved_message;						
+
+		$setting_body .= '<div class="medium-12 cell"><label for="estimate_email_body_to_customer">
+							'. esc_html__( 'Email body', 'computer-repair-shop' ) .'<br>
+							'. esc_html__( 'Available Keywords', 'computer-repair-shop' ) .' {{customer_full_name}} {{customer_device_label}} {{order_invoice_details}} {{job_id}} {{case_number}} <br> {{start_approve_estimate_link}}Approve Estimate{{end_approve_estimate_link}}
+								{{start_reject_estimate_link}}Reject Estimate {{end_reject_estimate_link}}
+							<textarea id="estimate_email_body_to_customer" name="estimate_email_body_to_customer" rows="4">'. esc_textarea( $saved_message ) .'</textarea>
+						</label></div>';
+		
+		//Estimate email template Ends to Customer ...						
+		$setting_body .= '</div></div><!-- End of grid Container and Grid X /-->';
+		$setting_body .= '</div>';
+
 		$setting_body .= '<table class="form-table border"><tbody>';
 
 		$setting_body .= '<tr>
@@ -88,7 +131,7 @@ class WCRB_ESTIMATES {
 
 		$setting_body .= '<tr>
 							<th scope="row">
-								<label for="wcrb_turn_estimates_on">
+								<label for="wcrb_turn_booking_forms_to_jobs">
 									' . esc_html__( 'Booking & Quote Forms', 'computer-repair-shop' ) . '
 								</label>
 							</th>';
@@ -106,6 +149,78 @@ class WCRB_ESTIMATES {
 		$setting_body .= '<tr><td colspan="2">'. esc_html__( 'You should have set the page with status check shortcode in Pages Setup menu for Select Status Check Page, for estimate approval and rejection links to be sent in email and work.', 'computer-repair-shop' ) .'</td></tr>';
 
 		$setting_body .= '</tbody></table>';
+
+		//Estimate approve email
+		$setting_body .= '<div class="wc-rb-grey-bg-box">';
+		$setting_body .= '<h2>' . esc_html__( 'Estimate approve email to admin', 'computer-repair-shop' ) . '</h2>';
+		$setting_body .= '<div class="grid-container"><div class="grid-x grid-padding-x">';
+
+		$menu_name_p 	= get_option( 'blogname' );
+		$value 		  = ( ! empty ( get_option( 'estimate_approve_email_subject_to_admin' ) ) ) ? get_option( 'estimate_approve_email_subject_to_admin' ) : 'Congratulations! Customer have approved your estimate! | ' . $menu_name_p;
+
+		$setting_body .= '<div class="medium-12 cell"><label for="estimate_approve_email_subject_to_admin">
+							' . esc_html__( 'Email subject', 'computer-repair-shop' ) . '
+								<input type="text" id="estimate_approve_email_subject_to_admin" name="estimate_approve_email_subject_to_admin" value="' . esc_html( $value ) . '" />
+							</label></div>';
+
+		$saved_message = ( empty( get_option( 'estimate_approve_email_body_to_admin' ) ) ) ? '' : get_option( 'estimate_approve_email_body_to_admin' );
+
+$message = 'Hello,
+
+Estimate you sent to {{customer_full_name}} have been approved by customer and converted to job.
+
+Job ID : {{job_id}} created from Estimate ID : {{estimate_id}}
+
+Thank you!';
+							
+		$saved_message = ( empty( $saved_message ) ) ? $message : $saved_message;						
+
+		$setting_body .= '<div class="medium-12 cell"><label for="estimate_approve_email_body_to_admin">
+							'. esc_html__( 'Email body', 'computer-repair-shop' ) .'<br>
+							'. esc_html__( 'Available Keywords', 'computer-repair-shop' ) .' {{customer_full_name}} {{customer_device_label}} {{order_invoice_details}} {{job_id}} {{estimate_id}} {{case_number}}
+							<textarea id="estimate_approve_email_body_to_admin" name="estimate_approve_email_body_to_admin" rows="4">'. esc_textarea( $saved_message ) .'</textarea>
+						</label></div>';
+		
+		//Estimate email template Ends to Customer ...						
+		$setting_body .= '</div></div><!-- End of grid Container and Grid X /-->';
+		$setting_body .= '</div>';
+		//Estimate approve email ends
+
+		//Estimate reject email
+		$setting_body .= '<div class="wc-rb-grey-bg-box">';
+		$setting_body .= '<h2>' . esc_html__( 'Estimate reject email to admin', 'computer-repair-shop' ) . '</h2>';
+		$setting_body .= '<div class="grid-container"><div class="grid-x grid-padding-x">';
+
+		$menu_name_p 	= get_option( 'blogname' );
+		$value 		  = ( ! empty ( get_option( 'estimate_reject_email_subject_to_admin' ) ) ) ? get_option( 'estimate_reject_email_subject_to_admin' ) : 'Estimate have been rejected! | ' . $menu_name_p;
+
+		$setting_body .= '<div class="medium-12 cell"><label for="estimate_reject_email_subject_to_admin">
+							' . esc_html__( 'Email subject', 'computer-repair-shop' ) . '
+								<input type="text" id="estimate_reject_email_subject_to_admin" name="estimate_reject_email_subject_to_admin" value="' . esc_html( $value ) . '" />
+							</label></div>';
+
+		$saved_message = ( empty( get_option( 'estimate_reject_email_body_to_admin' ) ) ) ? '' : get_option( 'estimate_reject_email_body_to_admin' );
+
+$message = 'Hello,
+
+Estimate you sent to {{customer_full_name}} have been rejected by customer.
+
+Estimate ID : {{estimate_id}}
+
+Thank you!';
+							
+		$saved_message = ( empty( $saved_message ) ) ? $message : $saved_message;					
+
+		$setting_body .= '<div class="medium-12 cell"><label for="estimate_reject_email_body_to_admin">
+							'. esc_html__( 'Email body', 'computer-repair-shop' ) .'<br>
+							'. esc_html__( 'Available Keywords', 'computer-repair-shop' ) .' {{customer_full_name}} {{customer_device_label}} {{order_invoice_details}} {{estimate_id}} {{case_number}}
+							<textarea id="estimate_reject_email_body_to_admin" name="estimate_reject_email_body_to_admin" rows="4">'. esc_textarea( $saved_message ) .'</textarea>
+						</label></div>';
+		
+		//Estimate email template Ends to Customer ...						
+		$setting_body .= '</div></div><!-- End of grid Container and Grid X /-->';
+		$setting_body .= '</div>';
+		//Estimate reject email ends
 
 		$setting_body .= '<input type="hidden" name="form_type" value="wcrb_update_settings_form" />';
 		$setting_body .= '<input type="hidden" name="form_action" value="wc_rb_update_estimate_settings" />';
@@ -126,14 +241,31 @@ class WCRB_ESTIMATES {
 		$success = 'NO';
 
 		if ( ! isset( $_POST['wcrb_nonce_estimates_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_estimates_field'], 'wcrb_nonce_estimates' ) ) {
-			$message = esc_html__( 'Couldn\'t verify nonce please reload page.', 'computer-repair-shop' );
+			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 		} else {
 			// process form data
 			$wcrb_turn_estimates_on = ( ! isset( $_POST['wcrb_turn_estimates_on'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_estimates_on'] );
 			$wcrb_turn_booking_forms_to_jobs = ( ! isset( $_POST['wcrb_turn_booking_forms_to_jobs'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_booking_forms_to_jobs'] );
 
-			update_option( 'wcrb_turn_estimates_on', $wcrb_turn_estimates_on );
-			update_option( 'wcrb_turn_booking_forms_to_jobs', $wcrb_turn_booking_forms_to_jobs );
+			$estimate_email_subject_to_customer = ( ! isset( $_POST['estimate_email_subject_to_customer'] ) || empty( $_POST['estimate_email_subject_to_customer'] ) ) ? '' : sanitize_text_field( wp_unslash( $_POST['estimate_email_subject_to_customer'] ) );
+			$estimate_email_body_to_customer	= ( ! isset( $_POST['estimate_email_body_to_customer'] ) || empty( $_POST['estimate_email_body_to_customer'] ) ) ? '' : sanitize_textarea_field( $_POST['estimate_email_body_to_customer'] );
+
+			$estimate_approve_email_subject_to_admin = ( ! isset( $_POST['estimate_approve_email_subject_to_admin'] ) || empty( $_POST['estimate_approve_email_subject_to_admin'] ) ) ? '' : sanitize_text_field( wp_unslash( $_POST['estimate_approve_email_subject_to_admin'] ) );
+			$estimate_approve_email_body_to_admin = ( ! isset( $_POST['estimate_approve_email_body_to_admin'] ) || empty( $_POST['estimate_approve_email_body_to_admin'] ) ) ? '' : sanitize_textarea_field( $_POST['estimate_approve_email_body_to_admin'] );
+
+			update_option( 'estimate_approve_email_subject_to_admin', $estimate_approve_email_subject_to_admin );
+			update_option( 'estimate_approve_email_body_to_admin', $estimate_approve_email_body_to_admin );
+
+			$estimate_reject_email_subject_to_admin = ( ! isset( $_POST['estimate_reject_email_subject_to_admin'] ) || empty( $_POST['estimate_reject_email_subject_to_admin'] ) ) ? '' : sanitize_text_field( wp_unslash( $_POST['estimate_reject_email_subject_to_admin'] ) );
+			$estimate_reject_email_body_to_admin = ( ! isset( $_POST['estimate_reject_email_body_to_admin'] ) || empty( $_POST['estimate_reject_email_body_to_admin'] ) ) ? '' : sanitize_textarea_field( $_POST['estimate_reject_email_body_to_admin'] );
+
+			update_option( 'estimate_reject_email_subject_to_admin', $estimate_reject_email_subject_to_admin );
+			update_option( 'estimate_reject_email_body_to_admin', $estimate_reject_email_body_to_admin );
+
+			update_option( 'wcrb_turn_estimates_on', 			 $wcrb_turn_estimates_on );
+			update_option( 'estimate_email_subject_to_customer', $estimate_email_subject_to_customer );
+			update_option( 'estimate_email_body_to_customer', 	 $estimate_email_body_to_customer );
+			update_option( 'wcrb_turn_booking_forms_to_jobs', 	 $wcrb_turn_booking_forms_to_jobs );
 
 			$message = esc_html__( 'Settings updated!', 'computer-repair-shop' );
 		}
@@ -143,12 +275,6 @@ class WCRB_ESTIMATES {
 
 		wp_send_json( $values );
 		wp_die();
-	}
-
-	//Estimate admin menu
-	function wcrb_estimate_admin_menu() {
-		add_submenu_page( 'wc-computer-rep-shop-handle', __( 'Repair Estimates', 'computer-repair-shop' ), __( 'Estimates', 'computer-repair-shop' ), 
-		'edit_rep_job', 'edit.php?post_type=rep_estimates', '', 1099 );
 	}
 
 	//Estimate job post
@@ -209,8 +335,7 @@ class WCRB_ESTIMATES {
 		}
 	
 		$wc_use_taxes 		= get_option("wc_use_taxes");
-	
-		$parts_returned 		= wc_print_existing_parts( $post->ID );
+		$parts_returned 	= wc_print_existing_parts( $post->ID );
 	
 		$content = '<div class="order_calculations">';
 	
@@ -304,21 +429,24 @@ class WCRB_ESTIMATES {
 		$wc_order_status 	= get_post_meta( $post->ID, '_wc_estimate_status', true );
 		$wc_estimate_ticket = get_post_meta( $post->ID, '_wc_estimate_ticket_id', true );
 
-		if ( $wc_order_status != 'approved' && $wc_order_status != 'rejected' ) {
+		if ( $wc_order_status != 'approved' ) {
 			$content .= '<div class="two-equal-buttons">
-							<a class="button expanded button-primary button-small" style="width:100%;margin-top:10px" recordid="'. esc_html( $post->ID ) .'" target="wcrb_generate_estimate_to_order">
+							<a class="button expanded button-primary button-large" style="width:100%;margin-top:10px" recordid="'. esc_html( $post->ID ) .'" target="wcrb_generate_estimate_to_order">
 							'. esc_html__( 'Convert to Repair Job', 'computer-repair-shop' ) .'
 							</a>
 						</div>';
 		} else {
-			$job_link = ( ! empty( $wc_estimate_ticket ) ) ? ' <a href="'. get_edit_post_link( $wc_estimate_ticket ) .'">' . esc_html__( 'View Repair Order', 'computer-repair-shop' ) : '';
-			$estimate_case = ( $wc_order_status == 'approved' ) ? esc_html__( 'Estimate already have been converted to repair job. ', 'computer-repair-shop' ) . $job_link : esc_html__( 'This estimate was rejected and cannot be converted back.', 'computer-repair-shop' );
+			$job_link = ( ! empty( $wc_estimate_ticket ) ) ? ' <a href="'. get_edit_post_link( $wc_estimate_ticket ) .'">' . esc_html__( 'View Repair Order', 'computer-repair-shop' ) . '</a>' : '';
+			$estimate_case = ( $wc_order_status == 'approved' ) ? esc_html__( 'Estimate already have been converted to repair job. ', 'computer-repair-shop' ) . $job_link : esc_html__( 'This estimate was rejected, but you can still convert it to.', 'computer-repair-shop' );
 
 			$content .= '<div class="two-equal-buttons">' . $estimate_case . '</div>';
 		}
 
 		$content .= '<a id="printorder" class="button button-primary button-large" target="_blank" href="admin.php?page=wc_computer_repair_print&order_id='.$post->ID.'">'.esc_html__("Print Estimate", "computer-repair-shop").'</a>';
-		$content .= ' <a id="emailcustomer" style="color:#FFF;" class="button success button-primary button-large" target="_blank" href="admin.php?page=wc_computer_repair_print&order_id='.$post->ID.'&email_customer=yes">'.esc_html__("Email Customer", "computer-repair-shop").'</a>';
+
+		$content .= ' <a style="color:#FFF;width:100%;margin-top:10px;" class="button expanded button-primary button-large" target="_blank" href="admin.php?page=wc_computer_repair_print&order_id=' . esc_html( $post->ID ) . '&dl_pdf=yes">'.esc_html__("Download Estimate", "computer-repair-shop").'</a>';
+		
+		$content .= ' <a id="emailcustomer" style="color:#FFF;width:100%;margin-top:10px;" class="button success expanded button-primary button-large" recordid="'. esc_html( $post->ID ) .'" target="wcrb_send_estimate_to_customer">'.esc_html__("Send Estimate Email", "computer-repair-shop").'</a>';
 		$content .= '<p>' . esc_html__( 'If you have set job status page, estimate email will include links for approve or reject estimate by customer.', 'computer-repair-shop' ) . '</p>';
 		$content .= "</div></div>";
 	
@@ -344,13 +472,36 @@ class WCRB_ESTIMATES {
 		$system_currency 	= return_wc_rb_currency_symbol();
 	
 		$content = '';
-		
+		$wc_order_status 	= get_post_meta( $post->ID, '_wc_estimate_status', true );
+		$wc_estimate_ticket = get_post_meta( $post->ID, '_wc_estimate_ticket_id', true );
+
 		$content .= wc_cr_add_js_fields_for_currency_formating();
 	
+		if ( $wc_order_status != 'approved' && $wc_order_status != 'rejected' ) {
+		} else {
+			$job_link = ( ! empty( $wc_estimate_ticket ) ) ? ' <a href="'. get_edit_post_link( $wc_estimate_ticket ) .'">' . esc_html__( 'View Repair Order', 'computer-repair-shop' ) . '</a>' : '';
+			$estimate_case = ( $wc_order_status == 'approved' ) ? esc_html__( 'Estimate already have been converted to repair job. ', 'computer-repair-shop' ) . $job_link : esc_html__( 'This estimate was rejected, but you can still convert it to a job.', 'computer-repair-shop' );
+
+			$content .= '<div class="grid-x grid-margin-x">';
+			$content .= '<div class="cell small-12 medium-12 large-12">';
+
+			$content .= '<div class="callout alert">';
+			$content .= '<h3>'. $estimate_case .'</h3>';
+			if ( $wc_order_status == 'approved' ) {
+				$content .= '<p>' . esc_html__( 'Making any changes here will not reflect in related job', 'computer-repair-shop' ) . '</p>';
+				$content .= $job_link;
+			} else {
+				$content .= '<p>' . esc_html__( 'You can create a new estimate as this one have been rejecte.', 'computer-repair-shop' ) . '</p>';
+			}
+			
+			$content .= '</div>';
+
+			$content .= '</div></div>';
+		}
 		$content .= '<div class="grid-x grid-margin-x">';
-	$content .= '<div class="cell small-12 medium-4 large-3">';
-	$content .= '<label>';
-	$content .= esc_html__('Case Number', 'computer-repair-shop');
+		$content .= '<div class="cell small-12 medium-4 large-3">';
+		$content .= '<label>';
+		$content .= wcrb_get_label( 'casenumber', 'first' );
 	
 	$random_string 	= wc_generate_random_case_num();
 	$case_number 	= get_post_meta( $post->ID, "_case_number", true );
@@ -363,8 +514,7 @@ class WCRB_ESTIMATES {
 	
 	
 	$content .= '<div class="cell medium-4 large-3">';
-	$content .= '<label>';
-	$content .= esc_html__( 'Delivery Date', 'computer-repair-shop' );
+	$content .= '<label>' . wcrb_get_label( 'delivery_date', 'first' );
 	
 	$delivery_date 	= get_post_meta( $post->ID, '_delivery_date', true );
 
@@ -374,7 +524,7 @@ class WCRB_ESTIMATES {
 
 	$content .= '<div class="cell medium-4 large-3">';
 	$content .= '<label>';
-	$content .= esc_html__( 'Pickup Date', 'computer-repair-shop' );
+	$content .= wcrb_get_label( 'pickup_date', 'first' );
 	
 	$pickup_date 	= get_post_meta( $post->ID, '_pickup_date', true );
 
@@ -482,26 +632,28 @@ class WCRB_ESTIMATES {
 		$content .= apply_filters( 'rb_carregistration_inside_device_wrap_jobs', '' );
 		$content .= '<div class="device_body_message"></div>';
 		$content .= '<div class="grid-x grid-margin-x" id="deviceselectrow" data-type="device_row">';
-		$content .= '<div class="medium-3 small-6">';
+		$content .= '<div class="medium-3 small-12">';
 		$content .= '<label id="rep_devices_head" class="have-addition">';
 		$content .= $wc_device_label;
 	
 		if ( wcrb_use_woo_as_devices() == 'YES' ) {
+			$theSearchClass = ( ! empty( get_option('wcrb_special_PR_Search_class') ) ) ? get_option('wcrb_special_PR_Search_class') : 'bc-product-search';
+
 			$content .= '<select name="device_post_id_html" id="rep_devices" 
 			data-display_stock="true" 
 			data-exclude_type="variable" 
-			data-placeholder="'.esc_html__( "Select ", "computer-repair-shop" ) . $wc_device_label . ' ...'. '" 
-			data-security="'.wp_create_nonce( 'search-products' ).'" class="bc-product-search"></select>';
+			data-placeholder="'.esc_html__( "Select", "computer-repair-shop" ) . ' ' . $wc_device_label . ' ...'. '" 
+			data-security="'.wp_create_nonce( 'search-products' ).'" class="' . esc_attr( $theSearchClass ) . '"></select>';
 		} else {
 			$content .= '<select id="rep_devices" name="device_post_id_html">';
 			$content .= wc_generate_device_options("");
 			$content .= '</select>';
 		}
 		
+		global $WCRB_MANAGE_DEVICES;
 		if ( wcrb_use_woo_as_devices() != 'YES' ) {
 			$content .= '<a class="button button-primary button-small" title="' . esc_html__( 'Add New Device', 'computer-repair-shop' ) . '" data-open="deviceFormReveal"><span class="dashicons dashicons-plus"></span></a>';
 		
-			global $WCRB_MANAGE_DEVICES;
 			add_filter( 'admin_footer', array( $WCRB_MANAGE_DEVICES, 'add_device_reveal_form' ) );
 		}
 		
@@ -539,18 +691,22 @@ class WCRB_ESTIMATES {
 		$content .= '</label>';
 		$content .= '</div>'; //Column Ends
 	
-		$content .= '<div class="cell small-12 medium-1">';
+		$content .= '<div class="cell small-12 medium-1 theadddeviceholder">';
 		$content .= '<label><br><a class="button button-primary button-small" id="addtheDevice">';
-		$content .= esc_html__( 'Add', 'computer-repair-shop' ) . ' ' . $wc_device_label;
+		$btnLabel = esc_html__( 'Add', 'computer-repair-shop' ) . ' ' . esc_html( $wc_device_label );
+		$content .= $btnLabel;
 		$content .= '</a></label>';
 		$content .= '<div class="device-body-message"></div>';
+		$content .= '<input type="hidden" name="messageforadddevice" value="'. sprintf( esc_html__( 'You have not inserted %s to job.', 'computer-repair-shop' ), esc_html( $wc_device_label ) ) . '" />';
 		$content .= '</div>';
-	
+		
+		$content .= $WCRB_MANAGE_DEVICES->return_extra_device_input_fields( 'backend' );
+
 		$content .= '</div>'; //Row Ends 
 	
 		//List Devices Attached.
 		$content .= '<div id="wc_devices_holder" class="table-scroll">';
-		$content .= wc_return_job_devices( $post->ID, 'job_html');
+		$content .= $WCRB_MANAGE_DEVICES->wc_return_job_devices( $post->ID, 'job_html');
 		$content .= '</div>';
 		$content .= '</div><!-- the-device-wrapper -->';
 		/*
@@ -569,7 +725,7 @@ class WCRB_ESTIMATES {
 	add_filter( 'admin_footer','wc_add_extra_field_to_job_modal' );
 
 	$content .= '<div class="grid-x grid-margin-x" id="reloadTheExtraFields">';
-	$content .= '<div class="cell small-12">';
+	$content .= '<div class="cell small-12 table-scroll">';
 	$content .= '<div class="attachment_body_message"></div>';
 
 	if ( is_array( $wc_job_extra_items ) && ! empty( $wc_job_extra_items ) ) {
@@ -649,14 +805,17 @@ class WCRB_ESTIMATES {
 	
 			$content .= '<div class="grid-x grid-margin-x">';
 			$content .= '<div class="cell small-6">';
+			$theSearchClass = ( ! empty( get_option('wcrb_special_PR_Search_class') ) ) ? get_option('wcrb_special_PR_Search_class') : 'bc-product-search';
+
 			$content .= '<select name="product" id="select_product" 
 			data-display_stock="true" 
 			data-exclude_type="variable" 
 			data-placeholder="'.esc_html__("Search product ...", "computer-repair-shop").'" 
-			data-security="'.wp_create_nonce( 'search-products' ).'" class="bc-product-search"></select>';
+			data-security="'.wp_create_nonce( 'search-products' ).'" class="' . esc_attr( $theSearchClass ) . '"></select>';
 			$content .= '</div>'; //Column Ends
 			$content .= '<div class="cell small-2">';
-			$content .= '<a class="button button-primary button-small" id="addProduct">'.esc_html__("Add Product", "computer-repair-shop").'</a>';
+			$theID 	  = ( ! empty( get_option('wcrb_special_ADDPRODUCT_ID') ) ) ? get_option('wcrb_special_ADDPRODUCT_ID') : 'addProduct';
+			$content .= '<a class="button button-primary button-small" id="' . esc_attr( $theID ) . '">'.esc_html__("Add Product", "computer-repair-shop").'</a>';
 			$content .= '</div>'; //Column Ends
 			$content .= '</div>'; //Row Ends
 	
@@ -692,25 +851,41 @@ class WCRB_ESTIMATES {
 			if(is_parts_switch_woo() == true) {
 				$content .= esc_html__('Selected Parts', 'computer-repair-shop').'</h3>';
 			} else {
-				$content .= esc_html__('Select Parts', 'computer-repair-shop').'</h3>';
-	
-				$content .= '<div class="grid-x grid-margin-x">';
-				$content .= '<div class="cell small-6">';
-	
-				$content .= '<label id="reloadPartsData" class="have-addition">';
-				$content .= wc_post_select_options( "rep_products" );
-				//Add part button
-				$content .= '<a class="button button-primary button-small" title="' . esc_html__( 'Add New Part', 'computer-repair-shop' ) . '" data-open="partFormReveal">
-				<span class="dashicons dashicons-plus"></span></a>';
-				$content .= '</label>';
-				$content .= '</div>'; //Column Ends
-	
 				global $WCRB_PARTS;
+				
+				$content .= esc_html__('Select Parts', 'computer-repair-shop');
+				//Add part button
+				$content .= '<a class="button button-primary button-small float-right" title="' . esc_html__( 'Add new part', 'computer-repair-shop' ) . '" data-open="partFormReveal">' . esc_html__( 'Add new part', 'computer-repair-shop' ) . '
+				<span class="dashicons dashicons-plus dashiconinbtn"></span></a></h3>';
+
+				$content .= '<div class="grid-x grid-margin-x" id="selectpartscontainer">';
+				
+				$wc_device_data = get_post_meta( $post->ID, '_wc_device_data', true );
+				$device_selected = '';
+				if ( is_array( $wc_device_data ) && !empty( $wc_device_data ) ) :
+					foreach ( $wc_device_data as $device_data ) :
+						$device_post_id = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
+
+						$content .= '<div class="cell small-4 device_id'. $device_post_id  .'">';
+						$content .= '<label class="reloadPartsData">';
+						$content .= $WCRB_PARTS->add_parts_dropdown_by_device( $device_post_id );
+						$content .= '</label>';
+						$content .= '</div>'; //Column Ends
+
+						$device_selected = 'YES';
+					endforeach;
+				endif;
+
+				if ( $device_selected != 'YES' ) {
+					$content .= '<div class="cell small-4 default_part">';
+
+					$content .= '<label class="reloadPartsData">';
+					$content .= $WCRB_PARTS->add_parts_dropdown_by_device( '' );
+					$content .= '</label>';
+					$content .= '</div>'; //Column Ends
+				}
 				add_filter( 'admin_footer', array( $WCRB_PARTS, 'add_parts_reveal_form' ) );
-	
-				$content .= '<div class="cell small-2">';
-				$content .= '<a class="button button-primary button-small" id="addPart">'.esc_html__("Add Part", "computer-repair-shop").'</a>';
-				$content .= '</div>'; //Column Ends
+
 				$content .= '</div>'; //Row Ends
 			}
 		
@@ -880,7 +1055,7 @@ class WCRB_ESTIMATES {
 							);
 
 		foreach( $submission_values as $submit_value ) {
-			if ( $_POST[$submit_value] == 'case_detail' ) {
+			if ( isset( $_POST[$submit_value] ) && $_POST[$submit_value] == 'case_detail' ) {
 				$my_value 	= ( isset( $_POST[$submit_value] ) ) ? sanitize_textarea_field( $_POST[$submit_value] ) : '';
 			} else {
 				$my_value 	= ( isset( $_POST[$submit_value] ) ) ? sanitize_text_field( $_POST[$submit_value] ) : '';
@@ -892,7 +1067,7 @@ class WCRB_ESTIMATES {
 			if ( $submit_value == "case_number" ) {
 				$title = $my_value;
 				$where = array( 'ID' => $post_id );
-				$wpdb->update( $wpdb->posts, array( 'post_title' => $title ), $where );
+				$wpdb->update( $wpdb->posts, array( 'post_title' => $title ), $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			}
 		}
 
@@ -905,6 +1080,7 @@ class WCRB_ESTIMATES {
 		$array_devices = array();
 		$customer_id = ( isset( $_POST['customer'] ) && ! empty( $_POST['customer'] ) ) ? sanitize_text_field( $_POST['customer'] ) : '';
 		global $WCRB_MANAGE_DEVICES;
+		$body_arr = $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'body', '', '' );
 
 		if( isset( $_POST["device_post_id_html"] ) && !empty( $_POST["device_post_id_html"] ) && is_array( $_POST["device_post_id_html"] ) ):
 			//Get Services and save to database first.
@@ -914,13 +1090,20 @@ class WCRB_ESTIMATES {
 				$device_login_h     = ( isset( $_POST["device_login_html"][$i] ) || !empty( $_POST["device_login_html"][$i] ) ) ? sanitize_text_field($_POST["device_login_html"][$i]) : '';
 				$device_note_h      = ( isset( $_POST["device_note_html"][$i] ) || !empty( $_POST["device_note_html"][$i] ) ) ? sanitize_text_field($_POST["device_note_html"][$i]) : '';
 
-				$array_devices[] = array(
+				$device_arrray = array(
 					"device_post_id" => $device_post_id_h, 
 					"device_id"      => $device_serial_id_h, 
 					"device_login"   => $device_login_h,
 					"device_note"	 => $device_note_h,
 				);
 				$WCRB_MANAGE_DEVICES->add_customer_device( $device_post_id_h, $device_serial_id_h, $device_login_h, $customer_id );
+	
+				if ( is_array( $body_arr ) ) {
+					foreach( $body_arr as $body_item ) {
+						$device_arrray[$body_item] = ( isset( $_POST[$body_item.'_html'][$i] ) ) ? sanitize_text_field( $_POST[$body_item.'_html'][$i] ) : '';
+					}
+				}
+				$array_devices[] = $device_arrray;
 			}
 		endif;
 
@@ -953,18 +1136,18 @@ class WCRB_ESTIMATES {
 		
 		$select_query 	= "SELECT * FROM `".$computer_repair_items."` WHERE order_id = %d";
 		
-		$select_results = $wpdb->get_results( $wpdb->prepare( $select_query, $post_id ) );
+		$select_results = $wpdb->get_results( $wpdb->prepare( $select_query, $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
-		foreach($select_results as $result) {
+		foreach ( $select_results as $result ) {
 			$order_item_id = $result->order_item_id;
 			
 			$delete_itemmeta_query = "DELETE  FROM `".$computer_repair_items_meta."` WHERE order_item_id = %d";
 			
-			$wpdb->query($wpdb->prepare( $delete_itemmeta_query, $order_item_id ));
+			$wpdb->query( $wpdb->prepare( $delete_itemmeta_query, $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		}
 		$delete_items = "DELETE FROM `".$computer_repair_items."` WHERE order_id = %d";
 
-		$wpdb->query($wpdb->prepare( $delete_items, $post_id ));
+		$wpdb->query($wpdb->prepare( $delete_items, $post_id )); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		
 		//Now we can save the values into DAtabase 
 		
@@ -1001,7 +1184,7 @@ class WCRB_ESTIMATES {
 
 			$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'parts', %s)";
 			
-			$wpdb->query(
+			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					$wpdb->prepare($insert_query, $wc_part_name, $post_id)
 			);
 			$order_item_id = $wpdb->insert_id;
@@ -1009,7 +1192,7 @@ class WCRB_ESTIMATES {
 			foreach($process_part_array as $key => $value) {
 				$part_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 
-				$wpdb->query(
+				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					$wpdb->prepare($part_insert_query, $order_item_id, $key, $value)
 				);
 			}
@@ -1047,7 +1230,7 @@ class WCRB_ESTIMATES {
 		
 				$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'products', %s)";
 				
-				$wpdb->query(
+				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						$wpdb->prepare($insert_query, $wc_product_name, $post_id)
 				);
 				$order_item_id = $wpdb->insert_id;
@@ -1055,7 +1238,7 @@ class WCRB_ESTIMATES {
 				foreach($process_products_array as $key => $value) {
 					$part_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 		
-					$wpdb->query(
+					$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						$wpdb->prepare($part_insert_query, $order_item_id, $key, $value)
 					);
 				}
@@ -1092,7 +1275,7 @@ class WCRB_ESTIMATES {
 			}
 
 			$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'services', %s)";
-			$wpdb->query(
+			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					$wpdb->prepare($insert_query, $wc_service_name, $post_id)
 			);
 			$order_item_id = $wpdb->insert_id;
@@ -1100,7 +1283,7 @@ class WCRB_ESTIMATES {
 			foreach($process_service_array as $key => $value) {
 				$service_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 
-				$wpdb->query(
+				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					$wpdb->prepare($service_insert_query, $order_item_id, $key, $value)
 				);
 			}
@@ -1137,7 +1320,7 @@ class WCRB_ESTIMATES {
 			}
 
 			$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'extras', %s)";
-			$wpdb->query(
+			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					$wpdb->prepare($insert_query, $wc_extra_name, $post_id)
 			);
 			$order_item_id = $wpdb->insert_id;
@@ -1145,8 +1328,8 @@ class WCRB_ESTIMATES {
 			foreach($process_extra_array as $key => $value) {
 				$extra_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 
-				$wpdb->query(
-					$wpdb->prepare($extra_insert_query, $order_item_id, $key, $value)
+				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->prepare( $extra_insert_query, $order_item_id, $key, $value )
 				);
 			}
 
@@ -1164,11 +1347,11 @@ class WCRB_ESTIMATES {
 		$columns = array(
 			'cb' => '<input type="checkbox" />',
 			'order_id' 			=> __( 'Order ID', 'computer-repair-shop' ),
-			'title' 			=> __( 'Case Number', 'computer-repair-shop' ),
+			'title' 			=> wcrb_get_label( 'casenumber', 'first' ),
 			'customers' 		=> __( 'Customer', 'computer-repair-shop' ),
 			'device' 			=> $wc_device_label,
-			'invoice_total' 	=> __( 'Estimate Total', 'computer-repair-shop' ),
-			'wc_order_status' 	=> __( 'Estimate Status', 'computer-repair-shop' ),
+			'invoice_total' 	=> __( 'Estimate total', 'computer-repair-shop' ),
+			'wc_order_status' 	=> __( 'Estimate status', 'computer-repair-shop' ),
 			'wc_job_actions' => __( 'Actions', 'computer-repair-shop' )
 		);
 		return $columns;
@@ -1259,6 +1442,7 @@ class WCRB_ESTIMATES {
 			case 'wc_job_actions' :
 				$actions_output = '<div class="actionswrapperjobs">';
 				$actions_output .= '<a title="' . esc_html__( 'Print Estimate', 'computer-repair-shop' ) . '" target="_blank" href="admin.php?page=wc_computer_repair_print&order_id=' . $post_id . '"><span class="dashicons dashicons-printer"></span></a>';
+				$actions_output .= '<a title="' . esc_html__( 'Print Estimate', 'computer-repair-shop' ) . '" target="_blank" href="admin.php?page=wc_computer_repair_print&order_id=' . $post_id . '&dl_pdf=yes"><span class="dashicons dashicons-pdf"></span></a>';
 				$actions_output .= '<a title="' . esc_html__( 'Email estimate to customer', 'computer-repair-shop' ) . '" target="_blank" href="admin.php?page=wc_computer_repair_print&order_id=' . $post_id . '&email_customer=yes"><span class="dashicons dashicons-email-alt"></span></a>';
 				$actions_output .= '<a title="' . esc_html__( 'View or Edit', 'computer-repair-shop' ) . '" href="' . get_edit_post_link( $post_id ) . '" target="_blank"/><span class="dashicons dashicons-edit-page"></span></a>';
 				$actions_output .= '</div>';
@@ -1272,14 +1456,85 @@ class WCRB_ESTIMATES {
 	}
 
 	function wcrb_generate_repair_order_from_estimate() {
-		if ( ! isset( $_POST['wcrb_estimate_id'] ) || empty( $_POST['wcrb_estimate_id'] ) ) {
-			$message = esc_html__( 'Something is not right', 'computer-repair-shop' );
+		if ( ! isset( $_POST['wcrb_nonce_adrepairbuddy_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_adrepairbuddy_field'], 'wcrb_nonce_adrepairbuddy' ) ) {
+			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 		} else {
-			$estimate_id = sanitize_text_field( $_POST['wcrb_estimate_id'] );
+			if ( ! isset( $_POST['wcrb_estimate_id'] ) || empty( $_POST['wcrb_estimate_id'] ) ) {
+				$message = esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
+			} else {
+				$estimate_id = sanitize_text_field( $_POST['wcrb_estimate_id'] );
 
-			$repair_id = $this->wcrb_generate_repair_order_return_id( $estimate_id );
+				$repair_id = $this->wcrb_generate_repair_order_return_id( $estimate_id );
 
-			$message = ( empty( $repair_id ) ) ? esc_html__( 'Something did not go right', 'computer-repair-shop' ) : esc_html__( 'Repair Job is generated with ID : ', 'computer-repair-shop' ) . ' ' . $repair_id;
+				$message = ( empty( $repair_id ) ) ? esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ) : esc_html__( 'Repair Job is generated with ID : ', 'computer-repair-shop' ) . ' ' . $repair_id;
+			}
+		}
+
+		$values['message'] = $message;
+		$values['success'] = "YES";
+
+		wp_send_json( $values );
+		wp_die();
+	}
+
+	function wcrb_send_estimate_to_customer() {
+		global $WCRB_EMAILS;
+		
+		if ( ! isset( $_POST['wcrb_submit_type'] ) || $_POST['wcrb_submit_type'] != 'send_the_email' ) {
+			return;
+		}
+		if ( ! isset( $_POST['wcrb_estimate_id'] ) || empty( $_POST['wcrb_estimate_id'] ) ) {
+			return;
+		}
+
+		//Estimate id to bring details.
+		$_est_id = sanitize_text_field( $_POST['wcrb_estimate_id'] );
+
+		$saved_message = ( empty( get_option( 'estimate_email_body_to_customer' ) ) ) ? '' : get_option( 'estimate_email_body_to_customer' );
+
+$message = 'Hello {{customer_full_name}},
+
+We have prepared an estimate for you. If you have further questions please contact us.
+
+Your estimate details are listed below. You can approve or reject estimate as per your choice. If you have questions please get in touch.
+
+Approve/Reject the Estimate
+
+{{start_approve_estimate_link}}Approve Estimate{{end_approve_estimate_link}}
+
+{{start_reject_estimate_link}}Reject Estimate {{end_reject_estimate_link}}
+
+
+{{order_invoice_details}}
+
+Thank you again for your business!';
+							
+		$email_body = ( empty( $saved_message ) ) ? $message : $saved_message;		
+
+		$args = array( 'job_id' => $_est_id, 'email_message' => $email_body );
+
+		$email_body = $WCRB_EMAILS->return_body_replacing_keywords( $args );
+	
+		$customer_id = get_post_meta( $_est_id, "_customer", true );
+
+		if ( ! empty( $customer_id ) ) {
+			$user_info 	= get_userdata( $customer_id );
+			$user_email = $user_info->user_email;
+
+			if ( ! empty( $user_email ) ) {
+				if ( ! empty( $email_body ) ) {
+					$to = $user_email;
+					$menu_name_p 	= get_option( 'blogname' );
+					$subject 		= ( ! empty ( get_option( 'estimate_email_subject_to_customer' ) ) ) ? get_option( 'estimate_email_subject_to_customer' ) : 'You have received an estimate! | ' . $menu_name_p;
+					
+					$_arguments = array( 'attach_pdf_invoice' => $_est_id );
+
+					$WCRB_EMAILS->send_email( $to, $subject, $email_body, $_arguments );
+				}
+			}
+			$message = esc_html__( 'Email have been sent to the customer.', 'computer-repair-shop' );
+		} else {
+			$message = esc_html__( 'Customer not set for this job', 'computer-repair-shop' );
 		}
 
 		$values['message'] = $message;
@@ -1323,7 +1578,7 @@ class WCRB_ESTIMATES {
 		// Insert the post into the database
 		$rep_job_id = wp_insert_post( $my_post );
 
-		$order_status =  wc_return_status_name( 'neworder' );		
+		$order_status =  wc_return_status_name( 'neworder' );
 
 		//let's get estimate parts and insert into db. 
 		if ( ! empty( $rep_job_id ) ) :
@@ -1347,7 +1602,7 @@ class WCRB_ESTIMATES {
 			$computer_repair_items_meta = $wpdb->prefix.'wc_cr_order_itemmeta';
 			
 			$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d", $estimate_id );
-			$items_result = $wpdb->get_results( $select_items_query );
+			$items_result = $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 			$content = '';
 				
@@ -1360,14 +1615,14 @@ class WCRB_ESTIMATES {
 				//Now get the ID from Insert
 				$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, %s, %d)";
 		
-				$wpdb->query(
+				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						$wpdb->prepare( $insert_query, $order_item_name, $order_item_type, $order_id )
 				);
 				$new_order_item_id = $wpdb->insert_id;
 
 				//Now get itemmeta by item id and insert into new table id
 				$select_itemmeta_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items_meta}` WHERE `order_item_id`= %d", $order_item_id );
-				$itemmeta_result = $wpdb->get_results( $select_itemmeta_query );
+				$itemmeta_result = $wpdb->get_results( $select_itemmeta_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 				foreach( $itemmeta_result as $itemmeta ) {
 					$meta_id = $itemmeta->meta_id;
@@ -1377,7 +1632,7 @@ class WCRB_ESTIMATES {
 
 					$meta_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 
-					$wpdb->query(
+					$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						$wpdb->prepare( $meta_insert_query, $new_order_item_id, $meta_key, $meta_value )
 					);
 				}
@@ -1388,6 +1643,10 @@ class WCRB_ESTIMATES {
 			update_post_meta( $rep_job_id, '_wc_estimate_ticket_id', $estimate_id );
 			update_post_meta( $estimate_id, '_wc_estimate_status', 'approved' );
 
+			//Copy Logs
+			$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+			$WCRB_JOB_HISTORY_LOGS->copy_history_logs_to_other_job( $estimate_id, $rep_job_id );
+
 			$args = array(
 				"job_id" 		=> $rep_job_id, 
 				"name" 			=> esc_html__("Job Converted through estimate", "computer-repair-shop" ), 
@@ -1395,10 +1654,60 @@ class WCRB_ESTIMATES {
 				"field" 		=> '_wc_estimate_ticket_id', 
 				"change_detail" => $estimate_id
 			);
-			wc_record_job_history( $args );
+			$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $args );
 
 			return $rep_job_id;
 		endif;
+	}
+
+	function admin_email_on_estimate_reject_or_approve( $estimate_id, $choice ) {
+		global $WCRB_EMAILS;
+
+		if ( empty( $estimate_id ) || empty( $choice ) ) {
+			return;
+		}
+		$subject = '';
+		$email_body = '';
+		$menu_name_p = get_option( 'blogname' );
+
+		if ( $choice == 'rejected' ) {
+			$subject = ( ! empty ( get_option( 'estimate_reject_email_subject_to_admin' ) ) ) ? get_option( 'estimate_reject_email_subject_to_admin' ) : 'Estimate have been rejected! | ' . $menu_name_p;
+			$saved_message = ( empty( get_option( 'estimate_reject_email_body_to_admin' ) ) ) ? '' : get_option( 'estimate_reject_email_body_to_admin' );
+
+$message = 'Hello,
+
+Estimate you sent to {{customer_full_name}} have been rejected by customer.
+
+Estimate ID : {{estimate_id}}
+
+Thank you!';
+							
+			$email_body = ( empty( $saved_message ) ) ? $message : $saved_message;
+		}
+
+		if ( $choice == 'approved' ) {
+			$subject = ( ! empty ( get_option( 'estimate_approve_email_subject_to_admin' ) ) ) ? get_option( 'estimate_approve_email_subject_to_admin' ) : 'Congratulations! Customer have approved your estimate! | ' . $menu_name_p;
+
+			$saved_message = ( empty( get_option( 'estimate_approve_email_body_to_admin' ) ) ) ? '' : get_option( 'estimate_approve_email_body_to_admin' );
+
+$message = 'Hello,
+
+Estimate you sent to {{customer_full_name}} have been approved by customer and converted to job.
+
+Job ID : {{job_id}} created from Estimate ID : {{estimate_id}}
+
+Thank you!';
+			$email_body = ( empty( $saved_message ) ) ? $message : $saved_message;
+		}
+
+		$admin_email = ( ! empty( get_option( 'admin_email' ) ) ) ? get_option( 'admin_email' ) : '';
+
+		if ( ! empty( $subject ) || ! empty( $email_body ) || ! empty( $admin_email ) ) {
+			$args = array( 'job_id' => $estimate_id, 'email_message' => $email_body );
+			$email_body = $WCRB_EMAILS->return_body_replacing_keywords( $args );
+
+			$WCRB_EMAILS->send_email( $admin_email, $subject, $email_body, '' );
+		}
 	}
 
 	function process_estimate_choice( $estimate_id, $case_number, $choice ) {
@@ -1426,12 +1735,16 @@ class WCRB_ESTIMATES {
 		if ( $choice == 'rejected' ) {
 			update_post_meta( $estimate_id, '_wc_estimate_status', 'rejected' );
 
+			$this->admin_email_on_estimate_reject_or_approve( $estimate_id, $choice );
+
 			return esc_html__( 'We are sorry to know you have rejected our estimate. Please get in touch to find a better way.', 'computer-repair-shop' );
 		}
 		if ( $choice == 'approved' ) {
 			$this->wcrb_generate_repair_order_return_id( $estimate_id );
 
-			return esc_html__( 'Thank you for approving the estimate your job have been started. Please check status of your job below using Case#.', 'computer-repair-shop' ) . ' {' . $case_number . '}';
+			$this->admin_email_on_estimate_reject_or_approve( $estimate_id, $choice );
+
+			return sprintf( esc_html__( 'Thank you for approving the estimate your job have been started. Please check status of your job below using %s.', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) . ' {' . $case_number . '}';
 		}
 	}
 }

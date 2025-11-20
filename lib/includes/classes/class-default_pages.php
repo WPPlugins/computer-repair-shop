@@ -33,30 +33,37 @@ class WCRB_DEFAULT_PAGES {
 	function wc_post_default_pages_indexes() { 
 		global $wpdb;
 
-		$form_type 			          = ( isset( $_POST['form_type'] ) ) ? sanitize_text_field( $_POST['form_type'] ) : '';
-		$wc_rb_status_check_page_id   = ( isset( $_POST['wc_rb_status_check_page_id'] ) ) ? sanitize_text_field( $_POST['wc_rb_status_check_page_id'] ) : '';
-		$wc_rb_device_booking_page_id = ( isset( $_POST['wc_rb_device_booking_page_id'] ) ) ? sanitize_text_field( $_POST['wc_rb_device_booking_page_id'] ) : '';
-		$wc_rb_my_account_page_id 	  = ( isset( $_POST['wc_rb_my_account_page_id'] ) ) ? sanitize_text_field( $_POST['wc_rb_my_account_page_id'] ) : '';
-		$wc_rb_customer_login_page 	  = ( isset( $_POST['wc_rb_customer_login_page'] ) ) ? sanitize_text_field( $_POST['wc_rb_customer_login_page'] ) : '';
-		$wc_rb_list_services_page_id  = ( isset( $_POST['wc_rb_list_services_page_id'] ) ) ? sanitize_text_field( $_POST['wc_rb_list_services_page_id'] ) : '';
-		$wc_rb_list_parts_page_id 	  = ( isset( $_POST['wc_rb_list_parts_page_id'] ) ) ? sanitize_text_field( $_POST['wc_rb_list_parts_page_id'] ) : '';
-		$wc_rb_turn_registration_on   = ( isset( $_POST['wc_rb_turn_registration_on'] ) ) ? sanitize_text_field( $_POST['wc_rb_turn_registration_on'] ) : '';
-		
-		if ( $form_type == 'submit_default_pages_WP' ) {
-
-			update_option( 'wc_rb_status_check_page_id', $wc_rb_status_check_page_id );
-			update_option( 'wc_rb_device_booking_page_id', $wc_rb_device_booking_page_id );
-			update_option( 'wc_rb_my_account_page_id', $wc_rb_my_account_page_id );
-			update_option( 'wc_rb_customer_login_page', $wc_rb_customer_login_page );
-			update_option( 'wc_rb_list_services_page_id', $wc_rb_list_services_page_id );
-			update_option( 'wc_rb_list_parts_page_id', $wc_rb_list_parts_page_id );
-			update_option( 'wc_rb_turn_registration_on', $wc_rb_turn_registration_on );
-
-			update_option( 'wc_rb_setup_pages_once', 'YES' );
-
-			$message = esc_html__( 'Settings updated!', 'computer-repair-shop' );
+		if ( ! isset( $_POST['wcrb_nonce_pages_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_pages_field'], 'wcrb_nonce_pages' ) ) {
+			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 		} else {
-			$message = esc_html__( 'Invalid Form', 'computer-repair-shop' );	
+
+			$form_type 			          = ( isset( $_POST['form_type'] ) ) ? sanitize_text_field( $_POST['form_type'] ) : '';
+			$wc_rb_status_check_page_id   = ( isset( $_POST['wc_rb_status_check_page_id'] ) ) ? sanitize_text_field( $_POST['wc_rb_status_check_page_id'] ) : '';
+			$wc_rb_device_booking_page_id = ( isset( $_POST['wc_rb_device_booking_page_id'] ) ) ? sanitize_text_field( $_POST['wc_rb_device_booking_page_id'] ) : '';
+			$wc_rb_my_account_page_id 	  = ( isset( $_POST['wc_rb_my_account_page_id'] ) ) ? sanitize_text_field( $_POST['wc_rb_my_account_page_id'] ) : '';
+			$wc_rb_customer_login_page 	  = ( isset( $_POST['wc_rb_customer_login_page'] ) ) ? sanitize_text_field( $_POST['wc_rb_customer_login_page'] ) : '';
+			$wc_rb_list_services_page_id  = ( isset( $_POST['wc_rb_list_services_page_id'] ) ) ? sanitize_text_field( $_POST['wc_rb_list_services_page_id'] ) : '';
+			$wc_rb_list_parts_page_id 	  = ( isset( $_POST['wc_rb_list_parts_page_id'] ) ) ? sanitize_text_field( $_POST['wc_rb_list_parts_page_id'] ) : '';
+			$wc_rb_turn_registration_on   = ( isset( $_POST['wc_rb_turn_registration_on'] ) ) ? sanitize_text_field( $_POST['wc_rb_turn_registration_on'] ) : '';
+			$wc_rb_get_feedback_page_id   = ( isset( $_POST['wc_rb_get_feedback_page_id'] ) ) ? sanitize_text_field( $_POST['wc_rb_get_feedback_page_id'] ) : '';
+
+			if ( $form_type == 'submit_default_pages_WP' ) {
+
+				update_option( 'wc_rb_status_check_page_id', $wc_rb_status_check_page_id );
+				update_option( 'wc_rb_device_booking_page_id', $wc_rb_device_booking_page_id );
+				update_option( 'wc_rb_my_account_page_id', $wc_rb_my_account_page_id );
+				update_option( 'wc_rb_customer_login_page', $wc_rb_customer_login_page );
+				update_option( 'wc_rb_list_services_page_id', $wc_rb_list_services_page_id );
+				update_option( 'wc_rb_list_parts_page_id', $wc_rb_list_parts_page_id );
+				update_option( 'wc_rb_turn_registration_on', $wc_rb_turn_registration_on );
+				update_option( 'wc_rb_get_feedback_page_id', $wc_rb_get_feedback_page_id );
+
+				update_option( 'wc_rb_setup_pages_once', 'YES' );
+
+				$message = esc_html__( 'Settings updated!', 'computer-repair-shop' );
+			} else {
+				$message = esc_html__( 'Invalid Form', 'computer-repair-shop' );	
+			}
 		}
 
 		$values['message'] = $message;
@@ -95,19 +102,58 @@ class WCRB_DEFAULT_PAGES {
 		$selected_page = get_option( 'wc_rb_status_check_page_id' );
 		$default_value = esc_html__( 'Select status page', 'computer-repair-shop' );
 
-		$defaults = array(
-			'selected'              => $selected_page,
+		$setting_body .= wp_dropdown_pages( array(
+			'selected'              => esc_attr( $selected_page ),
 			'echo'                  => 0,
 			'name'                  => 'wc_rb_status_check_page_id',
 			'class'                 => 'form-control',
-			'show_option_no_change'	=> $default_value,
+			'show_option_no_change'	=> esc_attr( $default_value ),
 			'value_field'           => 'ID',
-		);
-		$setting_body .= wp_dropdown_pages( $defaults );
-		
+		) );
+
+		if ( ! empty( $selected_page ) && $selected_page > 0 ) {
+			$url = esc_url( get_the_permalink( $selected_page ) );
+			$setting_body .= sprintf(
+				'<a href="%s" target="_blank"><span class="dashicons dashicons-external pagelink"></span></a>',
+				$url
+			);
+		}
 		$setting_body .= '<label>';
 		$setting_body .= esc_html__( 'A page that have shortcode ', 'computer-repair-shop' ) . '<strong>[wc_order_status_form]</strong> ';
 		$setting_body .= esc_html__( 'If set this would be used to send link to customers for status check in email and other notification mediums.', 'computer-repair-shop' );
+		$setting_body .= '</label>';
+		$setting_body .= '</td></tr>';
+
+		$setting_body .= '<tr>
+							<th scope="row">
+								<label for="wc_rb_get_feedback_page_id">
+									' . esc_html__( 'Get feedback on job page', 'computer-repair-shop' ) . '
+								</label>
+							</th>';
+		$setting_body .= '<td>';
+
+		$selected_page = get_option( 'wc_rb_get_feedback_page_id' );
+		$default_value = esc_html__( 'Select job review page', 'computer-repair-shop' );
+
+		$setting_body .= wp_dropdown_pages( array(
+			'selected'              => esc_attr( $selected_page ),
+			'echo'                  => 0,
+			'name'                  => 'wc_rb_get_feedback_page_id',
+			'class'                 => 'form-control',
+			'show_option_no_change'	=> esc_attr( $default_value ),
+			'value_field'           => 'ID',
+		) );
+		
+		if ( ! empty( $selected_page ) && $selected_page > 0 ) {
+			$url = esc_url( get_the_permalink( $selected_page ) );
+			$setting_body .= sprintf(
+				'<a href="%s" target="_blank"><span class="dashicons dashicons-external pagelink"></span></a>',
+				$url
+			);
+		}
+		$setting_body .= '<label>';
+		$setting_body .= esc_html__( 'A page that have shortcode ', 'computer-repair-shop' ) . '<strong>[wc_get_order_feedback]</strong> ';
+		$setting_body .= esc_html__( 'If set this would be used to send link to customers so they can leave feedback on jobs.', 'computer-repair-shop' );
 		$setting_body .= '</label></td></tr>';
 
 		//Booking Option
@@ -122,16 +168,22 @@ class WCRB_DEFAULT_PAGES {
 		$selected_page = get_option( 'wc_rb_device_booking_page_id' );
 		$default_value = esc_html__( 'Select booking page', 'computer-repair-shop' );
 
-		$defaults = array(
-			'selected'              => $selected_page,
+		$setting_body .= wp_dropdown_pages( array(
+			'selected'              => esc_attr( $selected_page ),
 			'echo'                  => 0,
 			'name'                  => 'wc_rb_device_booking_page_id',
 			'class'                 => 'form-control',
-			'show_option_no_change'	=> $default_value,
+			'show_option_no_change'	=> esc_attr( $default_value ),
 			'value_field'           => 'ID',
-		);
-		$setting_body .= wp_dropdown_pages( $defaults );
+		) );
 		
+		if ( ! empty( $selected_page ) && $selected_page > 0 ) {
+			$url = esc_url( get_the_permalink( $selected_page ) );
+			$setting_body .= sprintf(
+				'<a href="%s" target="_blank"><span class="dashicons dashicons-external pagelink"></span></a>',
+				$url
+			);
+		}
 		$setting_body .= '<label>';
 		$setting_body .= esc_html__( 'A page for booking process with shortcode ', 'computer-repair-shop' ) . '<strong>[wc_book_my_service]</strong> ';
 		$setting_body .= '</label></td></tr>';
@@ -149,16 +201,22 @@ class WCRB_DEFAULT_PAGES {
 		$selected_page = get_option( 'wc_rb_my_account_page_id' );
 		$default_value = esc_html__( 'Select my account page', 'computer-repair-shop' );
 
-		$defaults = array(
-			'selected'              => $selected_page,
+		$setting_body .= wp_dropdown_pages( array(
+			'selected'              => esc_attr( $selected_page ),
 			'echo'                  => 0,
 			'name'                  => 'wc_rb_my_account_page_id',
 			'class'                 => 'form-control',
-			'show_option_no_change'	=> $default_value,
+			'show_option_no_change'	=> esc_attr( $default_value ),
 			'value_field'           => 'ID',
-		);
-		$setting_body .= wp_dropdown_pages( $defaults );
+		) );
 		
+		if ( ! empty( $selected_page ) && $selected_page > 0 ) {
+			$url = esc_url( get_the_permalink( $selected_page ) );
+			$setting_body .= sprintf(
+				'<a href="%s" target="_blank"><span class="dashicons dashicons-external pagelink"></span></a>',
+				$url
+			);
+		}
 		$setting_body .= '<label>';
 		$setting_body .= esc_html__( 'A page for customer account with shortcode ', 'computer-repair-shop' ) . '<strong>[wc_cr_my_account]</strong> ';
 		$setting_body .= esc_html__( 'If you are using WooCommerce you can use its my account page which can display job history to customers as well', 'computer-repair-shop' );
@@ -177,16 +235,22 @@ class WCRB_DEFAULT_PAGES {
 		$selected_page = get_option( 'wc_rb_list_services_page_id' );
 		$default_value = esc_html__( 'Select services page', 'computer-repair-shop' );
 
-		$defaults = array(
-			'selected'              => $selected_page,
+		$setting_body .= wp_dropdown_pages( array(
+			'selected'              => esc_attr( $selected_page ),
 			'echo'                  => 0,
 			'name'                  => 'wc_rb_list_services_page_id',
 			'class'                 => 'form-control',
-			'show_option_no_change'	=> $default_value,
+			'show_option_no_change'	=> esc_attr( $default_value ),
 			'value_field'           => 'ID',
-		);
-		$setting_body .= wp_dropdown_pages( $defaults );
+		) );
 		
+		if ( ! empty( $selected_page ) && $selected_page > 0 ) {
+			$url = esc_url( get_the_permalink( $selected_page ) );
+			$setting_body .= sprintf(
+				'<a href="%s" target="_blank"><span class="dashicons dashicons-external pagelink"></span></a>',
+				$url
+			);
+		}
 		$setting_body .= '<label>';
 		$setting_body .= esc_html__( 'A page lists services should have shortcode ', 'computer-repair-shop' ) . '<strong>[wc_list_services]</strong> ';
 		$setting_body .= '</label></td></tr>';
@@ -204,16 +268,22 @@ class WCRB_DEFAULT_PAGES {
 		$selected_page = get_option( 'wc_rb_list_parts_page_id' );
 		$default_value = esc_html__( 'Select parts page', 'computer-repair-shop' );
 
-		$defaults = array(
-			'selected'              => $selected_page,
+		$setting_body .= wp_dropdown_pages( array(
+			'selected'              => esc_attr( $selected_page ),
 			'echo'                  => 0,
 			'name'                  => 'wc_rb_list_parts_page_id',
 			'class'                 => 'form-control',
-			'show_option_no_change'	=> $default_value,
+			'show_option_no_change'	=> esc_attr( $default_value ),
 			'value_field'           => 'ID',
-		);
-		$setting_body .= wp_dropdown_pages( $defaults );
+		) );
 		
+		if ( ! empty( $selected_page ) && $selected_page > 0 ) {
+			$url = esc_url( get_the_permalink( $selected_page ) );
+			$setting_body .= sprintf(
+				'<a href="%s" target="_blank"><span class="dashicons dashicons-external pagelink"></span></a>',
+				$url
+			);
+		}
 		$setting_body .= '<label>';
 		$setting_body .= esc_html__( 'A page lists parts should have shortcode ', 'computer-repair-shop' ) . '<strong>[wc_list_products]</strong> ';
 		$setting_body .= esc_html__( 'If you are using WooCommerce products as parts then its not needed.', 'computer-repair-shop' );
@@ -238,16 +308,22 @@ class WCRB_DEFAULT_PAGES {
 		$selected_page = get_option( 'wc_rb_customer_login_page' );
 		$default_value = esc_html__( 'Select customer page after login', 'computer-repair-shop' );
 
-		$defaults = array(
-			'selected'              => $selected_page,
+		$setting_body .= wp_dropdown_pages( array(
+			'selected'              => esc_attr( $selected_page ),
 			'echo'                  => 0,
 			'name'                  => 'wc_rb_customer_login_page',
 			'class'                 => 'form-control',
-			'show_option_no_change'	=> $default_value,
+			'show_option_no_change'	=> esc_attr( $default_value ),
 			'value_field'           => 'ID',
-		);
-		$setting_body .= wp_dropdown_pages( $defaults );
+		) );
 		
+		if ( ! empty( $selected_page ) && $selected_page > 0 ) {
+			$url = esc_url( get_the_permalink( $selected_page ) );
+			$setting_body .= sprintf(
+				'<a href="%s" target="_blank"><span class="dashicons dashicons-external pagelink"></span></a>',
+				$url
+			) . $selected_page;
+		}
 		$setting_body .= '<label>';
 		$setting_body .= esc_html__( 'A page that have shortcode ', 'computer-repair-shop' ) . '<strong>[wc_cr_my_account]</strong> ';
 		$setting_body .= esc_html__( 'If you want to use WooCommerce My Account page please select that.', 'computer-repair-shop' );
@@ -279,7 +355,7 @@ class WCRB_DEFAULT_PAGES {
 
 		$setting_body .= '</tbody>';
 		$setting_body .= '</table>';
-
+		$setting_body .= wp_nonce_field( 'wcrb_nonce_pages', 'wcrb_nonce_pages_field', true, false );
 		$setting_body .= '</form>';
 		$setting_body .= '</div>';
        

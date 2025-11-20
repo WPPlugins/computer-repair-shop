@@ -2,16 +2,8 @@
 defined( 'ABSPATH' ) || exit;
 
 	function wc_comp_rep_shop_clients() {
-		if (!current_user_can('delete_posts')) {
+		if ( ! current_user_can( 'delete_posts' ) || ! current_user_can( 'delete_posts' ) ) {
 			wp_die( esc_html__('You do not have sufficient permissions to access this page.', "computer-repair-shop") );
-		}
-		
-		if ( ! current_user_can( 'delete_posts' ) ) {
-			wp_die(
-				'<h1>' . esc_html__( 'You need a higher level of permission.', "computer-repair-shop" ) . '</h1>' .
-				'<p>' . esc_html__( 'Sorry, you are not allowed to list users.', "computer-repair-shop" ) . '</p>',
-				403
-			);
 		}
 
 		// Pagination vars
@@ -20,6 +12,8 @@ defined( 'ABSPATH' ) || exit;
 
 		$current_page = (int)$current_page;
 		$users_per_page = (int)$users_per_page;
+
+		$search_term = '';
 
 		$args 			= array( 
 								'role' 		=> 'customer', 
@@ -30,6 +24,44 @@ defined( 'ABSPATH' ) || exit;
 								'paged' 	=> $current_page
 						);
 		//$users_array 	= get_users($args);
+
+		if ( isset( $_GET['wcrb_search_clients'] ) && ! empty( $_GET['wcrb_search_clients'] ) ) {
+			$search_term = sanitize_text_field( $_GET['wcrb_search_clients'] );
+
+			$args = array (
+				'role' => 'customer',
+				'order' => 'ASC',
+				'orderby' => 'display_name',
+				'meta_query' => array(
+					'relation' => 'OR',
+					array(
+						'key'     => 'first_name',
+						'value'   => $search_term,
+						'compare' => 'LIKE'
+					),
+					array(
+						'key'     => 'last_name',
+						'value'   => $search_term,
+						'compare' => 'LIKE'
+					),
+					array(
+						'key' => 'billing_company',
+						'value' => $search_term,
+						'compare' => 'LIKE'
+					),
+					array(
+						'key' => 'billing_phone',
+						'value' => $search_term,
+						'compare' => 'LIKE'
+					),
+					array(
+						'key' => 'billing_tax',
+						'value' => $search_term,
+						'compare' => 'LIKE'
+					)
+				)
+			);
+		}
 
 		$users_obj 		= new WP_User_Query( $args );
 
@@ -44,6 +76,15 @@ defined( 'ABSPATH' ) || exit;
 				</h1>
 				<a data-open="customerFormReveal" class="page-title-action"><?php echo esc_html__("Add New", "computer-repair-shop"); ?></a>
 				<br class="clear" />
+				<form action="admin.php?page=wc-computer-rep-shop-clients" method="get">
+					<p class="search-box">
+						<label class="screen-reader-text" for="wcrb_search_clients"><?php echo esc_html__( 'Search Clients', 'computer-repair-shop' ); ?>:</label>
+						<input type="search" id="wcrb_search_clients" name="wcrb_search_clients" placeholder="<?php echo esc_html( 'By name, email, phone, company, tax id ...', 'computer-repair-shop' ); ?>" value="<?php echo esc_html( $search_term ); ?>" />
+						<input type="hidden" name="page" value="wc-computer-rep-shop-clients" />
+						<input type="submit" id="client-search-submit" class="button" value="<?php echo esc_html__( 'Search', 'computer-repair-shop' ); ?>">
+					</p>
+				</form>	
+
 				<?php
 					$display_from 	= (($current_page*$users_per_page)-$users_per_page);
 					$display_to 	= ($current_page*$users_per_page);
@@ -163,7 +204,7 @@ defined( 'ABSPATH' ) || exit;
 							$content .= '</td>';
 			
 							$content .= '<td class="jobs column-jobs num" data-colname="Jobs">';
-							$content .= wc_return_jobs_by_user($userdata->ID, "customer");
+							$content .= wc_return_jobs_by_user( $userdata->ID, "customer", array() );
 							$content .= '</td></tr>';
 						}
 
@@ -237,7 +278,9 @@ defined( 'ABSPATH' ) || exit;
 			</div>
 			</div> <!-- Wrap Ends /-->
 		<?php
-		add_filter('admin_footer','wc_add_user_form');
-
-		add_filter('admin_footer','wc_update_user_form');
+		if ( ! isset( $_GET['update_user'] ) ) {
+			add_filter( 'admin_footer','wc_add_user_form' );
+		} else {
+			add_filter( 'admin_footer','wc_update_user_form' );
+		}
 	}//add category function ends here.

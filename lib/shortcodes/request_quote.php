@@ -8,6 +8,13 @@
 
 	if(!function_exists("wc_request_quote_form()")):
 	function wc_request_quote_form() { 
+		wp_enqueue_style( 'foundation-css');
+        wp_enqueue_style( 'plugin-styles-wc' );
+		wp_enqueue_script("intl-tel-input");
+		wp_enqueue_style("intl-tel-input");
+
+		add_action( 'wp_print_footer_scripts', 'wcrb_intl_tel_input_script' );
+
 		$content = '';
 
 		$content .= '<div class="wc_request_quote_form">';
@@ -45,7 +52,7 @@
 		$content .= '<div class="medium-6 cell">';
 
 		$content .= '<label>'.esc_html__("Phone number", "computer-repair-shop");
-		$content .= '<input type="text" name="phoneNumber" class="form-control login-field" placeholder="">';
+		$content .= '<input type="text" name="phoneNumber_ol" class="form-control login-field" placeholder="">';
 		$content .= '</label>';
 	 
 	  	$content .= '</div><!-- column Ends /-->';  
@@ -98,7 +105,7 @@
 		$content .= '</div><!-- grid-x ends /-->';
 
 		$content .= wc_rb_gdpr_acceptance_link_generate();
-
+		$content .= repairbuddy_booking_captcha_field();
 		$content .= '<input name="form_type" type="hidden" 
 		value="wc_request_quote_form" />';
 
@@ -122,7 +129,7 @@
 			global $wpdb;
 
 			if (!isset( $_POST['wc_request_quote_nonce'] ) 
-				|| ! wp_verify_nonce( $_POST['wc_request_quote_nonce'], 'wc_computer_repair_nonce' )) :
+				|| ! wp_verify_nonce( $_POST['wc_request_quote_nonce'], 'wc_computer_repair_nonce' )  || ! repairbuddy_verify_captcha_on_submit() ) :
 					$values['message'] = esc_html__("Something is wrong with your submission!", "computer-repair-shop");
 					$values['success'] = "YES";
 			else:
@@ -187,9 +194,8 @@
 							$register_user = wp_insert_user($userdata);
 						
 							//If Not exists
-							if (!is_wp_error($register_user)) {
+							if ( ! is_wp_error( $register_user ) ) {
 								//Use user instead of both in case sending notification to only user
-								wp_new_user_notification($register_user, null, 'both');
 								$message = esc_html__("User account is created logins sent to email.", "computer-repair-shop")." ".$user_email;
 								$user_id = $register_user;
 								global $WCRB_EMAILS;
@@ -203,6 +209,19 @@
 									update_user_meta( $user_id, 'billing_city', $user_city );
 									update_user_meta( $user_id, 'billing_postcode', $postal_code );
 									update_user_meta( $user_id, 'billing_phone', $phone_number );
+
+									update_user_meta( $user_id, 'billing_email', $user_email );
+
+									update_user_meta( $user_id, 'shipping_first_name', $first_name );
+									update_user_meta( $user_id, 'shipping_last_name', $last_name );
+									update_user_meta( $user_id, 'shipping_company', $user_company );
+									//update_user_meta( $user_id, 'shipping_tax', $billing_tax );
+									update_user_meta( $user_id, 'shipping_address_1', $user_address );
+									update_user_meta( $user_id, 'shipping_city', $user_city );
+									update_user_meta( $user_id, 'shipping_postcode', $postal_code );
+									//update_user_meta( $user_id, 'shipping_state', $userState );
+									//update_user_meta( $user_id, 'shipping_country', $userCountry );
+									update_user_meta( $user_id, 'shipping_phone', $phone_number );
 								}
 				
 							} else {
@@ -254,10 +273,11 @@
 						update_post_meta($post_id, '_case_detail', $job_details);
 						update_post_meta($post_id, '_wc_order_status', $order_status);
 
-						if(isset($case_number)) {
-							$title = $case_number;
-							$where = array('ID' => $post_id );
-							$wpdb->update( $wpdb->posts, array( 'post_title' => $title ), $where );
+						if ( isset( $case_number ) ) {
+							wp_update_post(  array(
+								'ID'           => $post_id,
+								'post_title'   => $case_number,
+							) );
 						}
 
 						$message = esc_html__("We have received your quote request we would get back to you asap! Thanks.", "computer-repair-shop");
@@ -279,9 +299,9 @@
 
 
 					$body	 		= "<h2>".esc_html__("You have received a quote request.", "computer-repair-shop")."</h2>";
-					$body	 		.= "<p>".esc_html__("First Name: .", "computer-repair-shop")." ".esc_html($first_name);
-					$body	 		.= "<br>".esc_html__("Last Name: .", "computer-repair-shop")." ".esc_html($last_name);
-					$body	 		.= "<br><br>".esc_html__("Job Details: .", "computer-repair-shop")." ".esc_html($job_details)."</p>";
+					$body	 		.= "<p>".esc_html__("First Name", "computer-repair-shop").": . ".esc_html($first_name);
+					$body	 		.= "<br>".esc_html__("Last Name", "computer-repair-shop").": . ".esc_html($last_name);
+					$body	 		.= "<br><br>".esc_html__("Job Details", "computer-repair-shop").": . ".esc_html($job_details)."</p>";
 
 					wp_mail( $to, $subject, $body, $headers );
 				}

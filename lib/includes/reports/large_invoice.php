@@ -10,11 +10,14 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
      * @package computer repair shop
      */
     function wc_print_order_invoice( $order_id, $post_type ) {
-        global $PAYMENT_STATUS_OBJ;
+        global $PAYMENT_STATUS_OBJ, $WCRB_MANAGE_DEVICES;
 
         if ( empty( $order_id ) ) {
             return;
         }
+
+        $my_account_page = ( isset( $_GET['my_account'] ) && $_GET['my_account'] == 'yes' ) ? 'YES' : 'NO';
+
         $system_currency = return_wc_rb_currency_symbol();
         $wc_use_taxes    = get_option( 'wc_use_taxes' );
         //Let's do magic.
@@ -39,13 +42,27 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
         $date_format = get_option( 'date_format' );
 		$pickup_date = date_i18n( $date_format, strtotime( $pickup_date ) );
 
+        $postType = get_post_type( $order_id ) ;
+        $invoice_html = '';
+        if ( $postType != 'rep_estimates' ) {
+            $wc_status_slug = get_post_meta( $order_id, '_wc_order_status', true );
+            $invoce_label = wc_return_status_invoice_label( $wc_status_slug );
+            $invoce_label = ( empty( $invoce_label ) ) ? 'Invoice' : $invoce_label; 
+            $invoice_html = '<h2 class="wcrb_invoice_label">' . esc_html( $invoce_label ) . '</h2>';
+        }
+
+        $jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+		$job_data 	  = $jobs_manager->get_job_display_data( $order_id );
+		$_job_id  	  = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $order_id;
+
         $content .= '</td>
                             <td class="invoice_headers">
-                                <strong>'.esc_html__("Order", "computer-repair-shop").' #:</strong> '.$order_id.'<br>
-                                <strong>'.esc_html__( 'Case Number', 'computer-repair-shop' ).' :</strong> '.get_post_meta( $order_id, "_case_number", true ).'<br>
-                                <strong>'.esc_html__("Created", "computer-repair-shop").' :</strong> ' . esc_html( $pickup_date ) . '<br>
-                                <strong>'.esc_html__("Payment Status", "computer-repair-shop").' :</strong> '.get_post_meta( $order_id, "_wc_payment_status_label", true ).'<br>
-                                <strong>'.esc_html__("Order Status", "computer-repair-shop").' :</strong> '.get_post_meta( $order_id, "_wc_order_status_label", true ).'
+                                '. $invoice_html .'
+                                <strong>'.esc_html__("Order", "computer-repair-shop").' #:</strong> '. esc_attr( $_job_id ) . '<br>
+                                <strong>' . wcrb_get_label( 'casenumber', 'first' ) . ' :</strong> '.get_post_meta( $order_id, "_case_number", true ).'<br>
+                                ' . wcrb_print_dates_invoice( $order_id ) . '
+                                <strong>'.esc_html__("Payment status", "computer-repair-shop").' :</strong> '.get_post_meta( $order_id, "_wc_payment_status_label", true ).'<br>
+                                <strong>'.esc_html__("Order status", "computer-repair-shop").' :</strong> '.get_post_meta( $order_id, "_wc_order_status_label", true ).'
                             </td>
                         </tr>
                     </table>
@@ -81,7 +98,7 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
 
                                 $content .= '<div class="company_info large_invoice">';
                                 $content .= "<div class='address-side'>
-                                             <h2>".$wc_rb_business_name."</h2>";
+                                             <h2>". esc_html( wp_unslash( $wc_rb_business_name ) ) ."</h2>";
                                 $content .= ( ! empty( get_bloginfo( 'description' ) ) ) ? get_bloginfo( 'description' ) . '<br>' : '';
                                 $content .= "<p>";
                                 $content .= $wc_rb_business_address;
@@ -107,19 +124,19 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                                 $content .= ( ! empty( $customerLabel ) ) ? $customerLabel : '';
 
 
-                                if(!empty($customer_zip) || !empty($customer_city) || !empty($customer_address)) {
+                                if ( ! empty( $customer_zip ) || ! empty( $customer_city ) || ! empty( $customer_address ) ) {
                                     $content .= "<br><strong>".esc_html__("Address", "computer-repair-shop")." :</strong> ";
 
-                                    $content .= !empty($customer_address) ? $customer_address.", " : " ";
-                                    $content .= !empty($customer_city) ? "<br>".$customer_city.", " : " ";
-                                    $content .= !empty($customer_zip) ? $customer_zip.", " : " ";
-                                    $content .= !empty($state) ? $state.", " : " ";
-                                    $content .= !empty($country) ? $country : " ";
+                                    $content .= ! empty( $customer_address ) ? $customer_address.", " : " ";
+                                    $content .= ! empty( $customer_city ) ? "<br>".$customer_city.", " : " ";
+                                    $content .= ! empty( $customer_zip ) ? $customer_zip.", " : " ";
+                                    $content .= ! empty( $state ) ? $state.", " : " ";
+                                    $content .= ! empty( $country ) ? $country : " ";
                                 }
-                                if(!empty($customer_phone)) {
+                                if ( ! empty( $customer_phone )) {
                                     $content .= "<br><strong>".esc_html__("Phone", "computer-repair-shop")." :</strong> ".$customer_phone;	
                                 }
-                                if(!empty($user_email)) {
+                                if ( ! empty( $user_email ) ) {
                                     $content .= "<br><strong>".esc_html__("Email", "computer-repair-shop")." :</strong> ".$user_email;	
                                 }
                         $content .= '
@@ -129,18 +146,48 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                 </td>
             </tr>';	
 
-            if ( isset( $post_type ) && $post_type == 'status_check' ) {
+            if ( ( isset( $post_type ) && $post_type == 'status_check' ) || ( isset( $post_type ) && $post_type == 'pdf' ) || ( isset( $post_type ) && $post_type == 'email' ) || $my_account_page == 'YES' ) {
+                $wc_job_extra_items = get_post_meta( $order_id, 'wc_job_extra_items', true );
+                $wc_job_extra_items = unserialize( $wc_job_extra_items );
+
                 //Get File option
-                $wc_file_attachment_in_job = get_option( 'wc_file_attachment_in_job' );
-                $meta_key 	= 'wc_job_file';
-                $file_id 	=  get_post_meta( $order_id, '_' . $meta_key, true );
+                $counter = 0;
+                if ( is_array( $wc_job_extra_items ) && ! empty( $wc_job_extra_items ) ) {
+                    $content .= '<tr class="heading estimate">
+                                    <td colspan="2">' . esc_html__( 'Other Fields & Attachments', 'computer-repair-shop' ) . '</td>
+                                </tr><tr><td colspan="2"><table class="mb-twenty"><thead><tr class="heading special_head">';
+                    $content .= '<td class="width-hundred">' . esc_html__( 'Date Time', 'computer-repair-shop' ) . '</td>';
+                    $content .= '<td>' . esc_html__( 'Label', 'computer-repair-shop' ) . '</td>';
+                    $content .= '<td>' . esc_html__( 'Description', 'computer-repair-shop' ) . '</td>';
+                    $content .= '<td>' . esc_html__( 'Detail', 'computer-repair-shop' ) . '</td>';
+                    $content .= '</tr></thead><tbody>'; 
+                    
+                    foreach( $wc_job_extra_items as $wc_job_extra_item ) {
+                        $dateTime   = ( isset( $wc_job_extra_item['date'] ) ) ? $wc_job_extra_item['date'] : '';
+                        $label      = ( isset( $wc_job_extra_item['label'] ) ) ? $wc_job_extra_item['label'] : '';
+                        $detail     = ( isset( $wc_job_extra_item['detail'] ) ) ? $wc_job_extra_item['detail'] : '';
+                        $type       = ( isset( $wc_job_extra_item['type'] ) ) ? $wc_job_extra_item['type'] : '';
+                        $visibility = ( isset( $wc_job_extra_item['visibility'] ) && $wc_job_extra_item['visibility'] == 'public' ) ? 'Customer' : 'Staff';
+                        $description = ( isset( $wc_job_extra_item['description'] ) ) ? $wc_job_extra_item['description'] : '';
+            
+                        if ( $visibility == 'Customer' ) :
+                            $date_format = get_option( 'date_format' );
+                            $dateTime    = date_i18n( $date_format, strtotime( $dateTime ) );
                 
-                if ( $wc_file_attachment_in_job == 'on' && !empty( $file_id ) ) {
-                    $content .= '<tr class="heading">';
-                    $content .= '<th>' . esc_html__( 'File Attachment', 'computer-repair-shop' ) . '</th>';
-                    $file_url = wp_get_attachment_url( $file_id );
-                    $content .= '<td><a href="' . esc_url( $file_url ) . '" target="_blank">' . esc_html__( 'Click to view', 'computer-repair-shop' ) . '</a></td>';
-                    $content .= '</tr>';
+                            $content .= '<tr class="item-row">';
+                            $content .= '<td class="deleteextrafield">' . esc_html( $dateTime ) . '</td>';
+                            $content .= '<td>' . $label . '</td>';
+                            if ( $type == 'file' ) {
+                                $detail = '<a href="' . esc_url( $detail ) . '" target="_blank">' . esc_html__( 'Attachment', 'computer-repair-shop' ) . '</a>';
+                            }
+                            $content .= '<td>' . $description . '</td>';
+                            $content .= '<td class="textleft">' . $detail . '</td>';
+                            $content .= '</tr>';
+                
+                            $counter++;
+                        endif;
+                    }
+                    $content .= '</tbody></table></td></tr>';
                 }
             }
 
@@ -209,6 +256,7 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                 $content .= '<td>' . esc_html( $wc_pin_code_label ) . '</td>';
             }
 
+            $content .= $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'heads', 'YES', 'YES' );
             $content .= '</tr>';
 
             foreach( $current_devices as $device_data ) {
@@ -224,11 +272,23 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                     $device_login = ( isset( $device_data['device_login'] ) ) ? $device_data['device_login'] : '';
                     $content .= '<td>' . esc_html( $device_login ) . '</td>';
                 }
+
+                $body_arr = $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'body', 'YES', 'YES' );
+
+                if ( is_array( $body_arr ) ) {
+                    foreach( $body_arr as $body_item ) {
+                        $content .= '<td>';
+                        $item_data = ( isset( $device_data[$body_item] ) ) ? $device_data[$body_item] : '';
+                        $content .= esc_html( $item_data );
+                        $content .= '</td>';
+                    }
+                }
                 $content .= '</tr>';
             }
-
             $content .= '</table>';
         }
+
+        $arguments_d = $post_type;
 
         if ( ! empty( $arguments_d ) ) {
             $arguments_d = array(
@@ -263,12 +323,45 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
         }
 
         $content .= '</table></div>';
+
+        if ( get_option( 'wcrb_add_invoice_qr_code' ) == 'on' ) {
+            $status_check_link = wc_rb_return_status_check_link( $order_id );
+
+            if ( ! empty( $status_check_link ) ) {
+                $content .= '<div class="wcrb_job_qrcode_wrap text-center">';
+                $content .= '<img src="https://quickchart.io/qr?text=' . esc_html( rawurlencode( $status_check_link ) ) . '&size=100" />';
+                $content .= '</div>';
+            }
+        }
+
         $content .= "<p class='text-center signatureblock'>";
-        $content .= ( ! empty( get_option( 'wc_rb_io_thanks_msg' ) ) ) ? get_option( 'wc_rb_io_thanks_msg' ) : esc_html__( 'Thanks for your business!', 'computer-repair-shop' );
+        $content .= ( ! empty( get_option( 'wc_rb_io_thanks_msg' ) ) ) ? wp_unslash( get_option( 'wc_rb_io_thanks_msg' ) ) : esc_html__( 'Thanks for your business!', 'computer-repair-shop' );
         $content .= "</p>";
 
-        if(isset($post_type) && ( $post_type == "print" || $post_type == 'status_check' ) ){
-            $content .= '<button id="btnPrint" class="hidden-print button button-primary">'.esc_html__("Print", "computer-repair-shop").'</button>';
+        if( isset( $post_type ) && ( $post_type == "print" && $post_type != 'status_check' ) && $postType == 'rep_jobs' ) {
+            //Print Disclaimer
+            $_terms_conditions = get_option( 'wcrb_invoice_disclaimer' );
+            if ( ! empty( $_terms_conditions ) ) :
+                $content .= '<div class="wcrb_print_terms_conditions">';
+                $content .= wp_kses_post( wp_unslash( $_terms_conditions ) );
+                $content .= '</div>';
+            endif;
+        }
+
+        if ( isset( $post_type ) && $post_type == "print" && $my_account_page != 'YES' ){
+            $content .= '<button id="btnPrint" class="hidden-print button btn btn-primary m-2 btn-sm button-primary wcrb_ml-5">' . esc_html__( 'Print', 'computer-repair-shop' ) . '</button>';
+
+            //echo ;
+            if ( isset( $_GET['screen'] ) && $_GET['screen'] == 'print-screen' ) {
+                $_dllink = add_query_arg( array( 'dl_pdf' => 'yes' ), home_url( $_SERVER['REQUEST_URI'] ) );
+            } else {
+                $_dllink = 'admin.php?page=wc_computer_repair_print&order_id=' . esc_attr( $order_id ) . '&dl_pdf=yes';
+            }
+            $content .= '<a href="'. esc_url( $_dllink ) .'" class="m-2 btn-sm hidden-print btn btn-primary button button-primary wcrb_ml-5" target="_blank">' . esc_html__( 'Download PDF', 'computer-repair-shop' ) . '</a>';
+        } elseif ( ( isset( $post_type ) && $post_type == 'status_check' ) || $my_account_page == 'YES' ) {
+            $dl_link = wcrb_download_pdf_link( $order_id );
+           
+            $content .= '<a href="'. esc_url( $dl_link ) .'" target="_blank" class="hidden-print btn btn-primary button button-primary wcrb_ml-5">' . esc_html__( 'Download PDF', 'computer-repair-shop' ) . '</a>';
         }
         $content .= '</div>';
         
@@ -290,7 +383,7 @@ function rb_return_order_items_by_device( $order_id ) {
 
     $computer_repair_items 		= $wpdb->prefix . 'wc_cr_order_items';
     $select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d", $order_id);
-    $items_result = $wpdb->get_results( $select_items_query );
+    $items_result = $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	
 	$_devices = $_parts = $_services = $_products = $_extras = array();
     foreach( $items_result as $item ) {
@@ -311,7 +404,7 @@ function rb_return_order_items_by_device( $order_id ) {
             $part_array['wc_part_qty']		= wcrb_return_order_meta( $order_item_id, 'wc_part_qty' );
             $part_array['wc_part_price']	= wcrb_return_order_meta( $order_item_id, 'wc_part_price' );
             $part_array['wc_part_tax']		= wcrb_return_order_meta( $order_item_id, 'wc_part_tax' );
-            $part_array['item_name']		= $order_item_name;
+            $part_array['item_name']		= wp_unslash( $order_item_name );
 
             $array_key = ( ! empty( $_device_id ) ) ? $_device_id : 'other';
             $array_key .= ( ! empty( $_device_serial ) ) ? '_' . $_device_serial : '';
@@ -331,7 +424,7 @@ function rb_return_order_items_by_device( $order_id ) {
             $product_array['wc_product_qty']   = wcrb_return_order_meta( $order_item_id, 'wc_product_qty' );
             $product_array['wc_product_price'] = wcrb_return_order_meta( $order_item_id, 'wc_product_price' );
             $product_array['wc_product_tax']   = wcrb_return_order_meta( $order_item_id, 'wc_product_tax' );
-            $product_array['item_name']		   = $order_item_name;
+            $product_array['item_name']		   = wp_unslash( $order_item_name );
 
             $array_key = ( ! empty( $_device_id ) ) ? $_device_id : 'other';
             $array_key .= ( ! empty( $_device_serial ) ) ? '_' . $_device_serial : '';
@@ -351,7 +444,7 @@ function rb_return_order_items_by_device( $order_id ) {
             $services_array['wc_service_qty']   = wcrb_return_order_meta( $order_item_id, 'wc_service_qty' );
             $services_array['wc_service_price']	= wcrb_return_order_meta( $order_item_id, 'wc_service_price' );
             $services_array['wc_service_tax']	= wcrb_return_order_meta( $order_item_id, 'wc_service_tax' );
-            $services_array['item_name']		= $order_item_name;
+            $services_array['item_name']		= wp_unslash( $order_item_name );
 
             $array_key = ( ! empty( $_device_id ) ) ? $_device_id : 'other';
             $array_key .= ( ! empty( $_device_serial ) ) ? '_' . $_device_serial : '';
@@ -370,7 +463,7 @@ function rb_return_order_items_by_device( $order_id ) {
             $extras_array['wc_extra_qty']	 = wcrb_return_order_meta( $order_item_id, 'wc_extra_qty' );
             $extras_array['wc_extra_price']	 = wcrb_return_order_meta( $order_item_id, 'wc_extra_price' );
             $extras_array['wc_extra_tax']	 = wcrb_return_order_meta( $order_item_id, 'wc_extra_tax' );
-            $extras_array['item_name']	     = $order_item_name;
+            $extras_array['item_name']	     = wp_unslash( $order_item_name );
 
             $array_key = ( ! empty( $_device_id ) ) ? $_device_id : 'other';
             $array_key .= ( ! empty( $_device_serial ) ) ? '_' . $_device_serial : '';
@@ -426,7 +519,7 @@ function rb_return_order_items_by_device( $order_id ) {
             if ( ! empty( $theTax ) || $wc_use_taxes == "on" ) {
                 $tax_rate = ( ! empty( $theTax ) ) ? $theTax : '0';
                
-                $total_price = $theQty*$thePrice;
+                $total_price = (float)$theQty*(float)$thePrice;
 
                 if ( $prices_inclu_exclu == 'inclusive' ) {
                     $calculate_tax 	= $total_price*$tax_rate/(100+$tax_rate);
@@ -449,7 +542,7 @@ function rb_return_order_items_by_device( $order_id ) {
                 $part_body .= '<td class="wc_tax">' . esc_html( $tax_rate ) . '</td>';
                 $part_body .= '<td class="wc_part_tax_price">' . esc_html( $calculate_tax_disp ) . '</td>';
             }
-            $total_price_disp = ( $prices_inclu_exclu == 'inclusive' ) ? ( $thePrice * $theQty ) : ( $thePrice * $theQty ) + $calculate_tax;
+            $total_price_disp = ( $prices_inclu_exclu == 'inclusive' ) ? ( (float)$thePrice * (float)$theQty ) : ( (float)$thePrice * (float)$theQty ) + $calculate_tax;
             $deviceTotal += $total_price_disp;
 			$total_price_disp = wc_cr_currency_format( $total_price_disp, FALSE, TRUE );
 
@@ -484,7 +577,7 @@ function rb_return_order_items_by_device( $order_id ) {
             if ( ! empty( $theTax ) || $wc_use_taxes == "on" ) {
                 $tax_rate = ( ! empty( $theTax ) ) ? $theTax : '0';
                
-                $total_price = (int)$theQty*(float)$thePrice;
+                $total_price = (float)$theQty*(float)$thePrice;
 
                 if ( $prices_inclu_exclu == 'inclusive' ) {
                     $calculate_tax 	= $total_price*$tax_rate/(100+$tax_rate);
@@ -506,7 +599,7 @@ function rb_return_order_items_by_device( $order_id ) {
                 $products_body .= '<td class="wc_tax">' . esc_html( $tax_rate ) . '</td>';
                 $products_body .= '<td class="wc_part_tax_price">' . esc_html( $calculate_tax_disp ) . '</td>';
             }
-            $total_price_disp = ( $prices_inclu_exclu == 'inclusive' ) ? ( (float)$thePrice * (int)$theQty ) : ( (float)$thePrice * (int)$theQty ) + $calculate_tax;
+            $total_price_disp = ( $prices_inclu_exclu == 'inclusive' ) ? ( (float)$thePrice * (float)$theQty ) : ( (float)$thePrice * (float)$theQty ) + $calculate_tax;
             $deviceTotal += $total_price_disp;
 			$total_price_disp = wc_cr_currency_format( $total_price_disp, FALSE, TRUE );
 
@@ -595,11 +688,12 @@ function rb_return_order_items_by_device( $order_id ) {
                 $thePrice = $theextra['wc_extra_price'];
                 $thePrice = (float)$thePrice;
                 $theTax   = $theextra['wc_extra_tax'];
-    
+                $calculate_tax = 0;
+                
                 if ( ! empty( $theTax ) || $wc_use_taxes == "on" ) {
                     $tax_rate = ( ! empty( $theTax ) ) ? $theTax : '0';
                    
-                    $total_price = (int)$theQty*(float)$thePrice;
+                    $total_price = (float)$theQty*(float)$thePrice;
     
                     if ( $prices_inclu_exclu == 'inclusive' ) {
                         $calculate_tax 	= $total_price*$tax_rate/(100+$tax_rate);
@@ -621,7 +715,8 @@ function rb_return_order_items_by_device( $order_id ) {
                     $extra_body .= '<td class="wc_tax">' . esc_html( $tax_rate ) . '</td>';
                     $extra_body .= '<td class="wc_part_tax_price">' . esc_html( $calculate_tax_disp ) . '</td>';
                 }
-                $total_price_disp = ( $prices_inclu_exclu == 'inclusive' ) ? ( $thePrice * (int)$theQty ) : ( $thePrice * (int)$theQty ) + $calculate_tax;
+                $total_price_disp = ( $prices_inclu_exclu == 'inclusive' ) ? ( (float)$thePrice * (float)$theQty ) : ( (float)$thePrice * (float)$theQty ) + $calculate_tax;
+
                 $deviceTotal += $total_price_disp;
                 $total_price_disp = wc_cr_currency_format( $total_price_disp, FALSE, TRUE );
     
@@ -713,7 +808,7 @@ function rb_return_order_items( $order_id, $arguments_d ) {
         $content .= '</tr></table></div>';
     endif;
     
-    if(!empty(wc_print_existing_services($order_id))):
+    if ( ! empty( wc_print_existing_services( $order_id ) ) ):
         $content .= '<table class="invoice-items">
                         <tr class="heading special_head">
                             <td>'.esc_html__("Service Name", "computer-repair-shop").'</td>
@@ -768,3 +863,413 @@ function rb_return_order_items( $order_id, $arguments_d ) {
     return $content;
 }
 endif;
+
+if ( ! function_exists( 'wcrb_print_dates_invoice' ) ) :
+    function wcrb_print_dates_invoice( $order_id ) {
+        if ( empty( $order_id ) ) {
+            return;
+        }
+
+        $_deliverydate    = get_option( 'show_deliverydate' );
+        $_nextservicedate = get_option( 'show_nextservicedate' );
+        $_pickupdate      = get_option( 'show_pickupdate' );
+        $date_format      = get_option( 'date_format' );
+        $wcrb_next_service_date   = get_option( 'wcrb_next_service_date' );
+
+        if ( empty( $_deliverydate ) && empty( $_nextservicedate ) && empty( $_pickupdate ) ) {	
+            update_option( 'show_pickupdate', 'show' );
+            $_pickupdate = 'show';
+        }
+
+        $_pickupoutput = $_deliveryoutput = $_nextserviceoutput = '';
+
+        if ( $_pickupdate == 'show' ) {
+            $pickup_date = get_post_meta( $order_id, '_pickup_date', true );
+            if ( ! empty( $pickup_date ) ) {
+                $pickup_date = date_i18n( $date_format, strtotime( $pickup_date ) );
+                $_pickupoutput = '<strong>'.esc_html__("Created", "computer-repair-shop").' :</strong> ' . esc_html( $pickup_date ) . '<br>';
+            }
+        }
+        if ( $_deliverydate == 'show' ) {
+            $delivery_date = get_post_meta( $order_id, '_delivery_date', true );
+            if ( ! empty( $delivery_date ) ) {
+                $delivery_date = date_i18n( $date_format, strtotime( $delivery_date ) );
+                $_deliveryoutput = '<strong>'.esc_html__("Delivery", "computer-repair-shop").' :</strong> ' . esc_html( $delivery_date ) . '<br>';
+            }
+        }
+        if ( $_nextservicedate == 'show' && $wcrb_next_service_date == 'on' ) {
+            $next_service_date = get_post_meta( $order_id, '_next_service_date', true );
+            if ( ! empty( $next_service_date ) ) {
+                $next_service_date = date_i18n( $date_format, strtotime( $next_service_date ) );
+                $_nextserviceoutput = '<strong>'.esc_html__("Next Service", "computer-repair-shop").' :</strong> ' . esc_html( $next_service_date ) . '<br>';
+            }
+        }
+        
+        if ( empty( $_pickupoutput ) && empty( $_deliveryoutput ) && empty( $_nextserviceoutput ) ) {
+            $pickup_date = date_i18n( $date_format, strtotime( get_the_date( '', $order_id ) ) );
+            $_pickupoutput = '<strong>'.esc_html__("Created", "computer-repair-shop").' :</strong> ' . esc_html( $pickup_date ) . '<br>';
+        }
+        return $_pickupoutput . $_deliveryoutput . $_nextserviceoutput;
+    }
+endif;
+
+if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
+    /***
+     * Repair Order Functionality
+     * Function Returns repair Order
+     *
+     * Takes Order ID as an Argument.
+     * @package computer repair shop
+     */
+    function wcrb_print_large_work_order( $order_id, $post_type ) {
+        global $PAYMENT_STATUS_OBJ, $WCRB_MANAGE_DEVICES;
+
+        if ( empty( $order_id ) ) {
+            return;
+        }
+
+        $my_account_page = ( isset( $_GET['my_account'] ) && $_GET['my_account'] == 'yes' ) ? 'YES' : 'NO';
+
+        $system_currency = return_wc_rb_currency_symbol();
+        $wc_use_taxes    = get_option( 'wc_use_taxes' );
+        //Let's do magic.
+        $customer_id     = get_post_meta( $order_id, '_customer', true );
+        $user            = get_user_by( 'id', $customer_id );
+        $user_email      =  !empty( $user ) ? $user->user_email : '';
+        
+        $wc_device_label         = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
+        $wc_device_id_imei_label = ( empty( get_option( 'wc_device_id_imei_label' ) ) ) ? esc_html__( 'ID/IMEI', 'computer-repair-shop' ) : get_option( 'wc_device_id_imei_label' );
+
+        $content = '<div id="invoice-box" class="invoice-box">
+        <table cellpadding="0" cellspacing="0">
+            <tr class="top">
+                <td colspan="2">
+                    <table>
+                        <tr>
+                            <td class="title">';
+        $content .= wc_rb_return_logo_url_with_img("company_logo");
+
+        $postType = get_post_type( $order_id ) ;
+        $invoice_html = '';
+        $invoice_html = '<h2 class="wcrb_invoice_label">' . esc_html( 'Work Order', 'computer-repair-shop' ) . '</h2>';
+
+        $jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+		$job_data 	  = $jobs_manager->get_job_display_data( $order_id );
+		$_job_id  	  = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $order_id;
+
+        $content .= '</td>
+                            <td class="invoice_headers">
+                                '. $invoice_html .'
+                                <strong>'.esc_html__("Order", "computer-repair-shop").' #:</strong> '. esc_html( $_job_id ) .'<br>
+                                <strong>' . wcrb_get_label( 'casenumber', 'first' ) . ' :</strong> '.get_post_meta( $order_id, "_case_number", true ).'<br>
+                                ' . wcrb_print_dates_invoice( $order_id ) . '
+                                <strong>'.esc_html__("Order Status", "computer-repair-shop").' :</strong> '.get_post_meta( $order_id, "_wc_order_status_label", true ).'
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+            
+            <tr class="information">
+                <td colspan="2">
+                    '. $PAYMENT_STATUS_OBJ->wc_return_online_payment_link( $order_id ) .'
+                    <table class="invoice_headers">
+                        <tr>
+                            <td>';
+                                $wc_rb_business_name	= get_option( 'wc_rb_business_name' );
+                                $wc_rb_business_phone	= get_option( 'wc_rb_business_phone' );
+                                $wc_rb_business_address	= get_option( 'wc_rb_business_address' );
+
+                                $wc_rb_business_name	= ( empty( $wc_rb_business_name ) ) ? get_bloginfo( 'name' ) : $wc_rb_business_name;
+
+                                $computer_repair_email = get_option( 'computer_repair_email' );
+
+                                $_store_id = get_post_meta( $order_id, '_store_id', true );
+                                if ( ! empty( $_store_id ) ) {
+                                    $store_address = get_post_meta( $_store_id, '_store_address', true );
+                                    $store_email   = get_post_meta( $_store_id, '_store_email', true );
+
+                                    $wc_rb_business_address = ( ! empty( $store_address ) ) ? $store_address : $wc_rb_business_address;
+                                    $computer_repair_email = ( ! empty( $store_email ) ) ? $store_email : $computer_repair_email;
+                                }
+
+                                if(empty($computer_repair_email)) {
+                                    $computer_repair_email	= get_option("admin_email");	
+                                }
+
+                                $content .= '<div class="company_info large_invoice">';
+                                $content .= "<div class='address-side'>
+                                             <h2>". esc_html( wp_unslash( $wc_rb_business_name ) ) ."</h2>";
+                                $content .= ( ! empty( get_bloginfo( 'description' ) ) ) ? get_bloginfo( 'description' ) . '<br>' : '';
+                                $content .= "<p>";
+                                $content .= $wc_rb_business_address;
+                                $content .= (!empty($computer_repair_email)) ? "<br><strong>".esc_html__("Email", "computer-repair-shop")."</strong>: ".$computer_repair_email : "";
+                                $content .= (!empty($wc_rb_business_phone)) ? "<br><strong>".esc_html__("Phone", "computer-repair-shop")."</strong>: ".$wc_rb_business_phone : "";
+                                $content .= "</p></div>";
+                                $content .= '</div>';
+                $content .= '</td>
+                            <td>';
+                                $customerLabel      = get_post_meta( $order_id, "_customer_label", true );
+
+                                $customer_phone  	= get_user_meta( $customer_id, 'billing_phone', true);
+                                $customer_address 	= get_user_meta( $customer_id, 'billing_address_1', true);
+                                $customer_city 		= get_user_meta( $customer_id, 'billing_city', true);
+                                $customer_zip		= get_user_meta( $customer_id, 'billing_postcode', true);
+                                $state		        = get_user_meta( $customer_id, 'billing_state', true);
+                                $country		    = get_user_meta( $customer_id, 'billing_country', true);
+                                $customer_company	= get_user_meta( $customer_id, 'billing_company', true);
+                                $billing_tax	    = get_user_meta( $customer_id, 'billing_tax', true);
+                                
+                                $content .= ( ! empty( $customer_company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' : </strong>' . $customer_company . '<br>' : '';
+                                $content .= ( ! empty( $billing_tax ) ) ? '<strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' : </strong>' . $billing_tax . '<br>' : '';
+                                $content .= ( ! empty( $customerLabel ) ) ? $customerLabel : '';
+
+
+                                if ( ! empty( $customer_zip ) || ! empty( $customer_city ) || ! empty( $customer_address ) ) {
+                                    $content .= "<br><strong>".esc_html__("Address", "computer-repair-shop")." :</strong> ";
+
+                                    $content .= ! empty( $customer_address ) ? $customer_address.", " : " ";
+                                    $content .= ! empty( $customer_city ) ? "<br>".$customer_city.", " : " ";
+                                    $content .= ! empty( $customer_zip ) ? $customer_zip.", " : " ";
+                                    $content .= ! empty( $state ) ? $state.", " : " ";
+                                    $content .= ! empty( $country ) ? $country : " ";
+                                }
+                                if ( ! empty( $customer_phone )) {
+                                    $content .= "<br><strong>".esc_html__("Phone", "computer-repair-shop")." :</strong> ".$customer_phone;	
+                                }
+                                if ( ! empty( $user_email ) ) {
+                                    $content .= "<br><strong>".esc_html__("Email", "computer-repair-shop")." :</strong> ".$user_email;	
+                                }
+                        $content .= '
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>';	
+
+            if ( ( isset( $post_type ) && $post_type == 'status_check' ) || ( isset( $post_type ) && $post_type == 'pdf' ) || ( isset( $post_type ) && $post_type == 'email' ) || $my_account_page == 'YES' ) {
+                $wc_job_extra_items = get_post_meta( $order_id, 'wc_job_extra_items', true );
+                $wc_job_extra_items = unserialize( $wc_job_extra_items );
+
+                //Get File option
+                $counter = 0;
+                if ( is_array( $wc_job_extra_items ) && ! empty( $wc_job_extra_items ) ) {
+                    $content .= '<tr class="heading estimate">
+                                    <td colspan="2">' . esc_html__( 'Other Fields & Attachments', 'computer-repair-shop' ) . '</td>
+                                </tr><tr><td colspan="2"><table class="mb-twenty"><thead><tr class="heading special_head">';
+                    $content .= '<td class="width-hundred">' . esc_html__( 'Date Time', 'computer-repair-shop' ) . '</td>';
+                    $content .= '<td>' . esc_html__( 'Label', 'computer-repair-shop' ) . '</td>';
+                    $content .= '<td>' . esc_html__( 'Description', 'computer-repair-shop' ) . '</td>';
+                    $content .= '<td>' . esc_html__( 'Detail', 'computer-repair-shop' ) . '</td>';
+                    $content .= '</tr></thead><tbody>'; 
+                    
+                    foreach( $wc_job_extra_items as $wc_job_extra_item ) {
+                        $dateTime   = ( isset( $wc_job_extra_item['date'] ) ) ? $wc_job_extra_item['date'] : '';
+                        $label      = ( isset( $wc_job_extra_item['label'] ) ) ? $wc_job_extra_item['label'] : '';
+                        $detail     = ( isset( $wc_job_extra_item['detail'] ) ) ? $wc_job_extra_item['detail'] : '';
+                        $type       = ( isset( $wc_job_extra_item['type'] ) ) ? $wc_job_extra_item['type'] : '';
+                        $visibility = ( isset( $wc_job_extra_item['visibility'] ) && $wc_job_extra_item['visibility'] == 'public' ) ? 'Customer' : 'Staff';
+                        $description = ( isset( $wc_job_extra_item['description'] ) ) ? $wc_job_extra_item['description'] : '';
+            
+                        if ( $visibility == 'Customer' ) :
+                            $date_format = get_option( 'date_format' );
+                            $dateTime    = date_i18n( $date_format, strtotime( $dateTime ) );
+                
+                            $content .= '<tr class="item-row">';
+                            $content .= '<td class="deleteextrafield">' . esc_html( $dateTime ) . '</td>';
+                            $content .= '<td>' . $label . '</td>';
+                            if ( $type == 'file' ) {
+                                $detail = '<a href="' . esc_url( $detail ) . '" target="_blank">' . esc_html__( 'Attachment', 'computer-repair-shop' ) . '</a>';
+                            }
+                            $content .= '<td>' . $description . '</td>';
+                            $content .= '<td class="textleft">' . $detail . '</td>';
+                            $content .= '</tr>';
+                
+                            $counter++;
+                        endif;
+                    }
+                    $content .= '</tbody></table></td></tr>';
+                }
+            }
+
+            $postType = get_post_type( $order_id ) ;
+
+            $wc_case_detail = get_post_meta( $order_id, '_case_detail', true );
+
+            if ( ! empty( $wc_case_detail ) ) :
+                $content .= '<tr class="heading">
+                    <td colspan="2">
+                        ' . esc_html__( 'Order Details', 'computer-repair-shop' ) . '
+                    </td>
+                </tr>
+                
+                <tr class="details">
+                    <td colspan="2">
+                        ' . nl2br( $wc_case_detail ) . '
+                    </td>
+                </tr>';
+            endif;
+
+        $content .= '</table>';
+
+        $current_devices = get_post_meta( $order_id, '_wc_device_data', true );
+
+        if ( ! empty( $current_devices )  && is_array( $current_devices ) ) {
+            $wc_pin_code_show_inv = get_option( 'wc_pin_code_show_inv' );
+
+            $content .= '<table class="mb-twenty">';
+            
+            $content .= '<tr class="heading special_head">';
+            $content .= '<td>' . $wc_device_label . '</td>';
+            $content .= '<td>' . $wc_device_id_imei_label . '</td>';
+            $wc_note_label 	  = ( empty( get_option( 'wc_note_label' ) ) ) ? esc_html__( 'Note', 'computer-repair-shop' ) : get_option( 'wc_note_label' );
+            $content .= '<td>' . esc_html( $wc_note_label ) . '</td>';
+
+            if ( $wc_pin_code_show_inv == 'on' ) {
+                $wc_pin_code_label = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
+                $content .= '<td>' . esc_html( $wc_pin_code_label ) . '</td>';
+            }
+
+            $content .= $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'heads', 'YES', 'YES' );
+            $content .= '</tr>';
+
+            foreach( $current_devices as $device_data ) {
+                $deive_note     = ( isset( $device_data['device_note'] ) ) ? $device_data['device_note'] : '';
+                $device_post_id = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
+                $device_id      = ( isset( $device_data['device_id'] ) ) ? $device_data['device_id'] : '';
+
+                $content .= '<tr class="item-row">';
+                $content .= '<td>' . return_device_label( $device_post_id ) . '</td>';
+                $content .= '<td>' . $device_id . '</td>';
+                $content .= '<td class="text-left">' . $deive_note . '</td>';
+                if ( $wc_pin_code_show_inv == 'on' ) {
+                    $device_login = ( isset( $device_data['device_login'] ) ) ? $device_data['device_login'] : '';
+                    $content .= '<td>' . esc_html( $device_login ) . '</td>';
+                }
+
+                $body_arr = $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'body', 'YES', 'YES' );
+
+                if ( is_array( $body_arr ) ) {
+                    foreach( $body_arr as $body_item ) {
+                        $content .= '<td>';
+                        $item_data = ( isset( $device_data[$body_item] ) ) ? $device_data[$body_item] : '';
+                        $content .= esc_html( $item_data );
+                        $content .= '</td>';
+                    }
+                }
+                $content .= '</tr>';
+            }
+            $content .= '</table>';
+        }
+
+        $arguments_d = $post_type;
+
+        if ( ! empty( $arguments_d ) ) {
+            $arguments_d = array(
+                'order_id' => $order_id,
+                'display_type' => $post_type
+            );
+        } else {
+            $arguments_d = $order_id;   
+        }
+
+        if ( wc_rs_license_state() ) :
+            $wb_rb_invoice_type = get_option( 'wb_rb_invoice_type' );
+            $content .= wcrb_return_work_order_items( $order_id, $arguments_d );       
+        else: 
+            $content .= wc_cr_new_purchase_link("");
+        endif;
+        
+        $content .= '<div class="invoice_totals"><table>';
+        $receiving      = $PAYMENT_STATUS_OBJ->wc_return_receivings_total( $order_id );
+        $theGrandTotal  = wc_order_grand_total( $order_id, 'grand_total' );
+        $theBalance     = $theGrandTotal-$receiving;
+
+        $content .= '</table></div>';
+
+        $content .= "<p class='text-center signatureblock'>";
+        $content .= ( ! empty( get_option( 'wc_rb_io_thanks_msg' ) ) ) ? wp_unslash( get_option( 'wc_rb_io_thanks_msg' ) ) : esc_html__( 'Thanks for your business!', 'computer-repair-shop' );
+        $content .= "</p>";
+
+        if ( isset( $post_type ) && $post_type == "print" && $my_account_page != 'YES' ){
+            $content .= '<button id="btnPrint" class="hidden-print button btn btn-primary button-primary wcrb_ml-5">' . esc_html__( 'Print', 'computer-repair-shop' ) . '</button>';
+        }
+        $content .= '</div>';
+        
+        return $content;
+    }
+endif;
+
+if ( ! function_exists( 'wcrb_return_work_order_items' ) ) :
+    function wcrb_return_work_order_items( $order_id, $arguments_d ) {
+    
+        if ( empty( $order_id ) ) {
+            return;
+        }
+        $arguments_d = ( empty( $arguments_d ) ) ? $order_id : $arguments_d;
+        
+        if ( ! is_array( $arguments_d ) ) {
+            $arguments_d = array(
+                'order_id' => $arguments_d,
+                'order_type' => 'work_order',
+            );
+        } else {
+            $arguments_d['order_type'] = 'work_order';
+        }
+
+        $system_currency = return_wc_rb_currency_symbol();
+        $wc_use_taxes    = get_option( 'wc_use_taxes' );
+        
+        if ( ! wc_rs_license_state() ) :
+            return wc_cr_new_purchase_link("");
+        endif;
+    
+        $content = '';
+        if ( !empty( wc_print_existing_parts( $order_id ) ) ) :
+            $content .= '<table class="invoice-items">
+                            <tr class="heading special_head">
+                                <td>' . esc_html__( 'Part Name', 'computer-repair-shop' ) . '</td>
+                                <td>' . esc_html__( 'Code', 'computer-repair-shop' ).'</td>
+                                <td>' . esc_html__( 'Capacity', 'computer-repair-shop' ).'</td>
+                                <td width="50">' . esc_html__( 'Qty', 'computer-repair-shop' ).'</td>';
+            $content	.= '</tr>
+                            ' . wc_print_existing_parts( $arguments_d ) . '
+                        </table>';
+        endif;
+    
+        if(!empty(wc_print_existing_products($order_id))):
+            $content .= '<table class="invoice-items">
+                            <tr class="heading special_head">
+                                <td>'.esc_html__("Product Name", "computer-repair-shop").'</td>
+                                <td>'.esc_html__("SKU", "computer-repair-shop").'</td>
+                                <td width="50">'.esc_html__("Qty", "computer-repair-shop").'</td>';    
+            $content	.= '</tr>
+                            '.wc_print_existing_products( $arguments_d ).'
+                        </table>';
+        endif;
+        
+        if ( ! empty( wc_print_existing_services( $order_id ) ) ):
+            $content .= '<table class="invoice-items">
+                            <tr class="heading special_head">
+                                <td>'.esc_html__("Service Name", "computer-repair-shop").'</td>
+                                <td>'.esc_html__("Code", "computer-repair-shop").'</td>
+                                <td width="50">'.esc_html__("Qty", "computer-repair-shop").'</td>';
+            $content .= '</tr>
+                            ' . wc_print_existing_services( $arguments_d ) . '
+                        </table>';
+        endif;
+        
+        if(!empty(wc_print_existing_extras($order_id))):
+            $content .= '<table class="invoice-items">
+                            <tr class="heading special_head">
+                                <td>'.esc_html__("Extra Name", "computer-repair-shop").'</td>
+                                <td>'.esc_html__("Code", "computer-repair-shop").'</td>
+                                <td width="50">'.esc_html__("Qty", "computer-repair-shop").'</td>';
+            $content .= '</tr>
+                            '.wc_print_existing_extras( $arguments_d ).'
+                        </table>';
+        endif;
+    
+        return $content;
+    }
+    endif;

@@ -1,152 +1,339 @@
-=== CRM WordPress Plugin - RepairBuddy ===
+=== RepairBuddy – Repair Shop CRM & Booking Plugin for WordPress ===
 Contributors: sweetdaisy86
-Tags: repair shop, repair booking, service booking, computer repair shop, mobile repair, invoice
-Donate link: https://www.webfulcreations.com/products/computer-repair-shop-crm-wordpress-plugin/
+Tags: repair shop crm, repair booking plugin, repair shop software, device repair management, booking calendar
+Donate link: https://www.webfulcreations.com/repairbuddy-wordpress-plugin/
 Requires PHP: 7.4
 Requires at least: 5.0
-Tested up to: 6.5.2
-Stable tag: 3.7985
+Tested up to: 6.8.3
+Stable tag: 3.8228
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Computer repair shop plugin is helpful to manage clients, employees, jobs, parts and services.
+All-in-one WordPress repair shop CRM. Manage bookings, invoices, payments, technicians & devices for any repair business.
 
 == Description ==
 
-RepairBuddy is a great WordPress CRM Plugin. Which can help you convert your WordPress website into a better software. Which can help you manage your services, parts, extras, jobs, technicians and clients effectively. The RepairBuddy CRM WordPress plugin is the smart way to manage your customers and jobs. With ability to add extra items which you can reuse as products.
+**RepairBuddy is the ultimate Repair Shop CRM & Booking Plugin for WordPress.**
 
-Repair Service booking is helpful for drone repair business, mobile repair business, computer repair business, watch repair business, home appliances repair business infect you can use RepairBuddy for any type of repairing business.
+Whether you run a **cell phone repair shop, computer repair business, drone repair, watch repair, bicycle repair, or electronics service center**, RepairBuddy helps you manage everything in one place. It combines **CRM (customer relationship management), booking system, job tracking, invoices, payments, notifications, and customer feedback** — all inside your WordPress site.
 
-## 🔥 Repair Estimates ##
+### 🔧 Why Choose RepairBuddy?
+- Accept **repair bookings online** from your website.  
+- Manage **devices, brands, models, and services**.  
+- Send **repair estimates** for customer approval/rejection.  
+- Create **work orders and repair tickets** with QR codes.  
+- Assign jobs to **technicians** and track progress.  
+- Provide **online status check** for customers.  
+- Collect **online and offline payments** (integrates with WooCommerce).  
+- Send **SMS and email notifications** automatically.  
+- Request **customer reviews and feedback** after jobs.  
+- Use **maintenance reminders** to bring customers back.  
+- Generate **reports** on sales, technicians, and customers.  
+- and much more
 
-Now RepairBuddy offers a great module to generate estimates and send them easily to customer. Once you have created an estimate for your customer you can easily email the estimate to them or you can manually convert that estimate to repair job. Once customer receives estimate email they have two buttons approve estimate or reject estimate. If customer approve estimate system will automatically convert estimate into repair job. 
+RepairBuddy transforms your website into a **professional repair shop management system**, saving time and building customer trust.
 
-New Warranty booking shortcode will help you let your customers book for warranty claim by uploading recipt and other items related to device in warranty.
+---
 
-Now in Device Booking for your repair shop your customers can add multiple devices in their booking and also can enter device serial number pin codes and notes based on each device. 
+[👉 Checkout RepairBuddy Premium](https://www.webfulcreations.com/repairbuddy-wordpress-plugin/) for even more features.
 
-The booking feature let your customers select the brand, device, service and then enter their informaiton to book their device. Its useful and interactive and a great way to get the jobs started quickly.
+---
 
-You can add multiple devices to single job which was not possible before. So there is no need to create multiple jobs for different devices from same customer on same time. Now pin code feature help you store device's logins as well. Each device have its own job details as well. 
+To see RepairBuddy in action, watch the demo video:  
+<iframe width="560" height="315" src="https://www.youtube.com/embed/ZhEL3a5rC3g" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+----
 
-The reports section is powerful to get statistics about sales with various filters. Like you can filter jobs which have been paid or not paid. You can filter reports on basis of job status as well.
+### 🔥 Key Features of RepairBuddy
 
-Job history is a new section which enables you to track the history of job. Like when status was changes, what was status before. Which technician is working now who previous technicians worked on the job. Payments history, customer history, job details history and much more. This section also allows you to add manual job history in case you want to add a custom feedback or comment with status private or public.
+#### Device Types, Brands, and Devices (Customizable for Your Business)
+- Fully customizable: rename Device Type, Brand, and Device to match your industry (e.g., Car Type → Manufacturer → Model).
+- Add unlimited device types such as phones, laptops, tablets, cameras, watches, cars, appliances, and more.
+- Customers can select from your predefined devices or use an “Other” option to enter custom details.
+- Collect important identifiers like IMEI, serial number, registration number, or custom fields for accurate tracking.
 
-Now just with one button click you can switch parts with WooCommerce products. Recipt printer is great addition for you to use roll printer easily. Now there is print button in invoice and repair order so you do not need to click ctrl+p to print the invoice. Yes with improved invoice and print order styling.
+#### Services, Parts, and Extras
+- Define repair services with pricing by device type/brand.  
+- Manage parts inventory directly or via WooCommerce products.  
+- Add extras on the fly during job creation.  
 
-Devices post type helps you define the brands you work for and their devices you accept to repair. While creating a job you can select device its IMEI or ID. So you have record of device you worked on with its ID. 
+#### Online Repair Booking
+- Customers can book single or multiple devices at once.  
+- Select services, upload files, and provide details.  
+- Customers receive case numbers + email confirmation.  
 
-My booking is a great device booking feature where users can select the manufacture and then the devices related to that manufacture loads. After that they can select a device and the related services will load. Once service is selected the customer can fill out their information to book their device. There are several possibilities like you can get device by courier. Book my device or device booking seems like a great feature in plugin.
+#### Jobs Calendar
+- Manage jobs through a calendar 
 
-Additionally file attacment optional option included in case you want to add any type of file attachment in jobs page.
+#### Estimates & Approvals
+- Send professional estimates to customers.  
+- Customers can approve/reject online.  
+- Approved estimates automatically create jobs.  
 
-Now supports multiple taxes you can use different taxes for services, extras and products as well. 
+#### Technician Job Management
+- Assign jobs to technicians.  
+- Track services, parts, notes, and logs.  
+- Private and public logs available for staff or customers.  
 
-Advance filters help you to filter jobs based on their status, payment status, by customer and by technician as well.
+#### Repair Tickets & Work Orders
+- Print repair tickets with QR codes.  
+- Generate signed work orders for authorization.  
 
-Some great features like laptop rental offer and its charges on daily and weekly basis. The pickup and delivery option and its charges. These are furthermore addons in your services which can benefit your customers.
+#### Customer Portal & Status Check
+- Customers log in to view bookings, estimates, jobs, and invoices.  
+- Or check repair status with a case number without login.  
 
-Repair shop CRM is a great tool to make right decisions about your business with the reports. If you want to analyze if your business growth is positive or not good to take right decisions, the reports which can have various filters are very helpful in Repair Shop CRM WordPress plugin.
+#### Notifications (SMS & Email)
+- Pre-built templates for professional communication.  
+- Notify customers on status changes, estimates, invoices, and feedback.  
 
-Parts can have their installation charges as well as the cost of part/product.
+#### Invoices, Payments & Receipts
+- Accept online payments (WooCommerce gateways).  
+- Record offline payments (cash, card, bank transfer).  
+- Print/email professional invoices and receipts.  
 
-To view details please check the video below. 
-<iframe width="560" height="315" src="https://www.youtube.com/embed/oBP-cxPpwJE?si=1BcE2kOPt5TeHTeQ" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+#### Customer Reviews & Feedback
+- Send review requests automatically or manually.  
+- Collect ratings and comments linked to jobs.  
 
-Many more features available in premiume version. Find other details about premium version.
+#### Maintenance Reminders
+- Automate reminders to bring customers back for service.  
+- Send via email or SMS based on device/brand filters.  
 
-<a href="https://www.webfulcreations.com/products/crm-wordpress-plugin-repairbuddy/">Find Details about Premium Version</a>
+#### Reports & Analytics
+- Sales reports by job status, paid/unpaid jobs.  
+- Technician and customer performance summaries.  
+- Helps you make informed business decisions.  
 
-### Maintenance Reminders Module
+#### Warranty Claims
+- Customers can book warranty claims with proof of purchase.  
+- Approve or reject warranty requests from admin.  
 
-Maintenance reminder module is another great addition into RepairBuddy repairing CRM WordPress Plugin. Reminders can be sent based on interval of older jobs than a selected time. Maintenance reminders are not only sent via emails but can also be send via SMS. 
+#### Multi-User Roles
+- Store managers oversee all jobs and technicians.  
+- Technicians only see their assigned jobs.  
+- Customers manage bookings and devices via their account.  
 
-While maintenance reminders can be activated for all types of devices and all types of brands but can also work for specefic devices and specefic brands. 
+---
 
-### Third party Calls
+### Who Can Use RepairBuddy?
+RepairBuddy is designed for **any repair or service-based business**, including:  
+- Mobile & cell phone repair shops  
+- Computer & laptop repair centers  
+- Camera & drone repair services  
+- Bicycle, watch, and jewelry repair shops  
+- TV, AC, and home appliance service providers  
+- Auto repair shops and garages  
+- Every type of repair shops can use RepairBuddy
 
-1) Plugin generates QR code with help of Google QR Code API. For which plugin terms of business link to google to generate QR Code so customer can easily scan the QR code and get the terms of service loaded in their device. 
-For which plugin uses https://developers.google.com/chart/infographics/docs/qr_codes. By Google which is only used in Repair Order which is to sign by customer. 
+----
+[👉 Checkout RepairBuddy Premium](https://www.webfulcreations.com/repairbuddy-wordpress-plugin/) for even more features.
 
-2) Also when you try to activate your plugin to pro version, in that case the Purchase code and Email address is sent to our system at https://www.webfulcreations.com/members/ to confirm your purchase and activate plugin.
+---
 
-We do take any informaiton from your website and store it anywhere. 
-
-Great news we have created a community for repairing businesses. Register today and list your business to reach more customers. <a href="https://repairbuddy.net" target="_blank">RepairBuddy</a>
 
 == Installation ==
 
-Install plugin to your wordpress then follow steps below.
+1. Upload and activate the plugin in WordPress.  
+2. Configure basic settings under **Computer Repair Shop** in the admin panel.  
+3. Use the available shortcodes on pages:  
 
-1. To add check case status form create a page and insert shortcode [wc_order_status_form].
-2. Book the service with brand, device and service selection. Doesn't include device type or grouped services [wc_book_my_service].
-3. Grouped services based on selected devices booking [wc_book_type_grouped_service]
-4. Multiple services selection based on device [wc_book_devices_and_services]
-5. Warranty claim without service selection [wc_book_my_warranty]
-6. My account page with awesome dashboard [wc_cr_my_account]
-7. List services on a front  end page [wc_list_services]
-8. Display parts on front end page [wc_list_products]
-9. Go to admin panel Computer repair shop and assign basic settings.
-10. Go to parts section and add new parts available in your shop do same for services.
+- `[wc_order_status_form]` → Case status form  
+- `[wc_book_my_service]` → Book a service with brand/device/service  
+- `[wc_book_type_grouped_service]` → Grouped booking by device type  
+- `[wc_book_devices_and_services]` → Book multiple services for a device  
+- `[wc_book_my_warranty]` → Warranty claim form  
+- `[wc_cr_my_account]` → Customer account dashboard  
+- `[wc_list_services]` → List services on frontend  
+- `[wc_list_products]` → List parts on frontend  
 
+---
 
 == Frequently Asked Questions ==
 
-= Can we translate this plugin? =
+= Can I use this plugin for my cell phone repair shop? =
+Yes! RepairBuddy is ideal for mobile repair shops. You can manage IMEI numbers, devices, and offer online bookings for phone repairs.
 
-Yes this plugin can be translated into any language.
+= Does this plugin support computer repair shops? =
+Absolutely. RepairBuddy is used by computer repair centers to manage estimates, invoices, jobs, and customer communication.
 
-= Can i use more than 1 taxes? =
+= Can my customers track repair status online? =
+Yes. Customers receive a case number or ticket and can check repair status anytime on your website.
 
-Yes there is no limit to use taxes, each product, part, service and extra can use separate tax. 
+= Does RepairBuddy support online payments? =
+Yes. Payments are integrated with WooCommerce. You can accept PayPal, Stripe, bank transfers, or any WooCommerce-supported gateway.
 
-= Can i switch Parts with WooCommerce Products? =
+= Can I record offline (cash) payments? =
+Yes. On-site payments like cash, card, or bank transfer can be recorded along with receipts.
 
-Yes just with one click button you can make this switch happen.
+= Can I send SMS notifications? =
+Yes. RepairBuddy integrates with multiple SMS gateways so you can notify customers at every step of the repair.
 
-= Is there any repair order to get signed by customer? =
+= Does it support invoices and receipts? =
+Yes. You can print or email invoices and payment receipts with professional templates.
 
-Yes that's great addition to print Work order and get signed for pickup and delivery from your customer.
+= Is there a warranty booking system? =
+Yes. Customers can submit warranty claims with receipts. You can review and approve/reject them.
 
-= Can i add more job statuses? =
+= Can customers leave reviews on completed jobs? =
+Yes. RepairBuddy includes a review and feedback module for collecting customer ratings.
 
-Yes several more new job statuses can be added. 
+= Does this work with WooCommerce? =
+Yes. Parts, products, and payments can integrate with WooCommerce.
 
-= Is there a limit on parts/products and services? =
+= Is RepairBuddy translation-ready? =
+Yes. The plugin is fully translatable into any language.
 
-No you can add unlimited parts/products and services.
+= Can I create multiple job statuses? =
+Yes. You can add unlimited job statuses with custom email/SMS notifications.
+
+= Is there a limit on devices, services, or parts? =
+No. You can add unlimited devices, brands, services, and parts.
+
+= How can I report security issues? =
+You can report issues via the Patchstack Vulnerability Disclosure Program. [Report a vulnerability here.](https://patchstack.com/database/vdp/a047583b-b7e2-4f06-9616-7b75bf958701)
+
 
 == Screenshots ==
 
-1. screenshot-1.jpg
-2. screenshot-2.jpg
-3. screenshot-3.jpg
-4. screenshot-4.jpg
-5. screenshot-5.jpg
-6. screenshot-6.jpg
-7. screenshot-7.jpg
-8. screenshot-8.jpg
-9. screenshot-9.jpg
-10. screenshot-10.jpg
-11. screenshot-11.jpg
-12. screenshot-12.jpg
-13. screenshot-13.jpg
-14. screenshot-14.jpg
-15. screenshot-15.jpg
-16. screenshot-16.jpg
-17. screenshot-17.jpg
-18. screenshot-18.jpg
+1. Booking Form  
+2. Send Estimate for customer approval  
+3. Work order – a signed mini contract  
+4. Provide Repair Ticket for job status tracking  
+5. Job status email to customer with PDF attached  
+6. Send SMS notifications to customers  
+7. Customer job status page with message posting  
+8. Customer portal with jobs, estimates, reviews, and devices  
+9. Collect and display customer reviews  
+10. Professional payment receipt for all payment methods  
+11. Itemized job invoice  
+12. Device-based invoice format  
+13. Admin dashboard with job control panel  
+14. Job calendar for daily workflow  
+15. Job management interface  
+16. Detailed reporting dashboard  
+17. Accept both online and offline payments  
+18. Job history log for transparency  
+19. Automated maintenance reminders  
+20. Customers can attach files and messages to jobs  
+21. Repair labels for warranty tracking  
+22. Repair parts management with variations  
+23. Filter reports by multiple options  
+24. Group or ungroup services for bookings  
+25. Show reviews on front-end via shortcode  
+26. Quick job status updates and payment collection  
+27. Inclusive & exclusive tax support  
+28. Multilingual support and translation ready  
+29. Simple quote request form  
+30. Works for any repair business  
 
 == Changelog ==
+= 3.8228 =
+* Priority feature in jobs (Medium, normal, high, etc)
+* Transaction ID in payment
+* Proper job numbers
+
+= 3.8224 =
+* Added captcha to booking forms and registration form
+
+= 3.8223 =
+* Backend jobs search support if they are even in draft
+* Filter brands on selected type fixed in booking
+* Comma issue in slash fixed for names and subjects
+* Status message in job status emails variables fixed and formating
+
+= 3.8222 =
+* Ability to change labels (case number, delivery date, pickup date, next service date) from settings
+* New SMS Gateway SMSHosting.it
+* Device type and brands permission issue fix for shop managers
+
+= 3.8221 =
+* Fix phone number in Job
+* Fix ability to get advance payment if the balance of job is 0 zero
+
+= 3.8219 =
+* Portugese translation added
+
+= 3.8218 =
+* Improvements to parts and services workflow including fixing several issues
+
+= 3.8217 =
+* Email template fix, Email sending error fix
+* PDF fonts selection option
+* Update customer on Status change from Payment adding option
+
+= 3.8216 =
+* Button for book repair in My devices (Customer portal), Customer devices, Single device, Single service, Device Types, Device Brands
+ 
+= 3.8215 =
+* Fixed WooCommerce payment issue
+* Round balance conciliation to match WooCommerce order's total
+
+= 3.8214 =
+* Ability to disable reviews tab from my account customer portal's section
+* Security issues fixed, Improved performance
+
+= 3.8213 =
+* Fixings to some known and reported issues
+
+= 3.8211 =
+* Send update to technician when job is assigned to him through email
+* Parts and variations with parts prices by devices
+
+= 3.8124 =
+* PDF Maker
+* Appointments calendar module
+
+= 3.8123 =
+* Repair Ticket Feature
+* Search customers in clients screen
+* Print or view Payment Receipt
+* Email Payment Receipt to customer
+* Repair Estimats in my account sections
+* Reports date filters fixed
+
+= 3.8120 =
+* wcrb_display_reviews shortcode to display customer reviews
+* Security fix in update customers
+* Check status by serial and job id
+
+= 3.8119 =
+* Other service part in booking form
+* Check status by device serial number
+
+= 3.8118 =
+* Customers can add files from their account to jobs or from status check page
+
+= 3.8117 =
+* Customers can post messages from their account on their jobs
+
+= 3.8116 =
+* Attachment File security resolved
+
+= 3.8114 =
+* Billing address and shipping address for WooCommerce
+* Fixed reviews star issues
+* Booking services have ability to add service for each device separately
+
+= 3.8113 =
+* Invoice label in job status each job status can have different invoice label
+* QR Code problem fixed on repair order
+* Ability to delete extra fields and files
+
+= 3.8112 =
+* Fix email message of status to remove back slashes
+* Attachments to show the image view if the type is image
+* Duplicate existing job option
+* International phone formatting
+* Improvement to estimate and job emails to customers and administrators
+* Post a message on check job status by customer
+
+= 3.8111 =
+* Feedback on job module
+
 = 3.7985 =
 * Fix estimate attachments
 * New payments section
 * Ability to deactivate a payment
-
-= 3.7984 =
-* Included French Translation
-* Included Spanish Translation 
 
 = 3.7983 =
 * Customer fields compatibility with WooCommerce billing data
@@ -203,7 +390,6 @@ No you can add unlimited parts/products and services.
 * Maintenance reminder module
 * Send maintenance reminders via emails
 * Send maintenance reminders via SMS
-
 
 = 3.7971 =
 * Warranty claim module
@@ -415,5 +601,8 @@ No you can add unlimited parts/products and services.
 = 1.0 =
 * Initial Release.
 
- == Upgrade Notice == 
-* Plugin have included new sections disable parts with wooCommerce, Device post type, IMEI or Device ID registration for jobs and many more.
+== Upgrade Notice ==
+= 3.8228 =
+* Priority feature in jobs (Medium, normal, high, etc)
+* Transaction ID in payment
+* Proper job numbers

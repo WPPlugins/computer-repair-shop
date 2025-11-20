@@ -17,9 +17,11 @@ class WCRB_DASHBOARD {
 		if ( isset( $theSide ) && $theSide == 'front' ) {
 			$output .= $this->section_front_navigation();
 			$output .= $this->section_jobs_by_status( 'frontend' );
+			$output .= $this->section_estimates_by_status( 'frontend' );
 		} else {
 			$output .= $this->section_navigation();
 			$output .= $this->section_jobs_by_status( 'backend' );
+			$output .= $this->section_estimates_by_status( 'backend' );
 		}
 
 		return $output;
@@ -38,7 +40,7 @@ class WCRB_DASHBOARD {
 		$computer_repair_job_status = $wpdb->prefix.'wc_cr_job_status';
 
 		$select_query 	= "SELECT * FROM `".$computer_repair_job_status."` WHERE `status_status`='active' ORDER BY `status_name` ASC";
-		$select_results = $wpdb->get_results( $select_query );
+		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		
 		foreach($select_results as $result) {
 			$status_label = $result->status_name;
@@ -68,6 +70,119 @@ class WCRB_DASHBOARD {
 		return $output;		
 	}
 
+	function section_estimates_by_status( $state ) {
+		$stateCol = ( isset( $state ) && $state == 'frontend' ) ? 'large-4 medium-4 small-6' : 'large-3 medium-4 small-6';
+
+		$image_output = '<img src="'. esc_url( WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/icons/estimate.png' ) .'" />';
+
+		$output = '<br><div class="wcrb_dashboard_jobs_status wcrb_dashboard_section grid-x grid-margin-x grid-container fluid">';
+
+		//Table
+		$_result_array = array();
+		$_result_array[] = array(
+			'name' => 'pending',
+			'label' => esc_html__( 'Pending', 'computer-repair-shop' ),
+		);
+		$_result_array[] = array(
+			'name' => 'approved',
+			'label' => esc_html__( 'Approved', 'computer-repair-shop' ),
+		);
+		$_result_array[] = array(
+			'name' => 'rejected',
+			'label' => esc_html__( 'Rejected', 'computer-repair-shop' ),
+		);
+		
+		foreach( $_result_array as $result ) {
+			$label = $result['label'];
+			$name  = $result['name'];
+
+			$_name = ( $name == 'pending' ) ? 'all' : $name;
+			if ( $state == 'frontend' ) {
+				$arr_params = array( 'estimate_screen' => 'yes', 'estimate_status' => $_name );
+				$link = add_query_arg( $arr_params, get_permalink() );
+				//$link = 'edit.php?s&post_status=all&post_type=rep_jobs&wc_job_status=' . $result->status_slug;
+			} else {
+				$link = 'edit.php?s&post_status=all&post_type=rep_estimates&wc_estimate_status=' . $_name;
+			}
+			$number_jobs  = $this->wcrb_count_estimates_by_status( $name, $state ) . ' ' . esc_html__( 'Estimates', 'computer-repair-shop' );
+
+			$output .= '<div class="' . esc_attr( $stateCol ) . ' cell">';
+			$output .= '<div class="wcrb_widget wcrb_widget-12 wcrb_has-shadow"><a href="' . esc_url( $link ) . '">';
+			$output .= '<div class="wcrb_widget-body"><div class="wcrb_media"><div class="wcrb_align-self-center wcrb_ml-5 wcrb_mr-5">';
+			$output .= $image_output;
+			$output .= '</div>';
+			$output .= '<div class="wcrb_media-body wcrb_align-self-center">';
+			$output .= '<div class="wcrb_title">' . esc_html( $label ) . '</div>';
+			$output .= '<div class="wcrb_number">' .esc_html( $number_jobs ) . '</div>';
+			$output .= '</div></div></div></a></div></div>';
+		} //End Foreach
+
+		$output .= '</div>';
+
+		return $output;		
+	}
+
+	function wcrb_count_estimates_by_status( $status_slug, $state ) {
+		if ( empty( $status_slug ) ) {
+			return;
+		}
+		$state = ( empty( $state ) ) ? 'backend' : $state;
+
+		$customerId = get_current_user_id();
+		$user_role   = wc_get_user_roles_by_user_id( $customerId );
+
+		$filterBy 	 = '_customer';
+		$loadAllJobs = 'NotAll';
+
+		if ( in_array( 'customer', $user_role ) ) {
+			$filterBy = '_customer';
+		} elseif ( in_array( 'technician', $user_role ) ) {
+			$filterBy = '_technician';
+		} elseif ( in_array( 'administrator', $user_role ) ) {
+			$loadAllJobs = 'YES';
+		} elseif ( in_array( 'store_manager', $user_role ) ) {
+			$loadAllJobs = 'YES';
+		}
+
+		$slug_array = array(
+			'key'     => '_wc_estimate_status',
+			'value'   => esc_attr( $status_slug ),
+			'compare' => '=',
+		);
+		if ( $status_slug == 'pending' ) {
+			$slug_array = array(
+				'key'     => '_wc_estimate_status',
+				'compare' => 'NOT EXISTS',
+			);
+		}
+
+		if ( $state == 'frontend' && $loadAllJobs != 'YES' ) :
+			$args = array(
+				'post_type'=> 'rep_estimates',
+				'posts_per_page' 	=> -1,
+				'post_status'		=> array('publish','draft'),
+				'meta_query' => array(
+								$slug_array,
+								 array(
+									'key'     => esc_attr( $filterBy ),
+									'value'   => esc_attr( $customerId ),
+									'compare' => '=',
+								 ),
+							),
+			);
+		else :
+			$args = array(
+				'post_type'=> 'rep_estimates',
+				'meta_query' => array( $slug_array ),
+				'posts_per_page' 	=> -1,
+				'post_status'		=> array('publish','draft'),
+			);
+		endif;
+		
+		$Numquery = new WP_Query( $args );
+		return $Numquery->found_posts;
+	}
+
 	function section_navigation() {
 		$nav_items = array();
 
@@ -75,6 +190,21 @@ class WCRB_DASHBOARD {
 			'label' => esc_html__( 'Tickets', 'computer-repair-shop' ),
 			'image' => 'jobs.png',
 			'link'  => 'edit.php?post_type=rep_jobs',
+		);
+		$nav_items[] = array(
+			'label' => esc_html__( 'Estimates', 'computer-repair-shop' ),
+			'image' => 'estimate.png',
+			'link'  => 'edit.php?post_type=rep_estimates',
+		);
+		$nav_items[] = array(
+			'label' => esc_html__( 'Reviews', 'computer-repair-shop' ),
+			'image' => 'reviews.png',
+			'link'  => 'edit.php?post_type=rep_reviews',
+		);
+		$nav_items[] = array(
+			'label' => esc_html__( 'Payments', 'computer-repair-shop' ),
+			'image' => 'payments.png',
+			'link'  => 'admin.php?page=wc-computer-rep-shop-payments',
 		);
 		$nav_items[] = array(
 			'label' => esc_html__( 'Services', 'computer-repair-shop' ),

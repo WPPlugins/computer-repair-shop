@@ -19,6 +19,7 @@ class WCRB_SMS_SYSTEM {
         add_action( 'wc_rb_settings_tab_body', array( $this, 'add_sms_page_tab_in_setting_body' ), 10, 2 );
 		add_action( 'wp_ajax_wc_post_sms_configuration_index', array( $this, 'wc_post_sms_configuration_index' ), 10, 2 );
 		add_action( 'wp_ajax_wc_rb_return_sms_api_fields', array( $this, 'wc_rb_return_sms_api_fields' ), 10, 2 );
+		add_action( 'wp_ajax_wcrb_process_test_sms', array( $this, 'wcrb_process_test_sms' ), 10, 2 );
     }
 
     function add_sms_page_tab_in_setting_menu() {
@@ -113,7 +114,7 @@ class WCRB_SMS_SYSTEM {
 		$setting_body .= '</fieldset>';
 
 		$setting_body .= '</td></tr>';
-
+		$setting_body .= wp_nonce_field( 'wcrb_nonce_sms', 'wcrb_nonce_sms_field', true, false );
 		$setting_body .= '<!-- Login Form Ends /-->
 				<input name="form_type" type="hidden" 
 								value="submit_the_sms_configuration_form" />';
@@ -129,6 +130,16 @@ class WCRB_SMS_SYSTEM {
 		if ( ! empty( $last_sms_response ) ) {
 			$setting_body .= '<div class="callout"><h2>' . esc_html__( 'Last SMS Response', 'computer-repair-shop' ) . '</h2>' . esc_html__( $last_sms_response ) .'</div>';
 		}
+		$setting_body .= '<div class="wc-rb-payment-methods wcrb-test-sms">';
+		$setting_body .= '<h2>' . esc_html__( 'Test SMS', 'computer-repair-shop' ) . '</h2>';
+		$setting_body .= '<div class="smstest_response"></div>';
+		$setting_body .= '<form method="post" action="" name="wcrb_send_test_sms" id="sendtestsms">';
+		$setting_body .= '<input type="text" class="regular-text" name="wcrb_send_phone" value="" placeholder="' . esc_html__( 'Phone number', 'computer-repair-shop' ) . '" />';
+		$setting_body .= '<textarea class="regular-text" name="wcrb_send_message" placeholder="' . esc_html__( 'Message', 'computer-repair-shop' ) . '"></textarea>';
+		$setting_body .=  wp_nonce_field( 'wcrb_send_sms_nonce', 'wcrb_send_sms_nonce_post', true, false);
+		$setting_body .= '<input type="submit" class="button-primary" value="' . esc_html__( 'Send Message', 'computer-repair-shop' ) . '" />';
+		$setting_body .= '</form>';
+		$setting_body .= '</div>';
 
 		$setting_body .= '</div>';
        
@@ -138,6 +149,33 @@ class WCRB_SMS_SYSTEM {
 		echo wp_kses( $setting_body, $allowedHTML );
 	}
     
+	function wcrb_process_test_sms() {
+		$values = array();
+		$selected_gateway = get_option( 'wc_rb_sms_gateway' );
+
+		if ( ! isset( $_POST['wcrb_send_sms_nonce_post'] ) || ! wp_verify_nonce( $_POST['wcrb_send_sms_nonce_post'], 'wcrb_send_sms_nonce' ) ) :
+			$values['message'] = esc_html__("Something is wrong with your submission!", "computer-repair-shop");
+			$values['success'] = "YES";
+        else:
+			$wcrb_send_phone = ( isset( $_POST['wcrb_send_phone'] ) && ! empty( $_POST['wcrb_send_phone'] ) ) ? $_POST['wcrb_send_phone'] : '';
+			$wcrb_send_message = ( isset( $_POST['wcrb_send_message'] ) && ! empty( $_POST['wcrb_send_message'] ) ) ? $_POST['wcrb_send_message'] : '';
+
+			if ( empty( $wcrb_send_message ) || empty( $wcrb_send_phone ) ) {
+				$values['message'] = esc_html__( "All fields are required.", "computer-repair-shop");	
+			} else {
+				if ( empty( $selected_gateway ) ) {
+					$values['message'] = esc_html__( "SMS gateway is not set.", "computer-repair-shop");	
+				} else {
+					$this->send_sms( $wcrb_send_phone, $wcrb_send_message, '' );
+					$values['message'] = esc_html__( "SMS Sent if you haven't received please refresh this page and check last response above.", "computer-repair-shop");
+				}
+			}
+		endif;
+
+		wp_send_json( $values );
+        wp_die();
+	}
+
 	/**
 	 * Return SMS Gateway Options
 	 */
@@ -146,11 +184,14 @@ class WCRB_SMS_SYSTEM {
 			$selected = '';
 		}
 		$gateway_array = array(
-			'twilio'  		 => esc_html__( 'Twilio', 'computer-repair-shop' ),
-			'releans' 		 => esc_html__( 'Releans', 'computer-repair-shop' ),
-			'capitolemobile' => esc_html__( 'Capitole Mobile', 'computer-repair-shop' ),
-			'bitelietuva' => esc_html__( 'Bite Lietuva', 'computer-repair-shop' ),
-			'smschef' 		 => esc_html__( 'SMSChef', 'computer-repair-shop' ),
+			'twilio'  		 => 'Twilio',
+			'releans' 		 => 'Releans',
+			'bulkgate' 		 => 'BulkGate',
+			'smschef' 		 => 'SMSChef',
+			'smshosting' 	 => 'SMSHosting.it',
+			'capitolemobile' => 'Capitole Mobile',
+			'bitelietuva' 	 => 'Bite Lietuva',
+			'textmecoil' 	 => 'TextMe.co.il',
 		);
 
 		$options  = '';
@@ -173,8 +214,10 @@ class WCRB_SMS_SYSTEM {
 
 		$theHTML = '';
 
-		if ( $form_type == 'wc_rb_update_sms_api_fields' ) {
+		if ( isset( $_POST['wcrb_nonce_sms_field'] ) && wp_verify_nonce( $_POST['wcrb_nonce_sms_field'], 'wcrb_nonce_sms' ) && $form_type == 'wc_rb_update_sms_api_fields' ) {
 			$theHTML = $this->return_sms_api_html_fields( $wc_rb_sms_gateway );
+		} else {
+			$theHTML = esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
 		}
 
 		$values["html"]	   = $theHTML;
@@ -197,6 +240,8 @@ class WCRB_SMS_SYSTEM {
 			$return_HTML = '';
 
 			//Account SID
+			$return_HTML .= '<tr><td colspan="2" class="text-center"><a href="https://www.twilio.com/en-us" target="_blank">Visit Twilio</a></td></tr>';
+
 		    $return_HTML .= '<tr class="sms-api-int-field">
 								<th scope="row">
 									<label for="wc_rb_twilio_account_sid">
@@ -240,6 +285,7 @@ class WCRB_SMS_SYSTEM {
 			$return_HTML = '';
 
 			//Sender ID
+			$return_HTML .= '<tr><td colspan="2" class="text-center"><a href="https://releans.com/sms/pricing/re" target="_blank">Visit Releans</a></td></tr>';
 		    $return_HTML .= '<tr class="sms-api-int-field">
 								<th scope="row">
 									<label for="wc_rb_releans_sender_id">
@@ -264,6 +310,105 @@ class WCRB_SMS_SYSTEM {
 			$return_HTML .= '</td></tr>';
 		}
 
+		if ( $gateway_type == 'bulkgate' ) {
+			$wc_rb_bulkgate_application_id = get_option( 'wc_rb_bulkgate_application_id' );
+			$wc_rb_bulkgate_application_token = get_option( 'wc_rb_bulkgate_application_token' );
+			$wc_rb_bulkgate_sender = get_option( 'wc_rb_bulkgate_sender' );
+
+			$return_HTML = '';
+
+			// Application ID
+			$return_HTML .= '<tr><td colspan="2" class="text-center"><a href="https://www.bulkgate.com/en/" target="_blank">Visit BulkGate</a></td></tr>';
+			$return_HTML .= '<tr class="sms-api-int-field">
+							<th scope="row">
+								<label for="wc_rb_bulkgate_application_id">
+									' . esc_html__( 'Application ID', 'computer-repair-shop' ) . '
+								</label>
+							</th>';
+			$return_HTML .= '<td>';
+
+			$return_HTML .= esc_html__( 'Your BulkGate Application ID', 'computer-repair-shop' );
+			$return_HTML .= '<input type="text" name="wc_rb_bulkgate_application_id" id="wc_rb_bulkgate_application_id" value="' . esc_html( $wc_rb_bulkgate_application_id )  . '" class="form-select">';
+			$return_HTML .= '</td></tr>';
+
+			// Application Token
+			$return_HTML .= '<tr class="sms-api-int-field">
+							<th scope="row">
+								<label for="wc_rb_bulkgate_application_token">
+									' . esc_html__( 'Application Token', 'computer-repair-shop' ) . '
+								</label>
+							</th>';
+			$return_HTML .= '<td>';
+
+			$return_HTML .= esc_html__( 'Your BulkGate Application Token', 'computer-repair-shop' );
+			$return_HTML .= '<input type="password" name="wc_rb_bulkgate_application_token" id="wc_rb_bulkgate_application_token" value="' . esc_html( $wc_rb_bulkgate_application_token )  . '" class="form-select">';
+			$return_HTML .= '</td></tr>';
+
+			// Sender
+			$return_HTML .= '<tr class="sms-api-int-field">
+							<th scope="row">
+								<label for="wc_rb_bulkgate_sender">
+									' . esc_html__( 'Sender ID', 'computer-repair-shop' ) . '
+								</label>
+							</th>';
+			$return_HTML .= '<td>';
+
+			$return_HTML .= esc_html__( 'Sender name/number (max 11 alphanumeric characters or 14 numeric characters)', 'computer-repair-shop' );
+			$return_HTML .= '<input type="text" name="wc_rb_bulkgate_sender" id="wc_rb_bulkgate_sender" value="' . esc_html( $wc_rb_bulkgate_sender )  . '" class="form-select">';
+			$return_HTML .= '</td></tr>';
+
+			return $return_HTML;
+		}
+
+		if ( $gateway_type == 'smshosting' ) {
+			$wc_rb_smshosting_username = get_option( 'wc_rb_smshosting_username' );
+			$wc_rb_smshosting_password = get_option( 'wc_rb_smshosting_password' );
+			$wc_rb_smshosting_sender   = get_option( 'wc_rb_smshosting_sender' );
+
+			$return_HTML = '';
+
+			// Username
+			$return_HTML .= '<tr><td colspan="2" class="text-center"><a href="https://www.smshosting.it/it" target="_blank">Visit SMSHosting.it</a></td></tr>';
+			$return_HTML .= '<tr class="sms-api-int-field">
+							<th scope="row">
+								<label for="wc_rb_smshosting_username">
+									' . esc_html__( 'AUTH KEY', 'computer-repair-shop' ) . '
+								</label>
+							</th>';
+			$return_HTML .= '<td>';
+
+			$return_HTML .= esc_html__( 'Your SMSHosting.it Authentication Key', 'computer-repair-shop' );
+			$return_HTML .= '<input type="text" name="wc_rb_smshosting_username" id="wc_rb_smshosting_username" value="' . esc_html( $wc_rb_smshosting_username )  . '" class="form-select">';
+			$return_HTML .= '</td></tr>';
+
+			// Password
+			$return_HTML .= '<tr class="sms-api-int-field">
+							<th scope="row">
+								<label for="wc_rb_smshosting_password">
+									' . esc_html__( 'AUTH SECRET', 'computer-repair-shop' ) . '
+								</label>
+							</th>';
+			$return_HTML .= '<td>';
+
+			$return_HTML .= esc_html__( 'Your SMSHosting.it Authentication Secret', 'computer-repair-shop' );
+			$return_HTML .= '<input type="password" name="wc_rb_smshosting_password" id="wc_rb_smshosting_password" value="' . esc_html( $wc_rb_smshosting_password )  . '" class="form-select">';
+			$return_HTML .= '</td></tr>';
+
+			// Sender
+			$return_HTML .= '<tr class="sms-api-int-field">
+							<th scope="row">
+								<label for="wc_rb_smshosting_sender">
+									' . esc_html__( 'Sender ID', 'computer-repair-shop' ) . '
+								</label>
+							</th>';
+			$return_HTML .= '<td>';
+
+			$return_HTML .= esc_html__( 'Sender name/number (max 11 characters)', 'computer-repair-shop' );
+			$return_HTML .= '<input type="text" name="wc_rb_smshosting_sender" id="wc_rb_smshosting_sender" value="' . esc_html( $wc_rb_smshosting_sender )  . '" class="form-select">';
+			$return_HTML .= '</td></tr>';
+		}
+
+
 		if ( $gateway_type == 'smschef' ) {
 			$wc_rb_smschef_secret = get_option( 'wc_rb_smschef_secret' );
 			$wc_rb_smschef_mode   = get_option( 'wc_rb_smschef_mode' );
@@ -273,6 +418,7 @@ class WCRB_SMS_SYSTEM {
 			$return_HTML = '';
 
 			//Secret
+			$return_HTML .= '<tr><td colspan="2" class="text-center"><a href="https://smschef.com/" target="_blank">Visit SMS CHEF</a></td></tr>';
 		    $return_HTML .= '<tr class="sms-api-int-field">
 								<th scope="row">
 									<label for="wc_rb_smschef_secret">
@@ -327,6 +473,7 @@ class WCRB_SMS_SYSTEM {
 			$return_HTML = '';
 
 			//Sender ID
+			$return_HTML .= '<tr><td colspan="2" class="text-center"><a href="https://www.capitolemobile.com/" target="_blank">Visit Capitole Mobile</a></td></tr>';
 		    $return_HTML .= '<tr class="sms-api-int-field">
 								<th scope="row">
 									<label for="wc_rb_capitolemobile_username">
@@ -373,6 +520,7 @@ class WCRB_SMS_SYSTEM {
 			$return_HTML = '';
 
 			//Sender ID
+			$return_HTML .= '<tr><td colspan="2" class="text-center"><a href="https://www.bite.lt/" target="_blank">Visit Bite Lietuva</a></td></tr>';
 		    $return_HTML .= '<tr class="sms-api-int-field">
 								<th scope="row">
 									<label for="wc_rb_bitelietuva_username">
@@ -399,6 +547,69 @@ class WCRB_SMS_SYSTEM {
 			$return_HTML .= '</td></tr>';
 		}
 
+		if ( $gateway_type == 'textmecoil' ) {
+			//Text Me Co il
+			$wcrb_textmecoil_username  = get_option( 'wcrb_textmecoil_username' );
+			$wcrb_textmecoil_source    = get_option( 'wcrb_textmecoil_source' );
+			$wcrb_textmecoil_adminusername = get_option( 'wcrb_textmecoil_adminusername' );
+			$wcrb_textmecoil_adminpass     = get_option( 'wcrb_textmecoil_adminpass' );
+
+			$return_HTML = '';
+
+			//Admin username
+			$return_HTML .= '<tr><td colspan="2" class="text-center"><a href="https://textme.co.il/" target="_blank">Visit TextMe.co.IL</a></td></tr>';
+			$return_HTML .= '<tr class="sms-api-int-field">
+								<th scope="row">
+									<label for="wcrb_textmecoil_adminusername">
+										' . esc_html__( 'Admin Username', 'computer-repair-shop' ) . '
+									</label>
+								</th>';
+			$return_HTML .= '<td>';
+
+			$return_HTML .= esc_html__( 'Admin username', 'computer-repair-shop' );
+			$return_HTML .= '<input type="text" name="wcrb_textmecoil_adminusername" id="wcrb_textmecoil_adminusername" value="' . esc_html( $wcrb_textmecoil_adminusername )  . '" class="form-select">';
+			$return_HTML .= '</td></tr>';
+
+			//Admin Password
+			$return_HTML .= '<tr class="sms-api-int-field">
+								<th scope="row">
+									<label for="wcrb_textmecoil_adminpass">
+										' . esc_html__( 'Password', 'computer-repair-shop' ) . '
+									</label>
+								</th>';
+			$return_HTML .= '<td>';
+
+			$return_HTML .= esc_html__( 'Password', 'computer-repair-shop' );
+			$return_HTML .= '<input type="password" name="wcrb_textmecoil_adminpass" id="wcrb_textmecoil_adminpass" value="' . esc_html( $wcrb_textmecoil_adminpass )  . '" class="form-select">';
+			$return_HTML .= '</td></tr>';
+
+			//Sender ID
+		    $return_HTML .= '<tr class="sms-api-int-field">
+								<th scope="row">
+									<label for="wcrb_textmecoil_username">
+										' . esc_html__( 'Username', 'computer-repair-shop' ) . '
+									</label>
+								</th>';
+			$return_HTML .= '<td>';
+
+			$return_HTML .= esc_html__( 'Username', 'computer-repair-shop' ) . ' {The username of the account by which you are recognized in the system.}';
+			$return_HTML .= '<input type="text" name="wcrb_textmecoil_username" id="wcrb_textmecoil_username" value="' . esc_html( $wcrb_textmecoil_username )  . '" class="form-select">';
+			$return_HTML .= '</td></tr>';
+
+			//API Key
+			$return_HTML .= '<tr class="sms-api-int-field">
+								<th scope="row">
+									<label for="wcrb_textmecoil_source">
+										' . esc_html__( 'Source', 'computer-repair-shop' ) . '
+									</label>
+								</th>';
+			$return_HTML .= '<td>';
+
+			$return_HTML .= esc_html__( 'Source', 'computer-repair-shop' ) . ' {The phone number from which you wish to send the SMS message. Must be maximum 11 characters and contains only numeric value (no +sign) and English letters}';
+			$return_HTML .= '<input type="text" name="wcrb_textmecoil_source" id="wcrb_textmecoil_source" value="' . esc_html( $wcrb_textmecoil_source )  . '" class="form-select">';
+			$return_HTML .= '</td></tr>';
+		}
+
 		return $return_HTML;
 	}
 
@@ -411,7 +622,7 @@ class WCRB_SMS_SYSTEM {
 		$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
 
 		$select_query 	= "SELECT * FROM `" . $computer_repair_job_status . "` WHERE `status_status`='active'";
-		$select_results = $wpdb->get_results( $select_query );
+		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		if ( ! empty ( $selected_page ) ) {
 			$selected_page = unserialize( $selected_page );
@@ -441,8 +652,8 @@ class WCRB_SMS_SYSTEM {
 		
 		$wc_rb_sms_active		  = ( $wc_rb_sms_active == 'YES' ) ? 'YES' : 'NO';
 
-		if ( $form_type == 'submit_the_sms_configuration_form' ) {
-
+		if ( isset( $_POST['wcrb_nonce_sms_field'] ) && wp_verify_nonce( $_POST['wcrb_nonce_sms_field'], 'wcrb_nonce_sms' ) && $form_type == 'submit_the_sms_configuration_form' ) {
+			//Update Options
 			update_option( 'wc_rb_job_status_include', $wc_rb_job_status_include );
 			update_option( 'wc_rb_sms_gateway', $wc_rb_sms_gateway );
 
@@ -462,7 +673,18 @@ class WCRB_SMS_SYSTEM {
 								'wc_rb_smschef_mode',
 								'wc_rb_smschef_device_id',
 								'wc_rb_smschef_sim',
+								'wcrb_textmecoil_username',
+								'wcrb_textmecoil_source',
+								'wcrb_textmecoil_adminusername',
+								'wcrb_textmecoil_adminpass',
+								'wc_rb_smshosting_username',
+								'wc_rb_smshosting_password',
+								'wc_rb_smshosting_sender',
+								'wc_rb_bulkgate_application_id',
+								'wc_rb_bulkgate_application_token',
+								'wc_rb_bulkgate_sender',
 							);
+
 
 			foreach ( $api_posts as $api_post ) {
 				if ( isset( $_POST[$api_post] ) ) {
@@ -495,14 +717,19 @@ class WCRB_SMS_SYSTEM {
 		if ( empty( $selected_gateway ) ) {
 			return;
 		}
-		//If Status is selected
+		// If Status is selected
 		$selected_page = get_option( 'wc_rb_job_status_include' );
 
 		$proceed = 'No';
-		if ( ! empty ( $selected_page ) ) {
+		if ( ! empty( $selected_page ) ) {
 			$selected_page = unserialize( $selected_page );
-
-			$proceed = ( in_array( $status, $selected_page ) ) ? 'Yes' : 'No';
+			
+			// Check if unserialize was successful and resulted in an array
+			if ( is_array( $selected_page ) && ! empty( $selected_page ) ) {
+				$proceed = ( in_array( $status, $selected_page ) ) ? 'Yes' : 'No';
+			} else {
+				$proceed = 'No';
+			}
 		} else {
 			$proceed = 'No';
 		}
@@ -511,10 +738,10 @@ class WCRB_SMS_SYSTEM {
 		
 		if ( ! empty ( $wc_order_status ) && is_numeric ( $wc_order_status ) ) {
 			$computer_repair_job_status = $wpdb->prefix.'wc_cr_job_status';
-			$wc_status_row 				= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_job_status} WHERE `status_id` = %d", $wc_order_status ) );
+			$wc_status_row 				= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_job_status} WHERE `status_id` = %d", $wc_order_status ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 			$status_name 			= $wc_status_row->status_name;
-			$message 				= $wc_status_row->status_email_message;
+			$message 				= stripslashes( $wc_status_row->status_email_message );
 
 			$order_total 	= wc_order_grand_total( $job_id, 'grand_total' );
 			$order_total	= wc_cr_currency_format( $order_total );
@@ -557,25 +784,68 @@ class WCRB_SMS_SYSTEM {
 		if ( $proceed == 'No' ) {
 			return;
 		}
+		$message = esc_textarea( $message );
+		$_log = '';
 		if ( $selected_gateway == 'twilio' ) {
 			$this->send_twilio_sms( $phone_number, $message );
+			$_log = 'yes';
 		}
 		if ( $selected_gateway == 'releans' ) {
 			$this->send_releans_sms( $phone_number, $message );
+			$_log = 'yes';
 		}
 		if ( $selected_gateway == 'capitolemobile' ) {
 			$this->send_capitolemobile_sms( $phone_number, $message );
+			$_log = 'yes';
 		}
 		if ( $selected_gateway == 'bitelietuva' ) {
 			$this->send_bitelietuva_sms( $phone_number, $message );
+			$_log = 'yes';
 		}
 		if ( $selected_gateway == 'smschef' ) {
 			$this->send_smschef_sms( $phone_number, $message, $job_id );
+			$_log = 'yes';
+		}
+		if (  $selected_gateway == 'textmecoil') {
+			$this->send_textmecoil_sms( $phone_number, $message );
+			$_log = 'yes';
+		}
+		if ( $selected_gateway == 'bulkgate' ) {
+			$this->send_bulkgate_sms( $phone_number, $message );
+			$_log = 'yes';
+		}
+		if ( $selected_gateway == 'smshosting' ) {
+			$this->send_smshosting_sms( $phone_number, $message );
+			$_log = 'yes';
+		}
+
+		/**
+		 * Record Job History
+		 */
+		if ( 'yes' === $_log ) {
+			$arguments = array(
+				'job_id'         => $job_id,
+				'name'           => esc_html__( 'Status update SMS sent to customer', 'computer-repair-shop' ),
+				'type'           => 'public',
+				'field'          => '_notification_update_sms',
+				'change_detail'  => sprintf( 
+					esc_html__( 'Job status SMS sent to customer %s', 'computer-repair-shop' ), 
+					esc_html( $phone_number ) // Added escaping for phone number
+				)
+			);
+			
+			$wc_job_history_logs = WCRB_JOB_HISTORY_LOGS::getInstance();
+			$wc_job_history_logs->wc_record_job_history( $arguments );
 		}
 	}
 
 	function send_sms( $phone_number, $message, $job_id ) {
 		$selected_gateway = get_option( 'wc_rb_sms_gateway' );
+
+		$is_sms_active = get_option( 'wc_rb_sms_active' );
+		if ( $is_sms_active != 'YES' ) {
+			return;
+		}
 
 		if ( empty( $selected_gateway ) ) {
 			return;
@@ -600,6 +870,183 @@ class WCRB_SMS_SYSTEM {
 		if ( $selected_gateway == 'smschef' ) {
 			$this->send_smschef_sms( $phone_number, $message, $job_id );
 		}
+		if (  $selected_gateway == 'textmecoil') {
+			$this->send_textmecoil_sms( $phone_number, $message );
+		}
+		if ( $selected_gateway == 'smshosting' ) {
+			$this->send_smshosting_sms( $phone_number, $message );
+		}
+		if ( $selected_gateway == 'bulkgate' ) {
+			$this->send_bulkgate_sms( $phone_number, $message );
+		}
+	}
+
+	private function send_bulkgate_sms( $phone_number, $message ) {
+		if ( ! wc_rs_license_state() ) {
+			return;
+		}
+		
+		if ( empty ( $phone_number ) || empty ( $message ) ) {
+			return;
+		}
+
+		$wc_rb_bulkgate_application_id = get_option( 'wc_rb_bulkgate_application_id' );
+		$wc_rb_bulkgate_application_token = get_option( 'wc_rb_bulkgate_application_token' );
+		$wc_rb_bulkgate_sender = get_option( 'wc_rb_bulkgate_sender' );
+		
+		if ( empty ( $wc_rb_bulkgate_application_id ) || empty ( $wc_rb_bulkgate_application_token ) ) {
+			return;
+		}
+
+		// Clean phone number (remove spaces, dashes, etc.)
+		$phone_number = preg_replace('/[^0-9+]/', '', $phone_number);
+		
+		// Ensure phone number has international format
+		if ( substr($phone_number, 0, 1) !== '+' ) {
+			// Add default country code if missing
+			$phone_number = '+39' . $phone_number; // Italy by default
+		}
+
+		// BulkGate API endpoint
+		$api_url = 'https://portal.bulkgate.com/api/1.0/simple/transactional';
+		
+		// Prepare request data
+		$request_data = array(
+			'application_id' => $wc_rb_bulkgate_application_id,
+			'application_token' => $wc_rb_bulkgate_application_token,
+			'number' => $phone_number,
+			'text' => $message
+		);
+
+		// Add sender if provided
+		if ( !empty($wc_rb_bulkgate_sender) ) {
+			$request_data['sender_id'] = $wc_rb_bulkgate_sender;
+			$request_data['sender_id_value'] = $wc_rb_bulkgate_sender;
+		}
+
+		$ch = curl_init();
+		curl_setopt($ch, CURLOPT_URL, $api_url);
+		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+		curl_setopt($ch, CURLOPT_POST, true);
+		curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($request_data));
+		curl_setopt($ch, CURLOPT_HTTPHEADER, array(
+			'Content-Type: application/json',
+			'Content-Length: ' . strlen(json_encode($request_data))
+		));
+		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+		curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+
+		$response = curl_exec($ch);
+		$http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+		$error = curl_error($ch);
+		curl_close($ch);
+
+		// Log the response
+		$log_data = array(
+			'http_code' => $http_code,
+			'response' => $response,
+			'error' => $error,
+			'timestamp' => current_time('mysql')
+		);
+		
+		update_option( 'last_sms_response', serialize($log_data) );
+
+		if ($http_code === 200) {
+			$response_data = json_decode($response, true);
+			if (isset($response_data['data']['status']) && $response_data['data']['status'] === 'ok') {
+				$wc_rb_return_res['return_type'] = 'success';
+				$wc_rb_return_res['return_res'] = __( 'SMS Sent Successfully', 'computer-repair-shop' );
+			} else {
+				$wc_rb_return_res['return_type'] = 'error';
+				$error_message = isset($response_data['data']['error']) ? $response_data['data']['error'] : __('Unknown error', 'computer-repair-shop');
+				$wc_rb_return_res['return_res'] = __( 'SMS sending failed: ', 'computer-repair-shop' ) . $error_message;
+			}
+		} else {
+			$wc_rb_return_res['return_type'] = 'error';
+			$wc_rb_return_res['return_res'] = __( 'HTTP Error: ', 'computer-repair-shop' ) . $http_code . 
+											($error ? ' - ' . $error : '');
+		}
+	}
+
+	private function send_smshosting_sms( $phone_number, $message ) {
+		if ( ! wc_rs_license_state() ) {
+			return;
+		}
+
+		if ( empty($phone_number) || empty($message) ) {
+			return;
+		}
+
+		$username = get_option('wc_rb_smshosting_username');
+		$password = get_option('wc_rb_smshosting_password');
+		$sender   = get_option('wc_rb_smshosting_sender');
+
+		if ( empty($username) || empty($password) ) {
+			return;
+		}
+
+		// Clean phone number
+		$phone_number = preg_replace('/[^0-9+]/', '', $phone_number);
+		if ( substr($phone_number, 0, 1) !== '+' ) {
+			$phone_number = '+39' . $phone_number; // Default Italy prefix
+		}
+
+		$api_url = 'https://api.smshosting.it/rest/api/sms/send';
+
+		$request_data = [
+			'to'   => $phone_number,
+			'text' => $message,
+			'from' => !empty($sender) ? $sender : 'RepairBuddy',
+		];
+
+		$auth = base64_encode($username . ':' . $password);
+
+		$ch = curl_init();
+		curl_setopt($ch, CURLOPT_URL, $api_url);
+		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+		curl_setopt($ch, CURLOPT_POST, true);
+		curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($request_data));
+		curl_setopt($ch, CURLOPT_HTTPHEADER, [
+			'Content-Type: application/x-www-form-urlencoded',
+			'Authorization: Basic ' . $auth
+		]);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+		curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+
+		$response   = curl_exec($ch);
+		$http_code  = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+		$error      = curl_error($ch);
+		curl_close($ch);
+
+		$log_data = [
+			'http_code'    => $http_code,
+			'response'     => $response,
+			'error'        => $error,
+			'request_data' => $request_data,
+			'timestamp'    => current_time('mysql')
+		];
+		update_option('last_sms_response', serialize($log_data));
+
+		$wc_rb_return_res = [];
+
+		if ($http_code === 200) {
+			$response_data = json_decode($response, true);
+
+			if (isset($response_data['transactionId'])) {
+				$wc_rb_return_res['return_type'] = 'success';
+				$wc_rb_return_res['return_res']  = __('SMS Sent Successfully', 'computer-repair-shop');
+			} else {
+				$wc_rb_return_res['return_type'] = 'error';
+				$error_msg = isset($response_data['errorMsg']) ? $response_data['errorMsg'] : __('Unknown error', 'computer-repair-shop');
+				$wc_rb_return_res['return_res']  = __('SMS sending failed: ', 'computer-repair-shop') . $error_msg;
+			}
+		} else {
+			$wc_rb_return_res['return_type'] = 'error';
+			$wc_rb_return_res['return_res']  = __('HTTP Error: ', 'computer-repair-shop') . $http_code .
+											($error ? ' - ' . $error : '');
+		}
+
+		return $wc_rb_return_res;
 	}
 
 	function send_smschef_sms( $phone_number, $message, $job_id ) {
@@ -641,7 +1088,7 @@ class WCRB_SMS_SYSTEM {
 		if ( empty( $wc_rb_smschef_sim ) ) {
 			$wc_rb_smschef_sim = '1';
 		}
-
+		
 		$message = [
 			"secret" => $wc_rb_smschef_secret,
 			"mode" => $wc_rb_smschef_mode,
@@ -849,6 +1296,109 @@ class WCRB_SMS_SYSTEM {
 
 		update_option( 'last_sms_response', $response );
 
+		curl_close($curl);
+
+		$wc_rb_return_res['return_type'] = 'success';
+		$wc_rb_return_res['return_res'] = __( 'SMS Sent Successfully', 'computer-repair-shop' );
+	}
+
+	function send_textmecoil_sms( $phone_number, $message ) {
+		if ( ! wc_rs_license_state() ) {
+			return;
+		}
+		if ( empty ( $phone_number ) || empty ( $message ) ) {
+			return;
+		}
+
+		$wcrb_textmecoil_username  = get_option( 'wcrb_textmecoil_username' );
+		$wcrb_textmecoil_source    = get_option( 'wcrb_textmecoil_source' );
+		$wcrb_textmecoil_adminusername = get_option( 'wcrb_textmecoil_adminusername' );
+		$wcrb_textmecoil_adminpass     = get_option( 'wcrb_textmecoil_adminpass' );
+		
+		if ( empty ( $wcrb_textmecoil_username ) || empty ( $wcrb_textmecoil_source ) || empty( $wcrb_textmecoil_adminusername ) || empty( $wcrb_textmecoil_adminpass ) ) {
+			return;
+		}
+
+		$curl = curl_init();
+
+		$url = "https://my.textme.co.il/api";
+
+		$xml ="<?xml version='1.0' encoding='UTF-8'?>
+				<getApiToken>
+					<user>
+						<username>".esc_html( $wcrb_textmecoil_adminusername )."</username>
+						<password>".esc_html( $wcrb_textmecoil_adminpass )."</password>
+					</user>
+					<username>".esc_html($wcrb_textmecoil_username)."</username>
+					<action>new</action>
+				</getApiToken>";
+
+		$CR = curl_init();
+		curl_setopt($CR, CURLOPT_URL, $url);
+		curl_setopt($CR, CURLOPT_POST, 1);
+		curl_setopt($CR, CURLOPT_FAILONERROR, true);
+		curl_setopt($CR, CURLOPT_POSTFIELDS, $xml);
+		curl_setopt($CR, CURLOPT_RETURNTRANSFER, 1);
+
+		curl_setopt($CR, CURLOPT_HTTPHEADER, array(
+			'charset=utf-8',
+			'Content-Type: application/xml'
+			)
+		);
+		$result = curl_exec($CR);
+		$error = curl_error($CR);
+
+		if ( ! empty( $error ) ) {
+			update_option( 'last_sms_response', 'key generating error _ ' . $error );
+			die("Error: " . $error);
+		} else {
+			$response = new SimpleXMLElement( $result );
+			$key = $response->message;
+			update_option( 'last_sms_response', 'key generated _ ' . $key . ' ' . $response->asXML() );
+		}
+
+		if ( ! empty( $key ) ) {
+			//Sending SMS.
+			$curl = curl_init();
+			$url = "https://my.textme.co.il/api";
+
+			$xml ="<?xml version='1.0' encoding='UTF-8'?>
+				<sms>
+					<user>
+						<username>" . esc_html( $wcrb_textmecoil_username ) . "</username>
+					</user>
+					<source>" . esc_html( $wcrb_textmecoil_source ) . "</source>
+					<destinations>
+						<phone id='someid1'>" . esc_html( $phone_number ) . "</phone>
+					</destinations>
+					<message>". esc_html( $message ) ."</message>
+				</sms>";
+
+			$CR = curl_init();
+			curl_setopt($CR, CURLOPT_URL, $url);
+			curl_setopt($CR, CURLOPT_POST, 1);
+			curl_setopt($CR, CURLOPT_FAILONERROR, true);
+			curl_setopt($CR, CURLOPT_POSTFIELDS, $xml);
+			curl_setopt($CR, CURLOPT_RETURNTRANSFER, 1);
+			curl_setopt($CR, CURLOPT_HTTPHEADER, array(
+				'charset=utf-8',
+				'Content-Type: application/xml',
+				'Authorization: Bearer ' . $key
+				)
+			);
+			$result = curl_exec($CR);
+			$error = curl_error($CR);
+
+			if ( ! empty( $error ) ) {
+				update_option( 'last_sms_response', ' Error received _  ' . $error );
+				die("Error: " . $error);
+			} else {
+				$response = new SimpleXMLElement( $result );
+				update_option( 'last_sms_response', 'SMS sent with key _ ' . $key . ' ' . $response->asXML() );
+			}
+		} else {
+			update_option( 'last_sms_response', 'Key not generated _ ' . $response->asXML() );
+		}
 		curl_close($curl);
 
 		$wc_rb_return_res['return_type'] = 'success';

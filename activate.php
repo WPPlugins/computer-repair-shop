@@ -18,7 +18,7 @@ if ( ! function_exists( 'wc_computer_repair_shop_default_status_data' ) ):
 		 */
 		$computer_repair_job_status = $wpdb->prefix . 'wc_cr_job_status';
 
-		$result = $wpdb->get_results("SELECT `status_id` from `".$computer_repair_job_status."` WHERE `status_id` IS NOT NULL");
+		$result = $wpdb->get_results("SELECT `status_id` from `".$computer_repair_job_status."` WHERE `status_id` IS NOT NULL"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		
 		if(count($result) == 0) {
 			$order_status = array(
@@ -32,13 +32,14 @@ if ( ! function_exists( 'wc_computer_repair_shop_default_status_data' ) ):
 			);
 
 			foreach( $order_status as $key=>$value ) {
-				$wpdb->insert( 
+				$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					$computer_repair_job_status, 
 					array( 
 						'status_id' 			=> "", 
 						'status_name' 			=> $value, 
 						'status_slug' 			=> $key,
 						'status_description' 	=> "",
+						'invoice_label' 		=> "Invoice",
 						'inventory_count'		=> "",
 						'status_status' 		=> "active",
 					)
@@ -71,6 +72,22 @@ if ( ! function_exists( 'wc_rb_create_default_pages' ) ) {
 			$theReturnId = wp_insert_post( $page_args );
 
 			update_option( 'wc_rb_status_check_page_id', $theReturnId );
+		}
+
+		if ( empty( get_option( 'wc_rb_get_feedback_page_id' ) ) ) {
+			//Setup Status Check page.
+			$theReturnId = $page_args = '';
+			$page_args = array(
+				'post_title'    => esc_html__( 'Review Your Job', 'computer-repair-shop' ),
+				'post_content'  => '[wc_get_order_feedback]',
+				'post_status'   => 'publish',
+				'post_author'   => 1,
+				'post_type'     => 'page',
+			);
+			// Insert the post into the database
+			$theReturnId = wp_insert_post( $page_args );
+
+			update_option( 'wc_rb_get_feedback_page_id', $theReturnId );
 		}
 
 		if ( empty( get_option( 'wc_rb_device_booking_page_id' ) ) ) {
@@ -159,7 +176,7 @@ if ( ! function_exists( 'wc_computer_repair_shop_default_payment_data' ) ):
 		 */
 		$computer_repair_payment_status = $wpdb->prefix.'wc_cr_payment_status';
 
-		$result = $wpdb->get_results("SELECT `status_id` from `".$computer_repair_payment_status."` WHERE `status_id` IS NOT NULL");
+		$result = $wpdb->get_results("SELECT `status_id` from `".$computer_repair_payment_status."` WHERE `status_id` IS NOT NULL"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		if(count($result) == 0) {
 			$payment_status = array(
@@ -170,7 +187,7 @@ if ( ! function_exists( 'wc_computer_repair_shop_default_payment_data' ) ):
 			);
 
 			foreach( $payment_status as $key=>$value ) {
-				$wpdb->insert( 
+				$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					$computer_repair_payment_status, 
 					array( 
 						'status_id' 			=> "", 
@@ -191,7 +208,7 @@ endif;
 	function wc_computer_repair_shop_install() {
 		//Installs default values on activation.
 		global $wpdb;
-		require_once(ABSPATH .'wp-admin/includes/upgrade.php');
+		require_once( ABSPATH .'wp-admin/includes/upgrade.php' );
 		
 		$charset_collate = $wpdb->get_charset_collate();
 
@@ -248,16 +265,17 @@ endif;
 		 *
 		 * @Since 2.0
 		 */
-		$computer_repair_items 			 = $wpdb->prefix.'wc_cr_order_items';
-		$computer_repair_items_meta 	 = $wpdb->prefix.'wc_cr_order_itemmeta';
-		$computer_repair_taxes 			 = $wpdb->prefix.'wc_cr_taxes';
-		$computer_repair_job_status 	 = $wpdb->prefix.'wc_cr_job_status';
-		$computer_repair_payment_status  = $wpdb->prefix.'wc_cr_payment_status';
-		$computer_repair_history 		 = $wpdb->prefix.'wc_cr_job_history';
-		$computer_repair_payments 		 = $wpdb->prefix.'wc_cr_payments';
-		$computer_repair_maint_reminders = $wpdb->prefix.'wc_cr_maint_reminders';
-		$computer_repair_reminder_logs   = $wpdb->prefix.'wc_cr_reminder_logs';
+		$computer_repair_items 			  = $wpdb->prefix.'wc_cr_order_items';
+		$computer_repair_items_meta 	  = $wpdb->prefix.'wc_cr_order_itemmeta';
+		$computer_repair_taxes 			  = $wpdb->prefix.'wc_cr_taxes';
+		$computer_repair_job_status 	  = $wpdb->prefix.'wc_cr_job_status';
+		$computer_repair_payment_status   = $wpdb->prefix.'wc_cr_payment_status';
+		$computer_repair_history 		  = $wpdb->prefix.'wc_cr_job_history';
+		$computer_repair_payments 		  = $wpdb->prefix.'wc_cr_payments';
+		$computer_repair_maint_reminders  = $wpdb->prefix.'wc_cr_maint_reminders';
+		$computer_repair_reminder_logs    = $wpdb->prefix.'wc_cr_reminder_logs';
 		$computer_repair_customer_devices = $wpdb->prefix.'wc_cr_customer_devices';
+		$computer_repair_feedback_log 	  = $wpdb->prefix.'wc_cr_feedback_log';
 		
 		$sql = 'CREATE TABLE IF NOT EXISTS '.$computer_repair_customer_devices.'(
 			`device_id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -279,6 +297,18 @@ endif;
 			`email_to` varchar(200) NOT NULL,
 			`sms_to` varchar(200) NOT NULL,
 			`status` varchar(200) NOT NULL,
+  			PRIMARY KEY (`log_id`)
+		) '.$charset_collate.';';	
+		dbDelta($sql);
+
+		$sql = 'CREATE TABLE IF NOT EXISTS '.$computer_repair_feedback_log.'(
+			`log_id` bigint(20) NOT NULL AUTO_INCREMENT,
+			`datetime` datetime NULL,
+			`job_id` bigint(20) NULL,
+			`email_to` varchar(200) NOT NULL,
+			`sms_to` varchar(200) NOT NULL,
+			`type` varchar(200) NOT NULL,
+			`action` varchar(200) NOT NULL,
   			PRIMARY KEY (`log_id`)
 		) '.$charset_collate.';';	
 		dbDelta($sql);
@@ -308,10 +338,12 @@ endif;
 			`receiver_id` bigint(20) NULL,
 			`method` varchar(50) NULL,
 			`identifier` longtext NULL,
+			`transaction_id` varchar(200) NULL,
 			`payment_status` varchar(50) NOT NULL,
 			`note` longtext NULL,
 			`amount` double NULL,
 			`discount` double NULL,
+			`currency` varchar(30) NULL,
 			`status` varchar(50) NULL,
 			`woo_orders` longtext NULL,
   			PRIMARY KEY (`payment_id`)
@@ -365,7 +397,8 @@ endif;
 			`status_slug` varchar(250) NOT NULL,
 			`status_description` varchar(250) NOT NULL,
 			`status_email_message` varchar(600) NOT NULL,
-			`inventory_count` varchar(20) NOT NULL,
+			`invoice_label` varchar(20) NOT NULL,
+			`inventory_count` varchar(100) NOT NULL,
 			`status_status` varchar(20) NOT NULL,
 			PRIMARY KEY (`status_id`)
 		) '.$charset_collate.';';	
@@ -405,13 +438,27 @@ endif;
 		) '.$charset_collate.';';	
 		dbDelta($sql);
 
+		// Add this to activate.php/update.php
+		$sql = 'CREATE TABLE IF NOT EXISTS ' . $wpdb->prefix . 'wc_cr_jobs' . ' (
+			`job_id` bigint(20) NOT NULL AUTO_INCREMENT,
+			`post_id` bigint(20) NOT NULL,
+			`created_at` datetime NOT NULL,
+			PRIMARY KEY (`job_id`),
+			UNIQUE KEY `post_id` (`post_id`)
+		) ' . $charset_collate . ';';
+		dbDelta($sql);
 
+		update_option( 'wc_job_status_cr_notice', 'on' );
+		update_option( 'wcrb_attach_pdf_in_customer_emails', 'on' );
+		update_option( 'wcrb_next_service_date', 'on' );
+		update_option( 'show_pickupdate', 'show' );
 		wc_capability_store_manager();
-
 		wc_computer_repair_shop_default_status_data();
 		wc_computer_repair_shop_default_payment_data();
-		wc_rb_create_default_pages();
+
+		update_option( 'wcrb_first_installation', 'YES' );
 	}//end of function wc_restaurant_install()
+
 	//'rep_devices', 'rep_device'
 	//'rep_services', 'rep_service'
 	//'rep_products', 'rep_product'
@@ -457,6 +504,8 @@ endif;
 					foreach($rep_parts_cap as $capability_type) {
 						$role->add_cap( $capability_type );	
 					}
+					$role->add_cap('manage_rep_products');
+					$role->add_cap('edit_rep_products');
 				}
 
 				if($the_role == "technician") {
@@ -488,6 +537,8 @@ endif;
 					foreach($rep_parts_cap as $capability_type) {
 						$role->add_cap( $capability_type );	
 					}
+					//$role->add_cap('manage_rep_products');
+					$role->add_cap('edit_rep_products');
 				}
 
 				if($the_role == "customer") {
@@ -549,6 +600,8 @@ endif;
 					foreach($rep_parts_cap as $capability_type) {
 						$role->add_cap( $capability_type );	
 					}
+					$role->add_cap('manage_rep_products');
+					$role->add_cap('edit_rep_products');
 				endif;
 			}
 		}

@@ -49,7 +49,7 @@
 			}
 
 			$computer_repair_items_meta = $wpdb->prefix . 'wc_cr_order_itemmeta';
-			$wc_meta_value	 = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = %s", $order_item_id, $meta_key ) );
+			$wc_meta_value	 = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = %s", $order_item_id, $meta_key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 			return ( ! empty( $wc_meta_value->meta_value ) ) ? $wc_meta_value->meta_value : '';
 		}
@@ -59,61 +59,66 @@
 		* Add Status Form
 		* Ajax Form
 	*/
-	if(!function_exists("wc_post_status")):
+	if ( ! function_exists( "wc_post_status" ) ) :
 		function wc_post_status() { 
 			global $wpdb;
 
-			$computer_repair_job_status = $wpdb->prefix.'wc_cr_job_status';
+			if ( ! isset( $_POST['wcrb_nonce_jobstatus_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_jobstatus_field'], 'wcrb_nonce_jobstatus' ) ) {
+				$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
+			} else {
+				$computer_repair_job_status = $wpdb->prefix.'wc_cr_job_status';
 
-			$form_type 			= sanitize_text_field($_POST["form_type"]);
-			$status_name 		= sanitize_text_field($_POST["status_name"]);
-			$status_slug 		= sanitize_text_field($_POST["status_slug"]);
-			$status_description	= sanitize_textarea_field($_POST["status_description"]);
-			$status_status 		= sanitize_text_field($_POST["status_status"]);	
-			$status_email_msg 	= sanitize_textarea_field($_POST["statusEmailMessage"]);
+				$form_type 			= sanitize_text_field( $_POST["form_type"] );
+				$status_name 		= sanitize_text_field( $_POST["status_name"] );
+				$status_slug 		= sanitize_text_field( $_POST["status_slug"] );
+				$status_description	= sanitize_textarea_field( $_POST["status_description"] );
+				$invoice_label		= sanitize_text_field( $_POST["invoice_label"] );
+				$status_status 		= sanitize_text_field($_POST["status_status"]);	
+				$status_email_msg 	= sanitize_textarea_field( $_POST["statusEmailMessage"] );
 
-			if(isset($_POST["form_type_status"]) && $_POST["form_type_status"] == "update") {
-				if(isset($_POST["status_id"]) && is_numeric($_POST["status_id"])) {
-					$update_form = sanitize_text_field($_POST["status_id"]);
-				}
-			}
-
-			if($form_type == "status_form") {
-				//Process form
-				if(empty($status_name)) {
-					$message = esc_html__("Name required", "computer-repair-shop");
-				} elseif(empty($status_slug)) {
-					$message = esc_html__("Slug is required", "computer-repair-shop");
-				} else {
-
-					if(isset($update_form) && is_numeric($update_form)) {
-						//Update functionality
-						$data 	= array(
-							"status_name" 			=> $status_name,
-							"status_slug" 			=> $status_slug,
-							"status_description" 	=> $status_description,
-							"status_email_message" 	=> $status_email_msg,
-							"status_status" 		=> $status_status, 
-						); 
-						$where 	= ['status_id' 	=> $update_form];
-
-						$update_row = $wpdb->update($computer_repair_job_status, $data, $where);
-
-						$message = esc_html__("You have updated status.", "computer-repair-shop");
-					} else {
-						$insert_query =  "INSERT INTO `{$computer_repair_job_status}` VALUES( NULL, %s, %s, %s, %s, '', %s )";
-		
-						$wpdb->query(
-								$wpdb->prepare( $insert_query, $status_name, $status_slug, $status_description, $status_email_msg, $status_status )
-						);
-
-						$status_id = $wpdb->insert_id;
-
-						$message = esc_html__("You have added status.", "computer-repair-shop");
+				if ( isset( $_POST["form_type_status"] ) && $_POST["form_type_status"] == "update" ) {
+					if ( isset( $_POST["status_id"] ) && is_numeric( $_POST["status_id"] ) ) {
+						$update_form = sanitize_text_field($_POST["status_id"]);
 					}
 				}
-			} else {
-				$message = esc_html__("Invalid Form", "computer-repair-shop");	
+
+				if ( $form_type == "status_form" ) {
+					//Process form
+					if(empty($status_name)) {
+						$message = esc_html__("Name required", "computer-repair-shop");
+					} elseif(empty($status_slug)) {
+						$message = esc_html__("Slug is required", "computer-repair-shop");
+					} else {
+
+						if(isset($update_form) && is_numeric($update_form)) {
+							//Update functionality
+							$data 	= array(
+								"status_name" 			=> $status_name,
+								"status_slug" 			=> $status_slug,
+								"status_description" 	=> $status_description,
+								"invoice_label" 		=> $invoice_label,
+								"status_email_message" 	=> $status_email_msg,
+								"status_status" 		=> $status_status, 
+							); 
+							$where 	= ['status_id' 	=> $update_form];
+
+							$update_row = $wpdb->update($computer_repair_job_status, $data, $where); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+							$message = esc_html__( 'Settings updated!', 'computer-repair-shop' );
+						} else {
+							$insert_query =  "INSERT INTO `{$computer_repair_job_status}` VALUES( NULL, %s, %s, %s, %s, %s, '', %s )";
+			
+							$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+									$wpdb->prepare( $insert_query, $status_name, $status_slug, $status_description, $status_email_msg, $invoice_label, $status_status )
+							);
+
+							$status_id = $wpdb->insert_id;
+							$message = esc_html__( 'Settings updated!', 'computer-repair-shop' ) . $invoice_label;
+						}
+					}
+				} else {
+					$message = esc_html__("Invalid Form", "computer-repair-shop");	
+				}
 			}
 
 			$values['message'] = $message;
@@ -122,7 +127,7 @@
 			wp_send_json($values);
 			wp_die();
 		}
-		add_action('wp_ajax_wc_post_status', 'wc_post_status');
+		add_action( 'wp_ajax_wc_post_status', 'wc_post_status' );
 	endif;
 
 	/*
@@ -139,152 +144,156 @@
 			$cr_payment_table   	= $wpdb->prefix.'wc_cr_payment_status';
 			$table_wc_cr_payments   = $wpdb->prefix.'wc_cr_payments';
 
-			if(isset($_POST["recordID"]) && isset($_POST["recordType"])) {
+			if ( ! isset( $_POST['data_security'] ) || ! wp_verify_nonce( $_POST['data_security'], 'request_statusupdates_security' ) ) {
+				$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
+			} else {
+				if(isset($_POST["recordID"]) && isset($_POST["recordType"])) {
 
-				if($_POST["recordType"] == "tax") {
-					$recordId = sanitize_text_field($_POST["recordID"]);
-					
-					$wc_curr_tax_status	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$cr_taxes_table} WHERE `tax_id` = %d", $recordId ) );
-					$curr_status 		= $wc_curr_tax_status->tax_status;
-
-					if($curr_status == "active") {
-						$curr_status = "inactive";
-					} else {
-						$curr_status = "active";
-					}
-					$data 	= ['tax_status' => $curr_status]; 
-					$where 	= ['tax_id' 	=> $recordId];
-
-					$update_row = $wpdb->update($cr_taxes_table, $data, $where);
-
-					$message = esc_html__("Tax status updated!", "computer-repair-shop");
-
-
-				} elseif($_POST["recordType"] == "status") {
-					$recordId = sanitize_text_field($_POST["recordID"]);
-					/*
-					 * Updating Job Status
-					 * Status
-					 * In DB by Staus ID
-					 */
-					$wc_curr_job_status	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$cr_status_table} WHERE `status_id` = %d", $recordId ) );
-					$curr_status 		= $wc_curr_job_status->status_status;
-
-					if($curr_status == "active") {
-						$curr_status = "inactive";
-					} else {
-						$curr_status = "active";
-					}
-					$data 	= ['status_status' 	=> $curr_status]; 
-					$where 	= ['status_id' 		=> $recordId];
-
-					$update_row = $wpdb->update($cr_status_table, $data, $where);
-
-					$message = esc_html__("Job status updated!", "computer-repair-shop");
-
-				} elseif($_POST["recordType"] == "paymentStatus") {
-					$recordId = sanitize_text_field( $_POST['recordID'] );
-					/*
-					 * Updating Job Status
-					 * Status
-					 * In DB by Staus ID
-					 */
-					$wc_curr_payment_status	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$cr_payment_table} WHERE `status_id` = %d", $recordId ) );
-					$curr_status 		    = $wc_curr_payment_status->status_status;
-
-					if ( $curr_status == 'active' ) {
-						$curr_status = 'inactive';
-					} else {
-						$curr_status = 'active';
-					}
-					$data 	= ['status_status' 	=> $curr_status]; 
-					$where 	= ['status_id' 		=> $recordId];
-
-					$update_row = $wpdb->update( $cr_payment_table, $data, $where );
-
-					$message = esc_html__("Payment status updated!", "computer-repair-shop");
-
-				} elseif($_POST["recordType"] == "inventory_count") {
-					$recordId = sanitize_text_field($_POST["recordID"]);
-					/*
-					 * Switch inventory counter
-					 * For
-					 * Products Sold Through CRM
-					 */
-					$wc_curr_job_status	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$cr_status_table} WHERE `status_id` = %d", $recordId ) );	
-					
-					$curr_status 		= $wc_curr_job_status->inventory_count;
-
-					if(empty($curr_status) || $curr_status == "off") {
-						$curr_status = "on";
-					} else {
-						$curr_status = "off";
-					}
-					$data 	= ['inventory_count' 	=> $curr_status]; 
-					$where 	= ['status_id' 			=> $recordId];
-
-					$update_row = $wpdb->update($cr_status_table, $data, $where);
-
-					$message = esc_html__("Now products would automatically deduct with this status from WOO inventory balance.!", "computer-repair-shop");
-				} elseif ( $_POST['recordType'] == 'thePayment' ) {
-					//Get Current Status first.
-					$recordId = sanitize_text_field( $_POST["recordID"] );
-
-					$wcPayment = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table_wc_cr_payments} WHERE `payment_id` = %d", $recordId ) );
-					$order_id  = $wcPayment->order_id;
-					$paymentAmount  = $wcPayment->amount;
-					$currStatus 	= $wcPayment->status;
-					$orderBalance = wc_order_grand_total( $order_id, 'balance' );
-					$orderBalance = round( $orderBalance );
-					$paymentAmount = round( $paymentAmount );
-
-					//If Status is Active change to inactive without any check.
-					if ( $currStatus == 'active' ) {
-						$data 	= ['status' 	=> 'inactive']; 
-						$where 	= ['payment_id' => $recordId];
-	
-						$update_row = $wpdb->update( $table_wc_cr_payments, $data, $where );
+					if ( $_POST["recordType"] == "tax" ) {
+						$recordId = sanitize_text_field( $_POST["recordID"] );
 						
-						$args = array(
-							"job_id" 		=> $order_id, 
-							"name" 			=> esc_html__( 'Payment ID: ', 'computer-repair-shop' ) . esc_html( $recordId ) . ' ' . esc_html__( 'Status changed from', 'computer-repair-shop' ) . ' active ' . esc_html__( 'to', 'computer-repair-shop' ), 
-							"type" 			=> 'public', 
-							"field" 		=> '_payment_amount', 
-							"change_detail" => 'inactive'
-						);
-						wc_record_job_history($args);
+						$wc_curr_tax_status	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$cr_taxes_table} WHERE `tax_id` = %d", $recordId ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						$curr_status 		= $wc_curr_tax_status->tax_status;
 
-						$message = esc_html__( "Record updated!", "computer-repair-shop" );
-					} elseif ( $currStatus == 'inactive' ) {
-						//If status is inactive Check if balance is equal or more than the payment amount
-						if ( $orderBalance < 1 ) {
-							$message = esc_html__( "Order balance is less than amount of this payment to activate it!", "computer-repair-shop" );
-						} else if ( $orderBalance < $paymentAmount ) {
-							$message = esc_html__( "Order balance is less than amount of this payment to activate it!", "computer-repair-shop" ) . ' order balance ' . $orderBalance . ' payment ' . $paymentAmount;
+						if($curr_status == "active") {
+							$curr_status = "inactive";
 						} else {
-							$data 	= ['status' 	=> 'active']; 
+							$curr_status = "active";
+						}
+						$data 	= ['tax_status' => $curr_status]; 
+						$where 	= ['tax_id' 	=> $recordId];
+
+						$update_row = $wpdb->update( $cr_taxes_table, $data, $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+						$message = esc_html__("Tax status updated!", "computer-repair-shop");
+
+
+					} elseif($_POST["recordType"] == "status") {
+						$recordId = sanitize_text_field($_POST["recordID"]);
+						/*
+						* Updating Job Status
+						* Status
+						* In DB by Staus ID
+						*/
+						$wc_curr_job_status	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$cr_status_table} WHERE `status_id` = %d", $recordId ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						$curr_status 		= $wc_curr_job_status->status_status;
+
+						if($curr_status == "active") {
+							$curr_status = "inactive";
+						} else {
+							$curr_status = "active";
+						}
+						$data 	= ['status_status' 	=> $curr_status]; 
+						$where 	= ['status_id' 		=> $recordId];
+
+						$update_row = $wpdb->update( $cr_status_table, $data, $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+						$message = esc_html__("Job status updated!", "computer-repair-shop");
+
+					} elseif($_POST["recordType"] == "paymentStatus") {
+						$recordId = sanitize_text_field( $_POST['recordID'] );
+						/*
+						* Updating Job Status
+						* Status
+						* In DB by Staus ID
+						*/
+						$wc_curr_payment_status	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$cr_payment_table} WHERE `status_id` = %d", $recordId ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						$curr_status 		    = $wc_curr_payment_status->status_status;
+
+						if ( $curr_status == 'active' ) {
+							$curr_status = 'inactive';
+						} else {
+							$curr_status = 'active';
+						}
+						$data 	= ['status_status' 	=> $curr_status]; 
+						$where 	= ['status_id' 		=> $recordId];
+
+						$update_row = $wpdb->update( $cr_payment_table, $data, $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+						$message = esc_html__("Payment status updated!", "computer-repair-shop");
+
+					} elseif($_POST["recordType"] == "inventory_count") {
+						$recordId = sanitize_text_field($_POST["recordID"]);
+						/*
+						* Switch inventory counter
+						* For
+						* Products Sold Through CRM
+						*/
+						$wc_curr_job_status	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$cr_status_table} WHERE `status_id` = %d", $recordId ) );	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						
+						$curr_status 		= $wc_curr_job_status->inventory_count;
+
+						if(empty($curr_status) || $curr_status == "off") {
+							$curr_status = "on";
+						} else {
+							$curr_status = "off";
+						}
+						$data 	= ['inventory_count' 	=> $curr_status]; 
+						$where 	= ['status_id' 			=> $recordId];
+
+						$update_row = $wpdb->update( $cr_status_table, $data, $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+						$message = esc_html__("Now products would automatically deduct with this status from WOO inventory balance.!", "computer-repair-shop");
+					} elseif ( $_POST['recordType'] == 'thePayment' ) {
+						//Get Current Status first.
+						$recordId = sanitize_text_field( $_POST["recordID"] );
+
+						$wcPayment = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table_wc_cr_payments} WHERE `payment_id` = %d", $recordId ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						$order_id  = $wcPayment->order_id;
+						$paymentAmount  = $wcPayment->amount;
+						$currStatus 	= $wcPayment->status;
+						$orderBalance = wc_order_grand_total( $order_id, 'balance' );
+						$orderBalance = round( $orderBalance );
+						$paymentAmount = round( $paymentAmount );
+
+						$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+						//If Status is Active change to inactive without any check.
+						if ( $currStatus == 'active' ) {
+							$data 	= ['status' 	=> 'inactive']; 
 							$where 	= ['payment_id' => $recordId];
 		
-							$update_row = $wpdb->update( $table_wc_cr_payments, $data, $where );
+							$update_row = $wpdb->update( $table_wc_cr_payments, $data, $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 							
 							$args = array(
 								"job_id" 		=> $order_id, 
-								"name" 			=> esc_html__( 'Payment ID: ', 'computer-repair-shop' ) . esc_html( $recordId ) . ' ' . esc_html__( 'Status changed from', 'computer-repair-shop' ) . ' inactive ' . esc_html__( 'to', 'computer-repair-shop' ), 
+								"name" 			=> esc_html__( 'Payment ID: ', 'computer-repair-shop' ) . esc_html( $recordId ) . ' ' . esc_html__( 'Status changed from', 'computer-repair-shop' ) . ' active ' . esc_html__( 'to', 'computer-repair-shop' ), 
 								"type" 			=> 'public', 
 								"field" 		=> '_payment_amount', 
-								"change_detail" => 'active'
+								"change_detail" => 'inactive'
 							);
-							wc_record_job_history($args);
+							$WCRB_JOB_HISTORY_LOGS->wc_record_job_history($args);
 
 							$message = esc_html__( "Record updated!", "computer-repair-shop" );
+						} elseif ( $currStatus == 'inactive' ) {
+							//If status is inactive Check if balance is equal or more than the payment amount
+							if ( $orderBalance < 1 ) {
+								$message = esc_html__( "Order balance is less than amount of this payment to activate it!", "computer-repair-shop" );
+							} else if ( $orderBalance < $paymentAmount ) {
+								$message = esc_html__( "Order balance is less than amount of this payment to activate it!", "computer-repair-shop" ) . ' order balance ' . $orderBalance . ' payment ' . $paymentAmount;
+							} else {
+								$data 	= ['status' 	=> 'active']; 
+								$where 	= ['payment_id' => $recordId];
+			
+								$update_row = $wpdb->update( $table_wc_cr_payments, $data, $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+								
+								$args = array(
+									"job_id" 		=> $order_id, 
+									"name" 			=> esc_html__( 'Payment ID: ', 'computer-repair-shop' ) . esc_html( $recordId ) . ' ' . esc_html__( 'Status changed from', 'computer-repair-shop' ) . ' inactive ' . esc_html__( 'to', 'computer-repair-shop' ), 
+									"type" 			=> 'public', 
+									"field" 		=> '_payment_amount', 
+									"change_detail" => 'active'
+								);
+								$WCRB_JOB_HISTORY_LOGS->wc_record_job_history($args);
+
+								$message = esc_html__( "Record updated!", "computer-repair-shop" );
+							}
 						}
 					}
+					//$message = esc_html__("Recort Type and Reecord ID missing", "computer-repair-shop");	
+				} else {
+					$message = esc_html__("Record updated!", "computer-repair-shop");	
 				}
-				//$message = esc_html__("Recort Type and Reecord ID missing", "computer-repair-shop");	
-			} else {
-				$message = esc_html__("Record updated!", "computer-repair-shop");	
 			}
-
 			$values['message'] = $message;
 			$values['success'] = "YES";
 
@@ -299,155 +308,260 @@
 	 * 
 	 * From Job list page
 	 */
-	if(!function_exists("wc_update_job_status")) {
+	if (!function_exists("wc_update_job_status")) {
 		function wc_update_job_status() {
+			// Verify nonce first
+			if (!isset($_POST['wcrb_nonce_adrepairbuddy_field']) || 
+				!wp_verify_nonce($_POST['wcrb_nonce_adrepairbuddy_field'], 'wcrb_nonce_adrepairbuddy')) {
+				wp_send_json_error(esc_html__("Something is wrong with your submission!", "computer-repair-shop"));
+				wp_die();
+			}
+
+			$dashboard = WCRB_MYACCOUNT_DASHBOARD::getInstance();
+
+			// Validate required parameters
+			if (!isset($_POST["recordID"]) || !isset($_POST["orderStatus"]) || ! $dashboard->have_job_access( absint( $_POST["recordID"] ) ) ) {
+				wp_send_json_error(esc_html__("Something is wrong with your submission!", "computer-repair-shop"));
+				wp_die();
+			}
+
+			// Sanitize inputs
+			$record_id = absint($_POST["recordID"]);
+			$new_job_status = sanitize_text_field($_POST["orderStatus"]);
+			
+			// Validate post exists
+			if ( ! get_post( $record_id ) ) {
+				wp_send_json_error( esc_html__( "Something is wrong with your submission!", "computer-repair-shop" ) );
+				wp_die();
+			}
+
 			global $wpdb, $OBJ_SMS_SYSTEM, $WCRB_WOO_FUNCTIONS_OBJ;
 
-			if(isset($_POST["recordID"]) && isset($_POST["orderStatus"])) {
+			try {
+				$wc_send_cr_notice = get_option('wc_job_status_cr_notice');
+				$old_job_status = get_post_meta($record_id, "_wc_order_status", true);
 
-				$wc_send_cr_notice 	= get_option( 'wc_job_status_cr_notice' );
-				$old_job_status 	= get_post_meta( sanitize_text_field( $_POST["recordID"] ), "_wc_order_status", true );
-				$new_job_status 	= sanitize_text_field($_POST["orderStatus"]);
-
-				if ( $old_job_status != $new_job_status ) {
-					update_post_meta(sanitize_text_field($_POST["recordID"]), "_wc_order_status", sanitize_text_field($_POST["orderStatus"]));
-
-					$name 			= esc_html__("Order status modified to", "computer-repair-shop");
-					$order_status 	= $change_detail = wc_return_status_name( sanitize_text_field( $_POST["orderStatus"] ) );
-					$args = array(
-						"job_id" 		=> sanitize_text_field($_POST["recordID"]), 
-						"name" 			=> $name, 
-						"type" 			=> "public", 
-						"field" 		=> '_wc_order_status', 
-						"change_detail" => $change_detail
-					);
-					wc_record_job_history( $args );
-					 		
-					update_post_meta(sanitize_text_field($_POST["recordID"]), '_wc_order_status_label', $order_status);
-
-					$is_sms_active = get_option( 'wc_rb_sms_active' );
-
-					if ( $is_sms_active == 'YES' ) {
-						$OBJ_SMS_SYSTEM->wc_rb_status_send_the_sms( $_POST["recordID"], $new_job_status );
-					}
-
-					if($wc_send_cr_notice == "on") {
-						$_GET["wc_case_number"] = get_post_meta( sanitize_text_field( $_POST['recordID'] ), '_case_number', true );
-						wc_cr_send_customer_update_email( sanitize_text_field( $_POST["recordID"] ) );
-					}
-					$WCRB_WOO_FUNCTIONS_OBJ->wc_update_woo_stock_if_enabled( $_POST["recordID"], $new_job_status );
-
-					$message = esc_html__( 'Record updated!', 'computer-repair-shop' );
-				} else {
-					$message = esc_html__( 'No change same record!', 'computer-repair-shop' );
+				if ($old_job_status === $new_job_status) {
+					wp_send_json_success(esc_html__('No change!', 'computer-repair-shop'));
+					wp_die();
 				}
 
-				$values['success'] = "YES";
-			} else {
-				$message = esc_html__( 'Order Id or Order Status missing!', 'computer-repair-shop' );
-				$values['success'] = "NO";
-			}
-			$values['message'] = $message;
+				// Update the status
+				update_post_meta( $record_id, "_wc_order_status", $new_job_status );
 
-			wp_send_json($values);
+				// Record history
+				$name = esc_html__("Order status modified to", "computer-repair-shop");
+				$order_status = $change_detail = wc_return_status_name($new_job_status);
+				
+				$args = array(
+					"job_id" => $record_id,
+					"name" => $name,
+					"type" => "public",
+					"field" => '_wc_order_status',
+					"change_detail" => $change_detail
+				);
+				
+				$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+				$WCRB_JOB_HISTORY_LOGS->wc_record_job_history($args);
+				
+				update_post_meta( $record_id, '_wc_order_status_label', $order_status );
+
+				// Send SMS if enabled
+				$is_sms_active = get_option('wc_rb_sms_active');
+				if ($is_sms_active === 'YES' && isset($OBJ_SMS_SYSTEM)) {
+					$OBJ_SMS_SYSTEM->wc_rb_status_send_the_sms($record_id, $new_job_status);
+				}
+
+				// Send customer email if enabled
+				if ($wc_send_cr_notice === "on") {
+					$_GET["wc_case_number"] = get_post_meta($record_id, '_case_number', true);
+					wc_cr_send_customer_update_email($record_id);
+				}
+
+				// Update WooCommerce stock
+				if (isset($WCRB_WOO_FUNCTIONS_OBJ)) {
+					$WCRB_WOO_FUNCTIONS_OBJ->wc_update_woo_stock_if_enabled($record_id, $new_job_status);
+				}
+
+				wp_send_json_success(esc_html__('Record updated successfully!', 'computer-repair-shop'));
+				
+			} catch (Exception $e) {
+				wp_send_json_error(esc_html__('An error occurred while updating the record.', 'computer-repair-shop'));
+			}
+			
 			wp_die();
 		}
-		add_action( 'wp_ajax_wc_update_job_status', 'wc_update_job_status');
+		add_action('wp_ajax_wc_update_job_status', 'wc_update_job_status');
+	}
+
+	if ( ! function_exists( 'wcrb_update_job_priority' ) ) {
+		function wcrb_update_job_priority() {
+			// Verify nonce first
+			if ( ! isset( $_POST['nonce'] ) || 
+				! wp_verify_nonce( $_POST['nonce'], 'wcrb_update_priority_nonce' ) ) {
+				wp_send_json_error( esc_html__( "Something is wrong with your submission!", "computer-repair-shop" ) );
+				wp_die();
+			}
+
+			$dashboard = WCRB_MYACCOUNT_DASHBOARD::getInstance();
+
+			// Validate required parameters
+			if ( ! isset($_POST["recordID"]) || ! isset($_POST["priority"]) || ! $dashboard->have_job_access( absint( $_POST["recordID"] ) ) ) {
+				wp_send_json_error( esc_html__( "Something is wrong with your submission!", "computer-repair-shop" ) );
+				wp_die();
+			}
+
+			// Sanitize inputs
+			$record_id = absint($_POST["recordID"]);
+			$_new_priority  = sanitize_text_field( $_POST["priority"] );
+			
+			// Validate post exists
+			if ( ! get_post( $record_id ) ) {
+				wp_send_json_error( esc_html__( "Something is wrong with your submission!", "computer-repair-shop" ) );
+				wp_die();
+			}
+
+			try {
+				$_old_priority = get_post_meta( $record_id, "_wc_job_priority", true );
+
+				if ( $_old_priority === $_new_priority ) {
+					wp_send_json_success( esc_html__( 'No change!', 'computer-repair-shop' ) );
+					wp_die();
+				}
+
+				// Update the status
+				update_post_meta( $record_id, "_wc_job_priority", $_new_priority );
+
+				// Record history
+				$name = esc_html__( "Job priority modified to", "computer-repair-shop" );
+				$change_detail 	= wcrb_job_priorities( $_new_priority );
+				
+				$args = array(
+					"job_id" => $record_id,
+					"name" => $name,
+					"type" => "public",
+					"field" => '_wc_order_status',
+					"change_detail" => $change_detail
+				);
+				
+				$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+				$WCRB_JOB_HISTORY_LOGS->wc_record_job_history($args);
+
+				wp_send_json_success(esc_html__('Record updated successfully!', 'computer-repair-shop'));
+				
+			} catch (Exception $e) {
+				wp_send_json_error(esc_html__('An error occurred while updating the record.', 'computer-repair-shop'));
+			}
+			
+			wp_die();
+		}
+		add_action('wp_ajax_wcrb_update_job_priority', 'wcrb_update_job_priority');
 	}
 
 	if ( ! function_exists( 'wc_post_customer' ) ):
 		function wc_post_customer() {
 			//Register User
-			$message = $user_id = '';
+			$first_name = $last_name = $company = $customer_phone = $message = $user_id = $email = '';
 
-			// $country
-			$first_name 		= sanitize_text_field( $_POST["reg_fname"] );
-			$last_name 			= sanitize_text_field( $_POST["reg_lname"] );
-			$username 			= ( ! isset( $_POST['reg_email'] ) || empty( $_POST['reg_email'] ) ) ? wcrb_get_random_unique_username( $first_name ) : sanitize_email( $_POST["reg_email"] );
+			if ( ! isset( $_POST['wcrb_nonce_addclient_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_addclient_field'], 'wcrb_nonce_addclient' ) ) {
+				$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
+			} else {
+				// $country
+				$first_name 		= ( isset( $_POST["reg_fname"] ) ) ? sanitize_text_field( $_POST["reg_fname"] ) : '';
+				$last_name 			= ( isset( $_POST["reg_lname"] ) ) ? sanitize_text_field( $_POST["reg_lname"] ) : '';
+				
+				$username 			= ( ! isset( $_POST['reg_email'] ) || empty( $_POST['reg_email'] ) ) ? wcrb_get_random_unique_username( $first_name ) : sanitize_email( $_POST["reg_email"] );
 
-			$email 				= sanitize_email( $_POST["reg_email"] );
-			$customer_phone 	= sanitize_text_field( $_POST["customer_phone"] );
-			$company 			= ( $_POST["customer_company"] ) ? sanitize_text_field( $_POST["customer_company"] ) : "";
-			$billing_tax 		= ( $_POST["billing_tax"] ) ? sanitize_text_field( $_POST["billing_tax"] ) : "";
-			$customer_address 	= ($_POST["customer_address"]) ? sanitize_text_field( $_POST["customer_address"] ) : "";
-			$customer_city 		= sanitize_text_field( $_POST["customer_city"] );
-			$zip_code 			= sanitize_text_field( $_POST["zip_code"] );
-			$state 				= sanitize_text_field( $_POST["state_province"] );
-			$country 			= sanitize_text_field( $_POST["country"] );
-			$user_role 			= ( isset( $_POST["userrole"] ) && ! empty( $_POST["userrole"] ) ) ? "technician" : "customer";
+				$email 				= ( isset( $_POST["reg_email"] ) ) ? sanitize_email( $_POST["reg_email"] ) : '';
+				$customer_phone 	= ( isset( $_POST["customer_phone"] ) ) ? sanitize_text_field( $_POST["customer_phone"] ) : '';
+				$company 			= ( isset( $_POST["customer_company"] ) ) ? sanitize_text_field( $_POST["customer_company"] ) : "";
+				$billing_tax 		= ( isset( $_POST["billing_tax"] ) ) ? sanitize_text_field( $_POST["billing_tax"] ) : "";
+				$customer_address 	= ( isset( $_POST["customer_address"] ) ) ? sanitize_text_field( $_POST["customer_address"] ) : "";
 
-			if ( isset( $_POST["userrole"] ) && $_POST["userrole"] == "store_manager" ) {
-				$user_role = "store_manager";
-			}
+				$customer_city 		= ( isset( $_POST["customer_city"] ) ) ? sanitize_text_field( $_POST["customer_city"] ) : '';
+				$zip_code 			= ( isset( $_POST["zip_code"] ) ) ? sanitize_text_field( $_POST["zip_code"] ) : '';
+				$state 				= ( isset( $_POST["state_province"] ) ) ? sanitize_text_field( $_POST["state_province"] ) : '';
+				$country 			= ( isset( $_POST["country"] ) ) ? sanitize_text_field( $_POST["country"] ) : '';
+				$user_role 			= ( isset( $_POST["userrole"] ) && ! empty( $_POST["userrole"] ) ) ? "technician" : "customer";
 
-			$password 	= wp_generate_password(8, false );
-
-			if ( ! empty( $username ) && username_exists( $username ) ) {
-				$message = esc_html__( 'Duplicate User', 'computer-repair-shop' );
-				$user = get_user_by( 'login', $username );
-				$user_id = ( $user ) ? $user->ID : '';
-			} elseif( ! empty( $username ) && ! validate_username( $username ) ) {
-				$message = esc_html__("Not a valid username", "computer-repair-shop");
-			} elseif( ! empty( $username ) ) {
-
-				if ( ! empty( $email ) ) {
-					if ( ! is_email($email) ) {
-						$message = esc_html__("Email is not valid", "computer-repair-shop");
-					} elseif(email_exists($email)) {
-						$message = esc_html__("Email already in user. Try resetting password if its your Email.", "computer-repair-shop");
-						$user = get_user_by( 'email', $email );
-						$user_id = ( $user ) ? $user->ID : 'No';
-					}
+				if ( isset( $_POST["userrole"] ) && $_POST["userrole"] == "store_manager" ) {
+					$user_role = "store_manager";
 				}
 
-				if ( empty( $message ) && empty( $user_id ) ) :
-					//We are all set to Register User.
-					$userdata = array(
-						'user_login' 	=> $username,
-						'user_email' 	=> $email,
-						'user_pass' 	=> $password,
-						'first_name' 	=> $first_name,
-						'last_name' 	=> $last_name,
-						'role'			=> $user_role
-					);
-					//StateProvince // Country
+				$password 	= wp_generate_password(8, false );
 
-					//Insert User Data
-					$register_user = wp_insert_user( $userdata );
+				if ( ! empty( $username ) && username_exists( $username ) ) {
+					$message = esc_html__( 'Duplicate User', 'computer-repair-shop' );
+					$user = get_user_by( 'login', $username );
+					$user_id = ( $user ) ? $user->ID : '';
+				} elseif( empty( $username ) || ! validate_username( $username ) ) {
+					$message = esc_html__( "Not a valid username", "computer-repair-shop" ) . ' ' . esc_html( $username );
+				} elseif( ! empty( $username ) ) {
 
-					//If Not exists
-					if ( ! is_wp_error( $register_user ) ) {
-						//Use user instead of both in case sending notification to only user
-						$wc_add_user_notification = get_option( 'wc_add_user_notification' );
-
-						if ( $wc_add_user_notification == 'on' ) {
-							wp_new_user_notification( $register_user, null, 'both' );
-						} elseif ( $user_role == 'store_manager' || $user_role == 'technician' ) {
-							wp_new_user_notification( $register_user, null, 'both' );
+					if ( ! empty( $email ) ) {
+						if ( ! is_email($email) ) {
+							$message = esc_html__("Email is not valid", "computer-repair-shop");
+						} elseif( email_exists( $email ) ) {
+							$message = esc_html__("Email already in user. Try resetting password if its your Email.", "computer-repair-shop");
+							$user = get_user_by( 'email', $email );
+							$user_id = ( $user ) ? $user->ID : 'No';
 						}
-						
-						$message = esc_html__( 'User account is created logins sent to email.', 'computer-repair-shop' );
-						$user_id = $register_user;
-
-						global $WCRB_EMAILS;
-						$WCRB_EMAILS->send_user_logins_after_register( $user_id, $password );
-
-						if ( ! empty( $user_id ) ) {
-							update_user_meta( $user_id, 'billing_first_name', $first_name );
-							update_user_meta( $user_id, 'billing_last_name', $last_name );
-							update_user_meta( $user_id, 'billing_company', $company );
-							update_user_meta( $user_id, 'billing_tax', $billing_tax );
-							update_user_meta( $user_id, 'billing_address_1', $customer_address );
-							update_user_meta( $user_id, 'billing_city', $customer_city );
-							update_user_meta( $user_id, 'billing_postcode', $zip_code );
-							update_user_meta( $user_id, 'billing_state', $state );
-							update_user_meta( $user_id, 'billing_country', $country );
-							update_user_meta( $user_id, 'billing_phone', $customer_phone );
-						}
-					} else {
-						$message = '<strong>' . $register_user->get_error_message() . '</strong>';
 					}
-				endif;
+
+					if ( empty( $message ) && empty( $user_id ) ) :
+						//We are all set to Register User.
+						$userdata = array(
+							'user_login' 	=> $username,
+							'user_email' 	=> $email,
+							'user_pass' 	=> $password,
+							'first_name' 	=> $first_name,
+							'last_name' 	=> $last_name,
+							'role'			=> $user_role
+						);
+						//StateProvince // Country
+
+						//Insert User Data
+						$register_user = wp_insert_user( $userdata );
+
+						//If Not exists
+						if ( ! is_wp_error( $register_user ) ) {
+							//Use user instead of both in case sending notification to only user
+							$message = esc_html__( 'User account is created logins sent to email.', 'computer-repair-shop' );
+							$user_id = $register_user;
+
+							global $WCRB_EMAILS;
+							$WCRB_EMAILS->send_user_logins_after_register( $user_id, $password );
+
+							if ( ! empty( $user_id ) ) {
+								update_user_meta( $user_id, 'billing_first_name', $first_name );
+								update_user_meta( $user_id, 'billing_last_name', $last_name );
+								update_user_meta( $user_id, 'billing_company', $company );
+								update_user_meta( $user_id, 'billing_tax', $billing_tax );
+								update_user_meta( $user_id, 'billing_address_1', $customer_address );
+								update_user_meta( $user_id, 'billing_city', $customer_city );
+								update_user_meta( $user_id, 'billing_postcode', $zip_code );
+								update_user_meta( $user_id, 'billing_state', $state );
+								update_user_meta( $user_id, 'billing_country', $country );
+								update_user_meta( $user_id, 'billing_phone', $customer_phone );
+
+								update_user_meta( $user_id, 'billing_email', $email );
+
+								update_user_meta( $user_id, 'shipping_first_name', $first_name );
+								update_user_meta( $user_id, 'shipping_last_name', $last_name );
+								update_user_meta( $user_id, 'shipping_company', $company );
+								update_user_meta( $user_id, 'shipping_tax', $billing_tax );
+								update_user_meta( $user_id, 'shipping_address_1', $customer_address );
+								update_user_meta( $user_id, 'shipping_city', $customer_city );
+								update_user_meta( $user_id, 'shipping_postcode', $zip_code );
+								update_user_meta( $user_id, 'shipping_state', $state );
+								update_user_meta( $user_id, 'shipping_country', $country );
+								update_user_meta( $user_id, 'shipping_phone', $customer_phone );
+							}
+						} else {
+							$message = '<strong>' . $register_user->get_error_message() . '</strong>';
+						}
+					endif;
+				}
 			}
 
 			$values['message'] = $message;
@@ -455,7 +569,7 @@
 			$values['user_id'] = $user_id;
 			$values['optionlabel'] = $user_id . ' | ' . $first_name . ' ' . $last_name . ' | ' . $company . '(' . $customer_phone . ')' . '(' . $email . ')';
 
-			wp_send_json($values);
+			wp_send_json( $values );
 			wp_die();
 		}
 		add_action( 'wp_ajax_wc_post_customer', 'wc_post_customer' );
@@ -465,12 +579,55 @@
 		function wcrb_get_random_unique_username( $prefix = '' ) {
 			$user_exists = 1;
 
+			if ( empty( $prefix ) ) {
+				return;
+			}
+
+			// Sanitize the prefix to remove/replace non-ASCII characters
+			$prefix = wcrb_sanitize_username_prefix( $prefix );
+			
+			// If after sanitization the prefix is empty, use a default
+			if ( empty( $prefix ) ) {
+				$prefix = 'wcrbuser';
+			}
+
+			$prefix = strtolower( $prefix );
+
 			do {
 				$rnd_str = sprintf("%06d", mt_rand(1, 999999));
-				$user_exists = username_exists( $prefix . $rnd_str );
+				$username = $prefix . $rnd_str;
+				$user_exists = username_exists( $username );
 			} while( $user_exists > 0 );
 
-			return $prefix . $rnd_str;
+			return $username;
+		}
+	endif;
+
+	// Helper function to sanitize username prefix
+	if ( ! function_exists( 'wcrb_sanitize_username_prefix' ) ) :
+		function wcrb_sanitize_username_prefix( $prefix ) {
+			// Remove accents and convert to ASCII
+			$prefix = remove_accents( $prefix );
+			
+			// Convert to lowercase
+			$prefix = strtolower( $prefix );
+			
+			// Remove all non-allowed characters
+			$prefix = preg_replace( '/[^a-z0-9_\-\.@\s]/', '', $prefix );
+			
+			// Replace spaces with underscores
+			$prefix = str_replace( ' ', '_', $prefix );
+			
+			// Remove multiple consecutive underscores
+			$prefix = preg_replace( '/_{2,}/', '_', $prefix );
+			
+			// Trim underscores from beginning and end
+			$prefix = trim( $prefix, '_' );
+			
+			// Limit length to avoid exceeding 60 characters with random numbers
+			$prefix = substr( $prefix, 0, 20 );
+			
+			return $prefix;
 		}
 	endif;
 
@@ -478,10 +635,11 @@
 		function wc_print_existing_parts( $order_arg ) {
 			global $wpdb;
 			
-			$display_type = '';
+			$order_type = $display_type = '';
 			if ( is_array( $order_arg ) ) {
 				$order_id 	  = $order_arg['order_id'];
 				$display_type = $order_arg['display_type'];
+				$order_type   = ( isset( $order_arg['order_type'] ) ) ? $order_arg['order_type'] : '';
 			} else {
 				$order_id = $order_arg;
 			}
@@ -493,21 +651,21 @@
 				$print_values = 'YES';
 			} elseif ( isset ( $_GET['page'] ) && $_GET['page'] == 'wc_computer_repair_print' ) {
 				$print_values = 'YES';
-			} elseif ( $display_type == 'YES' ) {
+			} elseif ( $display_type == 'YES' || $display_type == 'pdf' ) {
 				$print_values = 'YES';
 			} else {
 				$print_values = 'NO';
 			}
 
-			$computer_repair_items 		= $wpdb->prefix . 'wc_cr_order_items';
-			$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d AND `order_item_type`='parts'", $order_id);
-			$items_result = $wpdb->get_results($select_items_query);
+			$computer_repair_items 	= $wpdb->prefix . 'wc_cr_order_items';
+			$select_items_query 	= $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d AND `order_item_type`='parts'", $order_id);
+			$items_result 			= $wpdb->get_results($select_items_query); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			
 			$content = '';
 			
 			foreach( $items_result as $item ) {
 				$order_item_id 	 = $item->order_item_id;
-				$order_item_name = $item->order_item_name;
+				$order_item_name = wp_unslash( $item->order_item_name );
 				
 				$wc_part_id 			= wcrb_return_order_meta( $order_item_id, 'wc_part_id' );
 				$wc_part_code			= wcrb_return_order_meta( $order_item_id, 'wc_part_code' );
@@ -541,7 +699,7 @@
 
 				if($print_values == "YES") {
 					$content .= "<td class='wc_qty'>".$wc_part_qty."</td>";
-					$content .= "<td class='wc_price'>".$wc_part_price."</td>";
+					$content .= ( $order_type != 'work_order' ) ? "<td class='wc_price'>".$wc_part_price."</td>" : '';
 				} else {
 					$content .= "<td class='wc_qty'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_part_qty[]' value='".$wc_part_qty."' /></td>";
 					$content .= "<td class='wc_price'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_part_price[]' value='".$wc_part_price."' /></td>";
@@ -558,6 +716,7 @@
 						$wc_tax_id 		= "0";
 					}
 
+					if ( $order_type != 'work_order' ) {
 					$content .= "<td class='wc_tax'>";
 
 					if($print_values != "YES") {
@@ -592,11 +751,12 @@
 
 					$content .= $calculate_tax_disp;
 					$content .= "</td>";
+					}
 				}
 				$total_price_disp = ( $prices_inclu_exclu == 'inclusive' ) ? ( (float)$wc_part_price * (int)$wc_part_qty ) : ( (float)$wc_part_price * (int)$wc_part_qty ) + $calculate_tax;
 				$total_price_disp = wc_cr_currency_format( $total_price_disp, FALSE, TRUE );
 
-				$content .= '<td class="wc_price_total">' . $total_price_disp . '</td>';
+				$content .= ( $order_type != 'work_order' ) ? '<td class="wc_price_total">' . $total_price_disp . '</td>' : '';
 				$content .= '</tr>';
 			}
 			return $content;
@@ -607,10 +767,11 @@
 		function wc_print_existing_products( $order_arg ) {
 			global $wpdb;
 
-			$display_type = '';
+			$order_type = $display_type = '';
 			if ( is_array( $order_arg ) ) {
 				$order_id 	  = $order_arg['order_id'];
 				$display_type = $order_arg['display_type'];
+				$order_type   = ( isset( $order_arg['order_type'] ) ) ? $order_arg['order_type'] : '';
 			} else {
 				$order_id = $order_arg;
 			}
@@ -622,7 +783,7 @@
 				$print_values = 'YES';
 			} elseif ( isset ( $_GET['page'] ) && $_GET['page'] == 'wc_computer_repair_print' ) {
 				$print_values = 'YES';
-			} elseif ( $display_type == 'email' ) {
+			} elseif ( $display_type == 'email' || $display_type == 'pdf' ) {
 				$print_values = 'YES';
 			} else {
 				$print_values = 'NO';
@@ -631,13 +792,13 @@
 			
 			$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d AND `order_item_type`='products'", $order_id );
 			
-			$items_result = $wpdb->get_results( $select_items_query );
+			$items_result = $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			
 			$content = '';
 			
 			foreach ( $items_result as $item ) {
 				$order_item_id 	 = $item->order_item_id;
-				$order_item_name = $item->order_item_name;
+				$order_item_name = wp_unslash( $item->order_item_name );
 				
 				$wc_product_id 		= wcrb_return_order_meta( $order_item_id, 'wc_product_id' );
 				$wc_product_sku		= wcrb_return_order_meta( $order_item_id, 'wc_product_sku' );
@@ -678,9 +839,7 @@
 					$content .= '<td class="wc_qty">
 									'.$wc_product_qty.'
 								</td>';
-					$content .= '<td class="wc_price">
-									'.$wc_product_price.'
-								</td>';
+					$content .= ( $order_type != 'work_order' ) ? '<td class="wc_price">' . $wc_product_price . '</td>' : '';
 				} else {
 					$content .= '<td class="wc_qty">
 									<input type="number" step="any" class="wc_validate_number wc_special_input" name="wc_product_qty[]" value="'.$wc_product_qty.'">
@@ -691,9 +850,9 @@
 				}	
 				$calculate_tax = 0;
 
-				if(!empty($wc_product_tax) || $wc_use_taxes == "on") {
+				if ( ! empty( $wc_product_tax ) || $wc_use_taxes == "on" ) {
 					
-					if(!empty($wc_product_tax)) {
+					if ( ! empty( $wc_product_tax ) ) {
 						$tax_rate		= $wc_product_tax;
 						$wc_tax_id 		= wc_return_tax_id($tax_rate);
 					} else {
@@ -701,6 +860,7 @@
 						$wc_tax_id 		= "0";
 					}
 					
+					if ( $order_type != 'work_order' ) {
 					$content .= "<td class='wc_tax'>";
 
 					if($print_values != "YES") {
@@ -734,11 +894,12 @@
 
 					$content .= "</td>";
 				}
+				}
 				$total_price_disp = ( $prices_inclu_exclu == 'inclusive' ) ? ( (float)$wc_product_price * (int)$wc_product_qty ) : ( (float)$wc_product_price * (int)$wc_product_qty ) + $calculate_tax;
 				
 				$total_price_disp = wc_cr_currency_format( $total_price_disp, FALSE, TRUE );
 
-				$content .= "<td class='wc_product_price_total'>" . $total_price_disp . "</td>";
+				$content .= ( $order_type != 'work_order' ) ? "<td class='wc_product_price_total'>" . $total_price_disp . "</td>" : '';
 				$content .= "</tr>";
 			}
 			return $content;
@@ -749,10 +910,11 @@
 		function wc_print_existing_services( $order_arg ) {
 			global $wpdb;
 			
-			$display_type = '';
+			$order_type = $display_type = '';
 			if ( is_array( $order_arg ) ) {
 				$order_id 	  = $order_arg['order_id'];
 				$display_type = $order_arg['display_type'];
+				$order_type   = ( isset( $order_arg['order_type'] ) ) ? $order_arg['order_type'] : '';
 			} else {
 				$order_id = $order_arg;
 			}
@@ -764,7 +926,7 @@
 				$print_values = 'YES';
 			} elseif ( isset ( $_GET['page'] ) && $_GET['page'] == 'wc_computer_repair_print' ) {
 				$print_values = 'YES';
-			} elseif ( $display_type == 'email' ) {
+			} elseif ( $display_type == 'email' || $display_type == 'pdf' ) {
 				$print_values = 'YES';
 			} else {
 				$print_values = 'NO';
@@ -774,13 +936,13 @@
 			
 			$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d AND `order_item_type`='services'", $order_id );
 			
-			$items_result = $wpdb->get_results( $select_items_query );
+			$items_result = $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			
 			$content = '';
 			
 			foreach ( $items_result as $item ) {
 				$order_item_id 	 = $item->order_item_id;
-				$order_item_name = $item->order_item_name;
+				$order_item_name = wp_unslash( $item->order_item_name );
 				
 				$wc_service_id 		= wcrb_return_order_meta( $order_item_id, 'wc_service_id' );
 				$wc_service_code	= wcrb_return_order_meta( $order_item_id, 'wc_service_code' );
@@ -820,22 +982,24 @@
 				}	
 				
 				if ( $print_values == 'YES' ) {
-					$content .= "<td class='wc_service_price'>" . $wc_service_price . "</td>";
+					$content .= ( $order_type != 'work_order' ) ? "<td class='wc_service_price'>" . $wc_service_price . "</td>" : '';
 				} else {
 					$content .= "<td class='wc_service_price'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_service_price[]' value='".$wc_service_price."' /></td>";
 				}
 
 				$calculate_tax = 0;
 
-				if(!empty($wc_service_tax) || $wc_use_taxes == "on") {
-					if(!empty($wc_service_tax)){
+				if ( ! empty( $wc_service_tax ) || $wc_use_taxes == "on" ) {
+					if ( ! empty( $wc_service_tax ) ){
 						$tax_rate		= $wc_service_tax;
-						$wc_tax_id 		= wc_return_tax_id($tax_rate);
+						$wc_tax_id 		= wc_return_tax_id( $tax_rate );
 					} else {
 						$tax_rate		= "0";
 						$wc_tax_id 		= "0";
 					}
-					
+
+					if ( $order_type != 'work_order' ) {
+
 					$content .= "<td class='wc_tax'>";
 
 					if($print_values != "YES") {
@@ -871,12 +1035,13 @@
 					$content .= $calculate_tax_disp;
 
 					$content .= "</td>";
+					}
 				}
 				$grand_total = ( $prices_inclu_exclu == 'inclusive' ) ? (((float)$wc_service_price*(float)$wc_service_qty)) : (((float)$wc_service_price*(float)$wc_service_qty)+$calculate_tax);
 
 				$total_price_disp = wc_cr_currency_format( $grand_total, FALSE, TRUE );
 
-				$content .= '<td class="wc_service_price_total">'. $total_price_disp .'</td>';
+				$content .= ( $order_type != 'work_order' ) ? '<td class="wc_service_price_total">'. $total_price_disp .'</td>' : '';
 				$content .= '</tr>';
 			}
 			return $content;
@@ -887,10 +1052,11 @@
 		function wc_print_existing_extras( $order_arg ) {
 			global $wpdb;
 
-			$display_type = '';
+			$order_type = $display_type = '';
 			if ( is_array( $order_arg ) ) {
 				$order_id 	  = $order_arg['order_id'];
 				$display_type = $order_arg['display_type'];
+				$order_type   = ( isset( $order_arg['order_type'] ) ) ? $order_arg['order_type'] : '';
 			} else {
 				$order_id = $order_arg;
 			}
@@ -903,7 +1069,7 @@
 				$print_values = 'YES';
 			} elseif ( isset ( $_GET['page'] ) && $_GET['page'] == 'wc_computer_repair_print' ) {
 				$print_values = 'YES';
-			} elseif ( $display_type == 'email' ) {
+			} elseif ( $display_type == 'email' || $display_type == 'pdf' ) {
 				$print_values = 'YES';
 			} else {
 				$print_values = 'NO';
@@ -913,13 +1079,13 @@
 
 			$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d AND `order_item_type`='extras'", $order_id);
 			
-			$items_result = $wpdb->get_results( $select_items_query );
+			$items_result = $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			
 			$content = '';
 			
 			foreach ( $items_result as $item ) {
 				$order_item_id 	 = $item->order_item_id;
-				$order_item_name = $item->order_item_name;
+				$order_item_name = wp_unslash( $item->order_item_name );
 				//metameta
 				$wc_extra_code	 = wcrb_return_order_meta( $order_item_id, 'wc_extra_code' );
 				$wc_extra_qty	 = wcrb_return_order_meta( $order_item_id, 'wc_extra_qty' );
@@ -960,7 +1126,7 @@
 				}
 				
 				if($print_values == "YES") {
-					$content .= "<td class='wc_extra_price'>" . $wc_extra_price . "</td>";
+					$content .= ( $order_type != 'work_order' ) ? "<td class='wc_extra_price'>" . $wc_extra_price . "</td>" : '';
 				} else {
 					$content .= "<td class='wc_extra_price'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_extra_price[]' value='" . $wc_extra_price . "' /></td>";
 				}
@@ -977,9 +1143,10 @@
 						$wc_tax_id 		= "0";
 					}
 
-					$content .= "<td class='wc_tax'>";
+					if ( $order_type != 'work_order' ) {
+						$content .= "<td class='wc_tax'>";
 
-					if($print_values != "YES") {
+					if ( $print_values != "YES" ) {
 						$content .= '<select class="regular-text wc_extra_tax wc_small_select form-control" name="wc_extra_tax[]">';
 						$content .= '<option value="">'.esc_html__("Select tax", "computer-repair-shop").'</option>';
 
@@ -1011,6 +1178,7 @@
 					$content .= $calculate_tax_disp;
 
 					$content .= '</td>';
+				}	
 				}
 				$wc_extra_price = (empty($wc_extra_price)) ? 0 : $wc_extra_price;
 				$wc_extra_qty 	= (empty($wc_extra_qty)) ? 0 : $wc_extra_qty;
@@ -1019,7 +1187,7 @@
 
 				$total_price_disp = wc_cr_currency_format( $grand_total, FALSE, TRUE );
 
-				$content .= '<td class="wc_extra_price_total">'. $total_price_disp .'</td>';
+				$content .= ( $order_type != 'work_order' ) ? '<td class="wc_extra_price_total">'. $total_price_disp .'</td>' : '';
 				$content .= '</tr>';
 			}
 			return $content;
@@ -1183,83 +1351,8 @@
 				$values['row'] = $content;
 
 			} else {
-				$post_obj 		= get_post( sanitize_text_field( $_POST['product'] ) );
-				$prices_inclu_exclu = ( isset( $_POST['prices_inclu_exclu'] ) && ! empty( $_POST['prices_inclu_exclu'] ) ) ? sanitize_text_field( $_POST['prices_inclu_exclu'] ) : '';
-
-				$prices_inclu_exclu = ( $prices_inclu_exclu == 'exclusive' || $prices_inclu_exclu == 'inclusive' ) ? $prices_inclu_exclu : 'exclusive';
-
-				$post_id 		= $post_obj->ID;
-
-				$wc_use_taxes 		= get_option( 'wc_use_taxes' );
-				$wc_primary_tax		= get_option( 'wc_primary_tax' );
-				$wc_special_tax 	= get_post_meta( $post_id, '_wc_use_tax', true );
-				
-				$wc_part_tax_value 	= '';
-
-				if(empty($wc_special_tax)) {
-					$wc_part_tax_value = $wc_primary_tax;	
-				} else {
-					$wc_part_tax_value = $wc_special_tax;
-				}
-
-				$part_name 		= $post_obj->post_title;
-				$part_code 		= get_post_meta( $post_id, '_stock_code', true );
-				$part_capacity 	= get_post_meta( $post_id, '_capacity', true );
-				$part_price 	= get_post_meta( $post_id, '_price', true );
-				
-				
-				$content = "<tr class='item-row wc_part_row'>";
-				$content .= "<td class='wc_part_name'><a class='delme' href='#' title='Remove row'>X</a>";
-				$content .= $part_name."<input type='hidden' name='wc_part_id[]' value='".$post_id."' /><input type='hidden' name='wc_part_name[]' value='".$part_name."'></td>";
-				$content .= "<td class='wc_part_code'>".$part_code."<input type='hidden' name='wc_part_code[]' value='".$part_code."'></td>";
-				$content .= "<td class='wc_capacity'>".$part_capacity."<input type='hidden' name='wc_part_capacity[]' value='".$part_capacity."'></td>";
-				$content .= "<td class='wc_part_device'>" . return_job_device_options( '', '', '', 'part', 'html' ) . "</td>";
-				$content .= "<td class='wc_qty'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_part_qty[]' value='1' /></td>";
-				$content .= "<td class='wc_price'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_part_price[]' value='".$part_price."' /></td>";
-
-				if($wc_use_taxes == "on"):
-					$content .= "<td class='wc_tax'>";
-					$content .= '<select class="regular-text wc_part_tax wc_small_select form-control" name="wc_part_tax[]">';
-					$content .= '<option value="">' . esc_html__( 'Select tax', 'computer-repair-shop' ) . '</option>';
-
-					$wc_part_tax_arr = array(
-						'wc_default_tax_value'	=> $wc_part_tax_value,
-						'value_type'			=> 'tax_rate'
-					);
-					$content .= wc_generate_tax_options( $wc_part_tax_arr );	
-					$content .= '</select>';
-					$content .= "</td>";
-
-					$content .= "<td class='wc_part_tax_price'>";
-					
-					$tax_rate = wc_return_tax_rate( $wc_part_tax_value );
-					
-					$tax_rate = (float)$tax_rate;
-					$part_price = (float)$part_price;
-
-					if ( $prices_inclu_exclu == 'inclusive' ) {
-						//172.50 x 15 / (100+15)
-						$calculate_tax 	= $part_price*$tax_rate/(100+$tax_rate);
-					} else {
-						$calculate_tax 	= ($part_price/100)*$tax_rate;
-					}
-
-					$formatted_calculate_tax = wc_cr_currency_format( $calculate_tax, FALSE, TRUE );
-
-					$content .= $formatted_calculate_tax;
-					$content .= "</td>";
-				endif;	
-
-				if(!isset($calculate_tax)) { $calculate_tax = 0; }
-				
-				$the_part_total = ( $prices_inclu_exclu == 'inclusive' ) ? $part_price : $part_price+$calculate_tax;
-
-				$the_part_total = wc_cr_currency_format( $the_part_total, FALSE, TRUE );
-
-				$content .= "<td class='wc_price_total'>" . $the_part_total . "</td>";
-				$content .= "</tr>";
-				
-				$values['row'] = $content;
+				//Get data here.	
+				$values['row'] = wc_add_part_product_data( $_POST );
 			}
 			
 			wp_send_json( $values );
@@ -1267,6 +1360,121 @@
 		}
 		add_action( 'wp_ajax_wc_update_parts_row', 'wc_update_parts_row' );
 	}
+
+	if ( ! function_exists( 'wc_add_part_product_data' ) ) :
+		function wc_add_part_product_data( $_args ) {
+			$return = '';
+
+			if (!isset( $_args['data_security'] ) || ! wp_verify_nonce( $_args['data_security'], 'add-products' ) ) :
+				$return = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
+			else:
+				$part_id 	= ( isset( $_args['product'] ) ) ? sanitize_text_field( $_args['product'] ) : '';
+				$device_id  = ( isset( $_args['device_id'] ) ) ? sanitize_text_field( $_args['device_id'] ) : '';
+				$sub_part = '';
+				$prices_inclu_exclu = ( isset( $_args['prices_inclu_exclu'] ) && ! empty( $_args['prices_inclu_exclu'] ) ) ? sanitize_text_field( $_args['prices_inclu_exclu'] ) : '';
+				$prices_inclu_exclu = ( $prices_inclu_exclu == 'exclusive' || $prices_inclu_exclu == 'inclusive' ) ? $prices_inclu_exclu : 'exclusive';
+
+				//28572 _POST
+				//parentid_28630__part_id_990040
+				if ( str_contains( $part_id, 'parentid_' ) ) {
+					//Let's bring out parent
+					$partarr = explode( '__', $part_id );
+					$sub_part = $partarr[1];
+					$part_id = $partarr[0];
+					$part_id = str_replace( 'parentid_', '', $part_id );
+				}
+
+				if ( is_numeric( $part_id ) ) {
+					$post_obj = get_post( $part_id );
+					$post_id  = $post_obj->ID;
+
+					$wc_use_taxes 		= get_option( 'wc_use_taxes' );
+					$wc_primary_tax		= get_option( 'wc_primary_tax' );
+					$wc_special_tax 	= get_post_meta( $post_id, '_wc_use_tax', true );
+					
+					$wc_part_tax_value 	= ( empty( $wc_special_tax ) ) ? $wc_primary_tax :  $wc_special_tax;
+
+					$WCRB_DEVICE_PARTS = WCRB_DEVICE_PARTS::getInstance();
+					$received_array = $WCRB_DEVICE_PARTS->get_price_by_device_for_part( $device_id, $part_id, $sub_part );
+
+					if ( ! empty( $sub_part ) ) {
+						$_Vpart = ( $sub_part == 'default' ) ? '' : $sub_part;
+						$part_id = $post_id . '__' . $sub_part;
+
+						$part_name 		= get_post_meta( $post_id, $_Vpart . '_part_title', true );
+						$part_code 		= $received_array['stock_code'];
+						$part_capacity 	= get_post_meta( $post_id, $_Vpart . '_capacity', true );
+						$part_price 	= $received_array['price'];
+					} else {
+						$part_name = get_post_meta( $post_id, '_part_title', true );
+
+						$part_code 		= $received_array['stock_code'];
+						$part_capacity 	= get_post_meta( $post_id, '_capacity', true );
+						$part_price 	= $received_array['price'];
+					}
+					$part_name = ( empty( $part_name ) ) ? $post_obj->post_title : $part_name;
+					
+					
+					$content = "<tr class='item-row wc_part_row'>";
+					$content .= "<td class='wc_part_name'><a class='delme' href='#' title='Remove row'>X</a>";
+					$content .= $part_name."<input type='hidden' name='wc_part_id[]' value='".$part_id."' /><input type='hidden' name='wc_part_name[]' value='".$part_name."'></td>";
+					$content .= "<td class='wc_part_code'>".$part_code."<input type='hidden' name='wc_part_code[]' value='".$part_code."'></td>";
+					$content .= "<td class='wc_capacity'>".$part_capacity."<input type='hidden' name='wc_part_capacity[]' value='".$part_capacity."'></td>";
+					$content .= "<td class='wc_part_device'>" . return_job_device_options( '', $device_id, '', 'part', 'html' ) . "</td>";
+					$content .= "<td class='wc_qty'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_part_qty[]' value='1' /></td>";
+					$content .= "<td class='wc_price'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_part_price[]' value='".$part_price."' /></td>";
+
+					if($wc_use_taxes == "on"):
+						$content .= "<td class='wc_tax'>";
+						$content .= '<select class="regular-text wc_part_tax wc_small_select form-control" name="wc_part_tax[]">';
+						$content .= '<option value="">' . esc_html__( 'Select tax', 'computer-repair-shop' ) . '</option>';
+
+						$wc_part_tax_arr = array(
+							'wc_default_tax_value'	=> $wc_part_tax_value,
+							'value_type'			=> 'tax_rate'
+						);
+						$content .= wc_generate_tax_options( $wc_part_tax_arr );	
+						$content .= '</select>';
+						$content .= "</td>";
+
+						$content .= "<td class='wc_part_tax_price'>";
+						
+						$tax_rate = wc_return_tax_rate( $wc_part_tax_value );
+						
+						$tax_rate = (float)$tax_rate;
+						$part_price = (float)$part_price;
+
+						if ( $prices_inclu_exclu == 'inclusive' ) {
+							//172.50 x 15 / (100+15)
+							$calculate_tax 	= $part_price*$tax_rate/(100+$tax_rate);
+						} else {
+							$calculate_tax 	= ($part_price/100)*$tax_rate;
+						}
+
+						$formatted_calculate_tax = wc_cr_currency_format( $calculate_tax, FALSE, TRUE );
+
+						$content .= $formatted_calculate_tax;
+						$content .= "</td>";
+					endif;	
+
+					if(!isset($calculate_tax)) { $calculate_tax = 0; }
+					
+					$the_part_total = ( $prices_inclu_exclu == 'inclusive' ) ? $part_price : $part_price+$calculate_tax;
+
+					$the_part_total = wc_cr_currency_format( $the_part_total, FALSE, TRUE );
+
+					$content .= "<td class='wc_price_total'>" . $the_part_total . "</td>";
+					$content .= "</tr>";
+					
+					$return = $content;
+				} else {
+					$return = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
+				}
+			endif;
+
+			return $return;
+		}
+	endif;
 
 	if(!function_exists("wc_update_services_row")) {
 		function wc_update_services_row() {
@@ -1315,7 +1523,7 @@
 				$content .= "<td class='wc_service_qty'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_service_qty[]' value='1' /></td>";
 				$content .= "<td class='wc_service_price'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_service_price[]' value='".$service_price."' /></td>";
 
-				if($wc_use_taxes == "on"):
+				if ( $wc_use_taxes == 'on' ) :
 					$content .= "<td class='wc_tax'>";
 					$content .= '<select class="regular-text wc_service_tax wc_small_select form-control" name="wc_service_tax[]">';
 					$content .= '<option value="">'.esc_html__("Select tax", "computer-repair-shop").'</option>';
@@ -1330,7 +1538,7 @@
 
 					$content .= "<td class='wc_service_tax_price'>";
 					
-					$tax_rate		= wc_return_tax_rate( $wc_service_tax_value );
+					$tax_rate = wc_return_tax_rate( $wc_service_tax_value );
 					
 					if ( $prices_inclu_exclu == 'inclusive' ) {
 						$calculate_tax 	= $service_price*$tax_rate/(100+$tax_rate);
@@ -1412,8 +1620,12 @@
 		add_action( 'wp_ajax_wc_update_extra_row', 'wc_update_extra_row');
 	}
 
-
+	//wc_update_user_form
 	function wc_add_user_form() {
+		wp_enqueue_script("intl-tel-input");
+		wp_enqueue_style("intl-tel-input");
+
+		add_action( 'admin_print_footer_scripts', 'wcrb_intl_tel_input_script_admin' );
 	?>
 	<!-- Modal for Post Entry /-->
 	<div class="small reveal" id="customerFormReveal" data-reveal>
@@ -1444,9 +1656,9 @@
 				</div>
 
 				<div class="cell medium-6">
-					<label><?php echo esc_html__("Last Name", "computer-repair-shop"); ?>
+					<label for="cLastName"><?php echo esc_html__("Last Name", "computer-repair-shop"); ?>
 						<input name="reg_lname" type="text" class="form-control login-field"
-							   value="" id="reg-lname"/>
+							   value="" id="cLastName" />
 					</label>
 				</div>
 
@@ -1463,8 +1675,7 @@
 
 				<div class="cell medium-6">
 					<label><?php echo esc_html__("Phone Number", "computer-repair-shop"); ?>
-						<input name="customer_phone" type="text" class="form-control login-field"
-							value="" id="customer_phone" />
+						<input name="customer_phone_ol" type="text" class="customer_phone_ol form-control login-field" value="" id="customer_phone_ol" />
 					</label>
 				</div>
 
@@ -1526,13 +1737,13 @@
 								$country = (get_option("wc_primary_country")) ? get_option("wc_primary_country") : "";
 								$allowed_html = wc_return_allowed_tags();
 								$optionsGenerated = wc_cr_countries_dropdown( $country, 'return' );
-								echo wp_kses($optionsGenerated, $allowed_html);
+								echo wp_kses( $optionsGenerated, $allowed_html );
 							?>
 						</select>	
 					</label>
 				</div>
 			</div>
-
+			<?php wp_nonce_field( 'wcrb_nonce_addclient', 'wcrb_nonce_addclient_field', true, true ); ?>
 			<div class="grid-x grid-margin-x">
 				<fieldset class="cell medium-6">
 					<button class="button" type="submit" value="Submit">
@@ -1558,63 +1769,101 @@
 		* Accepts only Technician and Customer user types.
 		* Returns Success or Failure
 	*/
-	if(!function_exists("wc_update_user_data")) {
+	if ( ! function_exists( "wc_update_user_data" ) ) {
 		function wc_update_user_data() {
-			if(isset($_POST["update_user"]) && !empty($_POST["update_user"])) {
-				$user_id = sanitize_text_field($_POST["update_user"]);	
+			$values = array();
+
+			if (!isset( $_POST['wcrb_updateuser_nonce_post'] ) 
+            || ! wp_verify_nonce( $_POST['wcrb_updateuser_nonce_post'], 'wcrb_updateuser_nonce' )) {
+                $values['message'] = esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
+                $values['success'] = "YES";
 			} else {
-				return;
+				if ( isset( $_POST["update_user"] ) && ! empty( $_POST["update_user"] ) ) {
+					$user_id = sanitize_text_field( $_POST["update_user"] );	
+
+					$user_role   = wc_get_user_roles_by_user_id( $user_id );
+					
+					$message = esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
+
+					$_current_user_id = get_current_user_id();
+					$_current_user_role = wc_get_user_roles_by_user_id( $_current_user_id );
+
+					if ( in_array( 'store_manager', $_current_user_role ) || in_array( 'editor', $_current_user_role ) || in_array( 'technician', $_current_user_role ) || in_array( 'customer', $_current_user_role ) || in_array( 'administrator', $_current_user_role ) ) {
+						if ( in_array( 'customer', $_current_user_role ) && $_current_user_id != $user_id ) {
+							$message = esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
+						} elseif ( in_array( 'technician', $_current_user_role ) && ! in_array( 'customer', $user_role ) ) {
+							$message = esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
+						} elseif ( in_array( 'customer', $user_role ) || in_array( 'technician', $user_role ) ) {
+							$first_name = ( isset( $_POST["reg_fname"] ) ) ? sanitize_text_field( $_POST["reg_fname"] ) : '';
+							$last_name = ( isset( $_POST["reg_lname"] ) ) ? sanitize_text_field($_POST["reg_lname"]) : '';
+							$useremail = ( isset( $_POST["reg_email"] ) ) ? sanitize_email($_POST["reg_email"]) : '';
+
+							$user_fields = array(
+								'ID'           => $user_id,
+								'first_name'   => $first_name,
+								'last_name'    => $last_name,
+								'user_email'   => $useremail,
+							);
+							
+							$user_data = wp_update_user($user_fields);
+
+							if ( is_wp_error($user_data) ) {
+								// There was an error; possibly this user doesn't exist.
+								$message = "Error ".$user_data->get_error_message();
+							} else {
+								// Success!
+								$customer_phone 	= sanitize_text_field($_POST["customer_phone"]);
+								$customer_city 		= sanitize_text_field($_POST["customer_city"]);
+								$zip_code 			= sanitize_text_field($_POST["zip_code"]);
+								$company 			= ($_POST["customer_company"])? sanitize_text_field($_POST["customer_company"]) : "";
+								$billing_tax 		= ($_POST["billing_tax"])? sanitize_text_field($_POST["billing_tax"]) : "";
+								$customer_address 	= ($_POST["customer_address"])? sanitize_text_field($_POST["customer_address"]) : "";
+								$state 				= ($_POST["state_province"])? sanitize_text_field($_POST["state_province"]) : "";
+								$country 			= ($_POST["country"])? sanitize_text_field($_POST["country"]) : "";
+				
+								$company 			= esc_attr($company);
+								$customer_address	= esc_attr($customer_address);
+				
+								$update_type 		= ($_POST["update_type"])? "technician" : "customer";
+				
+								update_user_meta( $user_id, 'billing_first_name', $first_name );
+								update_user_meta( $user_id, 'billing_last_name', $last_name );
+								update_user_meta( $user_id, 'billing_company', $company );
+								update_user_meta( $user_id, 'billing_tax', $billing_tax );
+								update_user_meta( $user_id, 'billing_address_1', $customer_address );
+								update_user_meta( $user_id, 'billing_city', $customer_city );
+								update_user_meta( $user_id, 'billing_postcode', $zip_code );
+								update_user_meta( $user_id, 'billing_state', $state );
+								update_user_meta( $user_id, 'billing_country', $country );
+								update_user_meta( $user_id, 'billing_phone', $customer_phone );
+				
+								update_user_meta( $user_id, 'billing_email', $useremail );
+				
+								update_user_meta( $user_id, 'shipping_first_name', $first_name );
+								update_user_meta( $user_id, 'shipping_last_name', $last_name );
+								update_user_meta( $user_id, 'shipping_company', $company );
+								update_user_meta( $user_id, 'shipping_tax', $billing_tax );
+								update_user_meta( $user_id, 'shipping_address_1', $customer_address );
+								update_user_meta( $user_id, 'shipping_city', $customer_city );
+								update_user_meta( $user_id, 'shipping_postcode', $zip_code );
+								update_user_meta( $user_id, 'shipping_state', $state );
+								update_user_meta( $user_id, 'shipping_country', $country );
+								update_user_meta( $user_id, 'shipping_phone', $customer_phone );
+				
+								$message = esc_html__("User Updated!", "computer-repair-shop");
+							}
+						}
+					}
+					
+					$values['message'] = $message;
+					$values['success'] = "YES";
+				} else {
+					$values['message'] = esc_html__("Something is wrong with your submission!", "computer-repair-shop");
+					$values['success'] = "YES";
+				}
 			}
 
-			$first_name = ( isset( $_POST["reg_fname"] ) ) ? sanitize_text_field( $_POST["reg_fname"] ) : '';
-			$last_name = ( isset( $_POST["reg_lname"] ) ) ? sanitize_text_field($_POST["reg_lname"]) : '';
-			$useremail = ( isset( $_POST["reg_email"] ) ) ? sanitize_email($_POST["reg_email"]) : '';
-
-			$user_fields = array(
-				'ID'           => $user_id,
-				'first_name'   => $first_name,
-				'last_name'    => $last_name,
-				'user_email'   => $useremail,
-			);
-			
-			$user_data = wp_update_user($user_fields);
-
-			if ( is_wp_error($user_data) ) {
-				// There was an error; possibly this user doesn't exist.
-				$message = "Error ".$user_data->get_error_message();
-			} else {
-				// Success!
-				$customer_phone 	= sanitize_text_field($_POST["customer_phone"]);
-				$customer_city 		= sanitize_text_field($_POST["customer_city"]);
-				$zip_code 			= sanitize_text_field($_POST["zip_code"]);
-				$company 			= ($_POST["customer_company"])? sanitize_text_field($_POST["customer_company"]) : "";
-				$billing_tax 		= ($_POST["billing_tax"])? sanitize_text_field($_POST["billing_tax"]) : "";
-				$customer_address 	= ($_POST["customer_address"])? sanitize_text_field($_POST["customer_address"]) : "";
-				$state 				= ($_POST["state_province"])? sanitize_text_field($_POST["state_province"]) : "";
-				$country 			= ($_POST["country"])? sanitize_text_field($_POST["country"]) : "";
-
-				$company 			= esc_attr($company);
-				$customer_address	= esc_attr($customer_address);
-
-				$update_type 		= ($_POST["update_type"])? "technician" : "customer";
-
-				update_user_meta( $user_id, 'billing_first_name', $first_name );
-				update_user_meta( $user_id, 'billing_last_name', $last_name );
-				update_user_meta( $user_id, 'billing_company', $company );
-				update_user_meta( $user_id, 'billing_tax', $billing_tax );
-				update_user_meta( $user_id, 'billing_address_1', $customer_address );
-				update_user_meta( $user_id, 'billing_city', $customer_city );
-				update_user_meta( $user_id, 'billing_postcode', $zip_code );
-				update_user_meta( $user_id, 'billing_state', $state );
-				update_user_meta( $user_id, 'billing_country', $country );
-				update_user_meta( $user_id, 'billing_phone', $customer_phone );
-
-				$message = esc_html__("User Updated!", "computer-repair-shop");
-			}
-			$values['message'] = $message;
-			$values['success'] = "YES";
-
-			wp_send_json($values);
+			wp_send_json( $values );
 			wp_die();
 		}
 		add_action( 'wp_ajax_wc_update_user_data', 'wc_update_user_data' );
@@ -1628,8 +1877,12 @@
 	*/
 	if(!function_exists("wc_update_user_form")):
 		function wc_update_user_form() {
+			wp_enqueue_script("intl-tel-input");
+			wp_enqueue_style("intl-tel-input");
 
-			if(isset($_GET["page"])) {
+			add_action( 'admin_print_footer_scripts', 'wcrb_intl_tel_input_script_admin' );
+
+			if ( isset( $_GET["page"] ) ) {
 				if($_GET["page"] == "wc-computer-rep-shop-clients") {
 					$update_label 	= esc_html__("Customer", "computer-repair-shop");
 					$update_role	= "customer";
@@ -1701,9 +1954,9 @@
 						</div>
 		
 						<div class="cell medium-6">
-							<label><?php echo esc_html__("Last Name", "computer-repair-shop"); ?>
+							<label for="lastName"><?php echo esc_html__("Last Name", "computer-repair-shop"); ?>
 								<input name="reg_lname" type="text" class="form-control login-field"
-									value="<?php echo esc_html($last_name); ?>" id="reg-lname"/>
+									value="<?php echo esc_html($last_name); ?>" id="lastName"/>
 							</label>
 						</div>
 		
@@ -1714,7 +1967,7 @@
 						<div class="cell medium-6">
 							<label><?php echo esc_html__("Email", "computer-repair-shop"); ?>*
 								<input name="reg_email" type="email" class="form-control login-field"
-									value="<?php echo esc_html($user_email); ?>" id="reg-email" required/>
+									value="<?php echo esc_html($user_email); ?>" id="reg-email"/>
 								<span class="form-error">
 									<?php echo esc_html__("Email Is Required.", "computer-repair-shop"); ?>
 								</span>
@@ -1723,7 +1976,7 @@
 		
 						<div class="cell medium-6">
 							<label><?php echo esc_html__("Phone Number", "computer-repair-shop"); ?>
-								<input name="customer_phone" type="text" class="form-control login-field"
+								<input name="customer_phone_ol" type="text" class="customer_phone_ol form-control login-field"
 									value="<?php echo esc_html($phone_number); ?>" id="customer_phone" />
 							</label>
 						</div>
@@ -1796,7 +2049,8 @@
 						</div>
 					</div>
 					<!-- Login Form Ends /-->
-		
+
+					<?php wp_nonce_field( 'wcrb_updateuser_nonce', 'wcrb_updateuser_nonce_post', true, true ); ?>
 					<input type="hidden" name="form_type" value="update_user" />
 					<input type="hidden" name="update_type" value="<?php echo esc_html($update_role); ?>" />
 					<input type="hidden" name="update_user" value="<?php echo esc_html($user_id); ?>" />
@@ -1823,7 +2077,11 @@
 	 * 
 	*/
 	function wc_add_technician_form() {
-		?>
+		wp_enqueue_script("intl-tel-input");
+		wp_enqueue_style("intl-tel-input");
+
+		add_action( 'admin_print_footer_scripts', 'wcrb_intl_tel_input_script_admin' );
+	?>
 		<!-- Modal for Post Entry /-->
 		<div class="small reveal" id="technicianFormReveal" data-reveal>
 			<h2><?php echo esc_html__("Add a new technician", "computer-repair-shop"); ?></h2>
@@ -1843,9 +2101,9 @@
 				<div class="grid-x grid-margin-x">
 	
 					<div class="cell medium-6">
-						<label><?php echo esc_html__("First Name", "computer-repair-shop"); ?>*
+						<label for="firstName"><?php echo esc_html__("First Name", "computer-repair-shop"); ?>*
 							<input name="reg_fname" type="text" class="form-control login-field"
-								   value="" required id="reg-fname"/>
+								   value="" required id="firstName"/>
 							<span class="form-error">
 								<?php echo esc_html__("First Name Is Required.", "computer-repair-shop"); ?>
 							</span>
@@ -1853,9 +2111,9 @@
 					</div>
 	
 					<div class="cell medium-6">
-						<label><?php echo esc_html__("Last Name", "computer-repair-shop"); ?>
+						<label for="lastName"><?php echo esc_html__("Last Name", "computer-repair-shop"); ?>
 							<input name="reg_lname" type="text" class="form-control login-field"
-								   value="" id="reg-lname"/>
+								   value="" id="lastName"/>
 						</label>
 					</div>
 	
@@ -1864,19 +2122,22 @@
 				<div class="grid-x grid-margin-x">
 	
 					<div class="cell medium-6">
-						<label><?php echo esc_html__("Email", "computer-repair-shop"); ?>*
+						<label for="theEmail"><?php echo esc_html__("Email", "computer-repair-shop"); ?>*
 							<input name="reg_email" type="email" class="form-control login-field"
-								   value="" id="reg-email" required/>
+								   value="" id="theEmail" required/>
 							<span class="form-error">
 								<?php echo esc_html__("Email Is Required.", "computer-repair-shop"); ?>
 							</span>
 						</label>
 					</div>
-	
+					<?php
+						$screen = get_current_screen();
+						$_name = ( $screen->parent_base == 'edit' ) ? 'customer_phone' : 'customer_phone_ol';
+					?>
 					<div class="cell medium-6">
-						<label><?php echo esc_html__("Phone Number", "computer-repair-shop"); ?>
-							<input name="customer_phone" type="text" class="form-control login-field"
-								value="" id="customer_phone" />
+						<label for="phoneNumbers"><?php echo esc_html__("Phone Number", "computer-repair-shop"); ?>
+							<input name="<?php echo esc_attr( $_name ); ?>" type="text" class="<?php echo esc_attr( $_name ); ?> form-control login-field"
+								value="" id="phoneNumbers" />
 						</label>
 					</div>
 	
@@ -1886,23 +2147,22 @@
 				<div class="grid-x grid-margin-x">
 	
 					<div class="cell medium-6">
-						<label><?php echo esc_html__("City", "computer-repair-shop"); ?>
+						<label for="theCity"><?php echo esc_html__("City", "computer-repair-shop"); ?>
 							<input name="customer_city" type="text" class="form-control login-field"
-								value="" id="customer_city" />
+								value="" id="theCity" />
 						</label>
 					</div>
 	
 					<div class="cell medium-6">
-						<label><?php echo esc_html__("Postal Code", "computer-repair-shop"); ?>
-							<input name="zip_code" type="text" class="form-control login-field"
-								value="" id="zip_code" />
+						<label for="theZipCode"><?php echo esc_html__( "Postal Code", "computer-repair-shop" ); ?>
+							<input name="zip_code" type="text" class="form-control login-field" value="" id="theZipCode" />
 						</label>
 					</div>
 	
 				</div>
 				<!-- Login Form Ends /-->
-				<input name="userrole" type="hidden" 
-								value="technician" />
+				<input name="userrole" type="hidden" value="technician" />
+				<?php wp_nonce_field( 'wcrb_nonce_addclient', 'wcrb_nonce_addclient_field', true, true ); ?>
 	
 				<div class="grid-x grid-margin-x">
 					<fieldset class="cell medium-6">
@@ -1971,13 +2231,15 @@
 					</div>
 	
 					<div class="cell medium-6">
+						<div class="attachmentserror"></div>
 						<div class="jobAttachments displayNone" id="jobAttachments"></div>
 						<label for="reciepetAttachment" class="button button-primary">
 							<?php echo esc_html__( 'Attach File', 'computer-repair-shop' ); ?>
-							<input type="file" id="reciepetAttachment" name="reciepetAttachment" class="show-for-sr">
+							<input type="file" id="reciepetAttachment" name="reciepetAttachment" data-security="<?php echo esc_attr( wp_create_nonce( 'file_security' ) ); ?>" class="show-for-sr">
 						</label>
 					</div>
 				</div>
+				<?php wp_nonce_field( 'wcrb_nonce_adrepairbuddy', 'wcrb_nonce_adrepairbuddy_field', true, true ); ?>
 				<!-- Login Form Ends /-->
 				<div class="grid-x grid-margin-x">
 					<fieldset class="cell medium-6">
@@ -2005,7 +2267,7 @@
 		 * Adds Post Status form in footer.
 		*/
 		function wc_add_status_form() {
-			$status_name = $status_slug = $status_description = $status_status = $status_email_message = "";
+			$status_name = $status_slug = $status_description = $invoice_label = $status_status = $status_email_message = "";
 			$button_label = $modal_label = esc_html__("Add new", "computer-repair-shop");
 
 			if(isset($_GET["update_status"]) && !empty($_GET["update_status"])):
@@ -2017,14 +2279,17 @@
 				$status_id = sanitize_text_field($_GET["update_status"]);
 
 				$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
-				$wc_status_row					= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_job_status} WHERE `status_id` = %d", $status_id ) );
+				$wc_status_row					= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_job_status} WHERE `status_id` = %d", $status_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				
 				$status_name 			= $wc_status_row->status_name;
 				$status_slug 			= $wc_status_row->status_slug;
 				$status_description		= $wc_status_row->status_description;
+				$invoice_label			= $wc_status_row->invoice_label;
 				$status_status			= $wc_status_row->status_status;
-				$status_email_message 	= $wc_status_row->status_email_message;
+				$status_email_message 	= stripslashes( $wc_status_row->status_email_message );
 			endif;
+
+			$invoice_label = ( empty( $invoice_label ) ) ? 'Invoice' : $invoice_label;
 			?>
 			<!-- Modal for Post Entry /-->
 			<div class="small reveal" id="statusFormReveal" data-reveal>
@@ -2071,7 +2336,14 @@
 						<div class="cell medium-6">
 							<label><?php echo esc_html__("Description", "computer-repair-shop"); ?>
 								<input name="status_description" type="text" class="form-control login-field"
-									   value="<?php echo esc_html($status_description); ?>" id="status_description" />
+									   value="<?php echo esc_html( $status_description ); ?>" id="status_description" />
+							</label>
+						</div>
+
+						<div class="cell medium-6">
+							<label><?php echo esc_html__( "Invoice Label", "computer-repair-shop" ); ?>
+								<input name="invoice_label" type="text" class="form-control login-field"
+									   value="<?php echo esc_html( $invoice_label ); ?>" id="invoice_label" />
 							</label>
 						</div>
 		
@@ -2092,7 +2364,7 @@
 		
 						<div class="cell medium-12">
 							<label><?php echo esc_html__( 'Status Email Message', 'computer-repair-shop' ); ?> <small><?php echo esc_html__( 'Can be used in other mediums of notifications like SMS if used. Available keywords brackets required {{KEYWORDHERE}}', 'computer-repair-shop' ); ?><pre> {{device_name}} {{customer_name}} {{order_total}} {{order_balance}}</pre></small>
-								<textarea rows="5" placeholder="<?php echo esc_html__("This message would be sent when a job status is changed to this.", "computer-repair-shop"); ?>" name="statusEmailMessage"><?php echo esc_html($status_email_message); ?></textarea>
+								<textarea rows="5" placeholder="<?php echo esc_html__("This message would be sent when a job status is changed to this.", "computer-repair-shop"); ?>" name="statusEmailMessage"><?php echo esc_textarea( $status_email_message ); ?></textarea>
 							</label>
 						</div>
 		
@@ -2100,10 +2372,12 @@
 					<!-- Login Form Ends /-->
 		
 					<!-- Login Form Ends /-->
-					<input name="form_type" type="hidden" 
-									value="status_form" />
+					<input name="form_type" type="hidden" value="status_form" />
 
-					<?php if(!empty($update_status)): ?>
+					<?php 
+						wp_nonce_field( 'wcrb_nonce_jobstatus', 'wcrb_nonce_jobstatus_field', true, true );
+						if ( ! empty( $update_status ) ): 
+					?>
 						<input name="form_type_status" type="hidden" value="update" />
 						<input name="status_id" type="hidden" value="<?php echo esc_html($update_status); ?>" />
 					<?php else: ?>
@@ -2137,7 +2411,7 @@
 		
 		return select field
 	*/	
-	if(!function_exists("wc_post_select_options")):
+	if ( ! function_exists( "wc_post_select_options" ) ) :
 		function wc_post_select_options( $post_type ) {
 
 			if ( empty( $post_type ) ) {
@@ -2181,11 +2455,34 @@
 						}
 					}
 
+					$part_title = ( $post_type == 'rep_products' ) ? get_post_meta( $brand_id, '_part_title', true ) : '';
+					$brand_title = ( !empty( $part_title ) ) ? $part_title : $brand_title;
+
 					$wc_options .= '<option value="' . $brand_id . '">' . $extra_field . $brand_title . '</option>';
+
+					if ( $post_type == 'rep_products' ) {
+						//Let's list sub_parts.
+						$sub_parts = get_post_meta( $brand_id, '_sub_parts_arr', true );
+
+						if ( ! empty( $sub_parts ) ) {
+							foreach ( $sub_parts as $sub_part ) {
+								if ( $sub_part != 'default' ) {
+									$_Vpart = ( $sub_part == 'default' ) ? '' : $sub_part;
+									$_title 	= get_post_meta( $brand_id, $_Vpart . '_part_title', true );
+									$extra_field = get_post_meta( $brand_id, $_Vpart . '_stock_code', true );
+									$extra_field = ( ! empty( $extra_field ) ) ? $extra_field . ' | ' : '';
+									if ( ! empty( $_title ) ) {
+										$wc_options .= '<option value="post' . $brand_id . '__'. $sub_part .'">--' . $extra_field . $_title . '</option>';
+									}
+								}
+							}
+						}
+					}
 				}
 			} else {
-				return esc_html_e( 'Sorry nothing to display!', 'computer-repair-shop' );
+				$wc_options .= '<option>' . esc_html__( 'Sorry nothing to display!', 'computer-repair-shop' ) . '</option>';
 			}
+			wp_reset_postdata(); //important
 
 			$wc_options .= '</select>';
 
@@ -2271,8 +2568,9 @@
 					}
 				}
 			} else {
-				return esc_html_e("Sorry nothing to display!", "computer-repair-shop");
+				$wc_options .= '<option>' . esc_html__("Sorry nothing to display!", "computer-repair-shop") . '</option>';
 			}
+			wp_reset_postdata(); //important
 
 			$wc_options .= '</select>';
 
@@ -2317,7 +2615,7 @@
 			$computer_repair_items_meta = $wpdb->prefix.'wc_cr_order_itemmeta';
 			
 			$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d AND `order_item_type`='extras'", $order_id);
-			$items_result = $wpdb->get_results($select_items_query);
+			$items_result = $wpdb->get_results($select_items_query); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		
 			$extras_total = 0;
 			$extra_tax 	 = 0;
@@ -2325,10 +2623,10 @@
 			foreach($items_result as $item) {
 				$order_item_id 	 = $item->order_item_id;
 				
-				$wc_extra_qty		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_extra_qty'", $order_item_id ) );
-				$wc_extra_price		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_extra_price'", $order_item_id ) );
+				$wc_extra_qty		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_extra_qty'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wc_extra_price		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_extra_price'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				
-				$wc_extra_tax		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_extra_tax'", $order_item_id ) );
+				$wc_extra_tax		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_extra_tax'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 				$wc_extra_price 	= (empty($wc_extra_price->meta_value)) ? 0 : $wc_extra_price->meta_value;
 				$wc_extra_qty 		= (empty($wc_extra_qty->meta_value)) ? 0 : $wc_extra_qty->meta_value;
@@ -2351,14 +2649,14 @@
 			$service_tax 	 = 0;
 
 			$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d AND `order_item_type`='services'", $order_id );
-			$items_result = $wpdb->get_results($select_items_query);
+			$items_result = $wpdb->get_results($select_items_query); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			
 			foreach($items_result as $item) {
 				$order_item_id 	 = $item->order_item_id;
 				
-				$wc_service_qty		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_service_qty'", $order_item_id ) );
-				$wc_service_price	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_service_price'", $order_item_id ) );
-				$wc_service_tax		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_service_tax'", $order_item_id ) );
+				$wc_service_qty		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_service_qty'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wc_service_price	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_service_price'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wc_service_tax		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_service_tax'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 				$row_total =	(float)$wc_service_price->meta_value*(float)$wc_service_qty->meta_value;
 
@@ -2380,14 +2678,14 @@
 			$part_tax 	 = 0;
 
 			$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d AND `order_item_type`='parts'", $order_id );
-			$items_result = $wpdb->get_results($select_items_query);
+			$items_result = $wpdb->get_results($select_items_query); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			
 			foreach($items_result as $item) {
 				$order_item_id 	 = $item->order_item_id;
 				
-				$wc_part_qty		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_part_qty'", $order_item_id ) );
-				$wc_part_price		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_part_price'", $order_item_id ) );
-				$wc_part_tax		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_part_tax'", $order_item_id ) );
+				$wc_part_qty		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_part_qty'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wc_part_price		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_part_price'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wc_part_tax		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_part_tax'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				
 				$row_total =	(float)$wc_part_price->meta_value*(float)$wc_part_qty->meta_value;	
 
@@ -2408,14 +2706,14 @@
 			$products_tax 	 	= 0;
 
 			$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d AND `order_item_type`='products'", $order_id );
-			$items_result 		= $wpdb->get_results($select_items_query);
+			$items_result 		= $wpdb->get_results($select_items_query); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			
 			foreach($items_result as $item) {
 				$order_item_id 	 = $item->order_item_id;
 				
-				$wc_product_qty		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_product_qty'", $order_item_id ) );
-				$wc_product_price	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_product_price'", $order_item_id ) );
-				$wc_product_tax		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_product_tax'", $order_item_id ) );
+				$wc_product_qty		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_product_qty'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wc_product_price	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_product_price'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wc_product_tax		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_product_tax'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 				$row_total 			=	(float)$wc_product_price->meta_value*(float)$wc_product_qty->meta_value;	
 
@@ -2459,6 +2757,9 @@
 				$receiving      = $PAYMENT_STATUS_OBJ->wc_return_receivings_total( $post_id );
 				$theBalance     = $grand_total-$receiving;
 				return round( $theBalance, 3 );
+			} elseif ( $term == "received" ) {
+				$receiving      = $PAYMENT_STATUS_OBJ->wc_return_receivings_total( $post_id );
+				return round( $receiving, 3 );
 			}
 		}
 	endif;
@@ -2497,22 +2798,24 @@
 			$computer_repair_taxes 	= $wpdb->prefix.'wc_cr_taxes';
 
 			$select_query 	= "SELECT * FROM `".$computer_repair_taxes."` WHERE `tax_status`='active'";
-			$select_results = $wpdb->get_results($select_query);
+			$select_results = $wpdb->get_results($select_query); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			
 			$output = '';
-			foreach($select_results as $result) {
 
-				if($result->tax_id == $selected_field) {
-					$selected = 'selected="selected"';
-				} else {
-					$selected = '';
-				}
-
-				$output .= '<option '.$selected.' value="'.esc_attr($result->$field_to_select).'">';
-				$output .= esc_attr($result->tax_name);
-				$output .= '</option>';
-
-			} // End Foreach	
+			if ( ! empty( $select_results ) ) {
+				foreach( $select_results as $result ) {
+					if ( $result->tax_id == $selected_field ) {
+						$selected = 'selected="selected"';
+					} else {
+						$selected = '';
+					}
+					$output .= '<option ' . $selected . ' value="' . esc_attr( $result->$field_to_select ) . '">';
+					$output .= esc_attr( $result->tax_name );
+					$output .= '</option>';
+				} // End Foreach	
+			} else {
+				$output .= '<option value="">You have not defined any tax rate yet please go to tax setting page and click add new tax.</option>';
+			}
 
 			return $output;
 		}
@@ -2535,7 +2838,7 @@
 			global $wpdb;
 
 			$field_to_select 	= "status_slug";
-			$selected_field 	= $wc_selected_status;
+			$selected_field 	= ! empty( $wc_selected_status ) ? $wc_selected_status : 'neworder';
 
 			if(!isset($selected_field)) {
 				$selected_field = "";
@@ -2545,7 +2848,7 @@
 			$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
 
 			$select_query 	= "SELECT * FROM `".$computer_repair_job_status."` WHERE `status_status`='active'";
-			$select_results = $wpdb->get_results($select_query);
+			$select_results = $wpdb->get_results($select_query); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			
 			$output = '';
 			foreach($select_results as $result) {
@@ -2566,6 +2869,18 @@
 		}
 	endif;
 
+	if ( ! function_exists( 'wcrb_admin_post_storage' ) ) :
+		function wcrb_admin_post_storage() {
+			global $wp_query,
+				$post;
+			
+			if( ! is_admin() ) {
+				return;
+			}
+			$wp_query->post = $post;
+		}
+		add_action( 'loop_start', 'wcrb_admin_post_storage' );
+	endif;
 
 	/**
 	 * Function Creates Device Options
@@ -2647,6 +2962,8 @@
 
 				endforeach;
 			endif;
+			wp_reset_postdata(); //important
+			wp_reset_query(); //important
 
 			return $output;
 		}
@@ -2661,7 +2978,7 @@
 	 * Created links with <li> around it for my Account with Job statuses.
 	 *	
 	 */
-	if(!function_exists("wc_generate_status_links_myaccount")):
+	if ( ! function_exists( "wc_generate_status_links_myaccount" ) ):
 		function wc_generate_status_links_myaccount( $woo_end_point ) {
 			global $wpdb;
 
@@ -2681,7 +2998,7 @@
 			$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
 
 			$select_query 	= "SELECT * FROM `".$computer_repair_job_status."` WHERE `status_status`='active'";
-			$select_results = $wpdb->get_results($select_query);
+			$select_results = $wpdb->get_results($select_query); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			
 			$output = '';
 			foreach($select_results as $result) {
@@ -2703,136 +3020,44 @@
 		}
 	endif;
 
-	/**
-	 * Function Returns jobs 
-	 * 
-	 * Returns job tables
-	 * 
-	 * Filter jobs by customer and job status
-	 */
-	if ( ! function_exists( 'wc_print_jobs_by_customer_table' ) ):
-		function wc_print_jobs_by_customer_table( $job_status, $customer_id, $page_slug ) {
-			if ( ! is_user_logged_in() ) {
-				return esc_html__( 'You are not logged in.', 'computer-repair-shop' );
-				exit;
-			} 
+	if ( ! function_exists( "wc_generate_estimate_links_myaccount" ) ):
+		function wc_generate_estimate_links_myaccount( $woo_end_point ) {
+			$estimate_status = "";
 
-			if ( empty( $customer_id ) ) {
-				return esc_html__( 'Requires a customer id.', 'computer-repair-shop' );
-				exit;	
+			if ( isset( $_GET['estimate_status'] ) && ! empty( $_GET['estimate_status'] ) ) {
+				$estimate_status = sanitize_text_field( $_GET['estimate_status'] );
 			}
+			
+			$woo_end_point = ( ! empty( $woo_end_point ) && $woo_end_point == 'rb-repair-estimates' ) ? 'rb-repair-estimates/' : '';
+			$woo_end_point = ( isset( $_GET['page_id'] ) && isset( $_GET['rb-repair-estimates'] ) ) ? '&rb-repair-estimates' : $woo_end_point;
 
-			$page_id     = get_queried_object_id();
-			$user_role   = wc_get_user_roles_by_user_id( $customer_id );
-			$loadAllJobs = 'NO';
+			$_status_link = ( isset( $_GET['page_id'] ) ) ? '&estimate_screen=yes&estimate_status' : '?estimate_screen=yes&estimate_status';
+			
+			$_approved_sel = ( $estimate_status == 'approved' ) ? 'class="active"' : '';
+			$_rej_sel 	   = ( $estimate_status == 'rejected' ) ? 'class="active"' : '';
+			$_all_sel 	   = ( empty( $estimate_status ) || $estimate_status == 'all' ) ? 'class="active"' : '';
 
-			if ( in_array( 'customer', $user_role ) ) {
-				$user_role_string = '_customer';
-			} elseif ( in_array( 'technician', $user_role ) ) {
-				$user_role_string = '_technician';
-			} elseif ( in_array( 'administrator', $user_role ) ) {
-				$user_role_string = '_technician';
+			//Table
+			$output = '';
 
-				$loadAllJobs = 'YES';
-			} elseif ( in_array( 'store_manager', $user_role ) ) {
-				$user_role_string = '_technician';
+			$output .= '<li '.$_all_sel.'>';
+			$output .= '<a href="' . get_the_permalink() . $woo_end_point . $_status_link . '='.esc_attr('all').'">';
+			$output .= esc_html__( 'All', 'computer-repair-shop' );
+			$output .= '</a></li>';
 
-				$loadAllJobs = 'YES';
-			} else {
-				$user_role_string = '_customer';
-			}
+			$output .= '<li '.$_approved_sel.'>';
+			$output .= '<a href="' . get_the_permalink() . $woo_end_point . $_status_link . '='.esc_attr('approved').'">';
+			$output .= esc_html__( 'Approved', 'computer-repair-shop' );
+			$output .= '</a></li>';
 
-			$meta_query_b = array(
-				'key' 		=> $user_role_string,
-				'value' 	=> $customer_id,
-				'compare' 	=> '=',
-			);
-			$meta_query_b = ( $loadAllJobs == 'YES' ) ? array() : $meta_query_b;
+			$output .= '<li '.$_rej_sel.'>';
+			$output .= '<a href="' . get_the_permalink() . $woo_end_point . $_status_link . '='.esc_attr('rejected').'">';
+			$output .= esc_html__( 'Rejected', 'computer-repair-shop' );
+			$output .= '</a></li>';
 
-			if ( isset( $_GET["job_status"] ) && ! empty( $_GET["job_status"] ) && $_GET["job_status"] != 'all' ):
-				$meta_query_arr = array(
-										$meta_query_b,
-										array(
-											'key'		=> '_wc_order_status',
-											'value'		=> sanitize_text_field( $_GET['job_status'] ),
-											'compare'	=> '=',
-										)
-									);
-			else: 						
-				$meta_query_arr = array( $meta_query_b );
-			endif;	
-
-			//WordPress Query for Rep Jobs
-			$jobs_args = array(
-				'post_type' 		=> 'rep_jobs',
-				'orderby'			=> 'id',
-				'order' 			=> 'DESC',
-				'posts_per_page' 	=> -1,
-				'post_status'		=> array('publish','draft'),
-				'meta_query' 		=> $meta_query_arr,
-			);
-
-			$jobs_query = new WP_Query( $jobs_args );
-
-			$content = '<div class="jobs_table_list"><table>';
-
-			$content .= '<thead><tr>';
-			$content .= '<th>' . esc_html__( 'ID', 'computer-repair-shop' ) . '</th>';
-			$content .= '<th>' . esc_html__( 'Case#', 'computer-repair-shop' ) . '</th>';
-			$content .= '<th>' . esc_html__( 'Assigned To', 'computer-repair-shop' ) . '</th>';
-			$content .= '<th>' . esc_html__( 'Order Date', 'computer-repair-shop') . '</th>';
-			$content .= '<th>' . esc_html__( 'Total', 'computer-repair-shop' ) . '</th>';
-			$content .= '<th>' . esc_html__( 'Order Status', 'computer-repair-shop' ) . '</th>';
-			$content .= '<th>' . esc_html__( 'Payment', 'computer-repair-shop' ) . '</th>';
-			$content .= '<th>' . esc_html__( 'View', 'computer-repair-shop' ) . '</th>';
-			$content .= '</tr></thead><tbody>';
-
-			if ( $jobs_query->have_posts() ): while( $jobs_query->have_posts() ): 
-				$jobs_query->the_post();
-
-				$job_id 		= $jobs_query->post->ID;
-				$case_number 	= get_post_meta( $job_id, '_case_number', true ); 
-				$order_date 	= get_the_date( '', $job_id);
-				$payment_status = get_post_meta( $job_id, '_wc_payment_status_label', true );
-				$job_status		= get_post_meta( $job_id, '_wc_order_status_label', true );
-				$order_total 	= wc_order_grand_total( $job_id, 'grand_total' );
-				$order_total	= wc_cr_currency_format( $order_total );
-				$technician 	= get_post_meta( $job_id, '_technician', true );
-
-				$tech_name = "";
-				if(!empty($technician)) : 
-					$tech_user 		= get_user_by( 'id', $technician );
-					$tech_name 		=  $tech_user->first_name . ' ' . $tech_user->last_name;
-				endif; 
-
-				$content .= '<tr>';
-				$content .= '<td>' . esc_html( $job_id ) . '</td>';
-				$content .= '<td>' . esc_html( $case_number ) . '</td>';
-				$content .= '<td>' . esc_html( $tech_name ) . '</td>';
-				$content .= '<td>' . esc_html( $order_date ) . '</td>';
-				$content .= '<td>' . esc_html( $order_total ) . '</td>';
-				$content .= '<td>' . esc_html( $job_status ) . '</td>';
-				$content .= '<td>' . esc_html( $payment_status ) . '</td>';
-
-				$cas_num_slug = ( isset( $page_slug ) && ! empty( $page_slug ) ) ? '/rb-repair-orders/?wc_case_number' : '?wc_case_number';
-				$cas_num_slug = ( isset( $_GET['page_id'] ) ) ? '&wc_case_number' : $cas_num_slug;
-				$cas_num_slug = ( isset( $_GET['page_id'] ) && isset( $_GET['rb-repair-orders'] ) ) ? '&rb-repair-orders&wc_case_number' : $cas_num_slug;
-
-				$content .= '<td><a href="'.get_the_permalink( $page_id ) . $cas_num_slug . '=' . esc_attr( $case_number ) . '&print=yes&order_id=' . esc_attr( $job_id ) . '">' . esc_html__( 'View', 'computer-repair-shop' ) . '</a></td>';
-				$content .= '</tr>';
-
-			endwhile;
-			else:
-				$content .= esc_html__( 'No job found!', 'computer-repair-shop' );
-			endif;
-
-			$content .= "</tbody></table><!-- Table Ends here. --></div>";
-
-			wp_reset_postdata();
-
-			return $content;
+			return $output;
 		}
-	endif;	
+	endif;
 
 	/**
 	 * Function Returns Status Label
@@ -2853,7 +3078,7 @@
 			$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
 
 			$select_query 	= "SELECT * FROM `".$computer_repair_job_status."` WHERE `status_slug`= %s";
-			$select_results = $wpdb->get_row( $wpdb->prepare( $select_query, $wc_status_slug ) );
+			$select_results = $wpdb->get_row( $wpdb->prepare( $select_query, $wc_status_slug ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			
 			$output = $select_results->status_name;
 
@@ -2894,9 +3119,28 @@
 			$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
 
 			$select_query 	= "SELECT * FROM `".$computer_repair_job_status."` WHERE `status_slug`= %s";
-			$select_results = $wpdb->get_row( $wpdb->prepare( $select_query, $wc_status_slug ) );
+			$select_results = $wpdb->get_row( $wpdb->prepare( $select_query, $wc_status_slug ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			
 			$output = ( isset( $select_results->status_id ) && ! empty( $select_results->status_id ) ) ? $select_results->status_id : '';
+
+			return $output;
+		}
+	endif;
+
+	if ( ! function_exists( 'wc_return_status_invoice_label' ) ):
+		function wc_return_status_invoice_label( $wc_status_slug ) {
+			global $wpdb;
+
+			if ( ! isset( $wc_status_slug ) ) {
+				$wc_status_slug = "";
+			}
+			//Table
+			$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
+
+			$select_query 	= "SELECT * FROM `".$computer_repair_job_status."` WHERE `status_slug`= %s";
+			$select_results = $wpdb->get_row( $wpdb->prepare( $select_query, $wc_status_slug ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			
+			$output = ( isset( $select_results->invoice_label ) && ! empty( $select_results->invoice_label ) ) ? $select_results->invoice_label : '';
 
 			return $output;
 		}
@@ -2921,7 +3165,7 @@
 			$computer_repair_taxes 	= $wpdb->prefix.'wc_cr_taxes';
 
 			$select_query 	= "SELECT * FROM `".$computer_repair_taxes."` WHERE `tax_id`= %d";
-			$select_results = $wpdb->get_row( $wpdb->prepare( $select_query, $wc_rate_to_return ) );
+			$select_results = $wpdb->get_row( $wpdb->prepare( $select_query, $wc_rate_to_return ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 			if ( null !== $select_results ) {
 				$output = $select_results->tax_rate;
@@ -2955,7 +3199,7 @@
 			$computer_repair_taxes 	= $wpdb->prefix.'wc_cr_taxes';
 
 			$select_query 	= "SELECT * FROM `".$computer_repair_taxes."` WHERE `tax_rate`= %s AND `tax_status`='active'";
-			$select_results = $wpdb->get_row( $wpdb->prepare( $select_query, $wc_id_to_return ) );
+			$select_results = $wpdb->get_row( $wpdb->prepare( $select_query, $wc_id_to_return ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			
 			if( $select_results ) {
 				$output = $select_results->tax_id;
@@ -2967,29 +3211,62 @@
 		}
 	endif;
 
-	
 	/*
-		* Returns Number of Jobs
-		*
-		* Accepts User ID 
-		* Accepts user type (Customer and Technician)
-	*/
-	if(!function_exists("wc_return_jobs_by_user")) {
-		function wc_return_jobs_by_user($user_id, $user_type) {
-			//_technician //_customer
+	 * Returns Jobs/Estimates by User with multiple options
+	 *
+	 * @param int $user_id User ID
+	 * @param string $user_type User type ('customer' or 'technician')
+	 * @param array $args Additional arguments:
+	 *    - 'post_type' => 'rep_jobs' or 'rep_estimates' (default: 'rep_jobs')
+	 *    - 'return' => 'count' or 'ids' or 'objects' (default: 'count')
+	 *    - 'status' => Post status filter (default: any)
+	 *    - 'limit' => Number of posts to return (default: -1 for all)
+	 * @return int|array|object Based on return parameter
+	 */
+	if ( ! function_exists( 'wc_return_jobs_by_user' ) ) {
+		function wc_return_jobs_by_user( $user_id, $user_type, $args = array() ) {
+			// Set defaults
+			$defaults = array(
+				'post_type' => 'rep_jobs',
+				'return'    => 'count',
+				'status'    => 'any',
+				'limit'     => -1,
+			);
+			
+			$args = wp_parse_args($args, $defaults);
+			
+			// Validate user_type
+			$user_type = ($user_type == "customer") ? "_customer" : "_technician";    
 
-			$user_type = ($user_type == "customer") ? "_customer" : "_technician";	
+			// Build query arguments
+			$query_args = array(
+				'post_type'      => $args['post_type'],
+				'meta_key'       => $user_type, 
+				'meta_value'     => $user_id,
+				'posts_per_page' => $args['limit'],
+				'post_status'    => $args['status'],
+			);
+			
+			// Set fields based on return type
+			if ($args['return'] === 'ids') {
+				$query_args['fields'] = 'ids';
+			} elseif ($args['return'] === 'count') {
+				$query_args['fields'] = '';
+			}
+			// For 'objects', don't set fields (default WP_Post objects)
 
-			$query = new WP_Query(
-								array( 
-									'post_type' => 'rep_jobs',
-									'meta_key' 	=> $user_type, 
-									'meta_value' => $user_id 
-								)
-							);
-			return $query->found_posts;
-
-			wp_reset_postdata();
+			$query = new WP_Query($query_args);
+			
+			// Return based on parameters
+			switch ($args['return']) {
+				case 'ids':
+					return $query->posts;
+				case 'objects':
+					return $query->posts;
+				case 'count':
+				default:
+					return $query->found_posts;
+			}
 		}
 	}
 
@@ -3006,20 +3283,81 @@
 	endif;	
 
 	/*
+		* Sends Email to Technician
+		*
+		* Requires Job ID to send Email to technician. 
+		* Sends Job Status Email
+	*/
+	if ( ! function_exists( "wcrb_send_technician_update_email" ) ) :
+		function wcrb_send_technician_update_email( $job_id ) {
+			global $wpdb, $WCRB_EMAILS;
+
+			if ( empty( $job_id ) ) { return; }
+			if ( get_post_type( $job_id ) != 'rep_jobs' ) { return; }
+
+			$customer_id 		= get_post_meta( $job_id, "_technician", true );
+			$status_label 		= get_post_meta( $job_id, "_wc_order_status_label", true );
+			$wc_order_status 	= get_post_meta( $job_id, '_wc_order_status', true );
+
+			if ( empty( $customer_id ) ) {
+				return;
+			}
+			$user_info 	 = get_userdata( $customer_id );
+			$user_name 	 = $user_info->first_name . ' ' . $user_info->last_name;
+			$user_email  = $user_info->user_email;
+
+			if ( empty ( $user_email ) ) { return; }
+
+			$menu_name_p 	= get_option( 'menu_name_p' );
+			$to 			= $user_email;
+
+			$subject = esc_html__( 'A job is assigned to you!', 'computer-repair-shop' ) . ' | ' . esc_html( $menu_name_p );
+
+			$body = esc_html__( 'Hi', 'computer-repair-shop' ) . ' ' . $user_name . '<br>';
+			$body .= '<h2>' . esc_html__( 'A job have been assigned to you.', 'computer-repair-shop' ) . '</h2>';
+			$body .= '<p>' . esc_html__( 'The details of job are attached in PDF.', 'computer-repair-shop' ) . '</p>';
+
+			$customerLabel      = get_post_meta( $job_id, "_customer_label", true );
+			$body .= '<p>' . esc_html__( 'Customer', 'computer-repair-shop' ) . ' : ' . esc_html__( $customerLabel ) . '</p>';
+
+			$_arguments = array( 'attach_pdf_invoice' => $job_id, 'attachment_type' => 'work_order' );
+			$WCRB_EMAILS->send_email( $to, $subject, $body, $_arguments );
+
+			//Record Job History
+			$arguments = array(
+				'job_id'        => $job_id,
+				'name'          => esc_html__( 'Work order email sent to technician', 'computer-repair-shop' ),
+				'type'          => 'public',
+				'field'         => '_notification_update_email',
+				'change_detail' => sprintf(
+					esc_html__( 'Email sent to %s', 'computer-repair-shop' ),
+					sanitize_email( $user_email ) // Added email sanitization
+				)
+			);
+			
+			$wc_job_history_logs = WCRB_JOB_HISTORY_LOGS::getInstance();
+			$wc_job_history_logs->wc_record_job_history( $arguments );
+		} //wc_cr_send_customer_update_email
+	endif;
+
+	/*
 		* Sends Email to Customer
 		*
 		* Requires Job ID to send Email to customer. 
 		* Sends Job Status Email
 	*/
-	if(!function_exists("wc_cr_send_customer_update_email")):
+	if ( ! function_exists( "wc_cr_send_customer_update_email" ) ) :
 		function wc_cr_send_customer_update_email( $job_id ) {
-			global $wpdb;
+			global $wpdb, $WCRB_EMAILS;
 
 			if ( empty( $job_id ) ) {
 				return;
 			}
 			$postType = get_post_type( $job_id ) ;
 
+			if ( $postType != 'rep_jobs' ) {
+				return;
+			}
 
 			$customer_id 		= get_post_meta( $job_id, "_customer", true );
 			$status_label 		= get_post_meta( $job_id, "_wc_order_status_label", true );
@@ -3030,10 +3368,10 @@
 
 			if(!empty($wc_order_status) && is_numeric($wc_order_status)) {
 				$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
-				$wc_status_row 					= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_job_status} WHERE `status_id` = %d", $wc_order_status ) );
+				$wc_status_row 					= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_job_status} WHERE `status_id` = %d", $wc_order_status ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 				$status_name 			= $wc_status_row->status_name;
-				$message 				= $wc_status_row->status_email_message;
+				$message 				= stripslashes( $wc_status_row->status_email_message );
 			}
 
 			if ( empty( $customer_id ) ) {
@@ -3050,23 +3388,17 @@
 			}
 
 			$menu_name_p 	= get_option( 'menu_name_p' );
-
 			$to 			= $user_email;
 
-			if ( $postType == 'rep_estimates' ) {
-				$subject = esc_html__( 'You have received an estimate!', 'computer-repair-shop' ) . ' | ' . esc_html( $menu_name_p );
-			} else {
-				$subject = esc_html__( 'Your Job Status is Updated!', 'computer-repair-shop' ) . ' | ' . esc_html( $menu_name_p );
-			}
-			
+			$subject = esc_html__( 'Your Job Status is Updated.', 'computer-repair-shop' ) . ' | ' . esc_html( $menu_name_p );
+
 			$headers 		= array('Content-Type: text/html; charset=UTF-8');
 
 			$body           = esc_html__( 'Hi', 'computer-repair-shop' ) . ' ' . $user_name . '<br>';
 			
-			$body .= ( $postType == 'rep_estimates' ) ? '<h2>' . esc_html__( 'We have prepared an estimate for you.', 'computer-repair-shop' ) . '</h2>' : '<h2>' . esc_html__( 'Your Job Status Is Updated.', 'computer-repair-shop' ) . '</h2>';
+			$body .= '<h2>' . esc_html__( 'Your Job Status Is Updated.', 'computer-repair-shop' ) . '</h2>';
 
 			if ( ! empty( $message ) ) {
-				$body		.= '<p>' . nl2br( $message ) . '</p>';
 				//Replace here.
 				$order_total 	= wc_order_grand_total( $job_id, 'grand_total' );
 				$order_total	= wc_cr_currency_format( $order_total );
@@ -3082,49 +3414,157 @@
 						$available_devices .= ' - ' . return_device_label( $device_post_id );
 					}
 				}
-				$body = str_replace( '{{customer_name}}', $user_name, $body );
-				$body = str_replace( '{{device_name}}', $available_devices, $body );
-				$body = str_replace( '{{order_total}}', $order_total, $body );
-				$body = str_replace( '{{order_balance}}', $order_balance, $message );
+				$message = str_replace( '{{customer_name}}', $user_name, $message );
+				$message = str_replace( '{{device_name}}', $available_devices, $message );
+				$message = str_replace( '{{order_total}}', $order_total, $message );
+				$message = str_replace( '{{order_balance}}', $order_balance, $message );
+				//Replaced Msg
+				$body		.= '<p>' . wpautop( esc_textarea( $message ) ) . '</p>';
 			} else {
-				$body .= ( $postType == 'rep_estimates' ) ? "<p>".esc_html__("Your estimate details are listed below. You can approve or reject estimate as per your choice. If you have questions please get in touch.", "computer-repair-shop")."</p>" : "<p>".esc_html__("Your Job update is below if you have any questions please reach us.", "computer-repair-shop")."</p>";
+				$body .= "<p>".esc_html__("Your Job update is below if you have any questions please reach us.", "computer-repair-shop")."</p>";
 			}
 
 			$status_check_link = wc_rb_return_status_check_link( $job_id );
 
-			if ( ! empty ( $status_check_link ) && $postType != 'rep_estimates' ) {
+			if ( ! empty ( $status_check_link ) ) {
 				$body .= '<h3>' . esc_html__( 'Check job status online', 'computer-repair-shop' ) . '</h3>';
 				$body .= '<p><a href="' . $status_check_link . '">' . esc_html__( 'Click to open in browser' ) . '</a></p>'; 
 			}
 
-			if ( $postType == 'rep_estimates' ) {
-				$body .= '<h3>' . esc_html__( 'Approve/Reject the Estimate', 'computer-repair-shop' ) . '</h3>';
-				$selected_page = get_option( 'wc_rb_status_check_page_id' );
+			$body .= '<div class="repair_box">' . wc_add_outlook_styles(wc_print_order_invoice( $job_id, 'email' )) . '</div>';
 
-				if ( empty( $selected_page ) ) {
-					$body .= '<p>' . esc_html__( 'Please ask site admin to turn on estimate acceptance or rejection feature.', 'computer-repair-shop' ) . '</p>';
-				} else {
-					$page_link = get_the_permalink( $selected_page );
-					$case_number = get_post_meta( $job_id, '_case_number', true );
+			$_arguments = array( 'attach_pdf_invoice' => $job_id );
+			$WCRB_EMAILS->send_email( $to, $subject, $body, $_arguments );
+
+			//Record Job History
+			$arguments = array(
+				'job_id'        => $job_id,
+				'name'          => esc_html__( 'Status update email sent to customer', 'computer-repair-shop' ),
+				'type'          => 'public',
+				'field'         => '_notification_update_email',
+				'change_detail' => sprintf(
+					esc_html__( 'Email sent to %s', 'computer-repair-shop' ),
+					sanitize_email( $user_email ) // Added email sanitization
+				)
+			);
+			
+			$wc_job_history_logs = WCRB_JOB_HISTORY_LOGS::getInstance();
+			$wc_job_history_logs->wc_record_job_history( $arguments );
+		} //wc_cr_send_customer_update_email
+	endif;
+
+	if( ! function_exists( 'wc_add_outlook_styles' ) ) :
+		function wc_add_outlook_styles($content) {
+			// Array of patterns and replacements for comprehensive Outlook styling
+			$replacements = array(
+				// Style main heading rows
+				'/<tr class="heading">\s*<td colspan="(\d+)">\s*([^<]+)\s*<\/td>\s*<\/tr>/i' => 
+					'<tr class="heading" style="background-color: #eeeeee !important; border-bottom: 1px solid #dddddd !important; font-weight: bold !important;">
+						<td colspan="$1" style="background-color: #eeeeee !important; border-bottom: 1px solid #dddddd !important; font-weight: bold !important; padding: 12px 8px !important; text-align: center !important;">
+							$2
+						</td>
+					</tr>',
 					
-					$appro_params = array( 'estimate_id' => $job_id, 'case_number' => $case_number, 'choice' => 'approved' );
-					$reje_params  = array( 'estimate_id' => $job_id, 'case_number' => $case_number, 'choice' => 'rejected' );
+				// Style estimate heading rows  
+				'/<tr class="heading estimate">\s*<td colspan="(\d+)">\s*([^<]+)\s*<\/td>\s*<\/tr>/i' =>
+					'<tr class="heading estimate" style="background-color: #000000 !important; border-bottom: 1px solid #dddddd !important; font-weight: bold !important; padding: 10px 5px !important; text-align: center !important;">
+						<td colspan="$1" style="background-color: #000000 !important; border-bottom: 1px solid #dddddd !important; font-weight: bold !important; padding: 12px 8px !important; text-align: center !important; color: #ffffff !important; font-size: 18px !important; letter-spacing: 2px !important;">
+							$2
+						</td>
+					</tr>',
 					
-					$body .= '<p><a href="' . esc_url( add_query_arg( $appro_params, $page_link ) ) . '">' . esc_html__( 'Approve Estimate', 'computer-repair-shop' ) . '</a></p>';
-					$body .= '<p><a href="' . esc_url( add_query_arg( $reje_params, $page_link ) ) . '">' . esc_html__( 'Reject Estimate', 'computer-repair-shop' ) . '</a></p>';
-				}
-				
+				// Style special head rows (table headers)
+				'/<tr class="heading special_head">/i' =>
+					'<tr class="heading special_head" style="background-color: #f5f5f5 !important; border-bottom: 2px solid #dddddd !important; font-weight: bold !important;">',
+					
+				// Style all table cells with padding
+				'/<td([^>]*)>/i' =>
+					'<td$1 style="padding: 8px 5px !important; vertical-align: top !important; border: 1px solid #f0f0f0 !important;">',
+					
+				// Style table header cells
+				'/<th([^>]*)>/i' =>
+					'<th$1 style="background-color: #eeeeee !important; border-bottom: 2px solid #dddddd !important; font-weight: bold !important; padding: 10px 8px !important; text-align: left !important;">',
+					
+				// Style product/service/extra rows
+				'/<tr class="item-row ([^"]*)">/i' =>
+					'<tr class="item-row $1" style="border-bottom: 1px solid #f0f0f0 !important;">',
+					
+				// Style invoice totals tables
+				'/<div class="invoice_totals"><table>/i' =>
+					'<div class="invoice_totals" style="clear: both; display: table; content: \'\'; width: 100%; margin: 20px 0;"><table style="border: 1px solid #ededed !important; width: 250px !important; max-width: 250px !important; text-align: right !important; float: right !important; margin-bottom: 15px !important; background-color: #f9f9f9 !important;">',
+					
+				// Style total rows in invoice totals
+				'/<tr><th>([^<]+)<\/th><td>([^<]+)<\/td><\/tr>/i' =>
+					'<tr style="border-bottom: 1px solid #eeeeee !important;">
+						<th style="background-color: #f5f5f5 !important; border-bottom: 1px solid #dddddd !important; font-weight: bold !important; padding: 10px 8px !important; text-align: left !important;">$1</th>
+						<td style="padding: 10px 8px !important; font-weight: bold !important; text-align: right !important; border-bottom: 1px solid #eeeeee !important;">$2</td>
+					</tr>',
+					
+				// Style buttons
+				'/<button([^>]*)class="([^"]*button[^"]*)"([^>]*)>/i' =>
+					'<button$1class="$2"$3 style="background-color: #0073aa !important; color: #ffffff !important; padding: 12px 20px !important; border: none !important; border-radius: 4px !important; font-weight: bold !important; text-decoration: none !important; display: inline-block !important; margin: 5px !important; cursor: pointer !important;">',
+					
+				// Style links that are buttons
+				'/<a([^>]*)class="([^"]*button[^"]*)"([^>]*)>/i' =>
+					'<a$1class="$2"$3 style="background-color: #0073aa !important; color: #ffffff !important; padding: 12px 20px !important; border: none !important; border-radius: 4px !important; font-weight: bold !important; text-decoration: none !important; display: inline-block !important; margin: 5px !important;">'
+			);
+			
+			// Apply all replacements
+			foreach ($replacements as $pattern => $replacement) {
+				$content = preg_replace($pattern, $replacement, $content);
 			}
 			
-			$body       .= '<div class="repair_box">' . wc_print_order_invoice( $job_id, 'email' ) . '</div>';
-
-			$body_output = wc_rs_get_email_head();
-			$body_output .= $body;
-			$body_output .= wc_rs_get_email_footer();
-
-			wp_mail( $to, $subject, $body_output, $headers );
+			// Additional specific replacements for complex patterns
+			$content = str_replace(
+				array(
+					'<table cellpadding="0" cellspacing="0">',
+					'<table class="mb-twenty">',
+					'<table class="invoice-items">',
+					'<div class="invoice_totals"><table><tbody>',
+					'<tr class="top">',
+					'<tr class="information">',
+					'<tr class="details">'
+				),
+				array(
+					'<table cellpadding="0" cellspacing="0" style="width: 100% !important; border-collapse: collapse !important; mso-table-lspace: 0pt !important; mso-table-rspace: 0pt !important;">',
+					'<table class="mb-twenty" style="width: 100% !important; border-collapse: collapse !important; margin-bottom: 20px !important; mso-table-lspace: 0pt !important; mso-table-rspace: 0pt !important;">',
+					'<table class="invoice-items" style="width: 100% !important; border-collapse: collapse !important; margin-bottom: 15px !important; mso-table-lspace: 0pt !important; mso-table-rspace: 0pt !important;">',
+					'<div class="invoice_totals" style="clear: both; display: table; content: \'\'; width: 100%;"><table style="border: 1px solid #ededed !important; width: 250px !important; max-width: 250px !important; text-align: right !important; float: right !important; margin-bottom: 15px !important; background-color: #f9f9f9 !important;"><tbody>',
+					'<tr class="top" style="border-bottom: 2px solid #eeeeee !important;">',
+					'<tr class="information" style="background-color: #fafafa !important;">',
+					'<tr class="details" style="background-color: #f8f8f8 !important; border-left: 3px solid #0073aa !important;">'
+				),
+				$content
+			);
+			
+			// Add inline styles to specific elements that need them
+			$content = preg_replace_callback(
+				'/<td class="([^"]*)">([^<]*)<\/td>/i',
+				function($matches) {
+					$class = $matches[1];
+					$content = $matches[2];
+					
+					$style = "padding: 8px 5px !important; vertical-align: top !important; border: 1px solid #f0f0f0 !important;";
+					
+					// Add specific styles based on class
+					if (strpos($class, 'text-left') !== false) {
+						$style .= " text-align: left !important;";
+					}
+					if (strpos($class, 'text-center') !== false) {
+						$style .= " text-align: center !important;";
+					}
+					if (strpos($class, 'wc_price') !== false || strpos($class, 'wc_tax') !== false || strpos($class, 'wc_product_price_total') !== false) {
+						$style .= " text-align: right !important; font-family: monospace !important;";
+					}
+					
+					return '<td class="' . $class . '" style="' . $style . '">' . $content . '</td>';
+				},
+				$content
+			);
+			
+			return $content;
 		}
-	endif;	
+	endif;
 
 	/**
 	* Check if WooCommerce is activated
@@ -3149,6 +3589,7 @@
 			if ( rb_is_woocommerce_activated() ) :
 				$new_menu_item = array(
 									'rb-repair-orders' => esc_html__( 'Repair Orders', 'computer-repair-shop' ),
+									'rb-repair-estimates' => esc_html__( 'Repair Estimates', 'computer-repair-shop' ),
 									'rb-request-quote' => esc_html__( 'Request Quote', 'computer-repair-shop' ),
 								);
 
@@ -3163,13 +3604,24 @@
 		add_action( 'init', 'wc_rb_rewriter_woo_pages' );
 		function wc_rb_rewriter_woo_pages() {
 			add_rewrite_endpoint( 'rb-repair-orders', EP_PAGES );
+			add_rewrite_endpoint( 'rb-repair-estimates', EP_PAGES );
 			add_rewrite_endpoint( 'rb-request-quote', EP_PAGES );
 		}
 
 		add_action( 'woocommerce_account_rb-repair-orders_endpoint', 'wc_rb_repair_orders_endpoint_woo' );
 		function wc_rb_repair_orders_endpoint_woo() {
+			global $WCRB_MY_ACCOUNT;
+			wp_enqueue_script("foundation-js");
+			//wp_enqueue_script("wc-cr-js");
+			//wp_enqueue_script("select2");
+			wp_enqueue_style( 'foundation-css');
+			wp_enqueue_style( 'plugin-styles-wc' );
+			wp_enqueue_style("intl-tel-input");
+			wp_enqueue_script("intl-tel-input");
+
 			$current_user 	= wp_get_current_user();
 			$customer_id	= $current_user->ID;
+			$allowedHTML 	= wc_return_allowed_tags();
 
 			if( isset( $_GET["print"] ) && isset( $_GET["order_id"] ) && ! empty( $_GET["order_id"] ) ):
 				$the_order_id     = sanitize_text_field( $_GET["order_id"] );
@@ -3179,6 +3631,12 @@
 				if($case_number != $curr_case_number) {
 					echo esc_html__("You do not have permission to view this record.", "computer-repair-shop");
 				} else {
+					$order_id = $the_order_id;
+					$generatedHTML = "<div class='callout success'><div class='orderstatusholder'>";
+					$generatedHTML .= wcrb_return_job_history( $order_id );
+					$generatedHTML .= '</div></div>';
+					
+					echo wp_kses( $generatedHTML, $allowedHTML );
 					wc_computer_repair_print_functionality();
 				}
 			else:
@@ -3188,21 +3646,78 @@
 				echo "<div class='job_status_holder'><ul class='horizontal wc_menu'>";
 				$allowed_html = wc_return_allowed_tags();
 				$optionsGenerated = wc_generate_status_links_myaccount( 'rb-repair-orders' );
-				echo wp_kses($optionsGenerated, $allowed_html);
+				echo wp_kses( $optionsGenerated, $allowed_html );
 				echo "</ul></div>";
 
 				$job_status = "all";
-				$allowedHTML = wc_return_allowed_tags();
-				$generatedHTML = wc_print_jobs_by_customer_table( $job_status, $customer_id, 'rb-repair-orders' );
-				echo wp_kses($generatedHTML, $allowedHTML);
+				
+				$generatedHTML = $WCRB_MY_ACCOUNT->wc_print_jobs_by_customer_table( $job_status, $customer_id, 'rb-repair-orders' );
+				echo wp_kses( $generatedHTML, $allowedHTML );
+			endif;
+		}
+
+		add_action( 'woocommerce_account_rb-repair-estimates_endpoint', 'wc_rb_repair_estimates_endpoint_woo' );
+		function wc_rb_repair_estimates_endpoint_woo() {
+			global $WCRB_MY_ACCOUNT;
+			wp_enqueue_script("foundation-js");
+			//wp_enqueue_script("wc-cr-js");
+			//wp_enqueue_script("select2");
+			wp_enqueue_style( 'foundation-css');
+			wp_enqueue_style( 'plugin-styles-wc' );
+			wp_enqueue_style("intl-tel-input");
+			wp_enqueue_script("intl-tel-input");
+			
+			$current_user 	= wp_get_current_user();
+			$customer_id	= $current_user->ID;
+			$allowedHTML 	= wc_return_allowed_tags();
+
+			if( isset( $_GET["print"] ) && isset( $_GET["order_id"] ) && ! empty( $_GET["order_id"] ) ):
+				$the_order_id     = sanitize_text_field( $_GET["order_id"] );
+				$case_number      = get_post_meta( $the_order_id, '_case_number', true );
+				$curr_case_number = ( isset( $_GET["wc_case_number"] ) ) ? sanitize_text_field( $_GET["wc_case_number"] ) : "";
+
+				if($case_number != $curr_case_number) {
+					echo esc_html__("You do not have permission to view this record.", "computer-repair-shop");
+				} else {
+					$order_id = $the_order_id;
+					$generatedHTML = "<div class='callout success'><div class='orderstatusholder'>";
+					$generatedHTML .= wcrb_return_job_history( $order_id );
+					$generatedHTML .= '</div></div>';
+					
+					echo wp_kses( $generatedHTML, $allowedHTML );
+					wc_computer_repair_print_functionality();
+				}
+			else:
+				echo '<h2>' . esc_html__( 'Welcome', 'computer-repair-shop' ) . ' ' . esc_html( $current_user->user_firstname ) . ' ' . esc_html( $current_user->user_lastname ) . '</h2>';
+				echo "<p>".esc_html__("Here you can check your jobs and their statuses also you can request new quote.", "computer-repair-shop")."</p>";
+				echo "<h3>".esc_html__("Filter Jobs", "computer-repair-shop")."</h3>";		
+				echo "<div class='job_status_holder'><ul class='horizontal wc_menu'>";
+				$allowed_html = wc_return_allowed_tags();
+				$optionsGenerated = wc_generate_estimate_links_myaccount( 'rb-repair-estimates' );
+				echo wp_kses( $optionsGenerated, $allowed_html );
+				echo "</ul></div>";
+
+				$job_status = "all";
+				
+				$generatedHTML = $WCRB_MY_ACCOUNT->wc_print_estimates_by_customer_table( $job_status, $customer_id, 'rb-repair-estimates' );
+				echo wp_kses( $generatedHTML, $allowedHTML );
 			endif;
 		}
 
 		add_action( 'woocommerce_account_rb-request-quote_endpoint', 'wc_rb_request_quote_endpoint_woo' );
 		function wc_rb_request_quote_endpoint_woo() {
-			$requestFormHtml = wc_book_my_service();
+			$wc_account_booking_form = get_option( 'wc_account_booking_form' );
+        
+			if( $wc_account_booking_form == 'with_type' ) {
+				$requestFormHtml = WCRB_TYPE_GROUPED_SERVICE();
+			} elseif ( $wc_account_booking_form == 'warranty_booking' ) {
+				$requestFormHtml = wc_book_my_warranty();
+			} else {
+				$requestFormHtml = wc_book_my_service();
+			}
+
 			$allowedTags 	 = wc_return_allowed_tags();
-			echo wp_kses($requestFormHtml, $allowedTags);
+			echo wp_kses( $requestFormHtml, $allowedTags );
 		}
 	}
 
@@ -3348,7 +3863,7 @@
 			}
 			$licenseState = ( isset( $purchase_arr['license_state'] ) && ! empty( $purchase_arr['license_state'] ) ) ? $purchase_arr['license_state'] : '';
 
-			if($licenseState != "valid") {
+			if ( $licenseState != "valid" ) {
 				return FALSE;
 			}
 			$licenseExpiry 	= ( isset( $purchase_arr['support_until'] ) && ! empty( $purchase_arr['support_until'] ) ) ? $purchase_arr['support_until'] : '';
@@ -3413,139 +3928,6 @@
 	endif;
 
 	/**
-	 * Record Job History
-	 * 
-	 * Inserts data into History Table. 
-	 * PreFix following >> wc_cr_job_history 
-	 * Example wp_ >> wp_wc_cr_job_history
-	 * 
-	 * $args = array("job_id" => , "name" => , "type" => , "field" => , "change_detail" => )
-	 */
-	if(!function_exists("wc_record_job_history")) {
-		function wc_record_job_history( $args ) {
-			global $wpdb;
-
-			if(!is_array($args)) {
-				return;
-			}
-
-			$computer_repair_history 	= $wpdb->prefix.'wc_cr_job_history';
-
-			$datetimest     = wp_date( 'Y-m-d H:i:s' );
-			$user_id 		= get_current_user_id();
-			$job_id 		= (isset($args["job_id"])) ? $args["job_id"] : "";
-			$name 			= (isset($args["name"])) ? $args["name"] : "";
-			$type 			= (isset($args["type"])) ? $args["type"] : "private";
-			$field 			= (isset($args["field"])) ? $args["field"] : "";
-			$change_detail 	= (isset($args["change_detail"])) ? $args["change_detail"] : "";
-			$emailCustomer 	= ( isset( $args['emailCustomer'] ) ) ? $args['emailCustomer'] : 'NO';
-
-			if ( empty( $user_id ) || empty( $job_id ) ) {
-				return esc_html__("Missing id or Job ID", "computer-repair-shop");
-			}
-			//job_id	name	type	field	change_detail
-			$insert_query = "INSERT INTO 
-								`".$computer_repair_history."` 
-							VALUES
-								(NULL, %s, %d, %s, %s, %s, %s, %d)";
-			$wpdb->query(
-					$wpdb->prepare($insert_query, array( $datetimest, $job_id, $name, $type, $field, $change_detail, $user_id))
-			);
-			$history_id = $wpdb->insert_id;
-
-			if ( $emailCustomer == 'YES' ) {
-				wc_send_history_log_to_customer( $history_id );
-			}
-
-			return esc_html__("You have added manual log.", "computer-repair-shop");
-		} //EndFunction
-	}
-
-	if ( !function_exists( 'wc_send_history_log_to_customer' ) ) :
-		/**
-		 * Send History log to Customer email
-		 * takes argument History ID
-		 * 
-		 * @Since 3.72
-		 */
-		function wc_send_history_log_to_customer( $history_id ) {
-			global $wpdb;
-
-			if ( empty( $history_id ) ) {
-				return;
-			}
-
-			$computer_repair_history 	= $wpdb->prefix.'wc_cr_job_history';
-
-			$wc_history_status	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_history} WHERE `history_id` = %d", $history_id ) );
-			
-			$history_id			= $wc_history_status->history_id;
-			$datetime 			= $wc_history_status->datetime;
-			$job_id 			= $wc_history_status->job_id;
-			$name 				= $wc_history_status->name;
-			$type 				= $wc_history_status->type;
-			$field 				= $wc_history_status->field;
-			$change_detail 		= $wc_history_status->change_detail;
-			$user_id 			= $wc_history_status->user_id;
-
-			if ( $type != 'public' ) {
-				return; // Anything else public needs to return.
-			}
-			if ( empty( $name ) ) {
-				return;
-			}
-
-			// Let's get customer details now.
-			if( empty( $job_id ) ) {
-				return;
-			}
-
-			$customer_id 		= get_post_meta( $job_id, '_customer', true );
-			$status_label 		= get_post_meta( $job_id, '_wc_order_status_label', true );
-			$wc_order_status 	= get_post_meta( $job_id, '_wc_order_status', true );
-
-			$ext_message = "";
-			
-			if ( empty( $customer_id ) ) {
-				return;
-			}
-			$user_info 		= get_userdata( $customer_id );
-			$user_name 		= $user_info->first_name . " " . $user_info->last_name;
-			$user_email 	= $user_info->user_email;
-
-			if ( empty( $user_email ) ) {
-				return;
-			}
-			$menu_name_p 	= get_option( "menu_name_p" );
-
-			$to 			= $user_email;
-			$subject 		= esc_html__("Manual message added to your job!", "computer-repair-shop") . " | " . esc_html($menu_name_p);
-			$headers 		= array('Content-Type: text/html; charset=UTF-8');
-
-			$body	 		= "<h2>" . esc_html__( "A manual message added to your job by staff.", "computer-repair-shop" ) . "</h2>";
-			
-			$body 			.= ( ! empty( $name ) ) ? '<p>' . nl2br( $name ) . '</p>' : '';
-
-			$the_site_url 	 = get_option( 'siteurl' );
-
-			$body 			.= '<p>' . esc_html__( 'To view all details please visit our site.', 'computer-repair-shop' ) . $the_site_url . '<br><br>' . esc_html__( ' Your case# is: ') . get_the_title( $job_id ) . '</p>';
-
-			$status_check_link = wc_rb_return_status_check_link( $job_id );
-
-			if ( ! empty ( $status_check_link ) ) {
-				$body .= '<h3>' . esc_html__( 'Check job status online', 'computer-repair-shop' ) . '</h3>';
-				$body .= '<p><a href="' . $status_check_link . '">' . esc_html__( 'Click to open in browser' ) . '</a></p>'; 
-			}
-
-			$body_output  = wc_rs_get_email_head();
-			$body_output .= $body;
-			$body_output .= wc_rs_get_email_footer();
-
-			wp_mail( $to, $subject, $body_output, $headers );
-		}
-	endif;
-
-	/**
 	 * WC repairBuddy Status Check link
 	 * Only Sends if exists
 	 * 
@@ -3576,166 +3958,69 @@
 		}
 	}
 
-	/*
-	 * WC Add Job History Logs 
-	 * 
-	 * From Job Page
-	 */
-	if(!function_exists("wc_add_job_history_manually")) {
-		function wc_add_job_history_manually() {
-			global $wpdb;
-
-			if(isset($_POST["recordID"])) {	
-				$args = array(
-					"job_id" 		=> sanitize_text_field( $_POST["recordID"] ), 
-					"name" 			=> sanitize_textarea_field( $_POST["recordName"] ), 
-					"type" 			=> sanitize_text_field( $_POST["recordType"] ), 
-					"emailCustomer" => sanitize_text_field( $_POST["emailCustomer"] ),
-					"field" 		=> "", 
-					"change_detail" => ""
-				);
-				$message = wc_record_job_history($args);
-
-				$values['success'] = "YES";
-			} else {
-				$message = esc_html__("Order Id missing, make sure post exists or published.", "computer-repair-shop");
-				$values['success'] = "NO";
-			}
-			$values['message'] = $message;
-
-			wp_send_json($values);
-			wp_die();
-		}
-		add_action( 'wp_ajax_wc_add_job_history_manually', 'wc_add_job_history_manually');
-	}
-
-	/**
-	 * List order History
-	 * Takes the Job or Post ID
-	 * 
-	 * Returns history HTML in <li>
-	 */
-	if(!function_exists("wc_list_job_history")){
-		function wc_list_job_history($job_id, $type) {
-			global $wpdb;
-
-			$computer_repair_history 	= $wpdb->prefix.'wc_cr_job_history';
-
-			if(empty($job_id)) {
+	if ( ! function_exists( 'wcrb_download_pdf_link' ) ) {
+		function wcrb_download_pdf_link( $job_id ) {
+			if ( empty( $job_id ) ) {
 				return;
 			}
-			$type = (!empty($type)) ? $type : "all";
-			
-			$type_display = ($type == "public") ? "hide" : "show";
 
-			if($type == "all") {
-				$select_items_query = "SELECT * FROM `{$computer_repair_history}` WHERE `job_id`= %s ORDER BY `history_id` DESC";
-				$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $job_id ) );
-			} elseif($type == "private" || $type == "public") {
-				$select_items_query = "SELECT * FROM `{$computer_repair_history}` WHERE `job_id`= %d AND `type`= %s ORDER BY `history_id` DESC";
-				$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $job_id, $type ) );
+			$get_status_link = get_option( 'wc_rb_status_check_page_id' );
+
+			if ( empty ( $get_status_link ) ) {
+				$get_status_link = get_option( 'wc_rb_my_account_page_id' );
 			}
-			
-			$content = '';
-			
-			foreach($items_result as $item) {
-				$history_id 	= $item->history_id;
-				$datetime 		= $item->datetime;
-				$job_id 		= $item->job_id;
-				$name 			= $item->name;
-				$type 			= ( ! empty( $item->type ) ) ? $item->type : 'public';
-				$field 			= $item->field;
-				$change_detail 	= $item->change_detail;
-				$user_id 		= $item->user_id;
 
-				$user_info 		= get_userdata( $user_id );
-				$first_name 	= $user_info->first_name;
-				$last_name 		= $user_info->last_name;
+			$thePermalink  = get_the_permalink( $get_status_link );
+			$theCaseNumber = get_post_meta( $job_id, '_case_number', true );
 
-				$date_format	= get_option( 'date_format' );
-				$time_format	= get_option( 'time_format' );
+			if ( empty ( $thePermalink ) || empty ( $theCaseNumber ) ) {
+				return;
+			} else {
+				$args = array( 'case_number' => $theCaseNumber, 'job_id' => $job_id, 'dl_pdf' => 'yes' );
+				$theRetunLink = add_query_arg( $args, $thePermalink );
+				return $theRetunLink;
+			}
+		}
+	}
 
-				$formated_date =  date($date_format, strtotime($datetime));
-				$formated_time =  date($time_format, strtotime($datetime));
+	if ( ! function_exists( 'wcrb_on_plugins_loaded_front' ) ) :
+		function wcrb_on_plugins_loaded_front() {
+			if ( isset( $_GET['case_number'] ) && ! empty( $_GET['case_number'] ) && isset( $_GET['job_id'] ) && ! empty( $_GET['job_id'] ) && isset( $_GET['dl_pdf'] ) && $_GET['dl_pdf'] == 'yes' ) {
+				$_thecasenumber = sanitize_text_field( $_GET['case_number'] );
+				$_thejobid		= sanitize_text_field( $_GET['job_id'] );
+				
+				$WCRB_PDF_MAKER = WCRB_PDF_MAKER::getInstance();
+				$WCRB_PDF_MAKER->generate_repair_estimate_invoice( $_thejobid, $_thecasenumber );
+			}
+		}
+		add_action( 'init', 'wcrb_on_plugins_loaded_front' );
+	endif;
 
-				$content .= '<li data-history-id="'.$history_id.'" class="note note_'.$type.'">
-							<div class="note_content">
-								<p>
-									'.$name;
+	/**
+	 * WC repairBuddy Get Review Link
+	 * 
+	 * @Since 3.8111
+	 * @package Computer Repair Shop
+	 */
+	if ( ! function_exists( 'wc_rb_return_get_feedback_link' ) ) {
+		function wc_rb_return_get_feedback_link( $feedback_id, $job_id ) {
+			if ( empty( $job_id ) ) {
+				return;
+			}
+			$wc_rb_get_feedback_page_id = get_option( 'wc_rb_get_feedback_page_id' );
+			$theCaseNumber = get_post_meta( $job_id, '_case_number', true );
 
-				if ( $field == '_wc_device_data' ) {
-					if ( !empty( $change_detail ) ) {
-						$change_detail = unserialize($change_detail);
+			if ( empty( $wc_rb_get_feedback_page_id ) ) {
+				return;
+			}
+			$page_link 	 = get_the_permalink( $wc_rb_get_feedback_page_id );
 
-						$counter = 0;
-						foreach ( $change_detail as $device_detail ) {
-							$content .= ( $counter != 0 ) ? '<br>' : '';
+			$feedback_id = ( empty( $feedback_id ) ) ? 'NO' : $feedback_id;
 
-							$content .= '<strong> ';
-							$content .= ( isset( $device_detail['device_post_id'] ) ) ? return_device_label( $device_detail['device_post_id'] ) . ' | ' : '';
-							$content .= ( isset( $device_detail['device_id'] ) ) ? $device_detail['device_id'] . ' | ' : '';
-							if ( $type_display != 'hide' ) {
-								$content .= ( isset( $device_detail['device_login'] ) ) ? $device_detail['device_login'] . ' | ' : '';
-							}
-							$content .= ( isset( $device_detail['device_note'] ) ) ? $device_detail['device_note'] : '';
-							$content .= '</strong>';
+			$_params = array( 'review_id' => $feedback_id, 'case_number' => $theCaseNumber, 'job_id' => $job_id );
+			$page_link = add_query_arg( $_params, $page_link );
 
-							$counter++;
-						}
-					}
-				} elseif ( $field == 'payment_table' ) {
-					if ( ! empty( $change_detail ) ) {
-						global $PAYMENT_STATUS_OBJ;
-						$change_detail = unserialize( $change_detail );
-
-						$Hformated_date =  date( $date_format, strtotime( $change_detail['date'] ) );
-						$Hformated_time =  date( $time_format, strtotime( $change_detail['date'] ) );
-
-						$receiv_info 	= get_userdata( $change_detail['receiver_id'] );
-						$theName 		= $receiv_info->first_name;
-						$theName 		.= ' ' . $receiv_info->last_name;
-
-						$theName		= ( empty( $theName ) ) ? $receiv_info->user_login : $theName;
-
-						$content .= ' { <strong>' . esc_html__( 'Date', 'computer-repair-shop' ) . '</strong> : ' . $Hformated_date . ' ' . $Hformated_time . ' } ';
-						$content .= ' { <strong>' . esc_html__( 'Receiver', 'computer-repair-shop' ) . '</strong> : ' . $theName . ' } ';
-						$content .= ' { <strong>' . esc_html__( 'Method', 'computer-repair-shop' ) . '</strong> : ' . $PAYMENT_STATUS_OBJ->wc_payment_method_label( $change_detail['method'] ) . ' } ';
-						$content .= ' { <strong>' . esc_html__( 'Payment Status', 'computer-repair-shop' ) . '</strong> : ' . wc_return_payment_status( $change_detail['payment_status'] ) . ' } ';
-						$wc_note_label = ( empty( get_option( 'wc_note_label' ) ) ) ? esc_html__( 'Note', 'computer-repair-shop' ) : get_option( 'wc_note_label' );
-						$content .= ' { <strong>' . esc_html( $wc_note_label ) . '</strong> : ' . stripslashes( $change_detail['note'] ) . ' } ';
-						$content .= ' { <strong>' . esc_html__( 'Amount', 'computer-repair-shop' ) . '</strong> : ' . wc_cr_currency_format( $change_detail['amount'] ) . ' } ';
-					}
-				} elseif( $field == 'stock_management' ) {
-					if ( ! empty( $change_detail ) ) {
-						$change_detail = unserialize( $change_detail );
-
-						if ( is_array( $change_detail ) ) {
-							foreach( $change_detail as $change_arr ) {
-								$productID = ( isset( $change_arr['product_id'] ) ) ? $change_arr['product_id'] : '';
-								$qty 	   = ( isset( $change_arr['qty'] ) ) ? $change_arr['qty'] : '';
-								$content .= ' { <strong>' . esc_html__( 'Product Id', 'computer-repair-shop' ) . ' </strong> : ' . $productID . ', ';
-								$content .= ' <strong>' . esc_html__( 'Qty', 'computer-repair-shop' ) . ' </strong> : ' . $qty . '}, ';
-							}
-						}
-					}
-				} else {
-					$content .= '<strong> '.$change_detail.'</strong>';
-				}
-
-				if($type_display != 'hide'): 
-					$content .= '<span class="typelabel">'.$type.'</span>';
-				endif;
-
-				$content .= '</p>
-							</div>
-							<p class="meta">
-								<abbr class="exact-date" title="'.$datetime.'">
-									'.$formated_date." ".$formated_time.'					
-								</abbr>
-								by '.$first_name.' '.$last_name.'
-							</p></li>';
-			}//EndForEach
-			return (!empty($content)) ? $content : esc_html__("No history found.", "computer-repair-shop");
+			return ( ! empty( $page_link ) ) ? $page_link : '';
 		}
 	}
 
@@ -4057,18 +4342,18 @@
 
 	if(!function_exists("wc_cr_new_purchase_link")) {
 		function wc_cr_new_purchase_link( $screen ) {
-			if($screen == "license") {
+			$pro_url = ( ! defined( 'REPAIRBUDDY_PRO_URL' ) ) ? esc_url( 'https://www.webfulcreations.com/products/computer-repair-shop-crm-wordpress-plugin/' ) : REPAIRBUDDY_PRO_URL;
+			if ( $screen == "license" ) {
 				$output = '<div class="purchase_banner_wc">';
 				$output .= '<h2>'.esc_html__("If you don't have license or want to purchase another one click link below.", "computer-repair-shop").'</h2>';
-				$output .= '<a href="https://www.webfulcreations.com/products/computer-repair-shop-crm-wordpress-plugin/" 
+				$output .= '<a href="' . esc_url( $pro_url ) . '" 
 				class="button btn-secondary secondary-btn primary" 
 				target="_blank">'.esc_html__("Purchase License", "computer-repair-shop").'</a>';
 				$output .= '<p>'.esc_html__("Please check email for your account details to get your purchase code after buying plugin.", "computer-repair-shop").'</p>';
 				$output .= '</div>';
 			} else {
-				$output = '<h2>Print and This detail is available only in Premium Version. <a href="https://www.webfulcreations.com/products/computer-repair-shop-crm-wordpress-plugin/" class="button btn-primary primary-btn primary" style="color:#FFF;background:orange;text-transform:uppercase;border:0px;" target="_blank">Check Details</a></h2>';
+				$output = '<h2>Print and This detail is available only in Premium Version. <a href="' . esc_url( $pro_url ) . '" class="button btn-primary primary-btn primary" style="color:#FFF;background:orange;text-transform:uppercase;border:0px;" target="_blank">Check Details</a></h2>';
 			}
-
 			return $output;
 		}
 	}
@@ -4088,7 +4373,7 @@
 					$image 					= wp_get_attachment_image_src( $custom_logo_id , 'full' );
 					$computer_repair_logo 	= $image[0];
 				}
-                $content .= '<img src="'.esc_url($computer_repair_logo).'" class="'.esc_attr($image_class).'" />';
+                $content .= '<img src="'.esc_url($computer_repair_logo).'" class="'.esc_attr( $image_class ).'" />';
             }
 			return $content;
 		}
@@ -4124,9 +4409,15 @@
 				'id' => array(),
 				'for'	=> array()
 			),
+			'i' => array(
+				'data-star' => array(),
+				'class' => array(),
+			),
 			'input' => array(
 				'class' => array(),
 				'id' => array(),
+				'data-identifier' => array(),
+				'data-security' => array(),
 				'type'	=> array(),
 				'name'	=> array(),
 				'required' => array(),
@@ -4135,6 +4426,10 @@
 				'checked' => array(),
 				'step'	=> array(),
 				'list'	=> array(),
+				'disabled' => array(),
+				'readonly' => array(),
+				'data-target' => array(),
+				'title_target' => array(),
 			),
 			'textarea' => array(
 				'class' => array(),
@@ -4146,16 +4441,23 @@
 				'cols'	=> array(),
 				'rows' => array()
 			),
+			'optgroup' => array(
+				'label' => array(),
+			),
 			'select' => array(
 				'class' => array(),
 				'id' => array(),
 				'name'	=> array(),
 				'required' => array(),
 				'data-security' => array(),
+				'data-device-id' => array(),
 				'data-placeholder' => array(),
 				'data-exclude_type' => array(),
 				'data-display_stock' => array(),
 				'data-post' => array(),
+				'data-type' => array(),
+				'data-value' => array(),
+				'recordid' => array(),
 				'data-label' => array(),
 				'style' => array(),
 			),
@@ -4168,10 +4470,13 @@
 				'id' => array(),
 				'for'	=> array(),
 				'type' => array(),
+				'data-bs-toggle' => array(),
+				'data-bs-target' => array(),
 				'data-open' => array(),
 				'data-close' => array(),
-				'data-type' => array(),
+				'data-type' => array(), 'recordid' => array(), 'data-value' => array(),
 				'data-job-id' => array(),
+				'data-part-identifier' => array(),
 				'data-toggle' => array()
 			),
 			'fieldset' => array(
@@ -4184,181 +4489,36 @@
 				'id' => array(),
 			),
 			'a' => array(
-				'class' => array(),
-				'id' => array(),
-				'href'	=> array(),
-				'title'	=> array(),
-				'target' => array(),
-				'recordid' => array(),
-				'data-open' => array(),
-				'data-type' => array(),
-				'data-value' => array(),
-				'style' => array(),
-				'dt_brand_device' => array(),
-				'dt_brand_id' => array(),
-				'dt_device_type' => array(),
-				'dt_type_id' => array(),
-				'checkbox-toggle-group' => array(),
-				'dt_brand_g_id' => array(),
+				'class' 				=> array(), 'id' 					=> array(), 
+				'href'					=> array(), 'title'					=> array(),
+				'target' 				=> array(), 'recordid' 				=> array(),
+				'data-open' 			=> array(), 'data-type' 			=> array(),
+				'data-value' 			=> array(), 'style' 				=> array(),
+				'dt_brand_device' 		=> array(), 'dt_brand_id' 			=> array(),
+				'dt_device_type' 		=> array(), 'dt_type_id' 			=> array(),
+				'dt_device_type_id' 	=> array(), 'dt_device_brand_id'	=> array(),
+				'checkbox-toggle-group' => array(), 'data-security' 		=> array(),
+				'dt_brand_g_id' 		=> array(), 'data-identifier' 		=> array(),
+				'data-job-id' 			=> array(),	'target'				=> array(),
+				'data-alert-msg' 		=> array(), 'data-bs-toggle' 		=> array(),
+				'data-bs-target'		=> array()
 			),
-			'table' => array(
-				'class' => array(),
-				'id' => array(),
-				'cellpadding' => array(),
-				'cellspacing' => array()
-			),
-			'thead' => array(
-				'class' => array(),
-				'id' => array()
-			),
-			'tbody' => array(
-				'class' => array(),
-				'id' => array()
-			),
-			'tr' => array(
-				'class' => array(),
-				'id' => array()
-			),
-			'th' => array(
-				'class' => array(),
-				'id' => array(),
-				'colspan' => array(),
-				'data-colname' => array()
-			),
-			'td' => array(
-				'class' => array(),
-				'id' => array(),
-				'colspan' => array(),
-				'data-colname' => array()
-			),
-			'img' => array(
-				'class' => array(),
-				'id' => array(),
-				'src' => array(),
-				'alt' => array()
-			),
-			'h2' => array(
-				'class' => array(),
-				'id' 	=> array(),
-			),
-			'ul' => array(
-				'class' => array(),
-				'id' 	=> array(),
-				'data-accordion'	=> array(),
-				'data-multi-expand'	=> array(),
-				'data-allow-all-closed' => array(),
-			),
-			'li' => array(
-				'class' => array(),
-				'id' 	=> array(),
-				'data-accordion-item' => array(),
-			),
-			'h3' => array(),
-			'h4' => array(),
-			'h5' => array(),
-			'h6' => array(),
-			'p' => array(
-				'class' => array()
-			),
-			'br' => array(),
-			'em' => array(),
-			'em' => array(),
-			'hr' => array(),
-			'pre' => array(),
-			'small' => array(),
-			'strong' => array(),
-			'span' => array(
-				'class' => array()
-			)
+			'table' => array( 'class' => array(), 'id' => array(), 'cellpadding' => array(), 'cellspacing' => array() ),
+			'thead' => array( 'class' => array(), 'id' => array() ),
+			'tbody' => array( 'class' => array(), 'id' => array() ),
+			'tr' => array( 'class' => array(), 'id' => array() ),
+			'th' => array( 'class' => array(), 'id' => array(), 'colspan' => array(), 'data-colname' => array(), 'data-label' => array() ),
+			'td' => array( 'class' => array(), 'id' => array(), 'colspan' => array(), 'data-colname' => array(), 'data-label' => array(), 'data-bs-toggle' => array(), 'data-bs-title' => array() ),
+			'img' => array( 'class' => array(), 'id' => array(), 'src' => array(), 'alt' => array() ),
+			'h2' => array( 'class' => array(), 'id' => array(), ),
+			'ul' => array( 'class' => array(), 'id' => array(), 'data-accordion'	=> array(), 'data-multi-expand'	=> array(), 'data-allow-all-closed' => array(), ),
+			'ol' => array(), 'li' => array( 'class' => array(), 'id' => array(), 'data-accordion-item' => array(), ), 'h1' => array(), 'h3' => array(), 'h4' => array(), 'h5' => array(), 'h6' => array(), 'p' => array( 'class' => array() ), 'br' => array(), 'em' => array(), 'em' => array(), 'hr' => array(), 'pre' => array(), 'small' => array(),
+			'strong' => array( 'class' => array(), 'title' => array() ), 
+			'span' => array( 'class' => array() ),
+			'style' => array( 'type' => array() ), 'head' => array(), 'body' => array(), 'html' => array(),
 		);
 
 			return $allowed_tags;
-		}
-	endif;
-
-	/**
-	 * Return Job Devices
-	 * takes job ID 
-	 * Takes return type , job_html
-	 * 
-	 * @since 3.75
-	 */
-	if( !function_exists( 'wc_return_job_devices' ) ) :
-		function wc_return_job_devices( $job_id, $return_type) {
-
-			if ( empty( $job_id ) ) {
-				return;
-			}
-			
-			$return_type = ( empty( $return_type ) ) ? 'job_html' : $return_type;
-
-			$wc_device_data = get_post_meta( $job_id, '_wc_device_data', true );
-
-			if ( empty( $wc_device_data ) ) {
-				wc_set_new_device_format( $job_id );
-				$wc_device_data = get_post_meta( $job_id, '_wc_device_data', true );
-			}
-
-			$wc_pin_code_field       = get_option( 'wc_pin_code_field' );
-			$wc_device_label         = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
-			$wc_device_id_imei_label = ( empty( get_option( 'wc_device_id_imei_label' ) ) ) ? esc_html__( 'ID/IMEI', 'computer-repair-shop' ) : get_option( 'wc_device_id_imei_label' );
-
-			$content = '<table class="grey-bg wc_table"><thead><tr>';
-
-			$content .= '<th>' . $wc_device_label . '</th>';
-			$content .= '<th>' . $wc_device_id_imei_label . '</th>';
-
-			if ( $wc_pin_code_field == 'on' ):
-				$wc_pin_code_label	  = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
-				$content .= '<th>' . esc_html( $wc_pin_code_label ) . '</th>';
-			endif;
-			$wc_note_label = ( empty( get_option( 'wc_note_label' ) ) ) ? esc_html__( 'Note', 'computer-repair-shop' ) : get_option( 'wc_note_label' );
-			$content .= '<th>' . esc_html( $wc_note_label ) . '</th>';
-
-			$content .= '</tr></thead>';
-			$content .= '<tbody class="devices_body">';
-
-			if ( is_array( $wc_device_data ) && !empty( $wc_device_data ) ) :
-				foreach ( $wc_device_data as $device_data ) :
-
-					$deive_note     = ( isset($device_data['device_note']) ) ? $device_data['device_note'] : '';
-					$device_post_id = ( isset($device_data['device_post_id']) ) ? $device_data['device_post_id'] : '';
-					$device_id      = ( isset($device_data['device_id']) ) ? $device_data['device_id'] : '';
-
-					$content .= '<tr class="item-row wc_devices_row">';
-
-					$content .= '<td class="wc_device_name"><a class="delme delmewedit" href="#" title="Remove row"><span class="dashicons dashicons-trash"></span></a><a class="editme editmedevice" href="#" title="Edit row"><span class="dashicons dashicons-edit"></span></a>';
-					$device_label = return_device_label( $device_post_id );
-					$content .= $device_label;
-					$content .= '<input type="hidden" name="device_post_name_html[]" value="' . $device_label . '">';
-					$content .= '<input type="hidden" name="device_post_id_html[]" value="' . $device_post_id . '">';
-					$content .= '</td>';
-
-					$content .= '<td class="wc_device_serial">';
-					$content .= $device_id;
-					$content .= '<input type="hidden" name="device_serial_id_html[]" value="' . $device_id . '">';
-					$content .= '</td>';
-
-					if ( $wc_pin_code_field == 'on' ):
-						$content .= '<td class="wc_device_pin">';
-						$content .= $device_data['device_login'];
-						$content .= '<input type="hidden" name="device_login_html[]" value="' . $device_data['device_login'] . '">';
-						$content .= '</td>';
-					endif;
-
-					$content .= '<td class="wc_device_note">';
-					$content .= $deive_note;
-					$content .= '<input type="hidden" name="device_note_html[]" value="' . $deive_note . '">';
-					$content .= '</td>';
-
-					$content .= '</tr>';
-
-				endforeach;
-			endif;
-
-			$content .= '</tbody>';
-			$content .= '</table>';
-			return $content;
 		}
 	endif;
 
@@ -4369,7 +4529,7 @@
 	 * 
 	 * @Since 3.75
 	 */
-	if ( !function_exists( 'wc_set_new_device_format' ) ) {
+	if ( ! function_exists( 'wc_set_new_device_format' ) ) {
 		function wc_set_new_device_format( $job_id ) {
 			if ( empty( $job_id ) ) {
 				return;
@@ -4406,61 +4566,6 @@
 	}
 
 	/**
-	 * Add new Device Row
-	 * Get Device information
-	 * returns HTML row
-	 */
-	if(!function_exists("wc_add_device_row")) {
-		function wc_add_device_row() {
-			
-			$wc_pin_code_field     = get_option( 'wc_pin_code_field' );
-
-			$device_post_id_html   = ( isset( $_POST['device_post_id_html'] ) && !empty( $_POST['device_post_id_html'] ) ) ? sanitize_text_field( $_POST['device_post_id_html'] ) : '';
-			$device_serial_id_html = ( isset( $_POST['device_serial_id_html'] ) && !empty( $_POST['device_serial_id_html'] ) ) ? sanitize_text_field( $_POST['device_serial_id_html'] ) : '';
-			$device_login_html     = ( isset( $_POST['device_login_html'] ) && !empty( $_POST['device_login_html'] ) ) ? sanitize_text_field( $_POST['device_login_html'] ) : '';
-			$device_note_html      = ( isset( $_POST['device_note_html'] ) && !empty( $_POST['device_note_html'] ) ) ? sanitize_text_field( $_POST['device_note_html'] ) : ''; 		
-			
-			if ( !empty( $device_post_id_html ) || !empty( $device_serial_id_html ) ) {
-
-				$content .= '<tr class="item-row wc_devices_row">';
-
-				$content .= '<td class="wc_device_name"><a class="delme delmewedit" href="#" title="Remove row"><span class="dashicons dashicons-trash"></span></a>
-				<a class="editme editmedevice" href="#" title="Edit row"><span class="dashicons dashicons-edit"></span></a>';
-				$device_label = return_device_label( $device_post_id_html );
-				$content .= $device_label;
-				$content .= '<input type="hidden" name="device_post_name_html[]" value="' . $device_label . '">';
-				$content .= '<input type="hidden" name="device_post_id_html[]" value="' . $device_post_id_html . '">';
-				$content .= '</td>';
-
-				$content .= '<td class="wc_device_serial">';
-				$content .= $device_serial_id_html;
-				$content .= '<input type="hidden" name="device_serial_id_html[]" value="' . $device_serial_id_html . '">';
-				$content .= '</td>';
-
-				if ( $wc_pin_code_field == 'on' ):
-					$content .= '<td class="wc_device_pin">';
-					$content .= $device_login_html;
-					$content .= '<input type="hidden" name="device_login_html[]" value="' . $device_login_html . '">';
-					$content .= '</td>';
-				endif;
-
-				$content .= '<td class="wc_device_note">';
-				$content .= $device_note_html;
-				$content .= '<input type="hidden" name="device_note_html[]" value="' . $device_note_html . '">';
-				$content .= '</td>';
-
-				$content .= '</tr>';
-
-				$values['row'] = $content;
-			}
-	
-			wp_send_json($values);
-			wp_die();
-		}
-		add_action( 'wp_ajax_wc_add_device_row', 'wc_add_device_row');
-	}
-
-	/**
 	 * Function Generate 
 	 * GDPR Acceptance Field
 	 * 
@@ -4471,12 +4576,14 @@
 			$wc_rb_gdpr_acceptance_link   = ( empty( get_option( 'wc_rb_gdpr_acceptance_link' ) ) ) ? '' : get_option( 'wc_rb_gdpr_acceptance_link' );
 			$wc_rb_gdpr_acceptance 		  = ( empty( get_option( 'wc_rb_gdpr_acceptance' ) ) ) ? esc_html__( 'I understand that I will be contacted by a representative regarding this request and I agree to the privacy policy.', 'computer-repair-shop' ) : get_option( 'wc_rb_gdpr_acceptance' );
 
+			$privacy_policy_label = ( empty( get_option( 'wc_rb_gdpr_acceptance_link_label' ) ) ) ? esc_html__( 'Privacy policy', 'computer-repair-shop' ) : get_option( 'wc_rb_gdpr_acceptance_link_label' );
+
 			$content = '<div class="grid-x grid-margin-x">';
 			$content .= '<div class="medium-12 cell">';
 
 			$content .= '<label><input type="checkbox" name="theGdprAccept" required value="Yes" /> (*) ' . esc_html( $wc_rb_gdpr_acceptance );
 
-			$content .= ( empty( $wc_rb_gdpr_acceptance_link ) ) ? '' : ' <a href="' . esc_url( $wc_rb_gdpr_acceptance_link ) . '" target="_blank">'. esc_html__( 'Privacy Policy', 'computer-repair-shop' ) .'</a>';
+			$content .= ( empty( $wc_rb_gdpr_acceptance_link ) ) ? '' : ' <a href="' . esc_url( $wc_rb_gdpr_acceptance_link ) . '" target="_blank">'. esc_html( $privacy_policy_label ) .'</a>';
 			
 			$content .= '</label>';
 		
@@ -4567,9 +4674,23 @@
 			}
 			$state = ( empty( $state ) ) ? 'backend' : $state;
 
-			if ( $state == 'frontend' ) :
-				$customerId = get_current_user_id();
+			$customerId = get_current_user_id();
+			$user_role   = wc_get_user_roles_by_user_id( $customerId );
 
+			$filterBy 	 = '_customer';
+			$loadAllJobs = 'NotAll';
+
+			if ( in_array( 'customer', $user_role ) ) {
+				$filterBy = '_customer';
+			} elseif ( in_array( 'technician', $user_role ) ) {
+				$filterBy = '_technician';
+			} elseif ( in_array( 'administrator', $user_role ) ) {
+				$loadAllJobs = 'YES';
+			} elseif ( in_array( 'store_manager', $user_role ) ) {
+				$loadAllJobs = 'YES';
+			}
+
+			if ( $state == 'frontend' && $loadAllJobs != 'YES' ) :
 				$args = array(
 					'post_type'=> 'rep_jobs',
 					'meta_query' => array(
@@ -4579,7 +4700,7 @@
 										'compare' => '=',
 									 ),
 									 array(
-										'key'     => '_customer',
+										'key'     => esc_attr( $filterBy ),
 										'value'   => esc_attr( $customerId ),
 										'compare' => '=',
 									)
@@ -4636,83 +4757,6 @@
 		add_action('wp_login','rb_redirect_user_after_login');
 	endif;
 
-	if ( ! function_exists( 'wc_upload_image_return_url' ) ) :
-		function wc_upload_image_return_url( $image_submit, $directory ) {
-			if ( empty( $image_submit ) && $image_submit['error'] != 0 ) {
-				return esc_html__( 'Nothing uploaded', 'computer-repair-shop' );
-			}
-			if ( empty( $directory ) ) {
-				$directory = $directory;
-			} else {
-				$directory = $directory . '/';
-			}
-			$directory_name = sanitize_text_field( $directory );
-			
-			$directory = ABSPATH . 'wp-content/repairbuddy_uploads/' . $directory;
-
-			$directory = sanitize_text_field( $directory );
-
-			if ( ! file_exists( $directory ) ) {
-				mkdir( $directory, 0755, true );
-			}
-			$file = $directory . 'index.php';
-
-			if( ! is_file( $file ) ){
-				$contents = '<?php //Silence is golden';
-				file_put_contents( $file, $contents );
-			}
-			$fileType = sanitize_text_field( $image_submit[ "type" ] );
-			$fileSize = sanitize_text_field( $image_submit[ "size" ] );
-
-			if ( $fileSize/1024 > "307200" ) {
-				//Its good idea to restrict large files to be uploaded.
-				$message 	=  esc_html__( 'Filesize is not correct it should equal to 300 MB or less than 300 MB.', 'computer-repair-shop' );
-				$error 		= 1;
-				return array(
-					"message"	=> $message,
-					"error"		=> $error
-				);
-				exit();
-			} //FileSize Checking
-
-			if ( $fileType != "image/png" && $fileType != "image/gif" && $fileType != "image/jpg" && $fileType != "image/jpeg" && $fileType != "image/svg+xml" && $fileType != "application/vnd.openxmlformats-officedocument.wordprocessingml.document" && $fileType != "application/zip" && $fileType != "application/x-zip-compressed" && $fileType != "application/pdf" ) {
-				$message 	= esc_html__( 'Sorry this file type is not supported we accept only JPG, JPEG, PNG, GIF, SVG formats. Found', 'computer-repair-shop' ) . $fileType;
-				$error 		= 1;
-				return array(
-					"message"	=> $message,
-					"error"		=> $error
-				);
-				exit();
-			} //file type checking ends here.
-
-			$filename 	= date( "Y_m_d_H_i_s" ) . str_replace( ' ', '-', sanitize_text_field( $image_submit["name"] ) );
-			$upFile 	= $directory . $filename;
-			
-			if ( is_uploaded_file( $image_submit["tmp_name"] ) ) {
-				if ( ! move_uploaded_file( $image_submit["tmp_name"], $upFile ) ) {
-					$message = esc_html__( 'Problem could not move file to destination.', 'computer-repair-shop' );
-					$error 		= 1;
-					return array(
-						"message"	=> $message,
-						"error"		=> $error
-					);
-					exit;
-				} else {
-					$return_file = get_home_url() . "/wp-content/repairbuddy_uploads/" . $directory_name . $filename;
-				}
-			} else {
-				$message = esc_html__( 'Problem: Possible file upload attack. Filename:', 'computer-repair-shop' ) . $image_submit['name'];
-				$error 		= 1;
-				$return = array(
-					"message"	=> $message,
-					"error"		=> $error
-				);
-				exit;
-			}
-			return $return_file;
-		}
-	endif;
-
 	if ( ! function_exists( 'wc_job_extra_items_add' ) ) : 
 		function wc_job_extra_items_add( $arguments, $post_id ) {
 			if ( empty( $post_id ) ) {
@@ -4724,6 +4768,7 @@
 			if ( ! is_array( $arguments ) ) {
 				return;
 			}
+			$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
 
 			$date   	 = wp_date( 'Y-m-d H:i:s' ); 
 			$label  	 = ( isset( $arguments['label'] ) && ! empty( $arguments['label'] ) ) ? $arguments['label'] : '';
@@ -4737,7 +4782,7 @@
 				'label'  => $label,
 				'detail' => $detail,
 				'description' => $description,
-				'type'  => $type,
+				'type' 		 => $type,
 				'visibility' => $visibility,
 			);
 
@@ -4755,27 +4800,153 @@
 			$update_array = serialize( $update_array );
 
 			update_post_meta( $post_id, 'wc_job_extra_items', $update_array );
+			
+			$customer_id = get_current_user_id();
+			if ( $customer_id == 0 ) {
+				$customer_id = get_post_meta( $post_id, "_customer", true );
+			}
+			$args = array(
+				"job_id" 		=> $post_id, 
+				"name" 			=> esc_html__( 'Extra fields & files', 'computer-repair-shop' ) . ' : ', 
+				"type" 			=> 'private',
+				"field" 		=> '_wc_job_extra_items',
+				"change_detail" => $update_array,
+				"user_id"		=> $customer_id
+			);
+			$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $args );
 		}
 	endif;
 
 	if ( ! function_exists( 'wc_upload_file_ajax' ) ) :
-		function wc_upload_file_ajax(){
-			if ( isset( $_FILES["file"] ) && $_FILES["file"]["error"] == 0 ) {
-				$theReciepet = wc_upload_image_return_url( $_FILES["file"], 'reciepts' );
+		function wc_upload_file_ajax() {
+			$values = array( 'message' => '', 'error' => '' );
 
-				if ( ! empty( $theReciepet ) ) : 
-					$message = '<a href="' . esc_url( $theReciepet ) . '" target="_blank"><img src="' . WC_COMPUTER_REPAIR_DIR_URL . '/assets/images/attachment.png" class="" /></a>';
-					$message .= '<input type="hidden" name="repairBuddAttachment_file[]" value="' . esc_url( $theReciepet ) . '" />';
+			if ( isset( $_REQUEST['data_security'] ) && ! empty( $_REQUEST['data_security'] ) && wp_verify_nonce( $_REQUEST['data_security'], 'file_security' ) ) {
+				//file_security
+				if ( isset( $_FILES["file"] ) && $_FILES["file"]["error"] == 0 ) {
+					$response = wc_upload_image_return_url( $_FILES["file"], 'reciepts' );
+					$values['message'] = '';
+					$values['error'] = $response['error'];
 
-					wp_send_json( $message );
-					wp_die();
-				endif;
+					$theReciepet = ( isset( $response['message'] ) ) ? $response['message'] : '';
+
+					$supported_image = array( 'gif','jpg','jpeg','png','bmp' );
+					$filetype 		 = wp_check_filetype( $theReciepet );
+					$ext 			 = ( ! empty( $filetype['ext'] ) ) ? strtolower( $filetype['ext'] ) : '';
+
+					$src_url = ( in_array( $ext, $supported_image ) ) ? $theReciepet : WC_COMPUTER_REPAIR_DIR_URL . '/assets/images/attachment.png';
+
+					if ( ! empty( $theReciepet ) ) : 
+						$message = '<a href="' . esc_url( $theReciepet ) . '" target="_blank"><img src="' . esc_url( $src_url ) . '" class="" /></a>';
+						$message .= '<input type="hidden" name="repairBuddAttachment_file[]" value="' . esc_url( $theReciepet ) . '" />';
+
+						$values['message'] = $message;
+					endif;
+				} else {
+					$values['message'] = '';
+					$values['error'] = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" ) . 'ER1';
+				}
+			} else {
+				$values['message'] = '';
+				$values['error'] = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" ) . 'ER2';
 			}
+			wp_send_json( $values );
+			wp_die();
 		}
 		add_action( 'wp_ajax_wc_upload_file_ajax', 'wc_upload_file_ajax' );
 		add_action( 'wp_ajax_nopriv_wc_upload_file_ajax', 'wc_upload_file_ajax' );
 	endif;
 
+	if ( ! function_exists( 'wc_upload_image_return_url' ) ) :
+		function wc_upload_image_return_url( $image_submit, $directory ) {
+			$values = array( 'error' => '', 'message' => '' );
+
+			if ( ! function_exists( 'wp_handle_upload' ) ) {
+				require_once( ABSPATH . 'wp-admin/includes/file.php' );
+			}
+
+			if ( empty( $image_submit ) && $image_submit['error'] != 0 ) {
+				$values['error'] = esc_html__( 'Nothing uploaded', 'computer-repair-shop' );
+				return $values;
+			}
+			if ( ! is_array( $image_submit ) && ! isset( $image_submit[ "type" ] ) && ! isset( $image_submit[ "size" ] ) && ! isset( $image_submit[ "name" ] ) ) {
+				return;
+			}
+
+			$directory 		= ( empty( $directory ) ) ? 'reciepts/' : $directory . '/';
+			$directory_name = sanitize_text_field( $directory );
+			$directory 		= ABSPATH . 'wp-content/uploads/repairbuddy_uploads/' . $directory;
+			$directory 		= sanitize_text_field( $directory );
+
+			if ( ! file_exists( $directory ) ) {
+				mkdir( $directory, 0755, true );
+			}
+			$file = $directory . 'index.php';
+
+			if( ! is_file( $file ) ){
+				$contents = '<?php //Silence is golden';
+				file_put_contents( $file, $contents );
+			}
+			$fileType = sanitize_text_field( $image_submit[ "type" ] );
+			$fileSize = sanitize_text_field( $image_submit[ "size" ] );
+			$fileName = sanitize_file_name( $image_submit["name"] );
+
+			$allowedMimes = array(
+				'jpg|jpeg|jpe' => 'image/jpeg',
+				'gif'          => 'image/gif',
+				'png'          => 'image/png',
+				'pdf'		   => 'application/pdf',
+			);
+			$fileInfo = wp_check_filetype( basename( $fileName ), $allowedMimes );
+
+			if ( ! $fileInfo['ext'] ) {
+				// This file is not valid
+				$values['error'] = esc_html__( 'Sorry this file type is not supported.', 'computer-repair-shop' );
+				return $values;
+				exit();
+			}
+			if ( $fileSize/1024 > "8192" ) {
+				//Its good idea to restrict large files to be uploaded.
+				$values['error'] = esc_html__( 'Acceptable filesize is 8 MB.', 'computer-repair-shop' );
+				return $values;
+				exit();
+			} //FileSize Checking
+
+			if ( $fileInfo['type'] ) {
+				add_filter( 'upload_dir', 'wcrb_upload_dir' );
+
+				$uploadInfo = wp_handle_upload( $image_submit, array(
+					'test_form' 			   => false,
+					'mimes'     			   => $allowedMimes,
+					'unique_filename_callback' => true
+				));
+
+				if ( $uploadInfo && ! isset( $uploadInfo['error'] ) ) {
+					//$values['message'] = get_home_url() . "/wp-content/repairbuddy_uploads/" . $directory_name . $uploadInfo['file'];
+					$values['message'] = ( isset( $uploadInfo['url'] ) && ! empty( $uploadInfo['url'] ) ) ? $uploadInfo['url'] : '';
+				} else {
+					$values['error'] = esc_html__( 'Problem could not move file to destination.', 'computer-repair-shop' );
+					return $values;
+					exit;
+				}
+				remove_filter( 'upload_dir', 'wcrb_upload_dir' );
+			} else {
+				$values['error'] = esc_html__( 'Problem: Possible file upload attack.', 'computer-repair-shop' );
+				return $values;
+				exit;
+			}
+			return $values;
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_upload_dir' ) ) :
+		function wcrb_upload_dir( $dirs ) {
+			$dirs['subdir'] = '/repairbuddy_uploads/reciepts';
+			$dirs['path'] = $dirs['basedir'] . '/repairbuddy_uploads/reciepts';
+			$dirs['url'] = $dirs['baseurl'] . '/repairbuddy_uploads/reciepts';
+			return $dirs;
+		}
+	endif;
 
 	if ( ! function_exists( 'wc_add_extra_field_admin_side' ) ) :
 		function wc_add_extra_field_admin_side() {
@@ -4784,56 +4955,99 @@
 				'success' => '',
 			);
 
-			$post_id 				= ( isset( $_POST['post_ID'] ) && ! empty( $_POST['post_ID'] ) ) ? sanitize_text_field( $_POST['post_ID'] ) : '';
-			$extraFieldDateTime 	= ( isset( $_POST['extraFieldDateTime'] ) && ! empty( $_POST['extraFieldDateTime'] ) ) ? sanitize_text_field( $_POST['extraFieldDateTime'] ) : wp_date( 'Y-m-d H:i:s' );
-			$extraFieldLabel 		= ( isset( $_POST['extraFieldLabel'] ) && ! empty( $_POST['extraFieldLabel'] ) ) ? sanitize_text_field( $_POST['extraFieldLabel'] ) : '';
-			$extraFieldData 		= ( isset( $_POST['extraFieldData'] ) && ! empty( $_POST['extraFieldData'] ) ) ? sanitize_text_field( $_POST['extraFieldData'] ) : '';
-			$extraFieldDescription 	= ( isset( $_POST['extraFieldDescription'] ) && ! empty( $_POST['extraFieldDescription'] ) ) ? sanitize_text_field( $_POST['extraFieldDescription'] ) : '';
-			$extraFieldVisibility 	= ( isset( $_POST['extraFieldVisibility'] ) && ! empty( $_POST['extraFieldVisibility'] ) ) ? sanitize_text_field( $_POST['extraFieldVisibility'] ) : 'private';
-
-			if ( empty( $post_id ) ) {
-				$values['message'] = esc_html__( 'Unknown job', 'computer-repair-shop' );	
-			} elseif ( empty( $extraFieldLabel ) ) {
-				$values['message'] = esc_html__( 'Label is required', 'computer-repair-shop' );
-			} elseif ( empty( $extraFieldData ) && ! isset( $_POST['repairBuddAttachment_file'] ) ) {
-				$values['message'] = esc_html__( 'Either add something in data field or include a file.', 'computer-repair-shop' );
+			if ( ! isset( $_POST['wcrb_nonce_adrepairbuddy_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_adrepairbuddy_field'], 'wcrb_nonce_adrepairbuddy' ) ) {
+				$values['message'] = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 			} else {
-				//Let's process form here.
-				 //$extraFieldData  
+				$post_id 				= ( isset( $_POST['post_ID'] ) && ! empty( $_POST['post_ID'] ) ) ? sanitize_text_field( $_POST['post_ID'] ) : '';
+				$extraFieldDateTime 	= ( isset( $_POST['extraFieldDateTime'] ) && ! empty( $_POST['extraFieldDateTime'] ) ) ? sanitize_text_field( $_POST['extraFieldDateTime'] ) : wp_date( 'Y-m-d H:i:s' );
+				$extraFieldLabel 		= ( isset( $_POST['extraFieldLabel'] ) && ! empty( $_POST['extraFieldLabel'] ) ) ? sanitize_text_field( $_POST['extraFieldLabel'] ) : '';
+				$extraFieldData 		= ( isset( $_POST['extraFieldData'] ) && ! empty( $_POST['extraFieldData'] ) ) ? sanitize_text_field( $_POST['extraFieldData'] ) : '';
+				$extraFieldDescription 	= ( isset( $_POST['extraFieldDescription'] ) && ! empty( $_POST['extraFieldDescription'] ) ) ? sanitize_text_field( $_POST['extraFieldDescription'] ) : '';
+				$extraFieldVisibility 	= ( isset( $_POST['extraFieldVisibility'] ) && ! empty( $_POST['extraFieldVisibility'] ) ) ? sanitize_text_field( $_POST['extraFieldVisibility'] ) : 'private';
 
-				if ( isset( $_POST["repairBuddAttachment_file"] ) && ! empty( $_POST["repairBuddAttachment_file"] ) ) {
-					$attachments = $_POST["repairBuddAttachment_file"];
-					foreach( $attachments as $attachment ) {
-						$attachment = sanitize_url( $attachment );
+				if ( empty( $post_id ) ) {
+					$values['message'] = esc_html__( 'Unknown job', 'computer-repair-shop' );	
+				} elseif ( empty( $extraFieldLabel ) ) {
+					$values['message'] = esc_html__( 'Label is required', 'computer-repair-shop' );
+				} elseif ( empty( $extraFieldData ) && ! isset( $_POST['repairBuddAttachment_file'] ) ) {
+					$values['message'] = esc_html__( 'Either add something in data field or include a file.', 'computer-repair-shop' );
+				} else {
+					//Let's process form here.
+					//$extraFieldData  
 
+					if ( isset( $_POST["repairBuddAttachment_file"] ) && ! empty( $_POST["repairBuddAttachment_file"] ) ) {
+						$attachments = $_POST["repairBuddAttachment_file"];
+						foreach( $attachments as $attachment ) {
+							$attachment = sanitize_url( $attachment );
+
+							$arguments = array(
+								'date'        => $extraFieldDateTime,
+								'label'       => $extraFieldLabel,
+								'details'     => $attachment,
+								'visibility'  => $extraFieldVisibility,
+								'type' 		  => 'file',
+								'description' => $extraFieldDescription,
+							);
+							wc_job_extra_items_add( $arguments, $post_id );
+						}
+					} else {
 						$arguments = array(
 							'date'        => $extraFieldDateTime,
 							'label'       => $extraFieldLabel,
-							'details'     => $attachment,
+							'details'     => $extraFieldData,
 							'visibility'  => $extraFieldVisibility,
-							'type' 		  => 'file',
+							'type' 		  => 'extra_field',
 							'description' => $extraFieldDescription,
 						);
 						wc_job_extra_items_add( $arguments, $post_id );
 					}
-				} else {
-					$arguments = array(
-						'date'        => $extraFieldDateTime,
-						'label'       => $extraFieldLabel,
-						'details'     => $extraFieldData,
-						'visibility'  => $extraFieldVisibility,
-						'type' 		  => 'extra_field',
-						'description' => $extraFieldDescription,
-					);
-					wc_job_extra_items_add( $arguments, $post_id );
+					$values['message'] = esc_html__( 'Extra field have been added', 'computer-repair-shop' );
+					$values['success'] = 'YES';
 				}
-				$values['message'] = esc_html__( 'Extra field have been added', 'computer-repair-shop' );
-				$values['success'] = 'YES';
 			}
+
 			wp_send_json( $values );
 			wp_die();
 		}
 		add_action( 'wp_ajax_wc_add_extra_field_admin_side', 'wc_add_extra_field_admin_side' );
+	endif;
+
+	if ( ! function_exists( 'wcrb_delete_job_est_extra_field' ) ) :
+		function wcrb_delete_job_est_extra_field() {
+			$values = array(
+				'message' => '',
+				'success' => '',
+			);
+
+			$values['message'] = esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
+			$values['success'] = 'NO';
+
+			if ( isset( $_POST['post_id'] ) && isset( $_POST['array_index'] ) ) {
+				$post_id 	 = sanitize_text_field( $_POST['post_id'] );
+				$array_index = sanitize_text_field( $_POST['array_index'] );
+
+				if ( ! empty( $post_id ) && $array_index != '' ) {
+					$wc_job_extra_items = get_post_meta( $post_id, 'wc_job_extra_items', true );
+					$wc_job_extra_items = unserialize( $wc_job_extra_items );
+
+					if ( ! empty( $wc_job_extra_items ) && is_array( $wc_job_extra_items ) ) {
+						//Delete from array
+						unset( $wc_job_extra_items[$array_index] );
+						$wc_job_extra_items = array_values( $wc_job_extra_items );
+
+						//Save back to post.
+						$wc_job_extra_items = serialize( $wc_job_extra_items );
+						update_post_meta( $post_id, 'wc_job_extra_items', $wc_job_extra_items );
+
+						$values['message'] = esc_html__( 'Extra field have been removed', 'computer-repair-shop' );
+						$values['success'] = 'YES';
+					}
+				}
+			}
+			wp_send_json( $values );
+			wp_die();
+		}
+		add_action( 'wp_ajax_wcrb_delete_job_est_extra_field', 'wcrb_delete_job_est_extra_field' );
 	endif;
 
 	if ( ! function_exists( 'wcrb_return_customer_select_options' ) ) :
@@ -4843,6 +5057,7 @@
 			$name = ( empty( $name ) ) ? 'customer' : $name;
 			$triggerId = ( empty( $triggerId ) ) ? 'customer' : $triggerId;
 			
+			$content .= wp_nonce_field( 'wcrb_nonce_adrepairbuddy', 'wcrb_nonce_adrepairbuddy_field', true, false );
 			$content .= '<select id="' . esc_attr( $triggerId ) . '" name="' . esc_attr( $name ) . '" class="wcrb_select_customers form-control">';
 			$content .= '<option value="">' . esc_html__( 'Select Customer', 'computer-repair-shop' ) . '</option>';
 
@@ -4871,95 +5086,134 @@
 		}
 	endif;
 
+	if ( ! function_exists( 'wcrb_return_job_ids_options' ) ) {
+		function wcrb_return_job_ids_options( $selected ) {
+			$jobs_query = array(
+				'posts_per_page' => -1,
+				'post_type'      => 'rep_jobs',
+				'post_status'    => 'publish',
+				'orderby'		 => 'ID',
+				'order'			 => 'DESC'
+			);
+			
+			$wc_jobs_query = new WP_Query( $jobs_query );
+
+			$content = '';
+			if ( $wc_jobs_query->have_posts() ) {
+				while( $wc_jobs_query->have_posts() ) {
+					$wc_jobs_query->the_post();
+
+					$job_id = $wc_jobs_query->post->ID;
+
+					$selected_h = ( ! empty( $selected ) && $selected == $job_id ) ? ' selected' : '';
+
+					$content .= '<option ' . esc_attr( $selected_h ) . ' value="' . esc_html( $job_id ) . '">' . esc_html( $job_id ) . ' | ' . esc_html( get_the_title( $job_id ) ) . '</option>';
+				}
+			} else {
+				$content = '<option value="">' . esc_html__( 'Have not you added any job yet? Nothing to select here.', 'computer-repair-shop' ) . '</option>';
+			}
+			wp_reset_postdata();
+
+			return $content;
+		}
+	}
+
 	if ( ! function_exists( 'wcrb_return_customer_data_select2' ) ) :
 		function wcrb_return_customer_data_select2() {
 			$results = array();
 			// we will pass post IDs and titles to this array
-			if ( isset( $_GET[ 'q' ] ) && ! empty( $_GET[ 'q' ] ) ) {
-				$search_term = sanitize_text_field( $_GET[ 'q' ] );
+			if ( ! isset( $_GET['security'] ) || ! wp_verify_nonce( $_GET['security'], 'wcrb_nonce_adrepairbuddy' ) ) {
+				$results[] = array( 
+						'', 
+						esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ),
+					);
+			} else {
+				if ( isset( $_GET[ 'q' ] ) && ! empty( $_GET[ 'q' ] ) ) {
+					$search_term = sanitize_text_field( $_GET[ 'q' ] );
 
-				$args = array (
-					'role' => 'customer',
-					'order' => 'ASC',
-					'orderby' => 'display_name',
-					'meta_query' => array(
-						'relation' => 'OR',
-						array(
-							'key'     => 'first_name',
-							'value'   => $search_term,
-							'compare' => 'LIKE'
-						),
-						array(
-							'key'     => 'last_name',
-							'value'   => $search_term,
-							'compare' => 'LIKE'
-						),
-						array(
-							'key' => 'billing_company',
-							'value' => $search_term,
-							'compare' => 'LIKE'
-						),
-						array(
-							'key' => 'billing_phone',
-							'value' => $search_term,
-							'compare' => 'LIKE'
-						),
-						array(
-							'key' => 'billing_tax',
-							'value' => $search_term,
-							'compare' => 'LIKE'
-						)
-					)
-				);
-				$wp_user_query = new WP_User_Query($args);
-				$customers = $wp_user_query->get_results();
-
-				if ( empty( $customers ) ) {
-					$args = array(
+					$args = array (
 						'role' => 'customer',
 						'order' => 'ASC',
 						'orderby' => 'display_name',
-						'search' => '*'.esc_attr( $search_term ).'*',
-						'search_columns' => array( 'user_login', 'user_email', 'user_nicename', 'display_name' )
+						'meta_query' => array(
+							'relation' => 'OR',
+							array(
+								'key'     => 'first_name',
+								'value'   => $search_term,
+								'compare' => 'LIKE'
+							),
+							array(
+								'key'     => 'last_name',
+								'value'   => $search_term,
+								'compare' => 'LIKE'
+							),
+							array(
+								'key' => 'billing_company',
+								'value' => $search_term,
+								'compare' => 'LIKE'
+							),
+							array(
+								'key' => 'billing_phone',
+								'value' => $search_term,
+								'compare' => 'LIKE'
+							),
+							array(
+								'key' => 'billing_tax',
+								'value' => $search_term,
+								'compare' => 'LIKE'
+							)
+						)
 					);
 					$wp_user_query = new WP_User_Query($args);
 					$customers = $wp_user_query->get_results();
-				}
-				
-				// Check for results
-				if ( ! empty( $customers ) ) {
-					foreach( $customers as $customer ) {
-						$user 			= get_user_by( 'id', $customer->ID );
-						$phone_number 	= get_user_meta( $customer->ID, "billing_phone", true );
-						$company 		= get_user_meta( $customer->ID, "billing_company", true );
-						
-						$first_name		= empty($user->first_name)? "" : $user->first_name;
-						$last_name 		= empty($user->last_name)? "" : $user->last_name;
-						$theFullName 	= $first_name. ' ' .$last_name;
-						$email 			= empty( $user->user_email ) ? "" : $user->user_email;
 
-						$print_ 		= esc_attr( $customer->ID ) . ' | ';
-						$print_ 		.= ( ! empty( $theFullName ) ) ? esc_html( $theFullName ) : '';
-						$print_ 		.= ( ! empty( $company ) ) ? ' | ' . esc_html( $company ) : '';
-						$print_ 		.= ( ! empty( $phone_number ) ) ? ' ( ' . esc_html( $phone_number ) . ')' : '';
-						$print_ 		.= ( ! empty( $email ) ) ? ' ( ' . esc_html( $email ) . ')' : '';
+					if ( empty( $customers ) ) {
+						$args = array(
+							'role' => 'customer',
+							'order' => 'ASC',
+							'orderby' => 'display_name',
+							'search' => '*'.esc_attr( $search_term ).'*',
+							'search_columns' => array( 'user_login', 'user_email', 'user_nicename', 'display_name' )
+						);
+						$wp_user_query = new WP_User_Query($args);
+						$customers = $wp_user_query->get_results();
+					}
+					
+					// Check for results
+					if ( ! empty( $customers ) ) {
+						foreach( $customers as $customer ) {
+							$user 			= get_user_by( 'id', $customer->ID );
+							$phone_number 	= get_user_meta( $customer->ID, "billing_phone", true );
+							$company 		= get_user_meta( $customer->ID, "billing_company", true );
+							
+							$first_name		= empty($user->first_name)? "" : $user->first_name;
+							$last_name 		= empty($user->last_name)? "" : $user->last_name;
+							$theFullName 	= $first_name. ' ' .$last_name;
+							$email 			= empty( $user->user_email ) ? "" : $user->user_email;
 
+							$print_ 		= esc_attr( $customer->ID ) . ' | ';
+							$print_ 		.= ( ! empty( $theFullName ) ) ? esc_html( $theFullName ) : '';
+							$print_ 		.= ( ! empty( $company ) ) ? ' | ' . esc_html( $company ) : '';
+							$print_ 		.= ( ! empty( $phone_number ) ) ? ' ( ' . esc_html( $phone_number ) . ')' : '';
+							$print_ 		.= ( ! empty( $email ) ) ? ' ( ' . esc_html( $email ) . ')' : '';
+
+							$results[] = array( 
+								$customer->ID, 
+								$print_,
+							);
+						}
+					} else {
 						$results[] = array( 
-							$customer->ID, 
-							$print_,
+							'', 
+							esc_html__( 'Nothing related to your search.', 'computer-repair-shop' ),
 						);
 					}
 				} else {
 					$results[] = array( 
 						'', 
-						esc_html__( 'Nothing related to your search.', 'computer-repair-shop' ),
+						esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ),
 					);
 				}
-			} else {
-				$results[] = array( 
-					'', 
-					esc_html__( 'Something is not right', 'computer-repair-shop' ),
-				);
 			}
 			echo json_encode( $results );
 			die;
@@ -5033,5 +5287,213 @@
 			$return_type 			= ( $wcrb_turn_estimates_on == 'on' ) ? 'rep_jobs' : $return_type;
 			
 			return $return_type;
+		}
+	endif;
+
+	/**
+	 * Get label for various fields
+	 * @param string $key
+	 * @return string
+	 * 
+	 * Available keys: delivery_date, pickup_date, nextservice_date, casenumber
+	 * $capital: all, first, none
+	 */
+	if ( ! function_exists( 'wcrb_get_label' ) ) :
+		function wcrb_get_label( $key, $capital = '' ) {
+			$labels = [
+				'delivery_date' 	=> esc_html__( 'Delivery date', 'computer-repair-shop' ),
+				'pickup_date' 		=> esc_html__( 'Pickup date', 'computer-repair-shop' ),
+				'nextservice_date' 	=> esc_html__( 'Next service date', 'computer-repair-shop' ),
+				'casenumber' 		=> esc_html__( 'Case number', 'computer-repair-shop' ),
+			];
+
+			$option_value = get_option( "wcrb_{$key}_label" );
+			$option_value = !empty($option_value) ? $option_value : $labels[$key];
+
+			if ( $capital == 'all' ) {
+				$option_value = ucwords( $option_value );
+			} elseif ( $capital == 'first' ) {
+				$option_value = ucfirst( $option_value );
+			} elseif ( $capital == 'none' ) {
+				$option_value = strtolower( $option_value );
+			}
+			return $option_value;
+		}
+	endif;
+
+	if ( ! function_exists( 'repairbuddy_booking_captcha_field' ) ) :
+		/**
+		 * Simple math captcha for booking form
+		 * Usage : repairbuddy_booking_captcha_field();
+		 */
+		function repairbuddy_booking_captcha_field() {
+			$num1 = rand(1, 9);
+			$num2 = rand(1, 9);
+			$answer = $num1 + $num2;
+
+			// Generate unique key for each form
+			$key = wp_generate_uuid4();
+			set_transient('repairbuddy_captcha_' . $key, $answer, 5 * MINUTE_IN_SECONDS);
+
+			$output = '<div class="repairbuddy-captcha-field">';
+			$output .= '<label for="repairbuddy_captcha_answer">'. esc_html__( 'Solve this to verify you are human', 'computer-repair-shop' ) .':</label>';
+			$output .= '<strong>' . esc_html($num1) . ' + ' . esc_html($num2) . ' = ?</strong><br>';
+			$output .= '<input type="text" name="repairbuddy_captcha_answer" id="repairbuddy_captcha_answer" required style="width:80px;background-color:#f1f1f1;padding:5px;border:1px solid #ddd;"> ';
+			$output .= '<input type="hidden" name="repairbuddy_captcha_key" value="' . esc_attr($key) . '">';
+			$output .= '</div>';
+
+			return $output;
+		}
+	endif;
+	
+	if ( ! function_exists( 'repairbuddy_verify_captcha_on_submit' ) ) :
+		/**
+		 * Verify captcha answer on form submission
+		 * Usage: Call this function on form submission handler
+		 * @return true|FALSE
+		 */ 
+		function repairbuddy_verify_captcha_on_submit() {
+			if ( empty( $_POST['repairbuddy_captcha_answer'] ) || empty( $_POST['repairbuddy_captcha_key'] ) ) {
+				return FALSE;
+			}
+
+			$key 		  = sanitize_text_field($_POST['repairbuddy_captcha_key']);
+			$saved_answer = get_transient('repairbuddy_captcha_' . $key);
+			// Delete the transient after checking
+			//delete_transient('repairbuddy_captcha_' . $key);
+
+			if ( ! $saved_answer || intval( $_POST['repairbuddy_captcha_answer'] ) !== intval( $saved_answer ) ) {
+				return FALSE;
+			}
+			return true;
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_job_priorities' ) ) :
+		function wcrb_job_priorities( $arg = '' ) {
+			$priorities = array(
+				'low'       => esc_html__( 'Low', 'computer-repair-shop' ),
+				'normal'    => esc_html__( 'Normal', 'computer-repair-shop' ),
+				'medium'    => esc_html__( 'Medium', 'computer-repair-shop' ),
+				'high'      => esc_html__( 'High', 'computer-repair-shop' ),
+				'urgent'    => esc_html__( 'Urgent', 'computer-repair-shop' ),
+			);
+
+			if ( empty( $arg ) || $arg == 'array' ) {
+				return $priorities;
+			} else {
+				return isset( $priorities[$arg] ) ? $priorities[$arg] : esc_html__( 'Normal', 'computer-repair-shop' );
+			}
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_return_priority_styles' ) ) :
+		function wcrb_return_priority_styles( $arg ) {
+			$priority_styles = array(
+				'low' => array(
+					'color' => 'success',
+					'icon' => 'bi-arrow-down-circle',
+					'class' => 'btn-success'
+				),
+				'normal' => array(
+					'color' => 'secondary',
+					'icon' => 'bi-check-circle',
+					'class' => 'btn-primary'
+				),
+				'medium' => array(
+					'color' => 'info',
+					'icon' => 'bi-arrow-right-circle',
+					'class' => 'btn-info'
+				),
+				'high' => array(
+					'color' => 'warning',
+					'icon' => 'bi-arrow-up-circle',
+					'class' => 'btn-warning'
+				),
+				'urgent' => array(
+					'color' => 'danger',
+					'icon' => 'bi-exclamation-triangle',
+					'class' => 'btn-danger'
+				),
+			);
+
+			if ( empty( $arg ) || $arg == 'array' ) {
+				return $priority_styles;
+			} else {
+				return isset( $priorities[$arg] ) ? $priorities[$arg] : $priorities['normal'];
+			}
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_job_priority_options' ) ) :
+		function wcrb_job_priority_options( $return, $job_id, $default ) {
+			if ( ! empty( $job_id ) ) {
+				$selected = get_post_meta( $job_id, '_wc_job_priority', true );
+			}
+			$selected = ( empty( $selected ) && ! empty( $default ) ) ? $default : $selected;
+
+			$return = ( empty( $return ) ) ? 'select' : $return;
+			$priorities = wcrb_job_priorities( 'array' );
+			
+			// Priority colors and icons
+			$priority_styles = wcrb_return_priority_styles( 'array' );
+
+			$content = '';
+			$nonce = wp_create_nonce( 'wcrb_update_priority_nonce' );
+			
+			if ( $return == 'select' || $return == 'select_no_label' ) {
+				// Standard select dropdown
+				
+				$content .= ( $return == 'select' ) ? '<label><strong>'. esc_html__( 'Priority', 'computer-repair-shop' ) .'</strong>' : '';
+				
+				$content .= '<select name="wc_job_priority" class="wc_job_priority_select form-control" data-type="update_job_priority" data-security="'. esc_attr( $nonce ) .'" recordid="' . esc_attr( $job_id ) . '" data-value="selected_option">';
+				$content .= '<option value="">' . esc_html__( 'Select Priority', 'computer-repair-shop' ) . '</option>';
+				foreach ( $priorities as $key => $value ) {
+					$selected_attr = ( ! empty( $selected ) && $selected == $key ) ? ' selected' : '';
+					$content .= '<option ' . esc_attr( $selected_attr ) . ' value="' . esc_attr( $key ) . '">' . esc_html( $value ) . '</option>';
+				}
+				$content .= '</select>';
+				$content .= ( $return == 'select' ) ? '</label>' : '';
+			} else {
+				// Enhanced Bootstrap dropdown
+				$current_priority = ! empty( $selected ) ? $selected : '';
+				$current_label = ! empty( $current_priority ) && isset( $priorities[$current_priority] ) ? $priorities[$current_priority] : esc_html__( 'Select Priority', 'computer-repair-shop' );
+				$current_style = ! empty( $current_priority ) && isset( $priority_styles[$current_priority] ) ? $priority_styles[$current_priority] : array( 'color' => 'secondary', 'icon' => 'bi-circle', 'class' => 'btn-outline-secondary' );
+				
+				$content .= '<div class="dropdown">';
+				$content .= '<button class="btn btn-sm dropdown-toggle d-flex align-items-center ' . esc_attr( $current_style['class'] ) . '" type="button" data-bs-toggle="dropdown" aria-expanded="false">';
+				$content .= '<i class="' . esc_attr( $current_style['icon'] ) . ' me-2"></i>';
+				$content .= '<span>' . esc_html( $current_label ) . '</span>';
+				$content .= '</button>';
+				
+				$content .= '<ul class="dropdown-menu shadow-sm">';
+				
+				foreach ( $priorities as $key => $value ) {
+					$is_active = ( $current_priority == $key ) ? ' active' : '';
+					$style = $priority_styles[$key];
+					
+					$content .= '<li>';
+					$content .= '<a class="dropdown-item d-flex justify-content-between align-items-center py-2' . esc_attr( $is_active ) . '" 
+								recordid="' . esc_attr( $job_id ) . '" 
+								data-type="update_job_priority" 
+								data-value="' . esc_attr( $key ) . '" 
+								data-security="' . esc_attr( $nonce ) . '" 
+								href="#">';
+					$content .= '<div class="d-flex align-items-center">';
+					$content .= '<i class="' . esc_attr( $style['icon'] ) . ' text-' . esc_attr( $style['color'] ) . ' me-2"></i>';
+					$content .= '<span>' . esc_html( $value ) . '</span>';
+					$content .= '</div>';
+					if ( $is_active ) {
+						$content .= '<i class="bi-check2 text-primary ms-2"></i>';
+					}
+					$content .= '</a>';
+					$content .= '</li>';
+				}
+				
+				$content .= '</ul>';
+				$content .= '</div>';
+			}
+			
+			return $content;
 		}
 	endif;

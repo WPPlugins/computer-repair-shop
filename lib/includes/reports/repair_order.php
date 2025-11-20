@@ -32,7 +32,7 @@ defined( 'ABSPATH' ) || exit;
 
             $wc_repair_order_print_size = get_option( 'wc_repair_order_print_size' );
 
-            $ticket_class = ( $wc_repair_order_print_size == 'a5' || $wc_repair_order_print_size == 'a4') ? 'ticket a5' : 'ticket';
+            $ticket_class = ( $wc_repair_order_print_size == 'a5' || $wc_repair_order_print_size == 'a4') ? 'ticket a5 titlelogo' : 'ticket titlelogo';
 
 			$content = '';
 			$content .= '<div id="invoice-box" class="invoice-box ticket-box"><div class="' . esc_attr( $ticket_class ) . '">';
@@ -62,7 +62,7 @@ defined( 'ABSPATH' ) || exit;
 
                 $content .= '<div class="company_info repair_order_invoice text-center">';
                 $content .= "<div class='address-side'>
-                                <h2>".$wc_rb_business_name."</h2>";
+                               <h2>". esc_html( wp_unslash( $wc_rb_business_name ) ) ."</h2>";
                 //$content .= ( ! empty( get_bloginfo( 'description' ) ) ) ? get_bloginfo( 'description' ) . '<br>' : '';
                 $content .= "<p>";
                 $content .= $wc_rb_business_address;
@@ -74,16 +74,20 @@ defined( 'ABSPATH' ) || exit;
 
             $content .= "<table>";
             $content .= "<tr>";
-            $content .= "<th id='current_date' colspan='2'></th>";
+            $content .= "<th id='current_date' colspan='2'>1202204</th>";
             $content .= "</tr>";
             $content .="</table>";
 
-            $content .= '<p class="centered"> <strong>' . esc_html__( 'Case#', 'computer-repair-shop' ) . ' :</strong> ' . get_post_meta( $order_id, '_case_number', true ) . '</p>
+            $jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+            $job_data 	  = $jobs_manager->get_job_display_data( $order_id );
+            $_job_id  	  = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $order_id;
+
+            $content .= '<p class="centered"> <strong>' . wcrb_get_label( 'casenumber', 'first' ) . ' :</strong> ' . get_post_meta( $order_id, '_case_number', true ) . '</p>
             <table>
                 <tbody>
                     <tr>
                         <td class="description"><strong>' . esc_html__( 'Order', 'computer-repair-shop' ) . ' #</strong></td>
-                        <td class="price">' . esc_html( $order_id ) . '</td>
+                        <td class="price">' . esc_html( $_job_id ) . '</td>
                     </tr>
 
                     <tr>
@@ -98,18 +102,23 @@ defined( 'ABSPATH' ) || exit;
                     }
 
                     if ( get_option("wc_rb_cr_display_add_on_ro_cu") == 'on' ) {
-                        if(!empty($user_email)) {
+                        if ( ! empty( $user_email ) ) {
                             $content .= "<tr>";
-                            $content .= "<td><strong>".esc_html__("Email", "computer-repair-shop")." :</strong></td><td>".$user_email;	
+                            $content .= "<td colspan='2'><strong>" . esc_html__( "Email", "computer-repair-shop" ) . " :</strong> ".$user_email;	
                             $content .= "</td></tr>";
                         }
-                        if ( ! empty( $billing_tax ) || ! empty( $customer_company ) || ! empty( $customer_zip ) || ! empty( $customer_city ) || ! empty( $customer_address ) ) {
+                        if ( ! empty( $billing_tax ) ) {
                             $content .= "<tr>";
                             $content .= "<td>";
-                            $content .= ( ! empty( $billing_tax ) ) ? '<strong>'. esc_html__( 'Tax ID', 'computer-repair-shop' ) .'</strong> : ' . $billing_tax . '<br>' : '';
-                            $content .= "<strong>".esc_html__("Address", "computer-repair-shop")." :</strong></td><td>";
+                            $content .= '<strong>'. esc_html__( 'Tax ID', 'computer-repair-shop' ) .'</strong> : </td><td>' . $billing_tax . '</td></tr>';
+                        }
+                        if ( ! empty( $customer_company ) || ! empty( $customer_zip ) || ! empty( $customer_city ) || ! empty( $customer_address ) ) {
+                            $content .= "<tr>";
+                            $content .= "<td colspan='2'>";
+                            
+                            $content .= "<strong>".esc_html__("Address", "computer-repair-shop")." :</strong> ";
     
-                            $content .= !empty($customer_company) ? $customer_company.", " : " ";
+                            $content .= !empty( $customer_company ) ? $customer_company.", " : " ";
                     
                             $content .= !empty($customer_address) ? $customer_address.", " : " ";
                             $content .= !empty($customer_city) ? $customer_city.", " : " ";
@@ -118,25 +127,26 @@ defined( 'ABSPATH' ) || exit;
                         }
                     }
 
-                    $device_id 	        = get_post_meta($order_id, "_device_id", true);
-                    $device_post_number = get_post_meta($order_id, "_device_post_id", true);
+                    $device_id 	        = get_post_meta( $order_id, "_device_id", true );
+                    $device_post_number = get_post_meta( $order_id, "_device_post_id", true );
 
                     if(!empty($device_post_number)):
                         $content .= '<tr>
-                                        <td><strong>' . $wc_device_label . ':</strong></td>
-                                        <td class="price">'.return_device_label($device_post_number).'</td>
+                                        <td colspan="2"><strong>' . $wc_device_label . ':</strong> <br>
+                                        ' . return_device_label( $device_post_number ) . '</td>
                                     </tr>';
                     endif;            
 
                     if ( ! empty( $current_devices )  && is_array( $current_devices ) ) {
                         $counter = 0;
-                        $content .= '<tr><td>';
+                        $content .= '<tr><td colspan="2">';
                         foreach( $current_devices as $device_data ) {
-                            $content .= ( $counter != 0 ) ? '<br>' : '<strong>' . $wc_device_label . ' ' . $wc_device_id_imei_label . ' :</strong></td><td>';				
+                            $content .= ( $counter != 0 ) ? '<br>' : '<strong>' . $wc_device_label . ' ' . $wc_device_id_imei_label . ' :</strong><br>';				
                             $device_post_id = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
                             $device_id      = ( isset( $device_data['device_id'] ) ) ? $device_data['device_id'] : '';
             
-                            $content .= return_device_label( $device_post_id ) . ' (' . esc_html( $device_id ) . ')';
+                            $content .= return_device_label( $device_post_id );
+                            $content .= ( ! empty( $device_id ) ) ? ' (' . esc_html( $device_id ) . ')' : '';
                             $counter++;
                         }
                         $content .= '</td></tr>';
@@ -154,7 +164,7 @@ defined( 'ABSPATH' ) || exit;
                     if(!empty($case_detail)):
                         $content .= '<tr>
                                     <td><strong>'.esc_html__("Problem", "computer-repair-shop").':</strong></td>
-                                    <td>'.esc_html($case_detail).'</td>
+                                    <td>'.esc_html( wp_unslash( $case_detail ) ).'</td>
                                     </tr>';                                
                     endif;                                    
                     
@@ -163,7 +173,7 @@ defined( 'ABSPATH' ) || exit;
                     if(!empty($wc_business_terms)):
                         $content .= '<tr>
                                         <td class="centered" colspan="2">
-                                            <img src="https://chart.googleapis.com/chart?chs=177x177&cht=qr&chl='.esc_url($wc_business_terms).'&choe=UTF-8" title="'.esc_html__("Scan to read policy", "computer-repair-shop").'" />
+                                            <img src="https://quickchart.io/qr?text='. esc_url( $wc_business_terms ) .'&size=177" title="'.esc_html__("Scan to read policy", "computer-repair-shop").'" />
                                         </td>
                                     </td>
                                     ';

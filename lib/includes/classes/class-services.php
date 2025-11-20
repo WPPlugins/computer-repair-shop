@@ -21,38 +21,42 @@ class WCRB_SERVICES {
 		$service_id = '';
 		$success = 'NO';
 
-		$service_serviceName = ( isset( $_POST['service_serviceName'] ) ) ? sanitize_text_field( $_POST['service_serviceName'] ) : '';
-		$service_serviceType = ( isset( $_POST['service_serviceType'] ) ) ? sanitize_text_field( $_POST['service_serviceType'] ) : '';
-		$service_ServiceCode = ( isset( $_POST['service_ServiceCode'] ) ) ? sanitize_text_field( $_POST['service_ServiceCode'] ) : '';
-		$service_cost 		 = ( isset( $_POST['service_cost'] ) ) ? sanitize_text_field( $_POST['service_cost'] ) : '';
-
-		if ( empty ( $service_serviceName ) || empty( $service_cost ) ) {
-			$message = esc_html__( 'Service name and service cost are required fields.', 'computer-repair-shop' );
+		if ( ! isset( $_POST['wcrb_nonce_adrepairbuddy_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_adrepairbuddy_field'], 'wcrb_nonce_adrepairbuddy' ) ) {
+			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 		} else {
-			//Check device status
-			$curr = post_exists( $service_serviceName,'','','rep_services' );
+			$service_serviceName = ( isset( $_POST['service_serviceName'] ) ) ? sanitize_text_field( $_POST['service_serviceName'] ) : '';
+			$service_serviceType = ( isset( $_POST['service_serviceType'] ) ) ? sanitize_text_field( $_POST['service_serviceType'] ) : '';
+			$service_ServiceCode = ( isset( $_POST['service_ServiceCode'] ) ) ? sanitize_text_field( $_POST['service_ServiceCode'] ) : '';
+			$service_cost 		 = ( isset( $_POST['service_cost'] ) ) ? sanitize_text_field( $_POST['service_cost'] ) : '';
 
-			if ( $curr == '0' ) {
-				//Post didn't exist let's add 
-				$post_data = array(
-					'post_title'    => $service_serviceName,
-					'post_status'   => 'publish',
-					'post_type' 	=> 'rep_services',
-				);
-				$post_id = wp_insert_post( $post_data );
-
-				if ( ! empty( $service_serviceType ) ) {
-					$tag = array( $service_serviceType );
-					wp_set_post_terms( $post_id, $tag, 'service_type' );
-				}
-				update_post_meta( $post_id, '_service_code', $service_ServiceCode );
-				update_post_meta( $post_id, '_cost', $service_cost );
-
-				$service_id = $post_id;
-				$message = esc_html__( 'Service Added to add featured image, warranty and other information go to services.', 'computer-repair-shop' );
+			if ( empty ( $service_serviceName ) || empty( $service_cost ) ) {
+				$message = esc_html__( 'Service name and service cost are required fields.', 'computer-repair-shop' );
 			} else {
-				$service_id = $curr;
-				$message = esc_html__( 'Service with same name already exists', 'computer-repair-shop' );
+				//Check device status
+				$curr = post_exists( $service_serviceName,'','','rep_services' );
+
+				if ( $curr == '0' ) {
+					//Post didn't exist let's add 
+					$post_data = array(
+						'post_title'    => $service_serviceName,
+						'post_status'   => 'publish',
+						'post_type' 	=> 'rep_services',
+					);
+					$post_id = wp_insert_post( $post_data );
+
+					if ( ! empty( $service_serviceType ) ) {
+						$tag = array( $service_serviceType );
+						wp_set_post_terms( $post_id, $tag, 'service_type' );
+					}
+					update_post_meta( $post_id, '_service_code', $service_ServiceCode );
+					update_post_meta( $post_id, '_cost', $service_cost );
+
+					$service_id = $post_id;
+					$message = esc_html__( 'Service Added to add featured image, warranty and other information go to services.', 'computer-repair-shop' );
+				} else {
+					$service_id = $curr;
+					$message = esc_html__( 'Service with same name already exists', 'computer-repair-shop' );
+				}
 			}
 		}
 		$values['message'] = $message;
@@ -140,7 +144,7 @@ class WCRB_SERVICES {
 								value="" required id="service_cost"/>
 					</label></div>';
 		$output .= '</div>';
-
+		$output .= wp_nonce_field( 'wcrb_nonce_adrepairbuddy', 'wcrb_nonce_adrepairbuddy_field', true, false );
 		$output .= '<input name="form_type" type="hidden" value="add_service_fly_form" />';
 
 		$output .= '<div class="grid-x grid-margin-x">';

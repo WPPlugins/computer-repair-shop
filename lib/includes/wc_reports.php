@@ -4,7 +4,7 @@ defined( 'ABSPATH' ) || exit;
 	if(!function_exists("wc_computer_rep_reports")):
 	function wc_computer_rep_reports() { 
 		if (!current_user_can('manage_options')) {
-			wp_die( __('You do not have sufficient permissions to access this page.', "computer-repair-shop") );
+			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'computer-repair-shop' ) );
 		}
 	?>
 	<div class='wc-rb-reports-container'>

@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			//Installs default values on activation.
 			global $wpdb;
 			require_once( ABSPATH .'wp-admin/includes/upgrade.php' );
-			
+
 			$charset_collate = $wpdb->get_charset_collate();
 
 			$computer_repair_items 			 = $wpdb->prefix.'wc_cr_order_items';
@@ -24,6 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$computer_repair_maint_reminders = $wpdb->prefix.'wc_cr_maint_reminders';
 			$computer_repair_reminder_logs   = $wpdb->prefix.'wc_cr_reminder_logs';
 			$computer_repair_customer_devices = $wpdb->prefix.'wc_cr_customer_devices';
+			$computer_repair_feedback_log 	  = $wpdb->prefix.'wc_cr_feedback_log';
 						
 			$sql = 'CREATE TABLE IF NOT EXISTS '.$computer_repair_customer_devices.'(
 				`device_id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -45,6 +46,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 				`email_to` varchar(200) NOT NULL,
 				`sms_to` varchar(200) NOT NULL,
 				`status` varchar(200) NOT NULL,
+				  PRIMARY KEY (`log_id`)
+			) '.$charset_collate.';';	
+			dbDelta($sql);
+
+			$sql = 'CREATE TABLE IF NOT EXISTS '.$computer_repair_feedback_log.'(
+				`log_id` bigint(20) NOT NULL AUTO_INCREMENT,
+				`datetime` datetime NULL,
+				`job_id` bigint(20) NULL,
+				`email_to` varchar(200) NOT NULL,
+				`sms_to` varchar(200) NOT NULL,
+				`type` varchar(200) NOT NULL,
+				`action` varchar(200) NOT NULL,
 				  PRIMARY KEY (`log_id`)
 			) '.$charset_collate.';';	
 			dbDelta($sql);
@@ -70,17 +83,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$sql = 'CREATE TABLE IF NOT EXISTS '.$computer_repair_payments.'(
 				`payment_id` bigint(20) NOT NULL AUTO_INCREMENT,
 				`date` datetime NULL,
-				  `order_id` bigint(20) NOT NULL,
+				`order_id` bigint(20) NOT NULL,
 				`receiver_id` bigint(20) NULL,
 				`method` varchar(50) NULL,
 				`identifier` longtext NULL,
+				`transaction_id` varchar(200) NULL,
 				`payment_status` varchar(50) NOT NULL,
 				`note` longtext NULL,
 				`amount` double NULL,
 				`discount` double NULL,
+				`currency` varchar(30) NULL,
 				`status` varchar(50) NULL,
 				`woo_orders` longtext NULL,
-				  PRIMARY KEY (`payment_id`)
+				PRIMARY KEY (`payment_id`)
 			) '.$charset_collate.';';	
 			dbDelta($sql);
 			
@@ -131,6 +146,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				`status_slug` varchar(250) NOT NULL,
 				`status_description` varchar(250) NOT NULL,
 				`status_email_message` varchar(600) NOT NULL,
+				`invoice_label` varchar(100) NOT NULL,
 				`inventory_count` varchar(20) NOT NULL,
 				`status_status` varchar(20) NOT NULL,
 				PRIMARY KEY (`status_id`)
@@ -171,20 +187,56 @@ if ( ! defined( 'ABSPATH' ) ) {
 			) '.$charset_collate.';';	
 			dbDelta($sql);
 
+			// Add this to activate.php/update.php
+			$sql = 'CREATE TABLE IF NOT EXISTS ' . $wpdb->prefix . 'wc_cr_jobs' . ' (
+				`job_id` bigint(20) NOT NULL AUTO_INCREMENT,
+				`post_id` bigint(20) NOT NULL,
+				`created_at` datetime NOT NULL,
+				PRIMARY KEY (`job_id`),
+				UNIQUE KEY `post_id` (`post_id`)
+			) ' . $charset_collate . ';';
+			dbDelta($sql);
 
-
-			$row = $wpdb->get_results(  "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+			$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS 
 				WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'inventory_count'" );
 
 			if(empty($row)){
-				$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `inventory_count` varchar(20) NOT NULL AFTER `status_description`");
+				$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `inventory_count` varchar(20) NOT NULL AFTER `status_description`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			}
 
-			$row = $wpdb->get_results(  "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+			$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
 				WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'status_email_message'" );
 
 			if(empty($row)){
-				$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_email_message` varchar(600) NOT NULL AFTER `status_description`");
+				$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_email_message` varchar(600) NOT NULL AFTER `status_description`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			}
+
+			$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+				WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'invoice_label'" );
+
+			if ( empty( $row ) ){
+				$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `invoice_label` varchar(100) NOT NULL AFTER `status_email_message`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			}
+
+			//Payment table > Transaction ID
+			$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+				WHERE `TABLE_NAME` = '".$computer_repair_payments."' AND `COLUMN_NAME` = 'transaction_id'" );
+
+			if ( empty( $row ) ){
+				$wpdb->query("ALTER TABLE `" . $computer_repair_payments . "` ADD `transaction_id` varchar(200) NULL AFTER `identifier`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			}
+
+			//Payment table > Currency
+			$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+				WHERE `TABLE_NAME` = '".$computer_repair_payments."' AND `COLUMN_NAME` = 'currency'" );
+
+			if ( empty( $row ) ){
+				$wpdb->query("ALTER TABLE `" . $computer_repair_payments . "` ADD `currency` varchar(30) NULL AFTER `discount`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			}
 
 			$payment_methods = get_option( 'wc_rb_payment_methods_active' );
@@ -198,6 +250,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 			wc_computer_repair_shop_default_payment_data();
 			wcrb_update_customers_meta();
 			wc_rs_verify_purchase( '', '' );
+			wcrb_update_shipping_address_customers();
+			wcrb_migrate_existing_jobs_to_table();
 			
 			update_option( "wc_cr_shop_version", WC_CR_SHOP_VERSION );
 		}//end of function wc_restaurant_install()
@@ -238,9 +292,103 @@ if ( ! defined( 'ABSPATH' ) ) {
 		}
 	endif;
 
+	if ( ! function_exists( 'wcrb_update_shipping_address_customers' ) ) :
+		function wcrb_update_shipping_address_customers() {
+			$shippingUpdated 	= get_option( 'shippingupdated' );
+			$customersUpdated 	= get_option( 'customersUpdated' );
+
+			if ( $customersUpdated == 'YES' && $shippingUpdated != 'YES' ) {
+				//Let's update customers data.
+				$role_query = new WP_User_Query( array( 'role__in' => array( 'customer', 'technician', 'store_manager' ) ) );
+
+				foreach ( $role_query->get_results() as $userdata ) {
+					$first_name   = get_user_meta( $userdata->ID, 'billing_first_name', true );
+					$last_name    = get_user_meta( $userdata->ID, 'billing_last_name', true );
+					$user_company = get_user_meta( $userdata->ID, 'billing_company', true );
+					$user_address = get_user_meta( $userdata->ID, 'billing_address_1', true );
+					$user_city    = get_user_meta( $userdata->ID, 'billing_city', true );
+					$postal_code  = get_user_meta( $userdata->ID, 'billing_postcode', true );
+					$phone_number = get_user_meta( $userdata->ID, 'billing_phone', true );
+					$billing_tax  = get_user_meta( $userdata->ID, 'billing_tax', true );
+					$userState    = get_user_meta( $userdata->ID, 'billing_state', true );
+					$userCountry  = get_user_meta( $userdata->ID, 'billing_country', true );
+
+					update_user_meta( $userdata->ID, 'billing_email', $userdata->email );
+
+					update_user_meta( $userdata->ID, 'shipping_first_name', $first_name );
+					update_user_meta( $userdata->ID, 'shipping_last_name', $last_name );
+					update_user_meta( $userdata->ID, 'shipping_company', $user_company );
+					update_user_meta( $userdata->ID, 'shipping_tax', $billing_tax );
+					update_user_meta( $userdata->ID, 'shipping_address_1', $user_address );
+					update_user_meta( $userdata->ID, 'shipping_city', $user_city );
+					update_user_meta( $userdata->ID, 'shipping_postcode', $postal_code );
+					update_user_meta( $userdata->ID, 'shipping_state', $userState );
+					update_user_meta( $userdata->ID, 'shipping_country', $userCountry );
+					update_user_meta( $userdata->ID, 'shipping_phone', $phone_number );
+
+
+				}//EndForeach.
+				update_option( 'shippingupdated', 'YES' ); 
+			}
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_migrate_existing_jobs_to_table' ) ) :
+		function wcrb_migrate_existing_jobs_to_table() {
+			$jobs_migrated = get_option( 'wcrb_jobs_migration_completed' );
+
+			if ( $jobs_migrated != 'YES' ) {
+				// Let's migrate existing jobs to the new table
+				global $wpdb;
+				$jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+				
+				// Get all rep_jobs posts in any status
+				$args = [
+					'post_type' => 'rep_jobs',
+					'post_status' => ['publish', 'pending', 'draft', 'private', 'trash', 'inherit', 'auto-draft'],
+					'posts_per_page' => -1,
+					'fields' => 'ids',
+					'orderby' => 'ID',
+					'order' => 'ASC' // Oldest posts first
+				];
+				
+				$job_posts = get_posts($args);
+				$migrated_count = 0;
+				
+				foreach ( $job_posts as $post_id ) {
+					// Check if post meta already exists with _wcrb_job_id
+					$existing_job_meta = get_post_meta( $post_id, '_wcrb_job_id', true );
+					
+					if ( ! empty( $existing_job_meta ) ) {
+						continue; // Skip if meta already exists
+					}
+					
+					// Check if job already exists in custom table
+					$existing_table_job = $jobs_manager->get_job_by_post_id( $post_id );
+					if ( $existing_table_job ) {
+						// Update post meta with existing job_id
+						update_post_meta( $post_id, '_wcrb_job_id', $existing_table_job->job_id );
+						$migrated_count++;
+						continue;
+					}
+					
+					// Create new job entry
+					$job_id = $jobs_manager->create_job( $post_id );
+					
+					if ( ! is_wp_error( $job_id ) ) {
+						$migrated_count++;
+					}
+				}
+				
+				update_option( 'wcrb_jobs_migration_completed', 'YES' );
+				update_option( 'wcrb_jobs_migration_count', $migrated_count );
+			}
+		}
+	endif;
+
 	/*
 		check Update status and run functions
 	*/
 	if ( ! empty( $current_plugin_version ) && $current_plugin_version != WC_CR_SHOP_VERSION ) {
-		add_action( 'plugins_loaded', 'wc_computer_repair_shop_update' );
+		add_action( 'wp_loaded', 'wc_computer_repair_shop_update' );
 	}

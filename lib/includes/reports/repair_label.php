@@ -35,8 +35,11 @@ if ( ! function_exists( 'wc_print_repair_label' ) ) {
 		$content .= '<p class="centered label_box">';
 		$content .= "<span id='current_date' colspan='2'></span><br>";
 
+		$jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+		$job_data 	  = $jobs_manager->get_job_display_data( $order_id );
+		$_job_id  	  = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $order_id;
 
-		$content .= '<strong>'.esc_html__("Case#", "computer-repair-shop").' :</strong> '.get_post_meta( $order_id, "_case_number", true );
+		$content .= '<strong>' . esc_html__( 'Job ID', 'computer-repair-shop' ) . ' :</strong> '. esc_html( $_job_id );
 
 		if ( ! empty( $customer_id ) ):
 			$user 		 = get_user_by( 'id', $customer_id );

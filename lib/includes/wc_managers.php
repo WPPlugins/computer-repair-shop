@@ -1,15 +1,7 @@
 <?php
 	function wc_comp_rep_shop_store_manager() {
-		if (!current_user_can('manage_options')) {
-			wp_die( __('You do not have sufficient permissions to access this page.') );
-		}
-		
-		if ( ! current_user_can( 'list_users' ) ) {
-			wp_die(
-				'<h1>' . __( 'You need a higher level of permission.' ) . '</h1>' .
-				'<p>' . __( 'Sorry, you are not allowed to list users.' ) . '</p>',
-				403
-			);
+		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'list_users' ) ) {
+			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'computer-repair-shop' ) );
 		}
 
 		global $wpdb;
@@ -204,9 +196,11 @@
 			</div>
 			</div> <!-- Wrap Ends /-->
 		<?php
-		add_filter('admin_footer','wc_add_manager_form');
-
-		add_filter('admin_footer','wc_update_user_form');
+		if ( ! isset( $_GET['update_user'] ) ) {
+			add_filter('admin_footer','wc_add_manager_form');
+		} else {
+			add_filter('admin_footer','wc_update_user_form');
+		}
 	}//add category function ends here.
 
 
@@ -215,7 +209,11 @@
 	 * 
 	*/
 	function wc_add_manager_form() {
-		?>
+		wp_enqueue_script("intl-tel-input");
+		wp_enqueue_style("intl-tel-input");
+
+		add_action( 'admin_print_footer_scripts', 'wcrb_intl_tel_input_script_admin' );
+	?>
 		<!-- Modal for Post Entry /-->
 		<div class="small reveal" id="technicianFormReveal" data-reveal>
 			<h2><?php echo esc_html__("Add a new Manager", "computer-repair-shop"); ?></h2>
@@ -245,9 +243,9 @@
 					</div>
 	
 					<div class="cell medium-6">
-						<label><?php echo esc_html__("Last Name", "computer-repair-shop"); ?>
+						<label for="lastName"><?php echo esc_html__("Last Name", "computer-repair-shop"); ?>
 							<input name="reg_lname" type="text" class="form-control login-field"
-								   value="" id="reg-lname"/>
+								   value="" id="lastName"/>
 						</label>
 					</div>
 	
@@ -267,7 +265,7 @@
 	
 					<div class="cell medium-6">
 						<label><?php echo esc_html__("Phone Number", "computer-repair-shop"); ?>
-							<input name="customer_phone" type="text" class="form-control login-field"
+							<input name="customer_phone_ol" type="text" class="customer_phone_ol form-control login-field"
 								value="" id="customer_phone" />
 						</label>
 					</div>
@@ -301,11 +299,8 @@
 	
 				</div>
 				<!-- Login Form Ends /-->
-
-
-
-				<input name="userrole" type="hidden" 
-								value="store_manager" />
+			    <?php wp_nonce_field( 'wcrb_nonce_addclient', 'wcrb_nonce_addclient_field', true, true ); ?>
+				<input name="userrole" type="hidden" value="store_manager" />
 	
 				<div class="grid-x grid-margin-x">
 					<fieldset class="cell medium-6">

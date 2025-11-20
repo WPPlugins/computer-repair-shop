@@ -680,57 +680,88 @@
 	});
 
 	$("form[data-async]").on("formvalid.zf.abide", function(e,target) {
-		var $form 		 = $(this);
-		var formData 	 = $form.serialize();
-
+		var $form = $(this);
+		var formData = $form.serialize();
 		var $input = $(this).find("input[name=form_type]");
-
 		var $success_class = '.form-message';
 
-		if ($form.attr('data-success-class') !== undefined ) {
+		if ($form.attr('data-success-class') !== undefined) {
 			$success_class = $form.attr('data-success-class');
 		}
 
+		var $perform_act;
+		var useEditorData = false;
+		var editorContent = '';
+
+		// Determine the action and check if we need editor data
 		if($input.val() == "tax_form") {
-			var $perform_act = "wc_post_taxes";	
+			$perform_act = "wc_post_taxes";	
 		} else if($input.val() == "status_form") {
-			var $perform_act = "wc_post_status";
+			$perform_act = "wc_post_status";
 		} else if($input.val() == "update_user") {
-			var $perform_act = "wc_update_user_data";
-		} else if ( $input.val() == 'payment_status_form' ) {
-			var $perform_act = "wc_post_payment_status";
-		} else if ( $input.val() == 'submit_default_pages_WP' ) {
-			var $perform_act = "wc_post_default_pages_indexes";
-		} else if ( $input.val() == 'submit_the_sms_configuration_form' ) {
-			var $perform_act = "wc_post_sms_configuration_index";
-		} else if ( $input.val() == 'wc_rb_update_methods_ac' ) {
-			var $perform_act = "wc_rb_update_payment_methods";
-		} else if ( $input.val() == 'wc_rb_update_sett_devices_brands' ) {
-			var $perform_act = "wc_rb_update_device_settings";
-		} else if ( $input.val() == 'add_device_form' ) {
-			var $perform_act = "wc_add_device_for_manufacture";
-		} else if ( $input.val() == 'add_part_fly_form' ) {
-			var $perform_act = "wc_add_part_for_fly";
-		} else if ( $input.val() == 'add_service_fly_form' ) {
-			var $perform_act = "wc_add_service_for_fly";
-		} else if ( $input.val() == 'wc_rb_update_sett_bookings' ) {
-			var $perform_act = "wc_rb_update_booking_settings";
-		} else if ( $input.val() == 'wc_rb_update_sett_services' ) {
-			var $perform_act = "wc_rb_update_service_settings";
-		} else if ( $input.val() == 'wc_rb_update_sett_taxes' ) {
-			var $perform_act = "wc_rb_update_tax_settings";
-		} else if ( $input.val() == 'maintenance_reminder_form' ) {
-			var $perform_act = "wc_rb_update_maintenance_reminder";
+			$perform_act = "wc_update_user_data";
+		} else if ($input.val() == 'payment_status_form') {
+			$perform_act = "wc_post_payment_status";
+		} else if ($input.val() == 'submit_default_pages_WP') {
+			$perform_act = "wc_post_default_pages_indexes";
+		} else if ($input.val() == 'submit_the_sms_configuration_form') {
+			$perform_act = "wc_post_sms_configuration_index";
+		} else if ($input.val() == 'wc_rb_update_methods_ac') {
+			$perform_act = "wc_rb_update_payment_methods";
+		} else if ($input.val() == 'wc_rb_update_sett_devices_brands') {
+			$perform_act = "wc_rb_update_device_settings";
+		} else if ($input.val() == 'add_device_form') {
+			$perform_act = "wc_add_device_for_manufacture";
+		} else if ($input.val() == 'add_part_fly_form') {
+			$perform_act = "wc_add_part_for_fly";
+		} else if ($input.val() == 'add_service_fly_form') {
+			$perform_act = "wc_add_service_for_fly";
+		} else if ($input.val() == 'wc_rb_update_sett_bookings') {
+			$perform_act = "wc_rb_update_booking_settings";
+		} else if ($input.val() == 'wc_rb_update_sett_services') {
+			$perform_act = "wc_rb_update_service_settings";
+		} else if ($input.val() == 'wc_rb_update_sett_account') {
+			$perform_act = "wc_rb_update_account_settings";
+		} else if ($input.val() == 'wc_rb_update_sett_taxes') {
+			$perform_act = "wc_rb_update_tax_settings";
+		} else if ($input.val() == 'maintenance_reminder_form') {
+			$perform_act = "wc_rb_update_maintenance_reminder";
+		} else if ($input.val() == 'wcrb_main_setting_form') {
+			$perform_act = "wc_rep_shop_settings_submission";
+		} else if ($input.val() == 'wcrb_currency_setting_form') {
+			$perform_act = "wc_cr_submit_currency_options";
+		} else if ($input.val() == 'wcrb_report_setting_form') {
+			$perform_act = "wc_rep_shop_report_labels_submission";
+			useEditorData = true;
+			
+			// Get editor content
+			if (typeof tinymce !== 'undefined' && tinymce.get('wcrb_invoice_disclaimer')) {
+				// Save any unsaved changes first
+				tinymce.triggerSave();
+				editorContent = $('#wcrb_invoice_disclaimer').val();
+			} else {
+				editorContent = $('#wcrb_invoice_disclaimer').val();
+			}
 		} else {
-			var $perform_act = $(this).find("input[name=form_action]").val();
-			if ( typeof $perform_act === "undefined" ) {
-				var $perform_act = "wc_post_customer";
+			$perform_act = $(this).find("input[name=form_action]").val();
+			if (typeof $perform_act === "undefined") {
+				$perform_act = "wc_post_customer";
 			}
 		}
-		console.log( $perform_act );
+
+		// Prepare the final data for AJAX
+		var ajaxData;
+		if (useEditorData) {
+			ajaxData = formData + '&action=' + $perform_act + '&wcrb_invoice_disclaimer=' + encodeURIComponent(editorContent);
+		} else {
+			ajaxData = formData + '&action=' + $perform_act;
+		}
+
+		//console.log(ajaxData); // Debug: check what data is being sent
+
 		$.ajax({
 			type: $form.attr('method'),
-			data: formData + '&action='+$perform_act,
+			data: ajaxData, // Use the correct data variable here
 			url: ajax_obj.ajax_url,
 			dataType: 'json',
 
@@ -738,13 +769,13 @@
 				$($success_class).html("<div class='spinner is-active'></div>");
 			},
 			success: function(response) {
-				//console.log(response);
-				var message 		= response.message;
-				var success 		= response.success;
+				// Your existing success handling code remains the same
+				var message = response.message;
+				var success = response.success;
 				
 				$($success_class).html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
 				
-				if(success == "YES" && ( $perform_act == "wc_post_taxes" || $perform_act == "wc_post_status"  || $perform_act == "wc_post_payment_status" ) ) {
+				if(success == "YES" && ($perform_act == "wc_post_taxes" || $perform_act == "wc_post_status" || $perform_act == "wc_post_payment_status")) {
 					$form.trigger("reset");	
 				}
 
@@ -752,36 +783,28 @@
 					location.reload();
 				}
 
-				if( $perform_act == "wc_post_status" ) {
+				if($perform_act == "wc_post_status") {
 					$("#job_status_wrapper").load(window.location + " #status_poststuff");
-				} else if ( $perform_act == "wc_post_payment_status" ) {
+				} else if ($perform_act == "wc_post_payment_status") {
 					$("#payment_status_wrapper").load(window.location + " #paymentStatus_poststuff");
-				} else if ( $perform_act == "wc_rb_update_maintenance_reminder" ) {
+				} else if ($perform_act == "wc_rb_update_maintenance_reminder") {
 					$("#reminder_status_wrapper").load(window.location + " #reminderStatus_poststuff");
 
 					if (success == 'YES') {
-						//Something on Success
 						$($form).trigger('reset');
 					}
 				} else if ($perform_act == "wc_add_device_for_manufacture") {
-					var device_id		= response.device_id;
+					var device_id = response.device_id;
 					$('#rep_devices_head').load(document.location + ' #rep_devices_head>*', function(){
 						$("select#rep_devices").select2();
-						//$('select#rep_devices').val('0').trigger('change');
 						$('select#rep_devices').val(device_id);
 						$('select#rep_devices').trigger('change');
 					});
 				} else if ($perform_act == "wc_add_part_for_fly") {
-					//part_id
-					var part_id	= response.part_id;
-					$('#reloadPartsData').load(document.location + ' #reloadPartsData>*', function(){
-						$("select#select_rep_products").select2();
-						$('select#select_rep_products').val(part_id);
-						$('select#select_rep_products').trigger('change');
-					});
+					var part_id = response.part_id;
+					reload_parts_dropdown(part_id);
 				} else if ($perform_act == "wc_add_service_for_fly") {
-					//part_id
-					var service_id	= response.service_id;
+					var service_id = response.service_id;
 					$('#reloadServicesData').load(document.location + ' #reloadServicesData>*', function(){
 						$("select#select_rep_services").select2();
 						$('select#select_rep_services').val(service_id);
@@ -790,14 +813,12 @@
 				} else {
 					$("#poststuff_wrapper").load(window.location + " #poststuff");
 				}
+				
 				if($perform_act == "wc_post_customer") {
-					var user_id		= response.user_id;
-					var user_value  = response.optionlabel;
-					
+					var user_id = response.user_id;
+					var user_value = response.optionlabel;
 					var newOption = new Option(user_value, user_id, true, true);
-					// Append it to the select
 					$('#updatecustomer').append(newOption).trigger('change');
-					//$("select#customer").select2("destroy");
 				}
 			}
 		});
@@ -808,10 +829,14 @@
 
 		var fd = new FormData();
 		var file = $(document).find('input[type="file"]');
+		var security = $(this).attr('data-security');
+
+		$('.attachmentserror').html('');
 
 		var individual_file = file[0].files[0];
 		fd.append("file", individual_file);
 		fd.append('action', 'wc_upload_file_ajax');  
+		fd.append('data_security', security);
 
 		$.ajax({
 			type: 'POST',
@@ -821,9 +846,12 @@
 			processData: false,
 			dataType: 'json',
 			success: function(response) {
-				var message = response;
+				var message = response.message;
+				var error   = response.error;
+
 				$('#jobAttachments').append(message);
 				$("#jobAttachments").removeClass('displayNone');
+				$('.attachmentserror').html(error);
 				//console.log( response );
 			}
 		});
@@ -860,7 +888,7 @@
 
 				if (success == 'YES') {
 					$("form[id='submitAdminExtraField']").trigger('reset');
-					$("#reloadTheExtraFields").load(window.location + " #reloadTheExtraFields");
+					$("#reloadTheExtraFields").load(window.location + " .extrafieldstable");
 				}
 			}
 		});
@@ -868,6 +896,7 @@
 
 	$("#wc_rb_sms_gateway").on("change", function(e, target) {
 		var $gateway_selected = $("#wc_rb_sms_gateway").val();
+		var $wcrb_nonce_sms_field = $("#wcrb_nonce_sms_field").val();
 
 		if ( $gateway_selected != "" ) {
 			$.ajax({
@@ -875,7 +904,8 @@
 				data: {
 					'action': 'wc_rb_return_sms_api_fields',
 					'form_type': 'wc_rb_update_sms_api_fields',
-					'wc_rb_sms_gateway': $gateway_selected
+					'wc_rb_sms_gateway': $gateway_selected,
+					'wcrb_nonce_sms_field': $wcrb_nonce_sms_field,
 				},
 				url: ajax_obj.ajax_url,
 				dataType: 'json',
@@ -894,43 +924,55 @@
 		}
 	});
 	
-	$("#addPart").on("click", function(e,target) {
-		
-		var product_id = $("#select_rep_products").val();
-		var $prices_inclu_exclu = $("#wc_prices_inclu_exclu").val(); 
-		
-		if(product_id == "") {
-			alert("Please select part to add");
-		} else {
-			$.ajax({
-				type: 'POST',
-				data: {
-					'action': 'wc_update_parts_row',
-					'product': product_id,
-					'prices_inclu_exclu':$prices_inclu_exclu
-				},
-				url: ajax_obj.ajax_url,
-				dataType: 'json',
+	$(document).on('change', 'select.addrepairproducttolist', function(e) {
+		var product_id = $(this).val();
+		var $prices_inclu_exclu = $("#wc_prices_inclu_exclu").val();
+		var device_id = $(this).attr('data-device-id');
+		var data_security = $(this).attr('data-security');
+		var theid = $(this).attr('id');
+		$.ajax({
+			type: 'POST',
+			data: {
+				'action': 'wc_update_parts_row',
+				'product': product_id,
+				'prices_inclu_exclu':$prices_inclu_exclu,
+				'device_id': device_id,
+				'data_security':data_security
+			},
+			url: ajax_obj.ajax_url,
+			dataType: 'json',
 
-				beforeSend: function() {
-					$('.parts_body_message').html("<div class='spinner is-active'></div>");
-				},
-				success: function(response) {
-					//console.log(response);
-					$('.parts_body_message').html("");
-					
-					var row  = response.row;
+			beforeSend: function() {
+				$('.parts_body_message').html("<div class='spinner is-active'></div>");
+			},
+			success: function(response) {
+				//console.log(response);
+				$('.parts_body_message').html("");
+				
+				var row  = response.row;
 
-					$('.parts_body').append(row);
-					
-					$("#select_rep_products").select2('val', 'All');
-					
-					//Calculations update //function defined in my-admin.js
-					wc_grand_total_calculations();
-					update_devices_dropdown();
+				$('.parts_body').append(row);
+				
+				$("#select_rep_products").select2('val', 'All');
+				
+				//Calculations update //function defined in my-admin.js
+				wc_grand_total_calculations();
+				update_devices_dropdown();
+
+				//Get Device's Serial
+				if (device_id != '') {
+					var serialNumber = $('input[name="device_post_id_html[]"][value="' + device_id + '"]')
+										.parent('td').parent('tr') // Replace 'div' with a selector for the common ancestor
+										.find('input[name="device_serial_id_html[]"]')
+										.val();
+					if ( serialNumber != '' ) {
+						device_id += '_'+serialNumber;
+					}
+					$('tbody.parts_body').children('tr').last().find('select[name="wc_part_device[]"]').val(device_id);
 				}
-			});
-		}	
+				$('#'+theid).val('').select2();
+			}
+		});
 	});
 
 	$("#addProduct").on("click", function(e,target) {
@@ -1052,15 +1094,29 @@
 		var $device_login_html		= $('[name="device_login_html"]').val();
 		var $device_note_html 		= $('[name="device_note_html"]').val();
 		
+		// Assume you have an array of data 
+		var myData = { 
+			'action': 'wc_add_device_row',
+			'device_post_id_html': $device_post_id_html,
+			'device_serial_id_html': $device_serial_id_html,
+			'device_login_html': $device_login_html,
+			'device_note_html': $device_note_html,
+		}; 
+ 
+		result = '';
+		if ($('#extrafields_identifier').length) {
+			var $extraFieldsIdent = $('#extrafields_identifier').val();
+			var result = $extraFieldsIdent.split('|');
+			if(result != '') {
+				$.each(result , function(index, val) { 
+					myData[val+'_html'] = $('[name="'+val+'_html"]').val();
+				});
+			}
+		}
+
 		$.ajax({
 			type: 'POST',
-			data: {
-				'action': 'wc_add_device_row',
-				'device_post_id_html': $device_post_id_html,
-				'device_serial_id_html': $device_serial_id_html,
-				'device_login_html': $device_login_html,
-				'device_note_html': $device_note_html,
-			},
+			data: myData,
 			url: ajax_obj.ajax_url,
 			dataType: 'json',
 
@@ -1081,12 +1137,51 @@
 					$('[name="device_serial_id_html"]').val('');
 					$('[name="device_login_html"]').val('');
 					$('[name="device_note_html"]').val('');
-
+					if(result != '') {
+						$.each(result , function(index, val) { 
+							$('[name="'+val+'_html"]').val('');
+						});
+					}
+					reload_parts_dropdown( '' );
 					update_devices_dropdown();
 				}
 			}
 		});
 	});
+
+	function reload_parts_dropdown( part_id ) {
+		if ($('#selectpartscontainer').children().length > 1 || $('#wc_devices_holder .devices_body .wc_devices_row input[name="device_post_id_html[]"]').length >= 1 ) {
+			$('#selectpartscontainer').html('');
+		}
+		var iampresent = 0;
+		$('#wc_devices_holder .devices_body .wc_devices_row input[name="device_post_id_html[]"]').each(function() {
+			var deviceID = $(this).val();
+			if(deviceID) {
+				// Assume you have an array of data 
+				var myData = { 
+					'action': 'add_device_based_parts_dropdown',
+					'device_post_id_html': deviceID,
+				}; 
+				$.ajax({
+					type: 'POST',
+					data: myData,
+					url: ajax_obj.ajax_url,
+					dataType: 'json',
+					success: function(response) {
+						//console.log(response);
+						var row  = response.partsdropdown;
+						$('#selectpartscontainer').append(row);
+						//[data-device-id="'+deviceID+'"]
+						$('#selectpartscontainer select').select2();
+					}
+				});
+			}
+			iampresent = 1;
+		});
+		if(iampresent == 1) {
+			$('#selectpartscontainer .default_part').remove();
+		}
+	}
 
 	function update_devices_dropdown() {
 		var $available_devices = '';
@@ -1158,8 +1253,16 @@
 		e.preventDefault();
 
 		$(this).parents('.item-row').remove();
+
+		if( $(this).attr('dt_brand_device') ) {
+			//Remove part selection dropdown
+			if ($('#selectpartscontainer').children().length > 1) {
+				$('#selectpartscontainer div.device_id'+$(this).attr('dt_brand_device')).remove();
+				update_devices_dropdown();
+  		   }
+		}
 		wc_grand_total_calculations();
-	});	
+	});
 	
 	$(document).on("click", '[data-open="update_maintenance_reminder"]', function(e) {
 		e.preventDefault();
@@ -1196,6 +1299,38 @@
 		});
 	});
 
+	$(document).on("click", '[data-open="manualRequestFeedback"]', function(e) {
+		e.preventDefault();
+
+		var recordID 	= $(this).attr("recordid");
+		var data_security = $(this).attr("data-security");
+
+		$.ajax({
+			type: 'POST',
+			data: {
+				'action': 'wcrb_request_feedback',
+				'recordID': recordID,
+				'data_security': data_security
+			},
+			url: ajax_obj.ajax_url,
+			dataType: 'json',
+
+			beforeSend: function() {
+				$('.request_feedback_message').html("<div class='spinner is-active'>Loading...</div>");
+			},
+			success: function(response) {
+				//console.log(response);
+				var message 	= response.message;
+				var success 	= response.success;
+				
+				$('.request_feedback_message').html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
+
+				$("#reloadFeedbackRequestFields").load(window.location + " #reloadFeedbackRequestFields");
+				$("#wc_order_notes").load(window.location + " #wc_order_notes");
+			}
+		});
+	});
+
 	$(document).on("click", '[data-open="addjoblistpaymentreveal"]', function(e) {
 		e.preventDefault();
 
@@ -1226,12 +1361,43 @@
 		});
 	});
 
+	$(document).on("click", '[data-open="wcrbduplicatejob"]', function(e) {
+		e.preventDefault();
+
+		var recordID 	= $(this).attr("recordid");
+
+		$("#wcrbduplicatejob #replacementpart_dp_page_formfields").html('');
+
+		$.ajax({
+			type: 'POST',
+			data: {
+				'action': 'wcrb_return_duplicate_job_fields',
+				'recordID': recordID 
+			},
+			url: ajax_obj.ajax_url,
+			dataType: 'json',
+
+			beforeSend: function() {
+				$('#wcrbduplicatejob #replacementpart_dp_page_formfields').html("<div class='spinner is-active'>Loading...</div>");
+			},
+			success: function(response) {
+				//console.log(response);
+				var message 	= response.message;
+				var success 	= response.success;
+				
+				$('#wcrbduplicatejob #replacementpart_dp_page_formfields').html(message);
+				//$('#addjoblistpaymentreveal').foundation('toggle');
+			}
+		});
+	});
+
 	//Change Tax Status Functionality
 	$(document).on("click", ".change_tax_status", function(e, target){
 		e.preventDefault();
 
 		var recordID 	= $(this).attr("data-value");
 		var recordType 	= $(this).attr("data-type");
+		var security = $(this).attr('data-security');
 
 		if(recordID == "" && recordType == "") {
 			alert("Please select correct value");
@@ -1242,7 +1408,8 @@
 				data: {
 					'action': 'wc_update_tax_or_status',
 					'recordID': recordID, 
-					'recordType': recordType 
+					'recordType': recordType,
+					'data_security': security
 				},
 				url: ajax_obj.ajax_url,
 				dataType: 'json',
@@ -1289,6 +1456,7 @@
 
 		var $userEmail 		= $("#userEmail").val();
 		var $SpurchaseCode 	= $("#purchaseCode").val();
+		var $wcrb_nonce_activation_field = $("#wcrb_nonce_activation_field").val();
 
 		if($userEmail == "" && $SpurchaseCode == "") {
 			alert("Please enter both values!");
@@ -1298,7 +1466,8 @@
 				data: {
 					'action': 'wc_check_and_verify_purchase',
 					'purchaseCode': $SpurchaseCode, 
-					'userEmail': $userEmail 
+					'userEmail': $userEmail,
+					'wcrb_nonce_activation_field': $wcrb_nonce_activation_field
 				},
 				url: ajax_obj.ajax_url,
 				dataType: 'json',
@@ -1324,7 +1493,8 @@
 
 		var recordID 	= $(this).attr("data-post");
 		var statusValue	= $(this).val();
-		
+		var wcrb_nonce_adrepairbuddy_field = $("#wcrb_nonce_adrepairbuddy_field").val();
+
 		if(recordID == "") {
 			alert("Please select correct value");
 		} else {
@@ -1334,7 +1504,8 @@
 				data: {
 					'action': 'wc_update_job_status',
 					'recordID': recordID,
-					'orderStatus': statusValue
+					'orderStatus': statusValue,
+					'wcrb_nonce_adrepairbuddy_field': wcrb_nonce_adrepairbuddy_field
 				},
 				url: ajax_obj.ajax_url,
 				dataType: 'json',
@@ -1344,12 +1515,57 @@
 				},
 				success: function(response) {
 					//console.log(response);
-					var message 	= response.message;
+					var message 	= response.data;
 					
 					$( "table.wp-list-table" ).prepend( message );
 
 					//$('#poststuff_wrapper').load(document.URL +  ' #poststuff_wrapper');
 					$("#wpbody").load(document.location + " #wpbody-content");
+				}
+			});
+		}
+	});
+
+	$(document).on("change", "select[data-type='update_job_priority']", function(e, target){
+		e.preventDefault();
+
+		var recordID 		= $(this).attr("recordid");
+		var priorityValue	= $(this).val();
+		var nonce 			= $(this).attr('data-security');
+
+		if(recordID == "") {
+			alert("Please select correct value");
+		} else {
+			$.ajax({
+				type: 'POST',
+				data: {
+					'action': 'wcrb_update_job_priority',
+					'recordID': recordID,
+					'priority': priorityValue,
+					'nonce': nonce
+				},
+				url: ajax_obj.ajax_url,
+				dataType: 'json',
+
+				beforeSend: function() {
+					$( "table.wp-list-table, .theajaxreturned" ).html( "<div class='priority_returnms spinner is-active'></div>" );
+				},
+				success: function(response) {
+					//console.log(response);
+					var message = response.data;
+					
+					$( "table.wp-list-table, .theajaxreturned" ).html('<div class="priority_returnms ">'+ message + '</div>' );
+
+					var wcStatusWrap = $('.wc_order_status_wrap');
+					if (wcStatusWrap.length > 0) {
+						//Do nothing here
+						setTimeout(function() {
+							$('.theajaxreturned').html('');
+						}, 3000);
+					} else {
+						// Reload only if message wasn't prepended to .wc_order_status_wrap
+						$("#wpbody").load(document.location + " #wpbody-content");
+					}
 				}
 			});
 		}
@@ -1516,13 +1732,14 @@
 		e.preventDefault();
 
 		var $wcRB_job_ID = $(this).attr('recordid');
-
+		var wcrb_nonce_adrepairbuddy_field = $("#wcrb_nonce_adrepairbuddy_field").val();
 		$.ajax({
 			type: 'POST',
 			data: {
 				'action': 'wc_rb_generate_woocommerce_order',
 				'wcrb_submit_type': 'create_the_order',
 				'wcrb_job_id': $wcRB_job_ID,
+				'wcrb_nonce_adrepairbuddy_field': wcrb_nonce_adrepairbuddy_field
 			},
 			url: ajax_obj.ajax_url,
 			dataType: 'json',
@@ -1552,6 +1769,12 @@
 		});
 	});
 
+	$(document).on("change", 'input[title_target]', function(e) {
+		var $target = $(this).attr('title_target');
+		var $value = $(this).val();
+		$($target).html($value);
+	});
+
 	$( '.wcrb_select_customers' ).select2({
 		ajax: {
 			url: ajaxurl,
@@ -1560,6 +1783,7 @@
 			data: function( params ) {
 				return {
 					q: params.term, // search query
+					security: $('#wcrb_nonce_adrepairbuddy_field').val(), // security nonce
 					action: 'wcrb_return_customer_data_select2' // AJAX action for admin-ajax.php
 				}
 			},
@@ -1578,6 +1802,36 @@
 			cache: true
 		},
 		minimumInputLength: 3
+	});
+
+	jQuery(document).on('change', '#wc_booking_default_brand, #wc_booking_default_type', function() {
+		var brand = jQuery('#wc_booking_default_brand').val();
+		var type = jQuery('#wc_booking_default_type').val();
+		var device = jQuery('#wc_booking_default_device').val();
+		var data_security = jQuery(this).attr('data-security');
+
+		$.ajax({
+			type: 'POST',
+			data: {
+				'action': 'wc_update_device_options',
+				'brand': brand, 
+				'type' : type,
+				'device': device,
+				'security' : data_security
+			},
+			url: ajax_obj.ajax_url,
+			dataType: 'json',
+
+			beforeSend: function() {
+				$('#wc_booking_default_device').html("<option>Loading ...</option>");
+			},
+			success: function(response) {
+				//console.log(response);
+				var message 		= response.message;
+
+				$('#wc_booking_default_device').html(message);
+			}
+		});
 	});
 
 	$(document).on("change", '#updatecustomer', function(e) {
@@ -1605,12 +1859,46 @@
 		e.preventDefault();
 
 		var $wcRB_job_ID = $(this).attr('recordid');
-
+		var wcrb_nonce_adrepairbuddy_field = $("#wcrb_nonce_adrepairbuddy_field").val();
 		$.ajax({
 			type: 'POST',
 			data: {
 				'action': 'wcrb_generate_repair_order_from_estimate',
 				'wcrb_submit_type': 'create_the_order',
+				'wcrb_estimate_id': $wcRB_job_ID,
+				'wcrb_nonce_adrepairbuddy_field': wcrb_nonce_adrepairbuddy_field
+			},
+			url: ajax_obj.ajax_url,
+			dataType: 'json',
+
+			beforeSend: function() {
+				$( ".order_action_messages" ).html( "<div class='spinner is-active'></div>" );
+			},
+			success: function(response) {
+				//console.log(response);
+				var message = response.message;
+				var success = response.success;
+				
+				//console.log(message);
+				$('.order_action_messages').html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
+
+				if (success == 'YES') {
+					//Something on Success
+				}
+			}
+		});
+	});
+
+	$(document).on("click", '[target="wcrb_send_estimate_to_customer"]', function(e) {
+		e.preventDefault();
+
+		var $wcRB_job_ID = $(this).attr('recordid');
+
+		$.ajax({
+			type: 'POST',
+			data: {
+				'action': 'wcrb_send_estimate_to_customer',
+				'wcrb_submit_type': 'send_the_email',
 				'wcrb_estimate_id': $wcRB_job_ID,
 			},
 			url: ajax_obj.ajax_url,
@@ -1706,6 +1994,7 @@
 		var $wcRB_payment_status 		 = $('[name="wcRB_payment_status"]').val();
 		var $wcRB_payment_method 		 = $('[name="wcRB_payment_method"]').val();
 		var $wcRb_payment_amount 		 = $('[name="wcRb_payment_amount"]').val();
+		var $wcrb_transaction_id 		 = $('[name="wcrb_transaction_id"]').val();
 		var $wcrb_job_id				 = $('[name="wcrb_job_id"]').val();
 		var $wcrb_nonce_add_payment_field = $('[name="wcrb_nonce_add_payment_field"]').val();
 
@@ -1717,6 +2006,7 @@
 				'wcrb_payment_datetime': $wcrb_payment_datetime,
 				'wcRB_payment_status': $wcRB_payment_status,
 				'wcRB_payment_method': $wcRB_payment_method,
+				'wcrb_transaction_id': $wcrb_transaction_id,
 				'wcRb_payment_amount': $wcRb_payment_amount,	
 				'wcrb_job_id': $wcrb_job_id,
 				'wcrb_nonce_add_payment_field': $wcrb_nonce_add_payment_field
@@ -1755,6 +2045,7 @@
 		var $wcRB_payment_status 		 = $('[name="wcRB_payment_status"]').val();
 		var $wcRB_payment_method 		 = $('[name="wcRB_payment_method"]').val();
 		var $wcRb_payment_amount 		 = $('[name="wcRb_payment_amount"]').val();
+		var $wcrb_transaction_id 		 = $('[name="wcrb_transaction_id"]').val();
 		var $wcrb_job_id				 = $('[name="wcrb_job_id"]').val();
 		var $wcRB_after_jobstatus 		 = $('[name="wcRB_after_jobstatus"]').val();
 		var $wcrb_nonce_add_payment_field = $('[name="wcrb_nonce_add_payment_field"]').val();
@@ -1767,7 +2058,8 @@
 				'wcrb_payment_datetime': $wcrb_payment_datetime,
 				'wcRB_payment_status': $wcRB_payment_status,
 				'wcRB_payment_method': $wcRB_payment_method,
-				'wcRb_payment_amount': $wcRb_payment_amount,	
+				'wcRb_payment_amount': $wcRb_payment_amount,
+				'wcrb_transaction_id': $wcrb_transaction_id,
 				'wcRB_after_jobstatus': $wcRB_after_jobstatus,
 				'wcrb_job_id': $wcrb_job_id,
 				'wcrb_nonce_add_payment_field': $wcrb_nonce_add_payment_field
@@ -1793,8 +2085,82 @@
 			}
 		});
 	});
+
+	$(document).on("submit", 'form[name="wcrb_duplicate_page_return"]', function(e) {
+		e.preventDefault();
+
+		var $form 	= $(this);
+		var formData = $form.serialize();
+		var $perform_act = "wcrb_duplicate_page_perform";
+		var $success_class = ".duplicate_page_return_message";
+
+		$.ajax({
+			type: 'POST',
+			data: formData + '&action='+$perform_act,
+			url: ajax_obj.ajax_url,
+			async: true,
+			mimeTypes:"multipart/form-data",
+			dataType: 'json',
+			beforeSend: function() {
+				$($success_class).html( "<div class='spinner is-active'></div>" );
+			},
+			success: function(response) {
+				//console.log(response);
+				var message = response.message;
+				var redirect_url = response.redirect_url;
+				
+				$($success_class).html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
+
+				if (redirect_url != 'NO') {
+					console.log(redirect_url);
+					window.location.href = redirect_url;
+				}
+			}
+		});
+	});
+
+	$(document).on("submit", 'form[name="wcrb_send_test_sms"]', function(e) {
+		e.preventDefault();
+
+		var $form 	= $(this);
+		var formData = $form.serialize();
+		var $perform_act = "wcrb_process_test_sms";
+		var $success_class = ".smstest_response";
+
+		$.ajax({
+			type: 'POST',
+			data: formData + '&action='+$perform_act,
+			url: ajax_obj.ajax_url,
+			async: true,
+			mimeTypes:"multipart/form-data",
+			dataType: 'json',
+			beforeSend: function() {
+				$($success_class).html( "<div class='spinner is-active'></div>" );
+			},
+			success: function(response) {
+				//console.log(response);
+				var message = response.message;
+				
+				$($success_class).html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
+			}
+		});
+	});
 	
 	jQuery(document).ready(function() {
+		$(document).on('click', 'a[data-alert-msg]', function(e) {
+			// Get the alert message from the data attribute
+			var alertMsg = $(this).data('alert-msg');
+			
+			// Show the alert message
+			alert(alertMsg);
+			
+			// Prevent the default anchor behavior
+			e.preventDefault();
+			
+			// Show status message (for demo purposes)
+			$('#statusMessage').fadeIn().delay(2000).fadeOut();
+		});
+		
         $('.bc-product-search').select2({
             ajax: {
                 url: ajaxurl,
@@ -1821,5 +2187,301 @@
                 cache: true
             }
         });
-    });
+
+		$(document).on('click', '.wcRbJob_services_wrap #reloadTheExtraFields .delmeextrafield', function(e) {
+			var $array_index = $(this).attr("recordid");
+			var $post_value = $(this).attr("data-value");
+	
+			$.ajax({
+				type: 'POST',
+				data: {
+					'action': 'wcrb_delete_job_est_extra_field',
+					'array_index': $array_index,
+					'post_id':$post_value 
+				},
+				url: ajax_obj.ajax_url,
+				dataType: 'json',
+	
+				beforeSend: function() {
+					$('.wcRbJob_services_wrap #reloadTheExtraFields .attachment_body_message').html("<div class='spinner is-active'>Loading...</div>");
+				},
+				success: function(response) {
+					//console.log(response);
+					var message 	= response.message;
+					var success 	= response.success;
+					
+					$('.wcRbJob_services_wrap #reloadTheExtraFields .attachment_body_message').html(message);
+					
+					if (success == 'YES') {
+						$("#reloadTheExtraFields").load(window.location + " .extrafieldstable");
+					}
+				}
+			});
+		});
+
+		$(document).on('click', 'a#addnewpartvariation', function(e) {
+			e.preventDefault();
+			var $_nonce   = $('#wc_parts_features_sub').val();
+			var $_part_id = $(this).attr('data-job-id');
+
+			$.ajax({
+				type: 'POST',
+				data: {
+					'action': 'wcrb_append_new_part',
+					'nonce': $_nonce,
+					'part_id': $_part_id,
+				},
+				url: ajax_obj.ajax_url,
+				dataType: 'json',
+	
+				beforeSend: function() {
+					$(".msgabovevar").html( "<div class='spinner is-active'></div>" );
+				},
+				success: function(response) {
+					//console.log(response);
+					var message = response.message;
+					var success = response.success;
+					var partdata = response.partdata;
+
+					//console.log(message);
+					$(".msgabovevar").html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
+
+					$('#parentofpartvariations').foundation('destroy');
+					$("#parentofpartvariations").append(partdata);
+					$("#parentofpartvariations").foundation();
+					$("#parentofpartvariations").foundation('up', $("#parentofpartvariations .accordion-content"));
+
+					// Get the last accordion item
+					const $lastItem = $('#parentofpartvariations [data-accordion-item]').last();
+        
+					// Get the accordion container
+					const $accordion = $lastItem.closest('[data-tab-content]');
+					$("#parentofpartvariations").foundation('down', $accordion);	
+				}
+			});
+		});
+
+		$(document).on('click', 'button.WCRB_submit_device_part_prices', function(e) {
+			e.preventDefault();
+			var $_part_id = $(this).attr('data-job-id');
+			var $_part 	  = $(this).attr('data-part-identifier');
+			var $_nonce   = $('#wc_parts_features_sub').val();
+
+			var $device_id 			= $('[name="'+$_part+'_device_id[]"]').serializeArray();
+			var $manufacturing_code = $('[name="'+$_part+'_device_manufacturing_code[]"]').serializeArray();
+			var $stock_code 		= $('[name="'+$_part+'_device_stock_code[]"]').serializeArray();
+			var $device_price 		= $('[name="'+$_part+'_device_price[]"]').serializeArray();
+			var $device_status 		= $('[name="'+$_part+'_device_status[]"]').serializeArray();
+
+			$.ajax({
+				type: 'POST',
+				data: {
+					'action': 'wcrb_update_parts_prices',
+					'part_id': $_part_id,
+					'part': $_part,
+					'nonce': $_nonce,
+					'device_id': $device_id,
+					'manufacturing_code': $manufacturing_code,
+					'stock_code': $stock_code,
+					'device_price': $device_price,
+					'device_status': $device_status,
+				},
+				url: ajax_obj.ajax_url,
+				dataType: 'json',
+	
+				beforeSend: function() {
+					$( ".prices_message_"+$_part ).html( "<div class='spinner is-active'></div>" );
+				},
+				success: function(response) {
+					//console.log(response);
+					var message = response.message;
+					var success = response.success;
+					//console.log(message);
+					$(".prices_message_"+$_part).html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
+				}
+			});
+		});
+
+		$(document).on("click", 'button.WCRB_submit_brand_part_prices', function(e) {
+			e.preventDefault();
+			var $_part_id = $(this).attr('data-job-id');
+			var $_part 	  = $(this).attr('data-part-identifier');
+			var $_nonce   = $('#wc_parts_features_sub').val();
+
+			var $brand_id 			= $('[name="'+$_part+'_brand_id[]"]').serializeArray();
+			var $manufacturing_code = $('[name="'+$_part+'_brand_manufacturing_code[]"]').serializeArray();
+			var $stock_code 		= $('[name="'+$_part+'_brand_stock_code[]"]').serializeArray();
+			var $brand_price 		= $('[name="'+$_part+'_brand_price[]"]').serializeArray();
+			var $brand_status 		= $('[name="'+$_part+'_brand_status[]"]').serializeArray();
+
+			$.ajax({
+				type: 'POST',
+				data: {
+					'action': 'wcrb_update_parts_prices',
+					'part_id': $_part_id,
+					'part': $_part,
+					'nonce': $_nonce,
+					'brand_id': $brand_id,
+					'manufacturing_code': $manufacturing_code,
+					'stock_code': $stock_code,
+					'brand_price': $brand_price,
+					'brand_status': $brand_status,
+				},
+				url: ajax_obj.ajax_url,
+				dataType: 'json',
+	
+				beforeSend: function() {
+					$( ".prices_message_"+$_part ).html( "<div class='spinner is-active'></div>" );
+				},
+				success: function(response) {
+					//console.log(response);
+					var message = response.message;
+					var success = response.success;
+					//console.log(message);
+					$(".prices_message_"+$_part).html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
+				}
+			});
+		});
+
+		$(document).on("click", 'button.WCRB_submit_type_part_prices', function(e) {
+			e.preventDefault();
+			var $_part_id = $(this).attr('data-job-id');
+			var $_part 	  = $(this).attr('data-part-identifier');
+			var $_nonce   = $('#wc_parts_features_sub').val();
+
+			var $type_id 			= $('[name="'+$_part+'_type_id[]"]').serializeArray();
+			var $manufacturing_code = $('[name="'+$_part+'_type_manufacturing_code[]"]').serializeArray();
+			var $stock_code 		= $('[name="'+$_part+'_type_stock_code[]"]').serializeArray();
+			var $type_price 		= $('[name="'+$_part+'_type_price[]"]').serializeArray();
+			var $type_status 		= $('[name="'+$_part+'_type_status[]"]').serializeArray();
+
+			$.ajax({
+				type: 'POST',
+				data: {
+					'action': 'wcrb_update_parts_prices',
+					'part_id': $_part_id,
+					'part': $_part,
+					'nonce': $_nonce,
+					'type_id': $type_id,
+					'manufacturing_code': $manufacturing_code,
+					'stock_code': $stock_code,
+					'type_price': $type_price,
+					'type_status': $type_status,
+				},
+				url: ajax_obj.ajax_url,
+				dataType: 'json',
+	
+				beforeSend: function() {
+					$( ".prices_message_"+$_part ).html( "<div class='spinner is-active'></div>" );
+				},
+				success: function(response) {
+					//console.log(response);
+					var message = response.message;
+					var success = response.success;
+					//console.log(message);
+					$(".prices_message_"+$_part).html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
+				}
+			});
+		});
+
+		$(document).on("click", '#WCRB_update_default_prices', function(e) {
+			e.preventDefault();
+			var $_addition = '';
+			var $_part_id = $(this).attr('data-job-id');
+			var $_part 	  = $(this).attr('data-part-identifier');
+			var $_nonce   = $('#wc_parts_features_sub').val();
+			if ( $_part != 'default' ) {
+				$_addition = $_part+'_';
+			}
+	
+			var $part_title = $('[name="'+$_addition+'part_title"]').val();
+			var $manufacturing_code = $('[name="'+$_addition+'manufacturing_code"]').val();
+			var $stock_code = $('[name="'+$_addition+'stock_code"]').val();
+			var $price = $('[name="'+$_addition+'price"]').val();
+			var $wc_use_tax = $('[name="'+$_addition+'wc_use_tax"]').val();
+			var $warranty = $('[name="'+$_addition+'warranty"]').val();
+			var $core_features = $('[name="'+$_addition+'core_features"]').val();
+			var $capacity = $('[name="'+$_addition+'capacity"]').val();
+			var $installation_charges = $('[name="'+$_addition+'installation_charges"]').val();
+			var $installation_message = $('[name="'+$_addition+'installation_message"]').val();
+	
+			$.ajax({
+				type: 'POST',
+				data: {
+					'action': 'wcrb_update_part_meta',
+					'part_id': $_part_id,
+					'part': $_part,
+					'nonce': $_nonce,
+					'part_title': $part_title,
+					'manufacturing_code': $manufacturing_code,
+					'stock_code': $stock_code,
+					'price': $price,
+					'wc_use_tax': $wc_use_tax,
+					'warranty': $warranty,
+					'core_features': $core_features,
+					'capacity': $capacity,
+					'installation_charges': $installation_charges,
+					'installation_message': $installation_message
+				},
+				url: ajax_obj.ajax_url,
+				dataType: 'json',
+	
+				beforeSend: function() {
+					$( ".updatepricing_"+$_part ).html( "<div class='spinner is-active'></div>" );
+				},
+				success: function(response) {
+					//console.log(response);
+					var message = response.message;
+					var success = response.success;
+					//console.log(message);
+					$(".updatepricing_"+$_part).html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
+
+					if (success == 'YES') {
+						$('form#post').submit();
+					}
+				}
+			});
+		});
+    });//document ready
+
+	$(document).on('click', '.delmedeviceextrafield', function(e) {
+		e.preventDefault();
+		console.log('Delete functional');
+		$(this).closest('tr.wcrb_repater_field').remove();
+	});
+
+	$(document).on('click', '.adddeviceextrafield', function(e){
+		e.preventDefault();
+
+		var $original_html = $('.wcrb_additional_device_fields_wrap table tr.wcrb_original').html();
+		var $produceHtml = '<tr class="wcrb_repater_field">'+$original_html+'</tr>';
+
+		$('.wcrb_additional_device_fields_wrap table tbody').append( $produceHtml );
+		addextradevicedelete();
+	});
+
+	function addextradevicedelete() {
+		$(document).ready(function(){
+			var $deleteoption = '<a class="delme delmedeviceextrafield" href="#" title="Remove row"><span class="dashicons dashicons-trash"></span></a>';
+			$('.wcrb_additional_device_fields_wrap table tbody tr:last-child > td.wc_device_name').prepend($deleteoption);
+
+			$('.wcrb_additional_device_fields_wrap table tbody tr:last-child > td input[name="rb_device_field_label[]"]').val('');
+			$('.wcrb_additional_device_fields_wrap table tbody tr:last-child > td input[name="rb_device_field_id[]"]').val('');
+	   });
+	}
+
+	jQuery( document ).ready( function( $ ) {
+		$( '#post' ).submit( function( e ) {
+			var $postType = $('#post_type').val();
+			if ( $postType == 'rep_estimates' || $postType == 'rep_jobs' ) {
+				var $pendingDevice = $('input[name="device_serial_id_html"]').val();
+				if ( $pendingDevice.length ) {
+					var $message = $('input[name="messageforadddevice"]').val();
+					alert( $message );
+					return false;
+				}
+			}
+		} );
+	} );
+	
 })(jQuery); //jQuery main function ends strict Mode on

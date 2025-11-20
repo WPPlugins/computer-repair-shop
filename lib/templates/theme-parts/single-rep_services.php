@@ -73,8 +73,17 @@ $allowedHTML = wc_return_allowed_tags();
         $head_booking = ( ! empty( $booking_head ) ) ? '<h2 class="wc_service_booking_heading">' . $booking_head . ' ' . get_the_title( $object_id ) . '</h2>' : '';
         
         $output = $head_booking;
-        $output .= wc_book_my_service();
+
+        $wc_service_booking_form = get_option( 'wc_service_booking_form' );
         
+        if( $wc_service_booking_form == 'with_type' ) {
+          $output .= WCRB_TYPE_GROUPED_SERVICE();
+        } elseif ( $wc_service_booking_form == 'warranty_booking' ) {
+          $output .= wc_book_my_warranty();
+        } else {
+          $output .= wc_book_my_service();
+        }
+       
         echo wp_kses( $output, $allowedHTML );
       ?>
     </div>

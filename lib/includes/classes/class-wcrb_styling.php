@@ -27,7 +27,7 @@ class WCRB_STYLING {
 
         $menu_output = '<li class="tabs-title' . esc_attr( $active ) . '" role="presentation">';
         $menu_output .= '<a href="#' . esc_attr( $this->TABID ) . '" role="tab" aria-controls="' . esc_attr( $this->TABID ) . '" aria-selected="true" id="' . esc_attr( $this->TABID ) . '-label">';
-        $menu_output .= '<h2>' . esc_html__( 'Styling', 'computer-repair-shop' ) . '</h2>';
+        $menu_output .= '<h2>' . esc_html__( 'Styling & Labels', 'computer-repair-shop' ) . '</h2>';
         $menu_output .=	'</a>';
         $menu_output .= '</li>';
 
@@ -44,23 +44,60 @@ class WCRB_STYLING {
         aria-labelledby="' . esc_attr( $this->TABID ) . '-label">';
 
 		$setting_body .= '<div class="wc-rb-manage-devices">';
-		$setting_body .= '<h2>' . esc_html__( 'Styling', 'computer-repair-shop' ) . '</h2>';
+		$setting_body .= '<h2>' . esc_html__( 'Styling & Labels', 'computer-repair-shop' ) . '</h2>';
 		$setting_body .= '<div class="' . esc_attr( $this->TABID ) . '"></div>';
 		$setting_body .= '<form data-async data-abide class="needs-validation" novalidate method="post" data-success-class=".' . esc_attr( $this->TABID ) . '">';
 
+		$setting_body .= '<h2>' . esc_html__( 'Labels', 'computer-repair-shop' ) . '</h2>';
+		$setting_body .= '<table class="form-table border"><tbody>';
+
+		$setting_body .= '<tr>';
+		//Primary Color
+		$_value = get_option( 'wcrb_delivery_date_label' );
+		$_value = ( empty( $_value ) ) ? wcrb_get_label( 'delivery_date', 'first' ) : $_value;
+		$setting_body .= '<td><label for="wcrb_delivery_date_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'first' ) );
+		$setting_body .= '<input type="text" value="' . esc_html( $_value ) . '" id="wcrb_delivery_date_label" class="form-control" name="wcrb_delivery_date_label" />';
+		$setting_body .= '</label></td>';
+
+		$_value = get_option( 'wcrb_pickup_date_label' );
+		$_value = ( empty( $_value ) ) ? wcrb_get_label( 'pickup_date', 'first' ) : $_value;
+		$setting_body .= '<td><label for="wcrb_pickup_date_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'pickup_date', 'first' ) );
+		$setting_body .= '<input type="text" value="' . esc_html( $_value ) . '" id="wcrb_pickup_date_label" class="form-control" name="wcrb_pickup_date_label" /></label>';
+		$setting_body .= '</td>';
+
+		$setting_body .= '</tr>';
+
+		$setting_body .= '<tr>';
+		$_value = get_option( 'wcrb_nextservice_date_label' );
+		$_value = ( empty( $_value ) ) ? wcrb_get_label( 'nextservice_date', 'first' ) : $_value;
+		$setting_body .= '<td><label for="wcrb_nextservice_date_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'nextservice_date', 'first' ) );
+		$setting_body .= '<input type="text" value="' . esc_html( $_value ) . '" id="wcrb_nextservice_date_label" class="form-control" name="wcrb_nextservice_date_label" />';
+		$setting_body .= '</label></td>';
+
+		$_value = get_option( 'wcrb_casenumber_label' );
+		$_value = ( empty( $_value ) ) ? wcrb_get_label( 'casenumber', 'first' ) : $_value;
+		$setting_body .= '<td><label for="wcrb_casenumber_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'first' ) );
+		$setting_body .= '<input type="text" value="' . esc_html( $_value ) . '" id="wcrb_casenumber_label" class="form-control" name="wcrb_casenumber_label" />';
+		$setting_body .= '</label></td>';
+
+		$setting_body .= '</tr>';
+
+		$setting_body .= '</tbody></table>';
+
+		$setting_body .= '<h2>' . esc_html__( 'Styling', 'computer-repair-shop' ) . '</h2>';
 		$setting_body .= '<table class="form-table border"><tbody>';
 
 		//Primary Color
 		$wcrb_primary_color = get_option( 'wcrb_primary_color' );
 		$wcrb_primary_color = ( empty( $wcrb_primary_color ) ) ? '#063e70' : $wcrb_primary_color;
-		$setting_body .= '<tr><th scope="row"><label for="wcrb_primary_color">' . esc_html__( 'Primary Color ', 'computer-repair-shop' ) . '</label></th><td>';
+		$setting_body .= '<tr><th scope="row"><label for="wcrb_primary_color">' . esc_html__( 'Primary Color', 'computer-repair-shop' ) . '</label></th><td>';
 		$setting_body .= '<input type="color" value="' . $wcrb_primary_color . '" id="wcrb_primary_color" class="form-control" name="wcrb_primary_color" />';
 		$setting_body .= '</td></tr>';
 
 		//Secondary Color
 		$wcrb_secondary_color = get_option( 'wcrb_secondary_color' );
 		$wcrb_secondary_color = ( empty( $wcrb_secondary_color ) ) ? '#fd6742' : $wcrb_secondary_color;
-		$setting_body .= '<tr><th scope="row"><label for="wcrb_secondary_color">' . esc_html__( 'Secondary Color ', 'computer-repair-shop' ) . '</label></th><td>';
+		$setting_body .= '<tr><th scope="row"><label for="wcrb_secondary_color">' . esc_html__( 'Secondary Color', 'computer-repair-shop' ) . '</label></th><td>';
 		$setting_body .= '<input type="color" value="' . $wcrb_secondary_color . '" id="wcrb_secondary_color" class="form-control" name="wcrb_secondary_color" />';
 		$setting_body .= '</td></tr>';
 
@@ -84,15 +121,21 @@ class WCRB_STYLING {
 		$success = 'NO';
 
 		if ( ! isset( $_POST['rbqb_nonce_styling_field'] ) || ! wp_verify_nonce( $_POST['rbqb_nonce_styling_field'], 'rbqb_nonce_styling' ) ) {
-			$message = esc_html__( 'Couldn\'t verify nonce please reload page.', 'computer-repair-shop' );
+			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 		} else {
+			$_inputs_array = array(
+				'wcrb_delivery_date_label',
+				'wcrb_pickup_date_label',
+				'wcrb_nextservice_date_label',
+				'wcrb_casenumber_label',
+				'wcrb_primary_color',
+				'wcrb_secondary_color',
+			);
 			// process form data
-			$wcrb_secondary_color = ( ! isset( $_POST['wcrb_secondary_color'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_secondary_color'] );
-			$wcrb_primary_color = ( ! isset( $_POST['wcrb_primary_color'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_primary_color'] );
-
-			update_option( 'wcrb_primary_color', $wcrb_primary_color );
-			update_option( 'wcrb_secondary_color', $wcrb_secondary_color );
-
+			foreach ( $_inputs_array as $input ) {
+				${$input} = ( ! isset( $_POST[ $input ] ) ) ? '' : sanitize_text_field( $_POST[ $input ] );
+				update_option( $input, ${$input} );
+			}
 			$message = esc_html__( 'Settings updated!', 'computer-repair-shop' );
 		}
 		$values['message'] = $message;
@@ -109,6 +152,9 @@ class WCRB_STYLING {
 		?>
 		<style type="text/css">
 			<?php if ( ! empty( $wcrb_secondary_color ) ) : ?>
+				.loader {
+					border-top-color:<?php echo esc_attr( $wcrb_secondary_color ); ?>; 
+				}
 				.button.button-secondary,
 				.wcCrJobHistoryHideShowBtn:hover,
 				.wcCrJobHistoryHideShowBtn:focus {

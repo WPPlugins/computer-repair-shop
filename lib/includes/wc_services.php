@@ -23,9 +23,9 @@ if ( ! function_exists( 'wc_repair_shop_services_init' ) ) :
 			'public'             	=> true,
 			'publicly_queryable' 	=> true,
 			'show_ui'            	=> true,
-			'show_in_menu'       	=> false,
+			'show_in_menu'       	=> '',
 			'query_var'          	=> true,
-			'rewrite'            	=> array( 'slug' => 'services' ),
+			'rewrite'            	=> array( 'slug' => 'rbservices' ),
 			'capabilities'    		=> $capabilities,
 			'map_meta_cap' 			=> true,
 			'has_archive'        	=> true,
@@ -53,7 +53,7 @@ if ( ! function_exists( 'wc_create_service_tax_type' ) ) :
 			'search_items'      => esc_html__('Search Service Types', 'computer-repair-shop'),
 			'all_items'         => esc_html__('All Service Types', 'computer-repair-shop'),
 			'parent_item'       => esc_html__('Parent Type', 'computer-repair-shop'),
-			'parent_item_colon' => esc_html__('Parent Type:', 'computer-repair-shop'),
+			'parent_item_colon' => esc_html__('Parent Type', 'computer-repair-shop') . ':',
 			'edit_item'         => esc_html__('Edit Service Type', 'computer-repair-shop'),
 			'update_item'       => esc_html__('Update Service Type', 'computer-repair-shop'),
 			'add_new_item'      => esc_html__('Add New Service Type', 'computer-repair-shop'),
@@ -67,8 +67,15 @@ if ( ! function_exists( 'wc_create_service_tax_type' ) ) :
 				'public' 		=> true,
 				'labels' 		=> $labels,
 				'hierarchical' 	=> true,
+				'capabilities' => array(
+								'manage_terms' => 'manage_rep_products',
+								'edit_terms'   => 'manage_rep_products',
+								'delete_terms' => 'manage_rep_products',
+								'assign_terms' => 'edit_rep_products',
+							),
 				'show_ui'       => true,
 				'query_var'     => true,
+				'show_admin_column' => true,
 		);
 		
 		register_taxonomy(
@@ -87,7 +94,7 @@ if ( ! function_exists( 'wc_service_features' ) ) :
 		foreach ( $screens as $screen ) {
 			add_meta_box(
 				'myplugin_sectionid',
-				esc_html__( 'Service Details', 'computer-repair-shop' ),
+				esc_html__( 'Service details', 'computer-repair-shop' ),
 				'wc_services_features_callback',
 				$screen,
 				'advanced',
@@ -103,28 +110,30 @@ if ( ! function_exists( 'wc_services_features_callback' ) ) :
 
 		wp_nonce_field( 'wc_meta_box_nonce', 'wc_services_features_sub' );
 		settings_errors();
-		echo '<table class="form-table">';
+		echo '<table class="form-table" style="table-layout: fixed; width: 100%;">';
+		echo '<tr>';
+		
+		// Left column cell
+		echo '<td style="width: 50%; vertical-align: top; padding-right: 15px;">';
 		
 		$value = get_post_meta( $post->ID, '_service_code', true );
-		
-		echo '<tr><td scope="row"><label for="service_code">'.esc_html__("Service Code", "computer-repair-shop").'</label></td><td>';
-		echo '<input type="text" class="regular-text" name="service_code" id="service_code" value="'.esc_attr($value). '" />';
-		echo '</td></tr>';
+		echo '<p><label for="service_code" style="display: block; margin-bottom: 5px; font-weight: 600;">'.esc_html__("Service Code", "computer-repair-shop").'</label>';
+		echo '<input type="text" class="regular-text" name="service_code" id="service_code" value="'.esc_attr($value). '" style="width: 100%;" /></p>';
 		
 		$value = get_post_meta( $post->ID, '_time_required', true );
-		
-		echo '<tr><td scope="row"><label for="time_required">'.esc_html__("Time Required", "computer-repair-shop").'</label></td><td>';
-		echo '<input type="text" class="regular-text" name="time_required" id="time_required" value="'.esc_attr($value). '" />';
-		echo '</td></tr>';
+		echo '<p><label for="time_required" style="display: block; margin-bottom: 5px; font-weight: 600;">'.esc_html__("Time Required", "computer-repair-shop").'</label>';
+		echo '<input type="text" class="regular-text" name="time_required" id="time_required" value="'.esc_attr($value). '" style="width: 100%;" /></p>';
 		
 		$value = get_post_meta( $post->ID, '_cost', true );
 		$value = ( empty( $value ) ) ? '0.00' : $value;
-
-		echo '<tr><td scope="row"><label for="cost">'.esc_html__("Cost", "computer-repair-shop").'</label></td><td>';
-		echo '<input type="number" class="regular-text" name="cost" step="any" value="'.esc_attr($value). '" />';
-		echo '<p class="description" id="tagline-description">'. esc_html__( 'To set price by device type, manufacture or device move to section.', 'computer-repair-shop' ) . '<a href="#wcrb_service_price_device">' . esc_html__( 'Set Prices By Devices', 'computer-repair-shop' ) . '</a>' .'</p>';
-		echo '</td></tr>';
+		echo '<p><label for="cost" style="display: block; margin-bottom: 5px; font-weight: 600;">'.esc_html__("Cost", "computer-repair-shop").'</label>';
+		echo '<input type="number" class="regular-text" name="cost" step="any" value="'.esc_attr($value). '" style="width: 100%;" />';
+		echo '<br><span class="description">'. esc_html__( 'To set price by device type, manufacture or device move to section.', 'computer-repair-shop' ) . '<a href="#wcrb_service_price_device">' . esc_html__( 'Set Prices By Devices', 'computer-repair-shop' ) . '</a>' .'</span></p>';
 		
+		echo '</td>';
+		
+		// Right column cell
+		echo '<td style="width: 50%; vertical-align: top; padding-left: 15px;">';
 		
 		//wc_use_tax
 		$wc_use_taxes 		= get_option("wc_use_taxes");
@@ -132,53 +141,52 @@ if ( ! function_exists( 'wc_services_features_callback' ) ) :
 
 		if($wc_use_taxes == "on"):
 			$value = get_post_meta( $post->ID, '_wc_use_tax', true );
-
 			if(empty($value)) {
 				$value = $wc_primary_tax;
 			}
-
-			echo '<tr><td scope="row"><label for="wc_use_tax">'.esc_html__("Select Service Tax", "computer-repair-shop").'</label></td><td>';
-			echo '<select class="regular-text form-control" name="wc_use_tax" id="wc_use_tax">';
+			echo '<p><label for="wc_use_tax" style="display: block; margin-bottom: 5px; font-weight: 600;">'.esc_html__("Select Service Tax", "computer-repair-shop").'</label>';
+			echo '<select class="regular-text form-control" name="wc_use_tax" id="wc_use_tax" style="width: 100%;">';
 			echo '<option value="">'.esc_html__("Select tax for service", "computer-repair-shop").'</option>';
 			$allowed_html 	  = wc_return_allowed_tags();
 			$optionsGenerated = wc_generate_tax_options( $value) ;
 			echo wp_kses( $optionsGenerated, $allowed_html );
-			echo "</select>";
-			echo '</td></tr>';
-		endif; // Tax enabled
+			echo "</select></p>";
+		endif;
 
 		$value = get_post_meta( $post->ID, '_warranty', true );
-		
-		echo '<tr><td scope="row"><label for="warranty">'.esc_html__("Warranty", "computer-repair-shop").'</label></td><td>';
-		echo '<input type="text" class="regular-text" name="warranty" id="warranty" value="'.esc_attr($value). '" />';
-		echo '</td></tr>';
+		echo '<p><label for="warranty" style="display: block; margin-bottom: 5px; font-weight: 600;">'.esc_html__("Warranty", "computer-repair-shop").'</label>';
+		echo '<input type="text" class="regular-text" name="warranty" id="warranty" value="'.esc_attr($value). '" style="width: 100%;" /></p>';
 
+		// Checkbox fields
 		if(get_post_meta( $post->ID, '_pick_deliver', true ) == "on") { 
 			$mystring_pick = 'checked';
 		} else { 
 			$mystring_pick = '';
 		}
-		//Checking if offer pick delivery. if on, make it checked else nothing.
+		
 		$wc_offer_pick_deli = get_option('wc_offer_pick_deli');
 		if($wc_offer_pick_deli == "on"){
-				echo '<tr><td scope="row"><label for="pick_deliver">'.esc_html__("Pick Up & Delivery Available", "computer-repair-shop").'</label></td><td>';
-				echo '<input type="checkbox"  name="pick_deliver" id="pick_deliver" value="on" ' . esc_attr( $mystring_pick ) . ' />';
-			echo '</td></tr>';
+			echo '<p><label for="pick_deliver" style="display: flex; align-items: center; gap: 8px; font-weight: normal;">';
+			echo '<input type="checkbox" name="pick_deliver" id="pick_deliver" value="on" ' . esc_attr( $mystring_pick ) . ' />';
+			echo esc_html__("Pick Up & Delivery Available", "computer-repair-shop");
+			echo '</label></p>';
 		}
-		else {}
+		
 		if(get_post_meta( $post->ID, '_laptop_rental', true ) == "on") { 
 			$mystring_rent = 'checked';
 		} else { 
 			$mystring_rent = '';
 		}
 		$wc_offer_laptop = get_option('wc_offer_laptop');
-
 		if($wc_offer_laptop == "on"){
-			echo '<tr><td scope="row"><label for="laptop_rental">'.esc_html__("Laptop Rental Availability", "computer-repair-shop").'</label></td><td>';
+			echo '<p><label for="laptop_rental" style="display: flex; align-items: center; gap: 8px; font-weight: normal;">';
 			echo '<input type="checkbox" name="laptop_rental" id="laptop_rental" value="on" ' . esc_attr( $mystring_rent ) . ' />';
-			echo '</td></tr>';
+			echo esc_html__("Laptop Rental Availability", "computer-repair-shop");
+			echo '</label></p>';
 		}
-		else {}
+		
+		echo '</td>';
+		echo '</tr>';
 		echo '</table>';
 	}
 endif;
@@ -324,18 +332,32 @@ endif;
 *Add meta data to table fields post list.. 
 */
 if ( ! function_exists( 'wc_table_list_services_type_columns' ) ) :
-	add_filter('manage_edit-rep_services_columns', 'wc_table_list_services_type_columns') ;
-	function wc_table_list_services_type_columns( $columns ) {
-		$columns = array(
-			'cb' => '<input type="checkbox" />',
-			'title' 		=> esc_html__('Service Name', "computer-repair-shop"),
-			'service_code' 	=> esc_html__('Service Code', "computer-repair-shop"),
-			'time_required' => esc_html__('Time Required', "computer-repair-shop"),
-			'cost' 			=> esc_html__('Service Cost', "computer-repair-shop"),
-			'warranty' 		=> esc_html__('Warranty', "computer-repair-shop")
-		);
-		return $columns;
-	}
+    add_filter('manage_edit-rep_services_columns', 'wc_table_list_services_type_columns') ;
+    function wc_table_list_services_type_columns( $columns ) {
+        // Create new columns array while preserving existing ones (including taxonomies)
+        $new_columns = array();
+        
+        // Preserve the checkbox
+        $new_columns['cb'] = $columns['cb'];
+		unset( $columns['date'] );
+        // Preserve the title
+        $new_columns['title'] = esc_html__('Service Name', "computer-repair-shop");
+
+        // Add your custom columns after title
+        $new_columns['service_code'] = esc_html__('Service Code', "computer-repair-shop");
+        $new_columns['time_required'] = esc_html__('Time Required', "computer-repair-shop");
+        $new_columns['cost'] = esc_html__('Service Cost', "computer-repair-shop");
+        $new_columns['warranty'] = esc_html__('Warranty', "computer-repair-shop");
+        
+        // Add all remaining columns (including taxonomy columns and date)
+        foreach ($columns as $key => $value) {
+            if (!isset($new_columns[$key]) && $key !== 'cb' && $key !== 'title') {
+                $new_columns[$key] = $value;
+            }
+        }
+        
+        return $new_columns;
+    }
 endif;
 
 if ( ! function_exists( 'wc_table_service_list_meta_data' ) ) :
@@ -348,6 +370,7 @@ if ( ! function_exists( 'wc_table_service_list_meta_data' ) ) :
 				$stock_code = get_post_meta( $post_id, '_service_code', true );
 				echo esc_html( $stock_code );
 				break;
+				
 			case 'time_required' :
 				$capacity = get_post_meta( $post_id, '_time_required', true );
 				echo esc_html( $capacity );
@@ -364,7 +387,6 @@ if ( ! function_exists( 'wc_table_service_list_meta_data' ) ) :
 				echo esc_html( $warranty );
 				break;
 					
-			//Break for everything else to show default things.
 			default :
 				break;
 		}
@@ -437,4 +459,103 @@ if ( ! function_exists( 'wc_extend_services_admin_search' ) ) :
 			}, 12, 1);
 		}
 	}, 12, 1);
+endif;
+
+// Make the Service Type column sortable
+if ( ! function_exists( 'wc_table_list_services_sortable_columns' ) ) :
+	add_filter( 'manage_edit-rep_services_sortable_columns', 'wc_table_list_services_sortable_columns' );
+	function wc_table_list_services_sortable_columns( $columns ) {
+		$columns['service_type'] = 'service_type';
+		$columns['service_code'] = 'service_code';
+		$columns['time_required'] = 'time_required';
+		$columns['cost'] = 'cost';
+		$columns['warranty'] = 'warranty';
+		return $columns;
+	}
+endif;
+
+// Handle sorting for the custom columns
+if ( ! function_exists( 'wc_table_list_services_sort_custom_columns' ) ) :
+	add_action( 'pre_get_posts', 'wc_table_list_services_sort_custom_columns' );
+	function wc_table_list_services_sort_custom_columns( $query ) {
+		if ( ! is_admin() || ! $query->is_main_query() ) {
+			return;
+		}
+		
+		$orderby = $query->get( 'orderby' );
+		
+		// Handle meta field sorting
+		if ( $orderby === 'service_code' ) {
+			$query->set( 'meta_key', '_service_code' );
+			$query->set( 'orderby', 'meta_value' );
+		} elseif ( $orderby === 'time_required' ) {
+			$query->set( 'meta_key', '_time_required' );
+			$query->set( 'orderby', 'meta_value' );
+		} elseif ( $orderby === 'cost' ) {
+			$query->set( 'meta_key', '_cost' );
+			$query->set( 'orderby', 'meta_value_num' );
+		} elseif ( $orderby === 'warranty' ) {
+			$query->set( 'meta_key', '_warranty' );
+			$query->set( 'orderby', 'meta_value' );
+		}
+	}
+endif;
+
+// Advanced sorting for service_type column
+if ( ! function_exists( 'wc_table_list_services_sort_taxonomy_columns' ) ) :
+	add_filter( 'posts_clauses', 'wc_table_list_services_sort_taxonomy_columns', 10, 2 );
+	function wc_table_list_services_sort_taxonomy_columns( $clauses, $query ) {
+		global $wpdb;
+		
+		if ( ! is_admin() || ! $query->is_main_query() ) {
+			return $clauses;
+		}
+		
+		$orderby = $query->get( 'orderby' );
+		$order = $query->get( 'order' );
+		
+		// Handle service_type sorting
+		if ( $orderby === 'service_type' ) {
+			$clauses['join'] .= "
+				LEFT OUTER JOIN {$wpdb->term_relationships} AS service_type_rel ON {$wpdb->posts}.ID = service_type_rel.object_id
+				LEFT OUTER JOIN {$wpdb->term_taxonomy} AS service_type_tax ON service_type_rel.term_taxonomy_id = service_type_tax.term_taxonomy_id
+				LEFT OUTER JOIN {$wpdb->terms} AS service_type_terms ON service_type_tax.term_id = service_type_terms.term_id
+			";
+			$clauses['where'] .= " AND service_type_tax.taxonomy = 'service_type'";
+			$clauses['groupby'] = "{$wpdb->posts}.ID";
+			$clauses['orderby'] = "GROUP_CONCAT(service_type_terms.name ORDER BY service_type_terms.name ASC) {$order}";
+		}
+		
+		return $clauses;
+	}
+endif;
+
+// Add Service Type button to admin header
+if ( ! function_exists( 'wc_service_type_admin_button' ) ) :
+	add_action( 'admin_head-edit.php', 'wc_service_type_admin_button' );
+	function wc_service_type_admin_button() {
+		global $current_screen;
+		if ( 'rep_services' == $current_screen->post_type ) {
+				$service_type_link = 'edit-tags.php?taxonomy=service_type&post_type=rep_services';
+			?>
+			<script type="text/javascript">
+				jQuery(function () {
+					var linksHtml = "<a href='<?php echo esc_url( $service_type_link . '&action=edit' ); ?>' class='add-new-h2'><?php echo esc_html__( 'Service Types', 'computer-repair-shop' ); ?></a>";
+					
+					// Multiple insertion strategies with fallbacks
+					if (jQuery('hr.wp-header-end').length) {
+						jQuery('hr.wp-header-end').before(linksHtml);
+					} else if (jQuery('a.page-title-action').length) {
+						jQuery('a.page-title-action').after(linksHtml);
+					} else if (jQuery('h1.wp-heading-inline').length) {
+						jQuery('h1.wp-heading-inline').after(linksHtml);
+					} else {
+						// Final fallback - append to the wrap container
+						jQuery('.wrap:first').prepend(linksHtml);
+					}
+				});
+			</script>
+			<?php
+		}
+	}
 endif;

@@ -75,18 +75,22 @@ class WCRB_TAXES {
 		$setting_body .= '</tr></thead><tbody>';
 
 		$select_query 	= "SELECT * FROM `".$computer_repair_taxes."`";
-		$select_results = $wpdb->get_results($select_query);
+		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 												
 		$output = '';
-		foreach($select_results as $result) {
-												
-			$output .= '<tr><td>'.$result->tax_id.'</td>';
+		if ( ! empty( $select_results ) ) {
+			foreach( $select_results as $result ) {
+													
+				$output .= '<tr><td>'.$result->tax_id.'</td>';
 
-			$output .= '<td><strong>'.$result->tax_name.'</strong></td>';
-			$output .= '<td>'.$result->tax_description.'</td>';
-			$output .= '<td>'.$result->tax_rate.'</td>';
-			$output .= '<td>'.$result->tax_status.'</td>';
-			$output .= '<td><a href="#" class="change_tax_status" data-type="tax" data-value="'.esc_attr($result->tax_id).'">'.esc_html__("Change Status", "computer-repair-shop").'</a></td></tr>';
+				$output .= '<td><strong>'.$result->tax_name.'</strong></td>';
+				$output .= '<td>'.$result->tax_description.'</td>';
+				$output .= '<td>'.$result->tax_rate.'</td>';
+				$output .= '<td>'.$result->tax_status.'</td>';
+				$output .= '<td><a href="#" class="change_tax_status" data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" data-type="tax" data-value="'.esc_attr($result->tax_id).'">'.esc_html__("Change Status", "computer-repair-shop").'</a></td></tr>';
+			}
+		} else {
+			$output .= 'Please add a tax rate by clicking add new tax button above';
 		}
 		$setting_body .= $output;
 		$setting_body .= '</tbody></table></div><!-- Post Stuff/-->';
@@ -203,8 +207,8 @@ class WCRB_TAXES {
 				<!-- Login Form Ends /-->
 		
 				<!-- Login Form Ends /-->
-				<input name="form_type" type="hidden" 
-								value="tax_form" />
+				<?php wp_nonce_field( 'wcrb_tax_setting_nonce', 'wcrb_tax_setting_nonce_field', true, true ); ?>
+				<input name="form_type" type="hidden" value="tax_form" />
 	
 				<div class="grid-x grid-margin-x">
 					<fieldset class="cell medium-6">
@@ -223,30 +227,34 @@ class WCRB_TAXES {
 	function wc_post_taxes() { 
 		global $wpdb;
 
-		$computer_repair_taxes 		= $wpdb->prefix.'wc_cr_taxes';
-
-		$form_type 			= ( isset( $_POST["form_type"] ) && ! empty( $_POST["form_type"] ) ) ? sanitize_text_field( $_POST["form_type"] ) : '';
-		$tax_name 			= ( isset( $_POST["tax_name"] ) && ! empty( $_POST["tax_name"] ) ) ? sanitize_text_field( $_POST["tax_name"] ) : '';
-		$tax_description 	= ( isset( $_POST["tax_description"] ) && ! empty( $_POST["tax_description"] ) ) ? sanitize_text_field( $_POST["tax_description"] ) : '';
-		$tax_rate 			= ( isset( $_POST["tax_rate"] ) && ! empty( $_POST["tax_rate"] ) ) ? sanitize_text_field( $_POST["tax_rate"] ) : '';
-		$tax_status 		= ( isset( $_POST["tax_status"] ) && ! empty( $_POST["tax_status"] ) ) ? sanitize_text_field( $_POST["tax_status"] ) : '';
-
-		if ( $form_type == 'tax_form' ) {
-			//Process form
-			if ( empty( $tax_name ) ) {
-				$message = esc_html__( 'Tax name required', 'computer-repair-shop' );
-			} elseif ( ! is_numeric( $tax_rate ) ) {
-				$message = esc_html__( 'Tax rate is empty or not number', 'computer-repair-shop' );
-			} else {
-				$insert_query =  "INSERT INTO `{$computer_repair_taxes}` VALUES( NULL, %s, %s, %s, %s )";
-					$wpdb->query(
-						$wpdb->prepare( $insert_query,  $tax_name, $tax_description, $tax_rate, $tax_status)
-				);
-				$tax_id = $wpdb->insert_id;
-				$message = esc_html__( 'You have added tax rate.', 'computer-repair-shop' );
-			}
+		if ( ! isset( $_POST['wcrb_tax_setting_nonce_field'] ) || ! wp_verify_nonce( sanitize_key( $_POST['wcrb_tax_setting_nonce_field'] ), 'wcrb_tax_setting_nonce' ) ) {
+			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 		} else {
-			$message = esc_html__( 'Invalid Form', 'computer-repair-shop' );	
+			$computer_repair_taxes 		= $wpdb->prefix.'wc_cr_taxes';
+
+			$form_type 			= ( isset( $_POST["form_type"] ) && ! empty( $_POST["form_type"] ) ) ? sanitize_text_field( $_POST["form_type"] ) : '';
+			$tax_name 			= ( isset( $_POST["tax_name"] ) && ! empty( $_POST["tax_name"] ) ) ? sanitize_text_field( $_POST["tax_name"] ) : '';
+			$tax_description 	= ( isset( $_POST["tax_description"] ) && ! empty( $_POST["tax_description"] ) ) ? sanitize_text_field( $_POST["tax_description"] ) : '';
+			$tax_rate 			= ( isset( $_POST["tax_rate"] ) && ! empty( $_POST["tax_rate"] ) ) ? sanitize_text_field( $_POST["tax_rate"] ) : '';
+			$tax_status 		= ( isset( $_POST["tax_status"] ) && ! empty( $_POST["tax_status"] ) ) ? sanitize_text_field( $_POST["tax_status"] ) : '';
+
+			if ( $form_type == 'tax_form' ) {
+				//Process form
+				if ( empty( $tax_name ) ) {
+					$message = esc_html__( 'Tax name required', 'computer-repair-shop' );
+				} elseif ( ! is_numeric( $tax_rate ) ) {
+					$message = esc_html__( 'Tax rate is empty or not number', 'computer-repair-shop' );
+				} else {
+					$insert_query =  "INSERT INTO `{$computer_repair_taxes}` VALUES( NULL, %s, %s, %s, %s )";
+						$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+							$wpdb->prepare( $insert_query,  $tax_name, $tax_description, $tax_rate, $tax_status)
+					);
+					$tax_id = $wpdb->insert_id;
+					$message = esc_html__( 'You have added tax rate.', 'computer-repair-shop' );
+				}
+			} else {
+				$message = esc_html__( 'Invalid Form', 'computer-repair-shop' );	
+			}
 		}
 
 		$values['message'] = $message;
@@ -261,7 +269,7 @@ class WCRB_TAXES {
 		$success = 'NO';
 
 		if ( ! isset( $_POST['wcrb_nonce_setting_taxes_field'] ) || ! wp_verify_nonce( sanitize_key( $_POST['wcrb_nonce_setting_taxes_field'] ), 'wcrb_nonce_setting_taxes' ) ) {
-			$message = esc_html__( 'Couldn\'t verify nonce please reload page.', 'computer-repair-shop' );
+			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 		} else {
 			// process form data
 			$wc_primary_tax	= ( ! isset( $_POST['wc_primary_tax'] ) ) ? "" : sanitize_text_field( $_POST['wc_primary_tax'] );
@@ -312,10 +320,12 @@ class WCRB_TAXES {
 							"field" 		=> '_wc_prices_inclu_exclu', 
 							"change_detail" => $change_detail
 						);
-						wc_record_job_history( $args );
+						$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+						$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $args );
 					}
 				endwhile;
 			endif;
+			wp_reset_postdata();
 
 			update_option( 'update_tax_states', 'YES' );
 		endif;

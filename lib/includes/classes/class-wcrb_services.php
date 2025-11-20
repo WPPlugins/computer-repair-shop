@@ -69,6 +69,22 @@ class WCRB_MANAGE_SERVICES {
 		$setting_body .= '<input type="text" class="form-control" name="wc_service_booking_heading" id="wc_service_booking_heading" value="' . esc_html( $wc_service_booking_heading ) . '" />';
 		$setting_body .= '</td></tr>';
 
+		$wc_service_booking_form = get_option( 'wc_service_booking_form' );
+		$with_type 				 = ( $wc_service_booking_form == 'with_type' ) ? ' selected' : '';
+		$without_type 			 = ( $wc_service_booking_form == 'without_type' || $wc_service_booking_form == '' ) ? ' selected' : '';
+		$warranty_booking 		 = ( $wc_service_booking_form == 'warranty_booking' ) ? ' selected' : '';
+
+		$setting_body .= '<tr><th scope="row"><label for="wc_service_booking_form">' . esc_html__( 'Booking Form', 'computer-repair-shop' ) . '</label></th><td>';
+		$setting_body .= '<select class="form-control" name="wc_service_booking_form" id="wc_service_booking_form">';
+		$setting_body .= '<option value="">' . esc_html__( 'Select booking form', 'computer-repair-shop' ) . '</option>';
+		$setting_body .= '<option '. esc_attr( $with_type ) .' value="with_type">' . esc_html__( 'Booking with type, manufacture, device and grouped services', 'computer-repair-shop' ) . '</option>';
+		$setting_body .= '<option '. esc_attr( $without_type ) .' value="without_type">' . esc_html__( 'Booking with manufacture, device and services no types', 'computer-repair-shop' ) . '</option>';
+		$setting_body .= '<option '. esc_attr( $warranty_booking ) .' value="warranty_booking">' . esc_html__( 'Booking without service selection', 'computer-repair-shop' ) . '</option>';
+		$setting_body .= '</select>';
+
+		//wc_service_booking_form
+		$setting_body .= '</td></tr>';
+
 		$setting_body .= '</tbody></table>';
 
 		$setting_body .= '<input type="hidden" name="form_type" value="wc_rb_update_sett_services" />';
@@ -88,13 +104,15 @@ class WCRB_MANAGE_SERVICES {
 		$success = 'NO';
 
 		if ( ! isset( $_POST['wcrb_nonce_setting_service_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_setting_service_field'], 'wcrb_nonce_setting_service' ) ) {
-			$message = esc_html__( 'Couldn\'t verify nonce please reload page.', 'computer-repair-shop' );
+			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 		} else {
 			// process form data
 			$wc_service_sidebar_description    = ( ! isset( $_POST['wc_service_sidebar_description'] ) ) ? '' : sanitize_text_field( $_POST['wc_service_sidebar_description'] );
 			$wc_booking_on_service_page_status = ( ! isset( $_POST['wc_booking_on_service_page_status'] ) ) ? '' : sanitize_text_field( $_POST['wc_booking_on_service_page_status'] );
 			$wc_service_booking_heading		   = ( ! isset( $_POST['wc_service_booking_heading'] ) ) ? '' : sanitize_text_field( $_POST['wc_service_booking_heading'] );
+			$wc_service_booking_form		   = ( ! isset( $_POST['wc_service_booking_form'] ) ) ? '' : sanitize_text_field( $_POST['wc_service_booking_form'] );
 
+			update_option( 'wc_service_booking_form', $wc_service_booking_form );
 			update_option( 'wc_service_sidebar_description', $wc_service_sidebar_description );
 			update_option( 'wc_booking_on_service_page_status', $wc_booking_on_service_page_status );
 			update_option( 'wc_service_booking_heading', $wc_service_booking_heading );

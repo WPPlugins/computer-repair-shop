@@ -42,6 +42,17 @@
                 $content .= '</div></div>';
 
                 $content .= '<fieldset class="fieldset">
+                            <legend>'.esc_html__( "Dates to include", "computer-repair-shop" ).'</legend>';
+
+                $content .= '<input checked name="date_to_include[]" value="creation_date" id="date_to_include" type="checkbox">';
+                $content .= '<label for="date_to_include">' . esc_html__( 'Creation date', 'computer-repair-shop' ).'</label>';
+
+                $content .= '<input checked name="date_to_include[]" value="last_modified" id="date_to_include_mod" type="checkbox">';
+                $content .= '<label for="date_to_include_mod">' . esc_html__( 'Last modified date', 'computer-repair-shop' ).'</label>';
+
+                $content .= '</fieldset>';
+
+                $content .= '<fieldset class="fieldset">
                             <legend>'.esc_html__("Select job status to include", "computer-repair-shop").'</legend>';
                 $content .= wc_generate_status_checkboxes();
                 $content .= '</fieldset>';
@@ -84,7 +95,7 @@
 			$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
 
 			$select_query 	= "SELECT * FROM `".$computer_repair_job_status."` WHERE `status_status`='active'";
-            $select_results = $wpdb->get_results( $select_query );
+            $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 			$output = '<div class="selectunselect"><a href="#" checkbox-toggle-group="job_status_include" class="unselect">'. esc_html__( 'Select/Unselect All', 'computer-repair-shop' ) .'</a></div>';
 			foreach($select_results as $result) {
@@ -169,9 +180,20 @@
 
             $wc_device_label = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 
-            $content .= '</div><!--account_info -->
-            <div class="clearIt"></div>
-            <table class="invoice-items">
+            $content .= '</div><!--account_info --><div class="clearIt"></div>';
+            
+            $dateto_include = 'both';
+            if ( isset( $_GET['date_to_include'] ) && is_array( $_GET['date_to_include'] ) ) {
+                if ( in_array( 'last_modified', $_GET['date_to_include'] ) && in_array( 'creation_date', $_GET['date_to_include'] ) ) {
+                    $dateto_include = 'both';
+                } elseif ( in_array( 'last_modified', $_GET['date_to_include'] ) ) {
+                    $dateto_include = 'modified';
+                } elseif ( in_array( 'creation_date', $_GET['date_to_include'] ) ) {
+                    $dateto_include = 'creation';
+                }
+            }
+
+            $content .= '<table class="invoice-items">
                 <thead>';
             
             $content .= '<tr class="heading special_head">
@@ -191,9 +213,10 @@
             $content .= '<tbody>';
 
             $arguments = array(
-                "job_status_include"        => $job_status_include,
-                "payment_status_include"    => $payment_status_include,
-                "report_type"               => $args["report_type"],
+                "job_status_include"     => $job_status_include,
+                "payment_status_include" => $payment_status_include,
+                "report_type"            => $args["report_type"],
+                "date_include"           => $dateto_include,
             );
             $get_job_data = wc_return_job_ids_by_filters( $from_date, $to_date, $arguments );
 
@@ -254,7 +277,7 @@
 
             $content = '<div class="company_info"><div class="company_logo_wrap">';
             $content .= wc_rb_return_logo_url_with_img("company_logo");
-            $content .= "</div><div class='address-side'><h2>".$wc_rb_business_name."</h2>";
+            $content .= "</div><div class='address-side'><h2>" . esc_html( wp_unslash( $wc_rb_business_name ) ) . "</h2>";
             $content .= "<p>";
             $content .= $wc_rb_business_address;
             $content .= (!empty($computer_repair_email)) ? "<br><strong>".esc_html__("Email", "computer-repair-shop")."</strong>: ".$computer_repair_email : "";
@@ -295,7 +318,7 @@
             //Start working here ATeeq
             // Check Array if not then fix it and work on it.
             $modify_str = $start_date = ( ! empty( $from_date ) ) ? date('Y-m-d H:i:s', strtotime( str_replace( '-', '/', $from_date ) ) ) : "2020-01-01";
-            $modify_end = $end_date   = ( ! empty( $end_date ) ) ? date('Y-m-d H:i:s', strtotime( str_replace( '-', '/', $end_date ) ) ) : "2025-01-01";
+            $modify_end = $end_date   = ( ! empty( $end_date ) ) ? date('Y-m-d H:i:s', strtotime( str_replace( '-', '/', $end_date ) ) ) : "2026-01-01";
             
             $job_status     = (!empty($arges["job_status_include"])) ? $arges["job_status_include"] : array(); 
             $payment_status = (!empty($arges["payment_status_include"])) ? $arges["payment_status_include"] : array();
@@ -304,7 +327,32 @@
             $report_type    = (!empty($arges["report_type"])) ? $arges["report_type"] : "daily_sales_summary";
 
             //Query posts.
-            $sql_query = "SELECT 
+            if ( isset( $arges['date_include'] ) && $arges['date_include'] == 'creation' ) {
+                //Creation date only
+                $sql_query = "SELECT 
+                            `ID` 
+                        FROM 
+                            `".$wpdb->prefix."posts` 
+                        WHERE 
+                            `post_type`='rep_jobs'
+                        AND
+                            (`post_date` between '%s' and '%s')
+                        ";
+                $query = $wpdb->prepare( $sql_query, $start_date, $end_date );
+            } elseif ( isset( $arges['date_include'] ) && $arges['date_include'] == 'modified' ) {
+                //Modified
+                $sql_query = "SELECT 
+                            `ID` 
+                        FROM 
+                            `".$wpdb->prefix."posts` 
+                        WHERE 
+                            `post_type`='rep_jobs'
+                        AND
+                            (`post_modified` between '%s' and '%s')
+                        ";
+                $query = $wpdb->prepare( $sql_query, $modify_str, $modify_end );
+            } else {
+                $sql_query = "SELECT 
                             `ID` 
                         FROM 
                             `".$wpdb->prefix."posts` 
@@ -315,9 +363,9 @@
                         OR 
                             `post_modified` between '%s' and '%s')
                         ";
-            $query = $wpdb->prepare( $sql_query, $start_date, $end_date, $modify_str, $modify_end );
-
-            $results = $wpdb->get_results( $query, ARRAY_A );
+                $query = $wpdb->prepare( $sql_query, $start_date, $end_date, $modify_str, $modify_end );
+            }
+            $results = $wpdb->get_results( $query, ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
             $posts_discovered_in_date = array();
 
             if ( ! empty( $results ) ) {
@@ -480,7 +528,7 @@
                 if(!empty($device_id)) {
                     //$content .= "<br>".esc_html__("ID/IMEI", "computer-repair-shop").": ".esc_html($device_id);	
                 }
-                $content .= "<br>".esc_html__("Case#", "computer-repair-shop").": ".esc_html($case_number);
+                $content .= "<br>" . wcrb_get_label( 'casenumber', 'first' ) . ": ".esc_html($case_number);
                 if(!empty($tech_name) && $report_type != 'jobs_by_technician' ):
                     $content .= "<br>".esc_html__("Technician", "computer-repair-shop").": ".esc_html($tech_name);
                 endif;

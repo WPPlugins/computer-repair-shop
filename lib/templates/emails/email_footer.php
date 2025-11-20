@@ -1,50 +1,43 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) {
-	exit; // Exit if accessed directly
+    exit; // Exit if accessed directly
 }
-if(!function_exists("wc_rs_get_email_footer")):
-	function wc_rs_get_email_footer() {
-		$wc_rb_business_address	= get_option( 'wc_rb_business_address' );
 
-		$output = '</div>
-					</td></tr>
-					</table>
-					<!-- End Content -->
-					</td>
-					</tr>
-					</table>
-					<!-- End Body -->
-					</td>
-					</tr>
-					</table>
-					</td>
-					</tr>';
-		$output .= '<tr>
-			<td align="center" valign="top">
-				<!-- Footer -->
-				<table border="0" cellpadding="10" cellspacing="0" width="600" id="template_footer">
-					<tr>
-						<td valign="top">
-							<table border="0" cellpadding="10" cellspacing="0" width="100%">
-								<tr>
-									<td colspan="2" valign="middle" id="credit">
-									'.get_bloginfo( 'name' ).'<br>
-									'.get_bloginfo( 'description' ) . '<br>
-									' . esc_html( $wc_rb_business_address ) . '
-									</td>
-								</tr>
-							</table>
-						</td>
-					</tr>
-				</table>
-				<!-- End Footer -->
-			</td>
-		</tr>
-		</table>
-		</div></center>
-		</body>
-		</html>';
+if ( ! function_exists( "wc_rs_get_email_footer" ) ) :
+    function wc_rs_get_email_footer() {
+        $wc_rb_business_address = get_option( 'wc_rb_business_address' );
 
-		return $output;
-	}
-endif; ?>
+        $output = '</div>'; // #body_content_inner
+        $output .= '</td></tr></table>'; // cellpadding="20" table
+        $output .= '</td></tr></table>'; // #template_body
+        $output .= '</td></tr>'; // main content row
+        
+        $output .= '</table>'; // #template_container
+        
+        $output .= '</td></tr></table>'; // outer tables from head function
+        
+        $output .= '</div></center>';
+        
+        // Footer section (outside the main email container)
+        $output .= '<center style="width: 100%; background-color: #f1f1f1; padding: 20px 0;">
+            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px;">
+                <tr>
+                    <td align="center" style="padding: 20px; background-color: #f8f8f8; text-align: center; font-size: 12px; color: #666; line-height: 1.5;">
+                        ' . esc_html( get_bloginfo( 'name' ) ) . '<br>
+                        ' . esc_html( get_bloginfo( 'description' ) );
+        
+        if ( ! empty( $wc_rb_business_address ) ) {
+            $output .= '<br>' . esc_html( $wc_rb_business_address );
+        }
+        
+        $output .= '
+                    </td>
+                </tr>
+            </table>
+        </center>';
+        
+        $output .= '</body></html>';
+
+        return $output;
+    }
+endif;

@@ -14,6 +14,12 @@
 				return "";
 				exit;
 			} 
+			wp_enqueue_style( 'foundation-css');
+	        wp_enqueue_style( 'plugin-styles-wc' );
+			wp_enqueue_script("intl-tel-input");
+			wp_enqueue_style("intl-tel-input");
+
+			add_action( 'wp_print_footer_scripts', 'wcrb_intl_tel_input_script' );
 
 			$user_role = wc_get_user_roles_by_user_id(get_current_user_id());
 
@@ -40,7 +46,7 @@
 				$content .= '<div class="grid-x grid-margin-x">';
 				$content .= '<div class="medium-6 cell">';
 				
-				$content .= '<label for="deliveryDate">'.esc_html__("Delivery Date", "computer-repair-shop")." (*)";
+				$content .= '<label for="deliveryDate">'. wcrb_get_label( 'delivery_date', 'first' ) ." (*)";
 				$content .= '<input type="date" name="delivery_date" id="deliveryDate" required class="form-control login-field" placeholder="">';
 				$content .= '</label>';
 
@@ -107,7 +113,7 @@
 					$content .= '<div class="medium-6 cell">';
 			
 					$content .= '<label>'.esc_html__("Phone number", "computer-repair-shop");
-					$content .= '<input type="text" name="phoneNumber" class="form-control login-field" placeholder="">';
+					$content .= '<input type="text" name="phoneNumber_ol" class="form-control login-field" placeholder="">';
 					$content .= '</label>';
 				 
 					$content .= '</div><!-- column Ends /-->';  
@@ -197,7 +203,7 @@
 					$username 		= sanitize_email($_POST["userEmail"]);
 					$phone_number 	= sanitize_text_field($_POST["phoneNumber"]);
 					$user_city 		= sanitize_text_field($_POST["userCity"]);
-					$billing_tax 		= sanitize_text_field($_POST["billing_tax"]);
+					$billing_tax 	= sanitize_text_field($_POST["billing_tax"]);
 					$postal_code 	= sanitize_text_field($_POST["postalCode"]);
 					$user_company 	= sanitize_text_field($_POST["userCompany"]);
 					$user_address 	= sanitize_text_field($_POST["userAddress"]);
@@ -247,7 +253,6 @@
 							//If Not exists
 							if (!is_wp_error($register_user)) {
 								//Use user instead of both in case sending notification to only user
-								wp_new_user_notification($register_user, null, 'both');
 								$message = esc_html__("User account is created logins sent to email.", "computer-repair-shop")." ".$user_email;
 								$user_id = $register_user;
 								
@@ -263,6 +268,19 @@
 									update_user_meta( $user_id, 'billing_postcode', $postal_code );
 									update_user_meta( $user_id, 'billing_phone', $phone_number );
 									update_user_meta( $user_id, 'billing_tax', $billing_tax );
+
+									update_user_meta( $user_id, 'billing_email', $user_email );
+
+									update_user_meta( $user_id, 'shipping_first_name', $first_name );
+									update_user_meta( $user_id, 'shipping_last_name', $last_name );
+									update_user_meta( $user_id, 'shipping_company', $user_company );
+									update_user_meta( $user_id, 'shipping_tax', $billing_tax );
+									update_user_meta( $user_id, 'shipping_address_1', $user_address );
+									update_user_meta( $user_id, 'shipping_city', $user_city );
+									update_user_meta( $user_id, 'shipping_postcode', $postal_code );
+									//update_user_meta( $user_id, 'shipping_state', $userState );
+									//update_user_meta( $user_id, 'shipping_country', $userCountry );
+									update_user_meta( $user_id, 'shipping_phone', $phone_number );
 								}
 							} else {
 								$message = '<strong>' . $register_user->get_error_message() . '</strong>';
@@ -299,7 +317,7 @@
 
 					if(!isset($_POST["delivery_date"]) || empty($_POST["delivery_date"])) {
 						$error = 1;
-						$message = esc_html__("Please add delivery date.", "computer-repair-shop");
+						$message = sprintf( esc_html__("Please add %s.", "computer-repair-shop"), wcrb_get_label( 'delivery_date', 'none' ) );
 					}
 				endif;
 
@@ -338,13 +356,13 @@
 						update_post_meta($post_id, '_device_post_id', $device_post_id);
 						update_post_meta($post_id, '_device_id', $device_id);
 
-						if(isset($case_number)) {
-							$title = $case_number;
-							$where = array('ID' => $post_id );
-							$wpdb->update( $wpdb->posts, array( 'post_title' => $title ), $where );
+						if ( isset( $case_number ) ) {
+							wp_update_post(  array(
+								'ID'           => $post_id,
+								'post_title'   => $case_number,
+							) );
 						}
-						$message = esc_html__("A new case have been registered with Case# ".$case_number.".", "computer-repair-shop");
-			
+						$message = sprintf( esc_html__("A new case have been registered with %s", "computer-repair-shop"), wcrb_get_label( 'casenumber', 'none' ) ) . ' ' . esc_html( $case_number );
 					} else {
 						$message = esc_html__("Your case is already registered with us.", "computer-repair-shop");
 					}

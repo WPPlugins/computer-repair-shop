@@ -1,7 +1,7 @@
 <?php
 	function wc_comp_rep_shop_technicians() {
 		if (!current_user_can('delete_posts')) {
-			wp_die( esc_html__('You do not have sufficient permissions to access this page.', "computer-repair-shop") );
+			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'computer-repair-shop' ) );
 		}
 		
 		if ( ! current_user_can( 'delete_posts' ) ) {
@@ -145,7 +145,7 @@
 							$content .= '</td>';
 			
 							$content .= '<td class="jobs column-jobs num" data-colname="Jobs">';
-							$content .= wc_return_jobs_by_user($userdata->ID, "technician");
+							$content .= wc_return_jobs_by_user( $userdata->ID, "technician", array() );
 							$content .= '</td></tr>';
 						}
 						$allowedHTML = wc_return_allowed_tags(); 
@@ -215,7 +215,9 @@
 			</div>
 			</div> <!-- Wrap Ends /-->
 		<?php
-		add_filter('admin_footer','wc_add_technician_form');
-
-		add_filter('admin_footer','wc_update_user_form');
+		if ( ! isset( $_GET['update_user'] ) ) {
+			add_filter('admin_footer','wc_add_technician_form');
+		} else {
+			add_filter('admin_footer','wc_update_user_form');
+		}
 	}//add category function ends here.

@@ -49,7 +49,7 @@ class WCRB_MAINTENANCE_REMINDER {
 
 		$setting_body .= '<div class="wc-rb-manage-devices">';
 		$setting_body .= '<h2>' . esc_html__( 'Maintenance Reminders', 'computer-repair-shop' ) . '</h2>';
-		$setting_body .= '<p>' . esc_html__( 'Jobs should have delivery date set for reminders to work', 'computer-repair-shop' ) . '</p>';
+		$setting_body .= '<p>' . sprintf( esc_html__( 'Jobs should have %s set for reminders to work', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'none' ) ) . '</p>';
 		
 		$setting_body .= '<p class="help-text addmaintenancereminderbtn">
                                 <a class="button button-primary button-small" data-open="maintenancereminderReveal">'.
@@ -91,7 +91,7 @@ class WCRB_MAINTENANCE_REMINDER {
         $computer_repair_maint_reminders = $wpdb->prefix.'wc_cr_maint_reminders';
             
         $select_query 	= "SELECT * FROM `" . $computer_repair_maint_reminders . "`";
-        $select_results = $wpdb->get_results( $select_query );
+        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
             
         $output = '';
         foreach( $select_results as $result ) {
@@ -234,7 +234,7 @@ class WCRB_MAINTENANCE_REMINDER {
 		$_rec_reminder_id = sanitize_text_field( $reminder_id );
 
 		$computer_repair_maint_reminders = $wpdb->prefix.'wc_cr_maint_reminders';
-		$wc_reminder_row				 = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_maint_reminders} WHERE `reminder_id` = %d", $_rec_reminder_id ) );
+		$wc_reminder_row				 = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_maint_reminders} WHERE `reminder_id` = %d", $_rec_reminder_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		if ( ! empty( $wc_reminder_row->$term ) ) {
 			return $wc_reminder_row->$term;
@@ -254,7 +254,7 @@ class WCRB_MAINTENANCE_REMINDER {
 		$computer_repair_maint_reminders = $wpdb->prefix.'wc_cr_maint_reminders';
 
 		$select_query 	= "SELECT * FROM `" . $computer_repair_maint_reminders . "` WHERE `reminder_status`='active'";
-		$select_results = $wpdb->get_results( $select_query );
+		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		foreach( $select_results as $result ) {
 			$reminder_id = $result->reminder_id;
@@ -271,7 +271,7 @@ class WCRB_MAINTENANCE_REMINDER {
 		}
 
 		$computer_repair_maint_reminders = $wpdb->prefix.'wc_cr_maint_reminders';
-		$wc_reminder_row				 = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_maint_reminders} WHERE `reminder_id` = %d", $reminder_id ) );
+		$wc_reminder_row				 = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_maint_reminders} WHERE `reminder_id` = %d", $reminder_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		if ( $wc_reminder_row == null ) {
 			return;
@@ -300,7 +300,7 @@ class WCRB_MAINTENANCE_REMINDER {
 		);
 		$where 	= ['reminder_id' => $reminder_id];
 
-		$update_row = $wpdb->update( $computer_repair_maint_reminders, $data, $where );
+		$update_row = $wpdb->update( $computer_repair_maint_reminders, $data, $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		//Is reminder active?
 		if ( $wc_reminder_row->reminder_status == 'inactive' ) {
@@ -378,6 +378,7 @@ class WCRB_MAINTENANCE_REMINDER {
 					}
 				}//End while
 			}//Endif
+			wp_reset_postdata();
 		}
 	}
 
@@ -392,7 +393,7 @@ class WCRB_MAINTENANCE_REMINDER {
 		$computer_repair_maint_reminders = $wpdb->prefix.'wc_cr_maint_reminders';
 		
 		if ( ! isset( $_POST['wcrb_nonce_maintenance_reminder_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_maintenance_reminder_field'], 'wcrb_nonce_maintenance_reminder' ) ) {
-			$message = esc_html__( 'Couldn\'t verify nonce please reload page.', 'computer-repair-shop' );
+			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 		} else {
 			// process form data
 			if ( ! isset( $_POST['reminder_name'] ) || empty( $_POST['reminder_name'] )  ) {
@@ -449,7 +450,7 @@ class WCRB_MAINTENANCE_REMINDER {
 					//email_status sms_status reminder_status last_execution
 					$insert_query =  "INSERT INTO `{$computer_repair_maint_reminders}` VALUES( NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '0000-00-00 00:00:00' )";
 	
-					$wpdb->query(
+					$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 							$wpdb->prepare( $insert_query, $wcrb_reminder_datetime, $reminder_name, $reminder_description, $reminder_interval, $message_us, $sms_message, $reminder_for_device_types, $reminder_for_device_brand, $active_email_reminder, $active_sms_reminder, $reminder_status )
 					);
 
@@ -476,7 +477,7 @@ class WCRB_MAINTENANCE_REMINDER {
 					);
 					$where 	= ['reminder_id' 	=> $reminder_id];
 
-					$update_row = $wpdb->update( $computer_repair_maint_reminders, $data, $where );
+					$update_row = $wpdb->update( $computer_repair_maint_reminders, $data, $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 					$message = esc_html__( 'You have updated reminder.', 'computer-repair-shop' );
 					$success = 'NO';
@@ -500,7 +501,7 @@ class WCRB_MAINTENANCE_REMINDER {
 			$_rec_reminder_id = sanitize_text_field( $_POST['recordID'] );
 
 			$computer_repair_maint_reminders = $wpdb->prefix.'wc_cr_maint_reminders';
-			$wc_reminder_row				 = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_maint_reminders} WHERE `reminder_id` = %d", $_rec_reminder_id ) );
+			$wc_reminder_row				 = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_maint_reminders} WHERE `reminder_id` = %d", $_rec_reminder_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 			$reminder_status 		= $wc_reminder_row->reminder_status;
 			$sms_reminder_status 	= $wc_reminder_row->sms_status;
@@ -1043,7 +1044,7 @@ class WCRB_MAINTENANCE_REMINDER {
 
 		$insert_query =  "INSERT INTO `{$computer_repair_reminder_logs}` VALUES( NULL, %s, %d, %d, %d, %s, %s, %s )";
 	
-		$wpdb->query(
+		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				$wpdb->prepare( $insert_query, $wcrb_log_dateti, $customer_id, $job_id, $reminder_id, $email_to, $sms_to, $status )
 		);
 
@@ -1057,7 +1058,7 @@ class WCRB_MAINTENANCE_REMINDER {
 		$computer_repair_reminder_logs   = $wpdb->prefix . 'wc_cr_reminder_logs';
 
 		$select_query 	= "SELECT * FROM `" . $computer_repair_reminder_logs . "` ORDER BY `log_id` DESC";
-        $select_results = $wpdb->get_results( $select_query );
+        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
             
         $output = ( $wpdb->num_rows == 0 ) ? esc_html__( 'There is no record available', 'computer-repair-shop' ) : '';
 
@@ -1077,6 +1078,10 @@ class WCRB_MAINTENANCE_REMINDER {
 
 			$reminder_name = $this->get_field( $result->reminder_id, 'name' );
 
+			$jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+			$job_data 	  = $jobs_manager->get_job_display_data( $result->job_id );
+			$_job_id  	  = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $result->job_id;
+
 			$caseNumber = get_the_title( $result->job_id );
 			$admin_url  = admin_url( 'post.php?post=' . $result->job_id . '&action=edit' );
 
@@ -1085,7 +1090,7 @@ class WCRB_MAINTENANCE_REMINDER {
 			$output .= '<td>' . esc_html( $result->log_id ) . '</td>';
 			$output .= '<td>' . esc_html( $_date ) . '</td>';
 			$output .= '<td>' . esc_html( $cust_name ) . '</td>';
-			$output .= '<td><a href="' . esc_url( $admin_url ) . '">' . esc_html( $caseNumber ) . '</a></td>';
+			$output .= '<td><a href="' . esc_url( $admin_url ) . '">' . esc_html( $_job_id ) . ' | ' . esc_html( $caseNumber ) . '</a></td>';
 			$output .= '<td>' . esc_html( $reminder_name ) . '</td>';
 			$output .= '<td>' . esc_html( $email ) . '</td>';
 			$output .= '<td>' . esc_html( $sms ) . '</td>';

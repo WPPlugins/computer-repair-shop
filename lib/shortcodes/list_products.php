@@ -4,6 +4,9 @@
 //Linked to single product pages. 
 
 function wc_list_products() { 
+	wp_enqueue_style( 'foundation-css');
+    wp_enqueue_style( 'plugin-styles-wc' );
+	
 	$content = '';
 	$args = array( 'post_type' => 'rep_products' );
 		
@@ -25,14 +28,10 @@ function wc_list_products() {
 	//<!-- end of the loop -->
 	$content .= "</div><!--row ends here.-->";
 	//<!-- pagination here -->
-
-	wp_reset_postdata();
-
 	else :
-		echo "<p>";
-			esc_html_e( 'Sorry, no product matched your criteria.', "computer-repair-shop" );
-		echo "</p>";	
+		$content .= "<p>" . esc_html__( 'Nothing found', "computer-repair-shop" ) . "</p>";
 	endif;
+	wp_reset_postdata();
 	
 	return $content;
 }//wc_list_products.

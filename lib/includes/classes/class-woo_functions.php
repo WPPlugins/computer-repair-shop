@@ -23,7 +23,7 @@ class WCRB_WOO_FUNCTIONS {
 
 		$cr_status_table 	= $wpdb->prefix.'wc_cr_job_status';
 
-		$wc_curr_job_status	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$cr_status_table} WHERE `status_id` = %d", $status_id ) );	
+		$wc_curr_job_status	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$cr_status_table} WHERE `status_id` = %d", $status_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$curr_status 		= $wc_curr_job_status->inventory_count;
 
 		$curr_status = ( empty( $curr_status ) || $curr_status == "off" ) ? 'off' : 'on';
@@ -46,7 +46,9 @@ class WCRB_WOO_FUNCTIONS {
 				}
 				//Record History private.
 				$argums = array( 'job_id' => $jobID, 'name' => esc_html__( 'Stock added back in Woo inventory.', 'computer-repair-shop' ), 'type' => 'private', "field" => 'stock_management', "change_detail" => $current_reduction_inv );
-				wc_record_job_history( $argums );
+				$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+				$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $argums );
+				
 				//Let's remove it from meta table
 				update_post_meta( $jobID, '_wcrb_inventory_managed', '' );
 			}
@@ -69,7 +71,8 @@ class WCRB_WOO_FUNCTIONS {
 				update_post_meta( $jobID, '_wcrb_inventory_managed', $receive_arr );
 				//Record History
 				$argums = array( 'job_id' => $jobID, 'name' => esc_html__( 'Stock reduced from Woo inventory.', 'computer-repair-shop' ), 'type' => 'private', "field" => 'stock_management', "change_detail" => $receive_arr );
-				wc_record_job_history( $argums );
+				$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+				$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $argums );
 			}
 		}
 	}
@@ -88,14 +91,14 @@ class WCRB_WOO_FUNCTIONS {
 		$table_items_meta = $wpdb->prefix . 'wc_cr_order_itemmeta';
 			
 		$select_items_query = $wpdb->prepare( "SELECT * FROM `{$table_items}` WHERE `order_id`= %d AND `order_item_type`='%s'", $job_id, $item_type );
-		$items_result 		= $wpdb->get_results( $select_items_query );
+		$items_result 		= $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		
 		$array_ret = array();
 		foreach( $items_result as $item ) {
 			$_item_id 	 = $item->order_item_id;
 			
-			$_product_id	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table_items_meta} WHERE `order_item_id` = %d AND `meta_key` = %s", $_item_id, 'wc_product_id' ) );
-			$_qty			= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table_items_meta} WHERE `order_item_id` = %d AND `meta_key` = %s", $_item_id, $qty_key ) );
+			$_product_id	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table_items_meta} WHERE `order_item_id` = %d AND `meta_key` = %s", $_item_id, 'wc_product_id' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$_qty			= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table_items_meta} WHERE `order_item_id` = %d AND `meta_key` = %s", $_item_id, $qty_key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 			$array_ret[] = array(
 				'qty' => $_qty->meta_value,

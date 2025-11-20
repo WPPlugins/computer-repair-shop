@@ -16,9 +16,9 @@ if(!function_exists("wc_rs_activation_form")):
 		$output .= wc_rs_purchase_details();
 
 		$output .= '<div class="cell medium-offset-3 medium-6">';
-		$output .= '<label for="userEmail">'.esc_html__("Purchaser Email", "computer-repair-shop");
+		$output .= '<label for="userEmail">'.esc_html__( "Email Address", "computer-repair-shop" );
 		$output .= '<input name="userEmail" type="text" 
-		class="form-control login-field" value="'.$userEmail.'" 
+		class="form-control login-field" value="'. esc_html( $userEmail ) .'" 
 		required="" id="userEmail">';
 		$output .= '</label>';
 		$output .= '</div><!-- Column End /-->';
@@ -26,7 +26,7 @@ if(!function_exists("wc_rs_activation_form")):
 		$output .= '<div class="cell medium-offset-3 medium-6">';
 		$output .= '<label for="purchaseCode">'.esc_html__("Purchase Code", "computer-repair-shop");
 		$output .= '<input name="purchaseCode" type="password" 
-		class="form-control login-field" value="'.$purchaseCode.'" 
+		class="form-control login-field" value="'. esc_html( $purchaseCode ) .'" 
 		required="" id="purchaseCode">';
 		$output .= '</label>';
 		$output .= '</div><!-- Column End /-->';
@@ -39,8 +39,11 @@ if(!function_exists("wc_rs_activation_form")):
 
 		$output .= '</div><!-- Row end /-->';
 		$output .= '</div><!-- purchase form end /-->';
-
+		$output .= wp_nonce_field( 'wcrb_nonce_activation', 'wcrb_nonce_activation_field', true, false );
 		$output .= "</form>";
+
+		//$response = get_option( 'wcrb_activation_response' );
+		//$output .= '<pre>' . print_r( $response, true ) . '</pre>';
 
 		return $output;
 	}
@@ -52,6 +55,35 @@ endif;
  */
 if(!function_exists("wc_rs_verify_purchase")):
 function wc_rs_verify_purchase( $userEmail, $purchaseCode ) {
+
+	$purchase_arr = get_option( 'wc_cr_license_details' );
+	$licenseState = ( isset( $purchase_arr['license_state'] ) && ! empty( $purchase_arr['license_state'] ) ) ? $purchase_arr['license_state'] : '';
+
+	$checked_today = 'no';
+	if ( $licenseState == "valid" ) {
+		$_last_checked = get_option( '_last_license_checked' );
+
+		if ( empty( $_last_checked ) ) {
+			$checked_today = 'no';
+		} else {
+			$_today 	   = time();
+			//$your_date = strtotime( $_last_checked );
+			$datediff = $_today - $_last_checked;
+
+			$difference = round( $datediff / (60 * 60 * 24) );
+
+			if ( $difference > 2 ) {
+				$checked_today = 'no';
+				update_option( '_last_license_checked', $_today );
+			} else {
+				$checked_today = 'yes';
+			}
+		}
+	}
+
+	if ( $checked_today == 'yes' ) {
+		return 'No need to check';
+	}
 
 	if ( empty( $userEmail ) ) {
 		$userEmail = get_option( "wc_cr_purchase_email" );
@@ -67,27 +99,31 @@ function wc_rs_verify_purchase( $userEmail, $purchaseCode ) {
 		$user_email = $userEmail;
 		update_option("wc_cr_purchase_email", $user_email);
 	}
+	
 	if ( ! empty( $user_email ) && ! empty( $purchase_code ) ) {
 		$url = 'https://www.webfulcreations.com/members/licensecheck.php';
 
 		$args = array(
-			'timeout'     => 5,
+			'method'      => 'POST',
+			'timeout'     => 60,
 			'redirection' => 5,
-			'httpversion' => '1.0',
+			'httpversion' => '1.1',
 			'blocking'    => true,
-			'headers'     => array(),
+			'headers' 	  => array(),
 			'body'        => array(
-									'user_email'     	=> $user_email,
-									'purchase_code' 	=> $purchase_code,
-								),
+				'user_email'     	=> $user_email,
+				'purchase_code' 	=> $purchase_code,
+			),
 			'cookies'     => array()
 		);
+
 		$response = wp_remote_post( $url, $args );
+		update_option( 'wcrb_activation_response', $response );
 
 		// error check
 		if ( is_wp_error( $response ) ) {
 			$error_message = $response->get_error_message();
-			return "Something went wrong: " . esc_html($error_message);
+			return "Something is wrong with your submission!" . ' ' . esc_html( $error_message );
 		} else {
 			$body = wp_remote_retrieve_body( $response );
 			$response = json_decode( $body );
@@ -108,6 +144,9 @@ function wc_rs_verify_purchase( $userEmail, $purchaseCode ) {
 				"purchase_code" => $purchase_code
 			);
 			update_option("wc_cr_license_details", $args);
+			if ( $license_state == 'valid' ) {
+				update_option( '_last_license_checked', time() );
+			}
 
 			return 'YES';
 		}
@@ -125,15 +164,22 @@ if(!function_exists("wc_check_and_verify_purchase")) {
 	function wc_check_and_verify_purchase() {
 		global $wpdb;
 	
-		if(isset($_POST["purchaseCode"]) && isset($_POST["userEmail"])) {
-			$userEmail 		= sanitize_email($_POST["userEmail"]);
-			$purchaseCode 	= sanitize_text_field($_POST["purchaseCode"]);
+		if ( isset( $_POST['wcrb_nonce_activation_field'] ) && wp_verify_nonce( $_POST['wcrb_nonce_activation_field'], 'wcrb_nonce_activation' ) ) {
+			if ( isset( $_POST["purchaseCode"] ) && isset( $_POST["userEmail"] ) ) {
+				$userEmail 		= sanitize_email($_POST["userEmail"]);
+				$purchaseCode 	= sanitize_text_field($_POST["purchaseCode"]);
 
-			$returned = wc_rs_verify_purchase( $userEmail, $purchaseCode );
-			$message = ( $returned == 'YES' ) ? esc_html__("Your purchase details updated.", "computer-repair-shop") : $returned;	
+				update_option( '_last_license_checked', '' );
+
+				$returned = wc_rs_verify_purchase( $userEmail, $purchaseCode );
+				$message = ( $returned == 'YES' ) ? esc_html__("Your purchase details updated.", "computer-repair-shop") : $returned;	
+			} else {
+				$message = esc_html__("Record updated!", "computer-repair-shop");	
+			}
 		} else {
-			$message = esc_html__("Record updated!", "computer-repair-shop");	
+			$theHTML = esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
 		}
+
 		$values['message'] = $message;
 		$values['success'] = "YES";
 

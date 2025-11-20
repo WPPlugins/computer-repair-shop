@@ -1,7 +1,17 @@
 <?php
 function wc_comp_repair_shop_main() {
     if ( ! current_user_can('manage_options') ) {
-      wp_die( __( 'You do not have sufficient permissions to access this page.', 'computer-repair-shop' ) );
+		wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'computer-repair-shop' ) );
+	}
+
+	$pages_setup_status = get_option( 'wc_rb_setup_pages_once' );
+	$wcrb_first_installation = get_option( 'wcrb_first_installation' );
+
+	if ( $wcrb_first_installation != 'YES' ) {
+		wc_computer_repair_shop_install();
+	}
+	if ( $pages_setup_status != 'YES' ) {
+		wc_rb_create_default_pages();
 	}
 ?>
 	<div class="main-container computer-repair">
@@ -14,7 +24,7 @@ function wc_comp_repair_shop_main() {
 				
 				<div class="team-wrap grid-x" data-equalizer data-equalize-on="medium">
 					<?php
-						if(isset($_GET["update_status"]) && !empty($_GET["update_status"])):
+						if ( isset( $_GET["update_status"] ) && ! empty( $_GET["update_status"] ) ) :
 							$class_settings = "";
 							$class_activation = '';
 							$class_status 	= " is-active";
@@ -44,8 +54,12 @@ function wc_comp_repair_shop_main() {
 					?>
 					<div class="cell medium-2 thebluebg sidebarmenu">
 						<div class="the-brand-logo">
-							<a href="https://www.webfulcreations.com/products/crm-wordpress-plugin-repairbuddy/" target="_blank">
-								<img src="<?php echo esc_url( WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/repair-buddy-logo.png' ); ?>" alt="RepairBuddy CRM Logo" />
+							<?php
+								$logoURL = ( ! defined( 'REPAIRBUDDY_PRO_URL' ) ) ? esc_url( 'https://www.webfulcreations.com/products/crm-wordpress-plugin-repairbuddy/' ) : REPAIRBUDDY_PRO_URL;
+								$logolink = ( ! defined( 'REPAIRBUDDY_LOGO_URL' ) ) ? esc_url( WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/repair-buddy-logo.png' ) : REPAIRBUDDY_LOGO_URL;
+							?>
+							<a href="<?php echo esc_url( $logoURL ); ?>" target="_blank">
+								<img src="<?php echo esc_url( $logolink ); ?>" alt="RepairBuddy CRM Logo" />
 							</a>
 						</div>
 						<ul class="vertical tabs thebluebg" data-tabs="82ulyt-tabs" id="example-tabs">
@@ -88,22 +102,27 @@ function wc_comp_repair_shop_main() {
 									<h2><?php echo esc_html__( 'Shortcodes & Support', 'computer-repair-shop' ); ?></h2>
 								</a>
 							</li>
+							<?php if ( ! defined( 'REPAIRBUDDY_WHITELABEL' ) ) : ?>
 							<li class="tabs-title" role="presentation">
 								<a href="#addons" role="tab" aria-controls="addons" aria-selected="true" id="addons-label">
 									<h2><?php echo esc_html__( 'Addons', 'computer-repair-shop' ); ?></h2>
 								</a>
 							</li>
+							<?php endif; ?>
 							<li class="thespacer"><hr></li>
 							<li class="external-title">
-								<a href="https://www.webfulcreations.com/contact-us/" target="_blank">
+								<?php $contactURL = ( ! defined( 'REPAIRBUDDY_CONTACT_URL' ) ) ? 'https://www.webfulcreations.com/contact-us/' : REPAIRBUDDY_CONTACT_URL; ?>
+								<a href="<?php echo esc_url( $contactURL ); ?>" target="_blank">
 									<h2><span class="dashicons dashicons-buddicons-pm"></span> <?php echo esc_html__( 'Contact Us', 'computer-repair-shop' ); ?></h2>
 								</a>
 							</li>
+							<?php if ( ! defined( 'REPAIRBUDDY_WHITELABEL' ) ) : ?>
 							<li class="external-title">
 								<a href="https://www.facebook.com/WebfulCreations" target="_blank">
 									<h2><span class="dashicons dashicons-facebook"></span> <?php echo esc_html__( 'Chat With Us', 'computer-repair-shop' ); ?></h2>
 								</a>
 							</li>
+							<?php endif; ?>
 						</ul>
 					</div>
                     
@@ -146,28 +165,30 @@ function wc_comp_repair_shop_main() {
 								$computer_repair_email = ( empty( $computer_repair_email ) ) ? get_option( 'admin_email' ) : $computer_repair_email;
 
 								$wc_rb_gdpr_acceptance_link   = ( empty( get_option( 'wc_rb_gdpr_acceptance_link' ) ) ) ? '' : get_option( 'wc_rb_gdpr_acceptance_link' );
+								$wc_rb_gdpr_acceptance_link_label = ( empty( get_option( 'wc_rb_gdpr_acceptance_link_label' ) ) ) ? esc_html__( 'Privacy policy', 'computer-repair-shop' ) : get_option( 'wc_rb_gdpr_acceptance_link_label' );
 								$wc_rb_gdpr_acceptance 		  = ( empty( get_option( 'wc_rb_gdpr_acceptance' ) ) ) ? esc_html__( 'I understand that I will be contacted by a representative regarding this request and I agree to the privacy policy.', 'computer-repair-shop' ) : get_option( 'wc_rb_gdpr_acceptance' );
 								
 								$case_number_length = empty( get_option( 'case_number_length' ) ) ? 6 : get_option( 'case_number_length' );
 								$case_number_prefix = empty( get_option( 'case_number_prefix' ) ) ? 'WC_' : get_option( 'case_number_prefix' );
 
-								$wc_primary_country			= get_option("wc_primary_country");
+								$wc_primary_country	= get_option("wc_primary_country");
 
 								//Use Woo Products
 								$wc_enable_woo_products = get_option( 'wc_enable_woo_products' );
 								$useWooProducts 		= ( $wc_enable_woo_products == 'on' ) ? 'checked="checked"' : '';
 
-								//File Attachment
-								$wc_file_attachment_in_job 	= get_option( 'wc_file_attachment_in_job' );
-								$use_file_attachment 		= ( $wc_file_attachment_in_job == 'on' ) ? 'checked="checked"' : '';
+								$wcrb_disable_statuscheck_serial   = get_option( 'wcrb_disable_statuscheck_serial' );
+								$disableStatusCheckSerial 		   = ( $wcrb_disable_statuscheck_serial == 'on' ) ? 'checked="checked"' : '';
+								
+								$wcrb_next_service_date   = get_option( 'wcrb_next_service_date' );
+								$disableNextServiceDate   = ( $wcrb_next_service_date == 'on' ) ? 'checked="checked"' : '';
 
 								//Email Notice
 								$wc_send_cr_notice 	= get_option( 'wc_job_status_cr_notice' );
 								$send_notice 		= ( $wc_send_cr_notice == 'on' ) ? 'checked="checked"' : '';
 
-								//New User notification
-								$wc_add_user_notification = get_option( 'wc_add_user_notification' );
-								$wc_add_user_notification = ( $wc_add_user_notification == 'on' ) ? 'checked="checked"' : '';
+								$wcrb_pdf_attachment = get_option( 'wcrb_attach_pdf_in_customer_emails' );
+								$attach_pdf 		 = ( $wcrb_pdf_attachment == 'on' ) ? 'checked="checked"' : '';
 
 								/*//Use admin as Technicians 
 								$wc_add_admin_to_technician = get_option( 'wc_add_admin_to_technician' );
@@ -185,123 +206,122 @@ function wc_comp_repair_shop_main() {
 								<div class="wrap">
 									<h2><?php esc_html_e( 'Settings', 'computer-repair-shop' ); ?></h2>
 
-									<form action="" method="post">
+									<form data-async data-abide class="needs-validation" novalidate method="post" data-success-class=".main_setting_success_class">
 										<table cellpadding="5" cellspacing="5" class="form-table">
-
 											<tr>
-												<th scope="row">
-													<label for="menu_name"><?php esc_html_e("Menu Name e.g Computer Repair", "computer-repair-shop"); ?></label>
-												</th>
 												<td>
+													<label for="menu_name"><?php esc_html_e("Menu Name e.g Computer Repair", "computer-repair-shop"); ?>
 													<input 
 														name="menu_name" 
 														id="menu_name" 
 														class="regular-text" 
-														value="<?php echo esc_html($menu_name_p); ?>" 
+														value="<?php echo esc_html( wp_unslash( $menu_name_p ) ); ?>" 
 														type="text" 
-														placeholder="<?php esc_html_e("Enter Menu Name Default Computer Repair", "computer-repair-shop"); ?>"/>
+														placeholder="<?php esc_html_e("Enter Menu Name Default Computer Repair", "computer-repair-shop"); ?>"/></label>
 												</td>
-											</tr>
-
-											<tr>
-												<th scope="row">
+												<td>
 													<label for="wc_rb_business_name">
 														<?php esc_html_e("Business Name", "computer-repair-shop"); ?>
 														<small><?php echo esc_html__("Name will be used in reports/invoices", "computer-repair-shop"); ?></small>
-													</label>
-												</th>
-												<td>
 													<input 
 														name="wc_rb_business_name" 
 														id="wc_rb_business_name" 
 														class="regular-text" 
-														value="<?php echo esc_html($wc_rb_business_name); ?>" 
-														type="text" />
+														value="<?php echo esc_html( wp_unslash( $wc_rb_business_name ) ); ?>" 
+														type="text" /></label>
 												</td>
 											</tr>
+
 											<tr>
-												<th scope="row">
+												<td>
 													<label for="wc_rb_business_phone">
 														<?php esc_html_e("Business Phone", "computer-repair-shop"); ?>
 														<small><?php echo esc_html__("Phone will be used in reports/invoices", "computer-repair-shop"); ?></small>
-													</label>
-												</th>
-												<td>
 													<input 
 														name="wc_rb_business_phone" 
 														id="wc_rb_business_phone" 
 														class="regular-text" 
 														value="<?php echo esc_html($wc_rb_business_phone); ?>" 
-														type="text" />
+														type="text" /></label>
 												</td>
-											</tr>
-
-											<tr>
-												<th scope="row">
+												<td>
 													<label for="wc_rb_business_address">
 														<?php esc_html_e("Business Address", "computer-repair-shop"); ?>
 														<small><?php echo esc_html__("Address will be used in reports/invoices", "computer-repair-shop"); ?></small>
-													</label>
-												</th>
-												<td>
 													<input 
 														name="wc_rb_business_address" 
 														id="wc_rb_business_address" 
 														class="regular-text" 
 														value="<?php echo esc_html($wc_rb_business_address); ?>" 
-														type="text" />
+														type="text" /></label>
 												</td>
 											</tr>
 
 											<tr>
-												<th scope="row">
-													<label for="menu_name"><?php esc_html_e("Logo to use", "computer-repair-shop"); ?></label>
-												</th>
 												<td>
+													<label for="menu_name"><?php esc_html_e("Logo to use", "computer-repair-shop"); ?>
 													<input 
 														name="computer_repair_logo" 
 														id="computer_repair_logo" 
 														class="regular-text" 
 														value="<?php echo esc_url($computer_repair_logo); ?>" 
 														type="text" 
-														placeholder="<?php esc_html_e("Enter url of logo", "computer-repair-shop"); ?>"/>
+														placeholder="<?php esc_html_e("Enter url of logo", "computer-repair-shop"); ?>"/></label>
 												</td>
-											</tr>
-
-											<tr>
-												<th scope="row">
-													<label for="menu_name"><?php esc_html_e("Email", "computer-repair-shop"); ?><small> <?php esc_html_e("Where quote forms and other admin emails would be sent.", "computer-repair-shop"); ?></small></label>
-												</th>
 												<td>
+													<label for="menu_name"><?php esc_html_e("Email", "computer-repair-shop"); ?><small> <?php esc_html_e("Where quote forms and other admin emails would be sent.", "computer-repair-shop"); ?></small>
 													<input 
 														name="computer_repair_email" 
 														id="computer_repair_email" 
 														class="regular-text" 
 														value="<?php echo esc_html($computer_repair_email); ?>" 
 														type="text" 
-														placeholder="<?php esc_html_e("Where to send emails like Quote and other stuff.", "computer-repair-shop"); ?>"/>
+														placeholder="<?php esc_html_e("Where to send emails like Quote and other stuff.", "computer-repair-shop"); ?>"/></label>
 												</td>
 											</tr>
-
 											<tr>
-												<th scope="row">
-													<label for="wc_job_status_cr_notice"><?php echo esc_html__( 'Email Customer', 'computer-repair-shop' ); ?></label>
-												</th>
 												<td>
-													<input type="checkbox" <?php echo esc_html__( $send_notice ); ?> name="wc_job_status_cr_notice" id="wc_job_status_cr_notice" />
-													<p class="description"><?php echo esc_html__( 'Email customer everytime job status is changed.', 'computer-repair-shop' ); ?></p>
+													<label for="case_number_prefix"><?php echo sprintf( esc_html__("%s prefix", "computer-repair-shop"), wcrb_get_label( 'casenumber', 'first' ) ); ?>
+													<input 
+														name="case_number_prefix" 
+														id="case_number_prefix" 
+														class="regular-text" 
+														value="<?php echo esc_html( $case_number_prefix ); ?>" 
+														type="text" 
+														placeholder="<?php echo sprintf( esc_html__("%s prefix e.g CHM_ or WC_", "computer-repair-shop"), wcrb_get_label( 'casenumber', 'first' ) ); ?>"/></label>
 												</td>
+												<td>
+													<label for="case_number_length"><?php echo sprintf( esc_html__("%s Length for string in %s before timestamp", "computer-repair-shop"), wcrb_get_label( 'casenumber', 'first' ), wcrb_get_label( 'casenumber', 'none' ) ); ?>
+													<input 
+														name="case_number_length" 
+														id="case_number_length" 
+														class="regular-text" 
+														value="<?php echo esc_html( $case_number_length ); ?>" 
+														type="number" 
+														value="6" 
+														min="1" 
+														/></label>
+												</td>
+											</tr>
+											</table>
+
+											<table cellpadding="5" cellspacing="5" class="form-table">
+											<tr>
+												<th scope="row"><label for="wc_job_status_cr_notice"><?php echo esc_html__( 'Email Customer', 'computer-repair-shop' ); ?></label></th>
+												<td><input type="checkbox" <?php echo esc_html( $send_notice ); ?> name="wc_job_status_cr_notice" id="wc_job_status_cr_notice" /><p class="description"><?php echo esc_html__( 'Email customer everytime job status is changed.', 'computer-repair-shop' ); ?></p></td>
+											</tr>
+											<tr>
+												<th scope="row"><label for="wcrb_attach_pdf_in_customer_emails"><?php echo esc_html__( 'Attach PDF', 'computer-repair-shop' ); ?></label></th>
+												<td><input type="checkbox" <?php echo esc_html( $attach_pdf ); ?> name="wcrb_attach_pdf_in_customer_emails" id="wcrb_attach_pdf_in_customer_emails" />
+												<p class="description"><?php echo esc_html__( 'Attach PDF with emails to customer about jobs and estimates.', 'computer-repair-shop' ); ?></p></td>
+											</tr>
+											<tr>
+												<th scope="row"><label for="wcrb_next_service_date"><?php echo esc_html__( 'Next service date', 'computer-repair-shop' ); ?></label></th>
+												<td><input type="checkbox" <?php echo esc_html( $disableNextServiceDate ); ?> name="wcrb_next_service_date" 
+													id="wcrb_next_service_date" />
+													<p class="description"><?php echo esc_html__( 'Turn on if you want to see jobs in calendar for next service date.', 'computer-repair-shop' ); ?></p></td>
 											</tr>
 											<!-- Work here. -->
-											<tr>
-												<th scope="row">
-													<label for="wc_add_user_notification"><?php echo esc_html__( 'New User Notification', 'computer-repair-shop' ); ?></label>
-												</th>
-												<td>
-													<input type="checkbox" <?php echo esc_html__( $wc_add_user_notification ); ?> name="wc_add_user_notification" id="wc_add_user_notification" />
-													<p class="description"><?php echo esc_html__( 'Send email notificaiton to admin and customer on adding new user.', 'computer-repair-shop' ); ?></p>
-												</td>
-											</tr>
 
 											<tr>
 												<th scope="row">
@@ -315,9 +335,18 @@ function wc_comp_repair_shop_main() {
 																name="wc_rb_gdpr_acceptance" 
 																id="wc_rb_gdpr_acceptance" 
 																class="regular-text" 
-																value="<?php echo esc_html( $wc_rb_gdpr_acceptance ); ?>" 
+																value="<?php echo esc_html( wp_unslash( $wc_rb_gdpr_acceptance ) ); ?>" 
 																type="text" 
 																placeholder="<?php esc_html_e( 'GDPR Acceptance text label for booking and quote', 'computer-repair-shop' ); ?>" />
+															</td>
+															<td>
+															<input 
+																name="wc_rb_gdpr_acceptance_link_label" 
+																id="wc_rb_gdpr_acceptance_link_label" 
+																class="regular-text" 
+																value="<?php echo esc_html( wp_unslash( $wc_rb_gdpr_acceptance_link_label ) ); ?>" 
+																type="text" 
+																placeholder="<?php esc_html_e( 'Privacy policy', 'computer-repair-shop' ); ?>" />
 															</td>
 															<td>
 															<input 
@@ -330,38 +359,6 @@ function wc_comp_repair_shop_main() {
 															</td>
 														</tr>
 													</table>	
-												</td>
-											</tr>
-
-											<tr>
-												<th scope="row">
-													<label for="case_number_prefix"><?php echo esc_html__("Case # Prefix", "computer-repair-shop"); ?></label>
-												</th>
-												<td>
-													<input 
-														name="case_number_prefix" 
-														id="case_number_prefix" 
-														class="regular-text" 
-														value="<?php echo esc_html($case_number_prefix); ?>" 
-														type="text" 
-														placeholder="<?php echo esc_html__("Case number prefix e.g CHM_ or WC_", "computer-repair-shop"); ?>"/>
-												</td>
-											</tr>
-
-											<tr>
-												<th scope="row">
-													<label for="case_number_length"><?php echo esc_html__("Case # Length for string in Case# before timestamp", "computer-repair-shop"); ?></label>
-												</th>
-												<td>
-													<input 
-														name="case_number_length" 
-														id="case_number_length" 
-														class="regular-text" 
-														value="<?php echo esc_html($case_number_length); ?>" 
-														type="number" 
-														value="6" 
-														min="1" 
-														/>
 												</td>
 											</tr>
 
@@ -391,7 +388,7 @@ function wc_comp_repair_shop_main() {
 														if( rb_is_woocommerce_activated() == false ) {
 															echo esc_html__("Please install and activate WooCommerce to use it. Otherwise you can rely on parts by our plugin.", "computer-repair-shop");
 														} else { ?>
-															<input type="checkbox" <?php echo esc_html__( $useWooProducts ); ?> name="wc_enable_woo_products" id="wc_enable_woo_products" />
+															<input type="checkbox" <?php echo esc_html( $useWooProducts ); ?> name="wc_enable_woo_products" id="wc_enable_woo_products" />
 													<?php	}
 													?>
 												</td>
@@ -399,12 +396,13 @@ function wc_comp_repair_shop_main() {
 
 											<tr>
 												<th scope="row">
-													<label for="wc_file_attachment_in_job">
-														<?php echo esc_html__("Enable File Attachment in Job", 'computer-repair-shop'); ?>
+													<label for="wcrb_disable_statuscheck_serial">
+														<?php echo esc_html__("Disable status check by device serial number", 'computer-repair-shop'); ?>
 													</label>
 												</th>
 												<td>
-													<input type="checkbox" <?php echo esc_html( $use_file_attachment ); ?> name="wc_file_attachment_in_job" id="wc_file_attachment_in_job" />
+													<input type="checkbox" <?php echo esc_html( $disableStatusCheckSerial ); ?> name="wcrb_disable_statuscheck_serial" 
+													id="wcrb_disable_statuscheck_serial" />
 												</td>
 											</tr>
 
@@ -416,15 +414,17 @@ function wc_comp_repair_shop_main() {
 														value="<?php echo esc_html__("Save Changes", "computer-repair-shop"); ?>"/>
 												</td>
 												<td>
+													<?php wp_nonce_field( 'wcrb_main_setting_nonce', 'wcrb_main_setting_nonce_field', true, true ); ?>
+													<input type="hidden" name="form_type" value="wcrb_main_setting_form" />
 													<input type="hidden" name="wc_rep_settings" value="1" />
 													&nbsp;
 												</td>
 											</tr>
 										</table>
+										<div class="main_setting_success_class"></div>
 									</form>
 								</div>
 							</div><!-- tab 1 ends -->
-							
 						
 							<div class="tabs-panel team-wrap<?php echo esc_attr( $class_currency_settings ); ?>" id="currencyFormatting" 
 							role="tabpanel" aria-hidden="true" aria-labelledby="panel1-label">
@@ -445,7 +445,7 @@ function wc_comp_repair_shop_main() {
 										<?php echo esc_html__( 'Currency Settings', 'computer-repair-shop' ); ?>
 									</h2>
 
-									<form action="" method="post">
+									<form data-async data-abide class="needs-validation" novalidate method="post" data-success-class=".currency_setting_success_class">
 									<table class="form-table">
 									<tbody>
 										<tr valign="top">
@@ -530,6 +530,9 @@ function wc_comp_repair_shop_main() {
 													value="<?php echo esc_html__( 'Save Changes', 'computer-repair-shop' ); ?>"/>
 											</td>
 											<td>
+												<div class="currency_setting_success_class"></div>
+												<?php wp_nonce_field( 'wcrb_currency_setting_nonce', 'wcrb_currency_setting_nonce_field', true, true ); ?>
+												<input type="hidden" name="form_type" value="wcrb_currency_setting_form" />
 												<input type="hidden" name="wc_rep_currency_submit" value="1" />
 											</td>
 										</tr>
@@ -539,22 +542,24 @@ function wc_comp_repair_shop_main() {
 								</div>
 							</div><!-- tab CurrencyFormatting -->
 
-							<div class="tabs-panel team-wrap<?php echo esc_attr($class_invoices_settings); ?>" id="reportsAInvoices" role="tabpanel" aria-hidden="true" aria-labelledby="panel1-label">
+							<div class="tabs-panel team-wrap<?php echo esc_attr( $class_invoices_settings ); ?>" id="reportsAInvoices" role="tabpanel" aria-hidden="true" aria-labelledby="panel1-label">
 								<?php
 									$wc_repair_order_print_size = get_option( 'wc_repair_order_print_size' );
+									$repair_order_type 			= get_option( 'repair_order_type' );
 									$wb_rb_invoice_type 		= get_option( 'wb_rb_invoice_type' );
 
 									$business_terms 			= get_option( 'wc_business_terms' );
 									$wc_rb_ro_thanks_msg 		= get_option( 'wc_rb_ro_thanks_msg' );
 									$wc_rb_io_thanks_msg 		= get_option( 'wc_rb_io_thanks_msg' );
 									
-									$wc_rb_cr_display_add_on_ro 	= ( get_option("wc_rb_cr_display_add_on_ro") == "on" ) ? 'checked="checked"' : '';
-									$wc_rb_cr_display_add_on_ro_cu  = ( get_option("wc_rb_cr_display_add_on_ro_cu") == "on" ) ? 'checked="checked"' : '';
+									$wc_rb_cr_display_add_on_ro 	= ( get_option( 'wc_rb_cr_display_add_on_ro' ) == "on" ) ? 'checked="checked"' : '';
+									$wc_rb_cr_display_add_on_ro_cu  = ( get_option( 'wc_rb_cr_display_add_on_ro_cu' ) == "on" ) ? 'checked="checked"' : '';
+									$wcrb_add_invoice_qr_code       = ( get_option( 'wcrb_add_invoice_qr_code' ) == 'on' ) ? 'checked="checked"' : '';
 								?>
 								<div class="wrap">
 									<h2><?php esc_html_e("Reports & Invoices Settings", "computer-repair-shop"); ?></h2>
 
-									<form action="" method="post">
+									<form data-async data-abide class="needs-validation" novalidate method="post" data-success-class=".report_setting_success_class">
 										<table cellpadding="5" cellspacing="5" class="form-table">
 											<tr>
 												<th scrope="row" colspan="2">
@@ -562,6 +567,11 @@ function wc_comp_repair_shop_main() {
 												</th>
 											</tr>
 											
+											<tr><th scope="row"><label for="wcrb_add_invoice_qr_code"><?php echo esc_html__( "Add QR Code to invoice", 'computer-repair-shop'); ?></label></th>
+												<td><input type="checkbox" <?php echo esc_html__( $wcrb_add_invoice_qr_code ); ?> name="wcrb_add_invoice_qr_code" id="wcrb_add_invoice_qr_code" />
+													<p class="description"><?php echo esc_html__( "Add a QR code below invoice for status or history check page later.", "computer-repair-shop"); ?></p>
+												</td></tr>
+
 											<tr>
 												<th scope="row">
 													<label for="wc_rb_io_thanks_msg"><?php echo esc_html__("Footer message on Print Invoice", "computer-repair-shop"); ?></label>
@@ -571,7 +581,7 @@ function wc_comp_repair_shop_main() {
 														name="wc_rb_io_thanks_msg" 
 														id="wc_rb_io_thanks_msg" 
 														class="regular-text" 
-														value="<?php echo esc_html($wc_rb_io_thanks_msg); ?>" 
+														value="<?php echo esc_html( wp_unslash( $wc_rb_io_thanks_msg ) ); ?>" 
 														type="text" 
 														placeholder="<?php esc_html_e( 'Thanks for your business!', 'computer-repair-shop' ); ?>"
 														/>
@@ -591,12 +601,72 @@ function wc_comp_repair_shop_main() {
 													</select>
 												</td>
 											</tr>
+											<tr>
+												<th scope="row">
+													<label for="wcrb_display_dates_on_invoices">
+														<?php echo esc_html__( 'Display dates on invoices', 'computer-repair-shop' ); ?>
+													</label>
+												</th>
+												<td>
+													<?php
+														$_deliverydate = get_option( 'show_deliverydate' );
+														$_nextservicedate = get_option( 'show_nextservicedate' );
+														$_pickupdate = get_option( 'show_pickupdate' );
+
+														if ( empty( $_deliverydate ) && empty( $_nextservicedate ) && empty( $_pickupdate ) ) {	
+															update_option( 'show_pickupdate', 'show' );
+															$_pickupdate = 'show';
+														}
+													?>
+													<fieldset class="large-12 cell">
+														<input name="pickupdate" id="pickupdate" <?php echo ( ( $_pickupdate == 'show' ) ? 'checked' : '' ); ?> type="checkbox" value="show" />
+														<label for="pickupdate"><?php echo sprintf( esc_html__( 'Show %s as created', 'computer-repair-shop' ), wcrb_get_label( 'pickup_date', 'none' ) ); ?> </label>
+														<input name="deliverydate" id="deliverydate" <?php echo ( ( $_deliverydate == 'show' ) ? 'checked' : '' ); ?> type="checkbox" value="show" />
+														<label for="deliverydate"><?php echo sprintf( esc_html__( 'Show %s', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'none' ) ); ?> </label>
+														<input name="nextservicedate" id="nextservicedate" <?php echo ( ( $_nextservicedate == 'show' ) ? 'checked' : '' ); ?> type="checkbox" value="show" />
+														<label for="nextservicedate"><?php echo sprintf( esc_html__( 'Show %s', 'computer-repair-shop' ), wcrb_get_label( 'nextservice_date', 'none' ) ); ?> </label>
+													</fieldset>
+												</td>
+											</tr>
+
+											<!-- Disclaimer /-->
+											<tr>
+												<th scope="row">
+													<label for="wcrb_invoice_disclaimer">
+														<?php echo esc_html__( 'Terms and Conditions or Disclaimer of service prints below invoice in a new page', 'computer-repair-shop' ); ?>
+													</label>
+												</th>
+												<td>
+													<?php
+														$content   = wp_kses_post( wp_unslash( get_option( 'wcrb_invoice_disclaimer' ) ) );
+														$editor_id = 'wcrb_invoice_disclaimer';
+														$settings  = array( 'media_buttons' => false );
+
+														wp_editor( $content, $editor_id, $settings );
+													?>
+												</td>
+											</tr>
+											<!-- Disclaimer /-->
 
 
 											<tr>
 												<th scrope="row" colspan="2">
 													<h3><?php esc_html_e( 'Repair Order Settings', 'computer-repair-shop' ); ?></h3>
 												</th>
+											</tr>
+
+											<tr>
+												<th scope="row">
+													<label for="repair_order_type">
+														<?php echo esc_html__("Repair Order Type", 'computer-repair-shop'); ?>
+													</label>
+												</th>
+												<td>
+													<select name="repair_order_type" id="repair_order_type" class="form-control">
+														<option <?php echo ( isset( $repair_order_type ) && $repair_order_type == 'pos_type' ) ? 'selected' : ''; ?> value="pos_type"><?php echo esc_html__( 'With Terms & Conditions QR code to sign by customer', 'computer-repair-shop' ); ?></option>
+														<option <?php echo ( isset( $repair_order_type ) && $repair_order_type == 'invoice_type' ) ? 'selected' : ''; ?> value="invoice_type"><?php echo esc_html__( 'Invoice Type without amounts', 'computer-repair-shop' ); ?></option>
+													</select>
+												</td>
 											</tr>
 
 											<tr>
@@ -658,21 +728,22 @@ function wc_comp_repair_shop_main() {
 														name="wc_rb_ro_thanks_msg" 
 														id="wc_rb_ro_thanks_msg" 
 														class="regular-text" 
-														value="<?php echo esc_html($wc_rb_ro_thanks_msg); ?>" 
+														value="<?php echo esc_html( wp_unslash( $wc_rb_ro_thanks_msg ) ); ?>" 
 														type="text" 
-														placeholder="<?php esc_html_e( 'Thanks for your business!', 'computer-repair-shop' ); ?>"
+														placeholder="Thanks for your business!"
 														/>
 												</td>
 											</tr>
 
-											<tr>
-												<td>
-													<input 
+											<tr><td><input 
 														class="button button-primary" 
 														type="Submit"  
 														value="<?php echo esc_html__("Save Changes", "computer-repair-shop"); ?>"/>
 												</td>
 												<td>
+													<div class="report_setting_success_class"></div>
+													<?php wp_nonce_field( 'wcrb_report_setting_nonce', 'wcrb_report_setting_nonce_field', true, true ); ?>
+													<input type="hidden" name="form_type" value="wcrb_report_setting_form" />
 													<input type="hidden" name="wc_rep_labels_submit" value="1" />
 												</td>
 											</tr>
@@ -688,7 +759,7 @@ function wc_comp_repair_shop_main() {
 										<?php echo esc_html__("Add New Status", "computer-repair-shop") ?>
 									</a>
 								</p>
-								<?php add_filter('admin_footer','wc_add_status_form'); ?>
+								<?php add_filter( 'admin_footer','wc_add_status_form' ); ?>
 
 								<div id="job_status_wrapper">
 									<table id="status_poststuff" class="wp-list-table widefat fixed striped posts">
@@ -698,6 +769,7 @@ function wc_comp_repair_shop_main() {
 												<th><?php echo esc_html__("Name", "computer-repair-shop"); ?></th>
 												<th><?php echo esc_html__("Slug", "computer-repair-shop"); ?></th>
 												<th><?php echo esc_html__("Description", "computer-repair-shop"); ?></th>
+												<th><?php echo esc_html__("Invoice Label", "computer-repair-shop"); ?></th>
 
 												<?php
 													if(wc_inventory_management_status() == true) :
@@ -718,7 +790,7 @@ function wc_comp_repair_shop_main() {
 												$computer_repair_job_status = $wpdb->prefix.'wc_cr_job_status';
 
 												$select_query 	= "SELECT * FROM `".$computer_repair_job_status."`";
-												$select_results = $wpdb->get_results($select_query);
+												$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 												
 												$output = '';
 												foreach($select_results as $result) {
@@ -728,6 +800,9 @@ function wc_comp_repair_shop_main() {
 													$output .= '<td><strong>'.$result->status_name.'</strong></td>';
 													$output .= '<td>'.$result->status_slug.'</td>';
 													$output .= '<td>'.$result->status_description.'</td>';
+
+													$invoice_label = ( empty( $result->invoice_label ) ) ? 'Invoice' : $result->invoice_label;
+													$output .= '<td>' . esc_html( $invoice_label ) . '</td>';
 													
 													if(wc_inventory_management_status() == true) :
 														if(empty($result->inventory_count) || $result->inventory_count == "off"): 
@@ -736,10 +811,10 @@ function wc_comp_repair_shop_main() {
 															$labelCount = "ON";	
 														endif;
 
-														$output .= '<td><a href="#" class="change_tax_status" data-type="inventory_count" data-value="'.esc_attr($result->status_id).'">'.$labelCount.'</a></td>';
+														$output .= '<td><a href="#" class="change_tax_status"  data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" data-type="inventory_count" data-value="'.esc_attr($result->status_id).'">'.$labelCount.'</a></td>';
 													endif;
 													
-													$output .= '<td><a href="#" title="'.esc_html__("Change Status", "computer-repair-shop").'" class="change_tax_status" data-type="status" data-value="'.esc_attr($result->status_id).'">'.$result->status_status.'</a></td>';
+													$output .= '<td><a href="#" title="'.esc_html__("Change Status", "computer-repair-shop").'"  data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" class="change_tax_status" data-type="status" data-value="'.esc_attr($result->status_id).'">'.$result->status_status.'</a></td>';
 													$output .= '<td><a href="'.esc_url( add_query_arg( 'update_status', $result->status_id, remove_query_arg( 'update_payment_status' ) ) ).'" class="update_tax_status" data-type="status" data-value="'.esc_attr($result->status_id).'">'.esc_html__("Edit", "computer-repair-shop").'</a>';
 													$output .= '</td></tr>';
 												}
@@ -786,11 +861,24 @@ function wc_comp_repair_shop_main() {
 									<p><?php echo esc_html__("Grouped services with device type, brands, devices.", "computer-repair-shop"); ?></p>
 									<pre>[wc_book_type_grouped_service]</pre>
 
-									<p><?php echo esc_html__("No service section, Services with device as dropdown. Ability to add service for each device.", "computer-repair-shop"); ?></p>
-									<pre>[wc_book_devices_and_services]</pre>
-								
 									<p><?php echo esc_html__("To add start new job by device on front end for loged in users only", "computer-repair-shop"); ?></p> 
 									<pre>[wc_start_job_with_device]</pre></div>
+
+								<div class="documentation-section">
+									<h2><?php esc_html_e( 'Get feedback on job page', 'computer-repair-shop'); ?></h2>
+									<p><?php echo esc_html__( 'Using this shortcode you can get the feedback from customers on jobs you performed for them. For auto feedback request check reviews settings.', 'computer-repair-shop' ); ?> </p>
+									<pre>[wc_get_order_feedback]</pre>
+									<h2><?php esc_html_e( 'Display Reviews on Page', 'computer-repair-shop'); ?></h2>
+									<p><?php echo esc_html__( 'Using the following shortcode you can display reviews in a page, widget or post. Columns 1, 2, 3', 'computer-repair-shop' ); ?> </p>
+									<pre>[wcrb_display_reviews columns="2" hide_below_rating="3"]</pre>
+								</div>
+
+								<div class="documentation-section">
+									<h2><?php esc_html_e( 'My Account Page', 'computer-repair-shop'); ?></h2>
+									<p><?php echo esc_html__( 'Note: If you are using WooCommerce then WooCommerce My Account page can list Repair Orders and Request quote section, You do not need to add separate account page in that case.', 'computer-repair-shop' ); ?> </p>
+									<p><?php echo esc_html__("To add user account page into front end create a page and use", "computer-repair-shop"); ?></p>
+									<pre>[wc_cr_my_account]</pre>
+								</div>	
 
 								<div class="documentation-section">
 									<h2><?php esc_html_e( 'For Warranty Claim', 'computer-repair-shop'); ?></h2>
@@ -803,12 +891,6 @@ function wc_comp_repair_shop_main() {
 									<h2><?php esc_html_e( 'Simple Quote Form', 'computer-repair-shop'); ?></h2>
 								<p><?php echo esc_html__("To add simple request quote form into front end use", "computer-repair-shop"); ?></p> 
 								<pre>[wc_request_quote_form]</pre></div>
-								
-								<div class="documentation-section">
-									<h2><?php esc_html_e( 'My Account Page', 'computer-repair-shop'); ?></h2>
-								<p><?php echo esc_html__( 'Note: If you are using WooCommerce then WooCommerce My Account page can list Repair Orders and Request quote section, You do not need to add separate account page in that case.', 'computer-repair-shop' ); ?> </p>
-								<p><?php echo esc_html__("To add user account page into front end create a page and use", "computer-repair-shop"); ?></p>
-								<pre>[wc_cr_my_account]</pre></div>
 
 								<div class="documentation-section">
 									<h2><?php esc_html_e( 'Services Page', 'computer-repair-shop'); ?></h2>
@@ -820,6 +902,7 @@ function wc_comp_repair_shop_main() {
 								<pre>[wc_list_products]</pre></div>
 							</div><!-- tab Documentation Ends -->
 
+							<?php if ( ! defined( 'REPAIRBUDDY_WHITELABEL' ) ) : ?>
 							<div class="tabs-panel team-wrap" id="addons" role="tabpanel" aria-hidden="false" 
 							aria-labelledby="addons-label">
 								<h1><?php esc_html_e("Addons", "computer-repair-shop"); ?></h1>
@@ -849,6 +932,7 @@ function wc_comp_repair_shop_main() {
 								</div><!-- End container /-->
 									
 							</div><!-- Addons Ends -->
+							<?php endif; ?>
 
 						</div><!-- tabs content ends -->
 					</div>
@@ -856,107 +940,151 @@ function wc_comp_repair_shop_main() {
                 </div>
 			
 			</div><!-- Main Content Div Ends /-->
-						
 		</div><!-- Row Ends /-->
 	</div>
 <?php
 }
-	//Checking if form is submitted or not.
-	if(isset($_POST['wc_rep_settings']) && $_POST['wc_rep_settings'] == '1') { 
-		wc_rep_shop_settings_submission(); //running this function on form submission.
+	if ( ! function_exists( 'wc_cr_submit_currency_options' ) ) {
+		function wc_cr_submit_currency_options() {
+			global $wpdb;
+			$values = array();
+
+			if ( ! isset( $_POST['wcrb_currency_setting_nonce_field'] ) || ! wp_verify_nonce( $_POST['wcrb_currency_setting_nonce_field'], 'wcrb_currency_setting_nonce' ) ) {
+				$message = esc_html__("Something is wrong with your submission!", "computer-repair-shop");
+			} else {
+				$wc_cr_selected_currency 	= ( ! isset( $_POST['wc_cr_selected_currency'] ) ) ? 'USD' : sanitize_text_field( $_POST['wc_cr_selected_currency'] );
+				$wc_cr_currency_position 	= ( ! isset( $_POST['wc_cr_currency_position'] ) ) ? 'left' : sanitize_text_field( $_POST['wc_cr_currency_position'] );
+				$wc_cr_thousand_separator 	= ( ! isset( $_POST['wc_cr_thousand_separator'] ) ) ? ',' : wp_filter_nohtml_kses( $_POST['wc_cr_thousand_separator'] );
+				$wc_cr_decimal_separator 	= ( ! isset( $_POST['wc_cr_decimal_separator'] ) ) ? '.' : wp_filter_nohtml_kses( $_POST['wc_cr_decimal_separator'] );
+				$wc_cr_number_of_decimals	= ( ! isset( $_POST['wc_cr_number_of_decimals'] ) ) ? '0' : sanitize_text_field( $_POST['wc_cr_number_of_decimals'] );
+
+				update_option( 'wc_cr_selected_currency', $wc_cr_selected_currency );
+				update_option( 'wc_cr_currency_position', $wc_cr_currency_position );
+				update_option( 'wc_cr_thousand_separator', $wc_cr_thousand_separator );
+				update_option( 'wc_cr_decimal_separator', $wc_cr_decimal_separator );
+				update_option( 'wc_cr_number_of_decimals', $wc_cr_number_of_decimals );
+
+				$message = esc_html__( 'Settings saved!', 'computer-repair-shop' );
+			}
+			$values['message'] = $message;
+			$values['success'] = '';
+
+			wp_send_json( $values );
+			wp_die();
+		}
+		add_action( 'wp_ajax_wc_cr_submit_currency_options', 'wc_cr_submit_currency_options' );
 	}
 
-	if ( isset( $_POST['wc_rep_labels_submit'] ) && $_POST['wc_rep_labels_submit'] == '1' ) {
-		wc_rep_shop_report_labels_submission();
-	}
+	if ( ! function_exists( 'wc_rep_shop_report_labels_submission' ) ) {
+		function wc_rep_shop_report_labels_submission() {
+			global $wpdb;
 
-	if ( isset( $_POST['wc_rep_currency_submit'] ) && $_POST['wc_rep_currency_submit'] == '1' ) {
-		wc_cr_submit_currency_options();
-	}
+			if ( ! isset( $_POST['wcrb_report_setting_nonce_field'] ) || ! wp_verify_nonce( $_POST['wcrb_report_setting_nonce_field'], 'wcrb_report_setting_nonce' ) ) {
+				$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
+			} else {
 
-	function wc_cr_submit_currency_options() {
-		global $wpdb;
+				$wc_repair_order_print_size = ( ! isset( $_POST['wc_repair_order_print_size'] ) ) ? '' : sanitize_text_field( $_POST['wc_repair_order_print_size'] );
+				$repair_order_type			= ( ! isset( $_POST['repair_order_type'] ) ) ? '' : sanitize_text_field( $_POST['repair_order_type'] );
+				$wb_rb_invoice_type			= ( ! isset( $_POST['wb_rb_invoice_type'] ) ) ? '' : sanitize_text_field( $_POST['wb_rb_invoice_type'] );
+				$wcrb_invoice_disclaimer	= ( ! isset( $_POST['wcrb_invoice_disclaimer'] ) ) ? '' : wp_kses_post( $_POST['wcrb_invoice_disclaimer'] );
 
-		$wc_cr_selected_currency 	= ( ! isset( $_POST['wc_cr_selected_currency'] ) ) ? 'USD' : sanitize_text_field( $_POST['wc_cr_selected_currency'] );
-		$wc_cr_currency_position 	= ( ! isset( $_POST['wc_cr_currency_position'] ) ) ? 'left' : sanitize_text_field( $_POST['wc_cr_currency_position'] );
-		$wc_cr_thousand_separator 	= ( ! isset( $_POST['wc_cr_thousand_separator'] ) ) ? ',' : wp_filter_nohtml_kses( $_POST['wc_cr_thousand_separator'] );
-		$wc_cr_decimal_separator 	= ( ! isset( $_POST['wc_cr_decimal_separator'] ) ) ? '.' : wp_filter_nohtml_kses( $_POST['wc_cr_decimal_separator'] );
-		$wc_cr_number_of_decimals	= ( ! isset( $_POST['wc_cr_number_of_decimals'] ) ) ? '0' : sanitize_text_field( $_POST['wc_cr_number_of_decimals'] );
+				$_pickupdate		= ( ! isset( $_POST['pickupdate'] ) ) ? '' : sanitize_text_field( $_POST['pickupdate'] );
+				$_deliverydate		= ( ! isset( $_POST['deliverydate'] ) ) ? '' : sanitize_text_field( $_POST['deliverydate'] );
+				$_nextservicedate   = ( ! isset( $_POST['nextservicedate'] ) ) ? '' : sanitize_text_field( $_POST['nextservicedate'] );
 
-		update_option( 'wc_cr_selected_currency', $wc_cr_selected_currency );
-		update_option( 'wc_cr_currency_position', $wc_cr_currency_position );
-		update_option( 'wc_cr_thousand_separator', $wc_cr_thousand_separator );
-		update_option( 'wc_cr_decimal_separator', $wc_cr_decimal_separator );
-		update_option( 'wc_cr_number_of_decimals', $wc_cr_number_of_decimals );
-	
-		//Show message.
-		add_action("admin_notices", "wc_main_settings_saved");
-	}
+				$business_terms				= ( ! isset( $_POST['business_terms'] ) ) ? "" : sanitize_text_field($_POST['business_terms']);
+				$wc_rb_cr_display_add_on_ro = ( ! isset( $_POST['wc_rb_cr_display_add_on_ro'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_cr_display_add_on_ro'] );
+				$wcrb_add_invoice_qr_code   = ( ! isset( $_POST['wcrb_add_invoice_qr_code'] ) || empty( $_POST['wcrb_add_invoice_qr_code'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_add_invoice_qr_code'] );
+				$wc_rb_cr_display_add_on_ro_cu = ( ! isset( $_POST['wc_rb_cr_display_add_on_ro_cu'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_cr_display_add_on_ro_cu'] );
+				$wc_rb_ro_thanks_msg		= ( ! isset( $_POST['wc_rb_ro_thanks_msg'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_ro_thanks_msg'] );
+				$wc_rb_io_thanks_msg		= ( ! isset( $_POST['wc_rb_io_thanks_msg'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_io_thanks_msg'] );
+				
+				update_option( 'show_pickupdate', $_pickupdate );
+				update_option( 'show_deliverydate', $_deliverydate );
+				update_option( 'show_nextservicedate', $_nextservicedate );
 
-	function wc_rep_shop_report_labels_submission() {
-		global $wpdb;
+				update_option( 'wcrb_invoice_disclaimer', $wcrb_invoice_disclaimer );
+				update_option( 'wb_rb_invoice_type', $wb_rb_invoice_type );
+				update_option( 'wc_repair_order_print_size', $wc_repair_order_print_size);
+				update_option( 'repair_order_type', $repair_order_type );
+				update_option( 'wc_business_terms', $business_terms);
+				update_option( 'wc_rb_ro_thanks_msg', $wc_rb_ro_thanks_msg );
+				update_option( 'wc_rb_io_thanks_msg', $wc_rb_io_thanks_msg );
+				update_option( 'does_this_workd', 'yes worked' );
+				update_option( 'wcrb_add_invoice_qr_code', $wcrb_add_invoice_qr_code );
+				update_option( 'wc_rb_cr_display_add_on_ro', $wc_rb_cr_display_add_on_ro);
+				update_option( 'wc_rb_cr_display_add_on_ro_cu', $wc_rb_cr_display_add_on_ro_cu);
 
-		$wc_repair_order_print_size = ( ! isset( $_POST['wc_repair_order_print_size'] ) ) ? '' : sanitize_text_field( $_POST['wc_repair_order_print_size'] );
-		$wb_rb_invoice_type			= ( ! isset( $_POST['wb_rb_invoice_type'] ) ) ? '' : sanitize_text_field( $_POST['wb_rb_invoice_type'] );
+				$message = esc_html__( 'Settings saved!', 'computer-repair-shop' );
+			}
+			$values['message'] = $message;
+			$values['success'] = '';
 
-		$business_terms				= ( ! isset( $_POST['business_terms'] ) ) ? "" : sanitize_text_field($_POST['business_terms']);
-		$wc_rb_cr_display_add_on_ro = ( ! isset( $_POST['wc_rb_cr_display_add_on_ro'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_cr_display_add_on_ro'] );
-		$wc_rb_cr_display_add_on_ro_cu = ( ! isset( $_POST['wc_rb_cr_display_add_on_ro_cu'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_cr_display_add_on_ro_cu'] );
-		$wc_rb_ro_thanks_msg		= ( ! isset( $_POST['wc_rb_ro_thanks_msg'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_ro_thanks_msg'] );
-		$wc_rb_io_thanks_msg		= ( ! isset( $_POST['wc_rb_io_thanks_msg'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_io_thanks_msg'] );
-		
-		update_option( 'wb_rb_invoice_type', $wb_rb_invoice_type );
-		update_option( 'wc_repair_order_print_size', $wc_repair_order_print_size);
-		update_option( 'wc_business_terms', 			$business_terms);
-		update_option( 'wc_rb_ro_thanks_msg', $wc_rb_ro_thanks_msg );
-		update_option( 'wc_rb_io_thanks_msg', $wc_rb_io_thanks_msg );
-		update_option( 'wc_rb_cr_display_add_on_ro', $wc_rb_cr_display_add_on_ro);
-		update_option( 'wc_rb_cr_display_add_on_ro_cu', $wc_rb_cr_display_add_on_ro_cu);
-		
-		//Show message.
-		add_action("admin_notices", "wc_main_settings_saved");
+			wp_send_json( $values );
+			wp_die();
+		}
+		add_action( 'wp_ajax_wc_rep_shop_report_labels_submission', 'wc_rep_shop_report_labels_submission' );
 	}
 
 	//Function to save data. 
-	function wc_rep_shop_settings_submission() { 
-		global $wpdb; //to use database functions inside function.
+	if ( ! function_exists( 'wc_rep_shop_settings_submission' ) ) :
+		function wc_rep_shop_settings_submission() { 
+			global $wpdb; //to use database functions inside function.
+			$values = array();
 
-		$wc_enable_woo_products 	 = !isset($_POST['wc_enable_woo_products'])? "" : 	sanitize_text_field($_POST['wc_enable_woo_products']);
-		$wc_file_attachment_in_job 	 = !isset($_POST['wc_file_attachment_in_job'])? "" : sanitize_text_field($_POST['wc_file_attachment_in_job']);
-		$wc_job_status_cr_notice 	 = !isset($_POST['wc_job_status_cr_notice'])? "" : 	sanitize_text_field($_POST['wc_job_status_cr_notice']);
-		$wc_add_user_notification    = ! isset( $_POST['wc_add_user_notification']) ? '' : sanitize_text_field( $_POST['wc_add_user_notification'] );
-		$menu_name					 = (!isset($_POST['menu_name'])) ? "" : sanitize_text_field($_POST['menu_name']);
-		$wc_rb_business_name		 = (!isset($_POST['wc_rb_business_name'])) ? "" : 	sanitize_text_field($_POST['wc_rb_business_name']);
-		$wc_rb_business_phone		 = (!isset($_POST['wc_rb_business_phone'])) ? "" : 	sanitize_text_field($_POST['wc_rb_business_phone']);
-		$wc_rb_business_address		 = (!isset($_POST['wc_rb_business_address'])) ? "" : sanitize_text_field($_POST['wc_rb_business_address']);
-		$computer_repair_logo		 = (!isset($_POST['computer_repair_logo'])) ? "" : 	esc_url_raw($_POST['computer_repair_logo']);
-		$computer_repair_email		 = (!isset($_POST['computer_repair_email'])) ? "" :  sanitize_email($_POST['computer_repair_email']);
-		$wc_rb_gdpr_acceptance 	 	 = ( !isset( $_POST['wc_rb_gdpr_acceptance'] ) ) ? "" : sanitize_text_field( $_POST['wc_rb_gdpr_acceptance'] );
-		$wc_rb_gdpr_acceptance_link  = (!isset($_POST['wc_rb_gdpr_acceptance_link'])) ? "" : 	esc_url_raw($_POST['wc_rb_gdpr_acceptance_link']);
-		$wc_primary_country			= (!isset($_POST['wc_primary_country'])) ? "" : 	sanitize_text_field($_POST['wc_primary_country']);
-		$case_number_prefix 		= (!isset($_POST['case_number_prefix'])) ? "" : 	sanitize_text_field($_POST['case_number_prefix']);
-		$case_number_length			= (!isset($_POST['case_number_length'])) ? "" : 	sanitize_text_field($_POST['case_number_length']);
+			if ( ! isset( $_POST['wcrb_main_setting_nonce_field'] ) || ! wp_verify_nonce( $_POST['wcrb_main_setting_nonce_field'], 'wcrb_main_setting_nonce' ) ) {
+					$message = esc_html__("Something is wrong with your submission!", "computer-repair-shop");
+			} else {
+				$wcrb_disable_statuscheck_serial = ! isset( $_POST['wcrb_disable_statuscheck_serial'] ) ? "" : 	sanitize_text_field( $_POST['wcrb_disable_statuscheck_serial'] );
+				$wcrb_next_service_date 		 = ! isset( $_POST['wcrb_next_service_date'] ) ? "" : 	sanitize_text_field( $_POST['wcrb_next_service_date'] );
+				$wc_enable_woo_products 	 	 = ! isset( $_POST['wc_enable_woo_products'] ) ? "" : 	sanitize_text_field($_POST['wc_enable_woo_products']);
+				$wc_job_status_cr_notice 	 	 = ! isset($_POST['wc_job_status_cr_notice'])? "" : 	sanitize_text_field($_POST['wc_job_status_cr_notice']);
 
-		update_option('wc_enable_woo_products', 	$wc_enable_woo_products);// Enable Woo Prouducts Replace Parts
-		update_option('wc_file_attachment_in_job', 	$wc_file_attachment_in_job);// Enable Woo Prouducts Replace Parts
-		update_option('menu_name_p', 				$menu_name);
-		update_option('wc_rb_business_name', 		$wc_rb_business_name);
-		update_option('wc_rb_business_phone', 		$wc_rb_business_phone);
-		update_option('wc_rb_business_address', 	$wc_rb_business_address);
-		update_option("computer_repair_logo", 		$computer_repair_logo);
-		update_option( 'wc_rb_gdpr_acceptance', 	 $wc_rb_gdpr_acceptance );
-		update_option( 'wc_rb_gdpr_acceptance_link', $wc_rb_gdpr_acceptance_link );
-		update_option("computer_repair_email", 		$computer_repair_email);
-		update_option ( 'wc_add_user_notification', $wc_add_user_notification );
-		
-		//update_option('wc_add_admin_to_technician', strip_tags($_POST['add_admin_to_technician']));
-		update_option("wc_job_status_cr_notice", 	$wc_job_status_cr_notice);
-		update_option('wc_primary_country', 		$wc_primary_country);
-		update_option('case_number_prefix', 		$case_number_prefix);
-		update_option('case_number_length', 		$case_number_length);
+				$wcrb_attach_pdf_in_customer_emails = ! isset($_POST['wcrb_attach_pdf_in_customer_emails'])? "" : 	sanitize_text_field($_POST['wcrb_attach_pdf_in_customer_emails']);
 
-		add_action( 'admin_notices', 'wc_main_settings_saved' );
-	}//End of wc_rep_shop_settings_submission()
+				$menu_name					 	 = ( ! isset($_POST['menu_name'])) ? "" : sanitize_text_field($_POST['menu_name']);
+				$wc_rb_business_name		 	 = ( ! isset($_POST['wc_rb_business_name'])) ? "" : 	sanitize_text_field($_POST['wc_rb_business_name']);
+				$wc_rb_business_phone		 	 = ( ! isset($_POST['wc_rb_business_phone'])) ? "" : 	sanitize_text_field($_POST['wc_rb_business_phone']);
+				$wc_rb_business_address		 	 = ( ! isset($_POST['wc_rb_business_address'])) ? "" : sanitize_text_field($_POST['wc_rb_business_address']);
+				$computer_repair_logo		 	 = ( ! isset($_POST['computer_repair_logo'])) ? "" : 	esc_url_raw($_POST['computer_repair_logo']);
+				$computer_repair_email		 	 = ( ! isset($_POST['computer_repair_email'])) ? "" :  sanitize_email($_POST['computer_repair_email']);
+				$wc_rb_gdpr_acceptance 	 	 	 = ( !isset( $_POST['wc_rb_gdpr_acceptance'] ) ) ? "" : sanitize_text_field( $_POST['wc_rb_gdpr_acceptance'] );
+				$wc_rb_gdpr_acceptance_link  	 = ( ! isset($_POST['wc_rb_gdpr_acceptance_link'])) ? "" : 	esc_url_raw($_POST['wc_rb_gdpr_acceptance_link']);
+				$wc_rb_gdpr_acceptance_link_label = ( ! isset($_POST['wc_rb_gdpr_acceptance_link_label'])) ? "" : 	sanitize_text_field($_POST['wc_rb_gdpr_acceptance_link_label']);
+				$wc_primary_country				 = ( ! isset($_POST['wc_primary_country'])) ? "" : 	sanitize_text_field($_POST['wc_primary_country']);
+				$case_number_prefix 			 = ( ! isset($_POST['case_number_prefix'])) ? "" : 	sanitize_text_field($_POST['case_number_prefix']);
+				$case_number_length				 = ( ! isset($_POST['case_number_length'])) ? "" : 	sanitize_text_field($_POST['case_number_length']);
+
+				update_option( 'wcrb_next_service_date', $wcrb_next_service_date );
+				update_option( 'wcrb_disable_statuscheck_serial', $wcrb_disable_statuscheck_serial );
+				update_option('wc_enable_woo_products', 	$wc_enable_woo_products);// Enable Woo Prouducts Replace Parts
+				update_option('menu_name_p', 				$menu_name);
+				update_option('wc_rb_business_name', 		$wc_rb_business_name);
+				update_option('wc_rb_business_phone', 		$wc_rb_business_phone);
+				update_option('wc_rb_business_address', 	$wc_rb_business_address);
+				update_option("computer_repair_logo", 		$computer_repair_logo);
+				update_option( 'wc_rb_gdpr_acceptance', 	 $wc_rb_gdpr_acceptance );
+				update_option( 'wc_rb_gdpr_acceptance_link', $wc_rb_gdpr_acceptance_link );
+				update_option( 'wc_rb_gdpr_acceptance_link_label', $wc_rb_gdpr_acceptance_link_label );
+				update_option("computer_repair_email", 		$computer_repair_email);
+				
+				//update_option('wc_add_admin_to_technician', strip_tags($_POST['add_admin_to_technician']));
+				update_option( 'wcrb_attach_pdf_in_customer_emails', 	$wcrb_attach_pdf_in_customer_emails );
+				update_option( 'wc_job_status_cr_notice', 	$wc_job_status_cr_notice );
+				update_option( 'wc_primary_country', 		$wc_primary_country);
+				update_option( 'case_number_prefix', 		$case_number_prefix);
+				update_option( 'case_number_length', 		$case_number_length);
+				
+				$message = esc_html__( 'Settings saved!', 'computer-repair-shop' );
+			}
+			$values['message'] = $message;
+			$values['success'] = '';
+
+			wp_send_json( $values );
+			wp_die();
+		}//End of wc_rep_shop_settings_submission()
+		add_action( 'wp_ajax_wc_rep_shop_settings_submission', 'wc_rep_shop_settings_submission' );
+	endif;
 
 	if(!function_exists("wc_main_settings_saved")):
 		function wc_main_settings_saved() {

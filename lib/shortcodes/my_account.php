@@ -22,6 +22,12 @@ if ( ! function_exists( 'wc_cr_my_account' ) ) :
 		wp_enqueue_script("foundation-js");
 		wp_enqueue_script("wc-cr-js");
 		wp_enqueue_script("select2");
+		wp_enqueue_style( 'foundation-css');
+        wp_enqueue_style( 'plugin-styles-wc' );
+		wp_enqueue_script("intl-tel-input");
+		wp_enqueue_style("intl-tel-input");
+
+		add_action( 'wp_print_footer_scripts', 'wcrb_intl_tel_input_script' );
 
 		$content = '';
 		if ( ! is_user_logged_in() ) :
@@ -68,7 +74,7 @@ if ( ! function_exists( 'wc_cr_my_account' ) ) :
 
 				$content .= '<div class="medium-6 cell">';
 				$content .= '<label>'.esc_html__("Phone number", "computer-repair-shop");
-				$content .= '<input type="text" name="phoneNumber" value="" class="form-control login-field" placeholder="">';
+				$content .= '<input type="text" name="phoneNumber_ol" value="" class="form-control login-field" placeholder="">';
 				$content .= '</label>';
 				$content .= '</div><!-- column Ends /-->';  
 				$content .= '</div><!-- grid-x ends /-->';
@@ -116,18 +122,9 @@ if ( ! function_exists( 'wc_cr_my_account' ) ) :
 				
 				$content .= '</div><!-- grid-x ends /-->';
 
-				if ( defined( 'RB_DIAG_DIESEL' ) ) :
-				$content .= '<div class="grid-x grid-margin-x">';
-				$content .= '<div class="medium-6 cell">';
-				$content .= '<label>'.esc_html__( 'Account Number', 'computer-repair-shop' );
-				$content .= '<input type="text" name="accountNumber" value="" class="form-control login-field" placeholder="">';
-				$content .= '</label>';
-				$content .= '</div><!-- column Ends /-->';
-				$content .= '</div><!-- grid-x ends /-->';
-				endif;
-
 				$content .= '<input type="hidden" name="form_action" value="wcrb_register_account" />';
 				$content .=  wp_nonce_field( 'wcrb_register_account_nonce', 'wcrb_register_account_nonce_post', true, false);
+				$content .= repairbuddy_booking_captcha_field();
 				$content .= '<input type="submit" class="button button-primary primary" value="' . esc_html__( 'Register Account!', "computer-repair-shop").'" />';
 
 				$content .= '<div class="resgister_account_form_message"></div>';
@@ -186,7 +183,9 @@ function rb_return_my_account_dashboard() {
 					<div class="the-brand-logo">';
 	$logoUrl = wc_rb_return_logo_url_with_img( 'shoplogo' );
 
-	$content .= ( ! empty( $logoUrl ) ) ? $logoUrl : '<img src="' . esc_url( WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/repair-buddy-logo.png' ) . '" alt="RepairBuddy CRM Logo" />';
+	$brandlink = ( ! defined( 'REPAIRBUDDY_LOGO_URL' ) ) ? esc_url( WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/repair-buddy-logo.png' ) : REPAIRBUDDY_LOGO_URL;
+
+	$content .= ( ! empty( $logoUrl ) ) ? $logoUrl : '<img src="' . esc_url( $brandlink ) . '" alt="RepairBuddy CRM Logo" />';
 	
 	$content .= '</div>';
 	$content .= '<ul class="vertical tabs thebluebg" data-tabs="82ulyt-tabs" id="example-tabs">';
@@ -202,6 +201,9 @@ function rb_return_my_account_dashboard() {
 	$cl_dashboard = ( isset( $_GET['job_status'] ) && ! empty( $_GET['job_status'] ) ) ? '' : ' is-active';
 	$cl_dashboard = ( isset( $_GET['book_device'] ) && ! empty( $_GET['book_device'] ) ) ? '' : $cl_dashboard;
 	if ( isset( $_GET['print'] ) && ! empty( $_GET['print'] ) ) {
+		$cl_dashboard = '';
+	}
+	if ( isset( $_GET['estimate_screen'] ) && ! empty( $_GET['estimate_screen'] ) ) {
 		$cl_dashboard = '';
 	}
 
@@ -223,7 +225,7 @@ endif;
 if ( ! function_exists( 'wcrb_register_account' ) ) :
 	function wcrb_register_account() {
 		if (!isset( $_POST['wcrb_register_account_nonce_post'] ) 
-			|| ! wp_verify_nonce( $_POST['wcrb_register_account_nonce_post'], 'wcrb_register_account_nonce' ) ) :
+			|| ! wp_verify_nonce( $_POST['wcrb_register_account_nonce_post'], 'wcrb_register_account_nonce' ) || ! repairbuddy_verify_captcha_on_submit() ) :
 				$values['message'] = esc_html__( "Something is wrong with your submission!", "computer-repair-shop");
 				$values['success'] = "NO";
 		else:
@@ -298,7 +300,6 @@ if ( ! function_exists( 'wcrb_register_account' ) ) :
                         //If Not exists
                         if ( ! is_wp_error( $register_user ) ) {
                             //Use user instead of both in case sending notification to only user
-                            wp_new_user_notification( $register_user, null, 'both' );
                             $message = esc_html__("User account is created logins sent to email.", "computer-repair-shop")." ".$user_email;
                             $theUserId = $register_user;
 							global $WCRB_EMAILS;
@@ -318,7 +319,20 @@ if ( ! function_exists( 'wcrb_register_account' ) ) :
 							update_user_meta( $theUserId, 'billing_state', $userState );
 							update_user_meta( $theUserId, 'billing_phone', $phone_number );
 							update_user_meta( $theUserId, 'billing_country', $userCountry );
-			
+							
+							update_user_meta( $theUserId, 'billing_email', $user_email );
+
+							update_user_meta( $theUserId, 'shipping_first_name', $first_name );
+							update_user_meta( $theUserId, 'shipping_last_name', $last_name );
+							update_user_meta( $theUserId, 'shipping_company', $user_company );
+							//update_user_meta( $theUserId, 'shipping_tax', $billing_tax );
+							update_user_meta( $theUserId, 'shipping_address_1', $user_address );
+							update_user_meta( $theUserId, 'shipping_city', $user_city );
+							update_user_meta( $theUserId, 'shipping_postcode', $postal_code );
+							update_user_meta( $theUserId, 'shipping_state', $userState );
+							update_user_meta( $theUserId, 'shipping_country', $userCountry );
+							update_user_meta( $theUserId, 'shipping_phone', $phone_number );
+
 							$values['success'] = 'YES';
 						}
                     }

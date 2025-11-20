@@ -59,6 +59,17 @@ class REPORT_TECHNICIANS {
 			$content .= '</div></div>';
 
 			$content .= '<fieldset class="fieldset">
+						<legend>'.esc_html__( "Dates to include", "computer-repair-shop" ).'</legend>';
+
+			$content .= '<input checked name="date_to_include[]" value="creation_date" id="date_to_include" type="checkbox">';
+			$content .= '<label for="date_to_include">' . esc_html__( 'Creation date', 'computer-repair-shop' ).'</label>';
+
+			$content .= '<input checked name="date_to_include[]" value="last_modified" id="date_to_include_mod" type="checkbox">';
+			$content .= '<label for="date_to_include_mod">' . esc_html__( 'Last modified date', 'computer-repair-shop' ).'</label>';
+
+			$content .= '</fieldset>';
+
+			$content .= '<fieldset class="fieldset">
 						<legend>'.esc_html__("Select job status to include", "computer-repair-shop").'</legend>';
 			
 			$content .= wc_generate_status_checkboxes();
@@ -130,6 +141,17 @@ class REPORT_TECHNICIANS {
 
 		$wc_device_label        = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 
+		$dateto_include = 'both';
+		if ( isset( $_GET['date_to_include'] ) && is_array( $_GET['date_to_include'] ) ) {
+			if ( in_array( 'last_modified', $_GET['date_to_include'] ) && in_array( 'creation_date', $_GET['date_to_include'] ) ) {
+				$dateto_include = 'both';
+			} elseif ( in_array( 'last_modified', $_GET['date_to_include'] ) ) {
+				$dateto_include = 'modified';
+			} elseif ( in_array( 'creation_date', $_GET['date_to_include'] ) ) {
+				$dateto_include = 'creation';
+			}
+		}
+
 		$content .= '</div><!--account_info -->
 		<div class="clearIt"></div>
 		<table class="invoice-items">
@@ -156,6 +178,7 @@ class REPORT_TECHNICIANS {
 			"job_status_include"        => $job_status_include,
 			"payment_status_include"    => $payment_status_include,
 			"technician"				=> $technician,
+			"date_include"           	=> $dateto_include,
 		);
 		$get_job_data = wc_return_job_ids_by_filters( $from_date, $to_date, $arguments );
 
@@ -252,10 +275,22 @@ class REPORT_TECHNICIANS {
 				</thead>';
 		$content .= '<tbody>';
 
+		$dateto_include = 'both';
+		if ( isset( $_GET['date_to_include'] ) && is_array( $_GET['date_to_include'] ) ) {
+			if ( in_array( 'last_modified', $_GET['date_to_include'] ) && in_array( 'creation_date', $_GET['date_to_include'] ) ) {
+				$dateto_include = 'both';
+			} elseif ( in_array( 'last_modified', $_GET['date_to_include'] ) ) {
+				$dateto_include = 'modified';
+			} elseif ( in_array( 'creation_date', $_GET['date_to_include'] ) ) {
+				$dateto_include = 'creation';
+			}
+		}
+
 		$arguments = array(
 			"report_type"            => $arges["report_type"],
 			"job_status_include"     => $job_status_include,
 			"payment_status_include" => $payment_status_include,
+			"date_include"           => $dateto_include,
 		);
 		$get_job_data = $this->wc_return_technicians_job_summary( $from_date, $to_date, $arguments );
 
@@ -329,7 +364,33 @@ class REPORT_TECHNICIANS {
 		$report_type    = (!empty($arges["report_type"])) ? $arges["report_type"] : "daily_sales_summary";
 
 		//Query posts.
-		$sql_query = "SELECT 
+		if ( isset( $arges['date_include'] ) && $arges['date_include'] == 'creation' ) {
+			//Creation date only
+			$sql_query = "SELECT 
+						`ID` 
+					FROM 
+						`".$wpdb->prefix."posts` 
+					WHERE 
+						`post_type`='rep_jobs'
+					AND
+						(`post_date` between '%s' and '%s')
+					";
+			$query = $wpdb->prepare( $sql_query, $start_date, $end_date );
+		} elseif ( isset( $arges['date_include'] ) && $arges['date_include'] == 'modified' ) {
+			//Modified
+			$sql_query = "SELECT 
+						`ID` 
+					FROM 
+						`".$wpdb->prefix."posts` 
+					WHERE 
+						`post_type`='rep_jobs'
+					AND
+						(`post_modified` between '%s' and '%s')
+					";
+			$query = $wpdb->prepare( $sql_query, $modify_str, $modify_end );
+			
+		} else {
+			$sql_query = "SELECT 
 						`ID` 
 					FROM 
 						`".$wpdb->prefix."posts` 
@@ -340,9 +401,10 @@ class REPORT_TECHNICIANS {
 					OR 
 						`post_modified` between '%s' and '%s')
 					";
-		$query = $wpdb->prepare( $sql_query, $start_date, $end_date, $modify_str, $modify_end );
+			$query = $wpdb->prepare( $sql_query, $start_date, $end_date, $modify_str, $modify_end );
+		}
 
-		$results = $wpdb->get_results( $query, ARRAY_A );
+		$results = $wpdb->get_results( $query, ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$posts_discovered_in_date = array();
 
 		if ( ! empty( $results ) ) {

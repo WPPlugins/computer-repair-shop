@@ -213,7 +213,7 @@ if ( ! function_exists( 'wc_cr_return_currency_symbol' ) ) :
 function wc_cr_return_currency_symbol( $currency_code ) {
 
 	$symbols = array(
-		'AED' => '&#x62f;.&#x625;',
+		'AED' => 'AED',
 		'AFN' => '&#x60b;',
 		'ALL' => 'L',
 		'AMD' => 'AMD',
@@ -246,7 +246,7 @@ function wc_cr_return_currency_symbol( $currency_code ) {
 		'CLP' => '&#36;',
 		'CNY' => '&yen;',
 		'COP' => '&#36;',
-		'CRC' => '&#x20a1;',
+		'CRC' => '&#x20A1;',
 		'CUC' => '&#36;',
 		'CUP' => '&#36;',
 		'CVE' => '&#36;',

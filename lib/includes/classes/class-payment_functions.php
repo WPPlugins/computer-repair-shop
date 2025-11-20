@@ -22,6 +22,7 @@ class WCRB_PAYMENT_METHODS {
         add_action( 'wc_rb_settings_tab_menu_item', array( $this, 'add_payment_status_tab_in_settings_menu' ), 10, 2 );
         add_action( 'wc_rb_settings_tab_body', array( $this, 'add_payment_status_tab_in_settings_body' ), 10, 2 );
 		add_action( 'wc_rb_jobs_action_payments', array( $this, 'return_payment_taking_link' ), 10, 2 );
+
 		add_action( 'wp_ajax_wc_post_payment_status', array( $this, 'wc_post_payment_status' ) );
 		add_action( 'wp_ajax_wc_rb_update_payment_methods', array( $this, 'wc_rb_update_payment_methods' ) );
 		add_action( 'wp_ajax_wc_rb_add_payment_into_job', array( $this, 'wc_rb_add_payment_into_job' ) );
@@ -40,11 +41,11 @@ class WCRB_PAYMENT_METHODS {
 	}
 
 	function wc_add_joblist_payment_form_output() {
-		global $PAYMENT_STATUS_OBJ;
-
 		$customerName = '';
 
-		if ( isset( $_POST['recordID'] ) && ! empty ( $_POST['recordID'] ) ) :
+		$dashboard = WCRB_MYACCOUNT_DASHBOARD::getInstance();
+
+		if ( isset( $_POST['recordID'] ) && ! empty ( $_POST['recordID'] ) && $dashboard->have_job_access( absint( $_POST["recordID"] ) ) ) :
 			$_jl_payment_id = sanitize_text_field( $_POST['recordID'] );
 
 			$_case_number = get_the_title( $_jl_payment_id );
@@ -61,16 +62,16 @@ class WCRB_PAYMENT_METHODS {
 			$wc_order_status = get_post_meta( $_jl_payment_id, '_wc_order_status', true );
 			$wc_order_status = ( empty( $wc_order_status ) ) ? 'new' : $wc_order_status;
 
-			$receiving      = $PAYMENT_STATUS_OBJ->wc_return_receivings_total( $_jl_payment_id );
+			$receiving      = $this->wc_return_receivings_total( $_jl_payment_id );
 			$theGrandTotal  = wc_order_grand_total( $_jl_payment_id, 'grand_total' );
 			$theBalance     = $theGrandTotal-$receiving;
 
 			if ( $theBalance > 0.5 ) :
 
 				$output = '<div class="set_addpayment_joblist_message"></div>
-				<p>{ ' . esc_html__( 'Case number', 'computer-repair-shop' ) . ' - ' . esc_html( $_case_number ) . ' }' . $customerName . '</p>
+				<p>{ ' . wcrb_get_label( 'casenumber', 'first' ) . ' - ' . esc_html( $_case_number ) . ' }' . $customerName . '</p>
 				<div class="wcrb_the_payment_info">';
-				$output .= '<table class="grey-bg wc_table wcrb_payment_table">';
+				$output .= '<table class="grey-bg wc_table wcrb_payment_table table">';
 
 				$output .= '<tr><td>' . esc_html__( 'Payable', 'computer-repair-shop' ) . ' <span class="wcrb_amount_payable">' . wc_cr_currency_format( $theBalance ) . '</span>
 				<input class="wcrb_amount_payable_value" type="hidden" value="' . esc_html( $theBalance ) . '" /></td><td>&nbsp;</td></tr>';
@@ -82,7 +83,7 @@ class WCRB_PAYMENT_METHODS {
 
 				$output .= '<div class="wcrb_the_payment_note">';
 				$output .= '<label>' . esc_html__( 'Notes', 'computer-repair-shop' );
-				$output .= '<textarea name="wcrb_payment_note" rows="1"></textarea><label>';
+				$output .= '<textarea name="wcrb_payment_note" rows="1" class="form-control"></textarea><label>';
 
 				$output .= '</div><!-- the_payment_note /-->';
 
@@ -92,25 +93,32 @@ class WCRB_PAYMENT_METHODS {
 				$output .= '<tr>';
 
 				$output .= '<td class="alignright"><label for="wcrb_payment_datetime" class="text-right">' . esc_html__( 'Payment Date', 'computer-repair-shop' ) . '</label></td>';
-				$output .= '<td><input type="datetime-local" id="wcrb_payment_datetime" name="wcrb_payment_datetime" value="' . esc_html( wp_date( 'Y-m-d H:i:s' ) ) . '" /></td>';
+				$output .= '<td><input type="datetime-local" id="wcrb_payment_datetime" class="form-control" name="wcrb_payment_datetime" value="' . esc_html( wp_date( 'Y-m-d H:i:s' ) ) . '" /></td>';
+
+				$output .= '</tr>';
+
+				$output .= '<tr>';
+
+				$output .= '<td class="alignright"><label for="wcrb_transaction_id" class="text-right">' . esc_html__( 'Transaction ID', 'computer-repair-shop' ) . '</label></td>';
+				$output .= '<td><input type="text" id="wcrb_transaction_id" class="form-control" name="wcrb_transaction_id" value="" /></td>';
 
 				$output .= '</tr>';
 				$output .= '</table>';
 				$output .= '</div><!-- the_payment_date /-->';
 
 				$output .= '<div class="wcrb_the_payment_payment">';
-				$output .= '<table class="form-table">';
+				$output .= '<table class="form-table table">';
 				$output .= '<tr>';
 				$output .= '<td>';
 				$output .= '<label>' . esc_html__( 'Payment Status', 'computer-repair-shop' ) . '
-									<select name="wcRB_payment_status" required><option value="">' . esc_html__( 'Select Status', 'computer-repair-shop' ) . '</option>';
+									<select name="wcRB_payment_status" required class="form-select form-control"><option value="">' . esc_html__( 'Select Status', 'computer-repair-shop' ) . '</option>';
 						$output .= $this->wc_generate_payment_status_options( '' );
 						$output .= '</select>
 										</label>';
 				$output .= '</td>';
 				$output .= '<td>';
 				$output .= '<label>' . esc_html__( 'Payment Method', 'computer-repair-shop' ) . '
-							<select name="wcRB_payment_method" required>
+							<select name="wcRB_payment_method" required class="form-control form-select">
 							<option value="">' . esc_html__( 'Select Method', 'computer-repair-shop' ) . '</option>
 							' . $this->wc_generate_payment_method_options( 'NO', 'NO', '' ) . '
 							</select>
@@ -120,14 +128,14 @@ class WCRB_PAYMENT_METHODS {
 
 				$output .= '<tr>';
 				$output .= '<td><label>' . esc_html__( 'Job Status', 'computer-repair-shop' ) . '
-							<select name="wcRB_after_jobstatus" required>
+							<select name="wcRB_after_jobstatus" required class="form-control form-select">
 							<option value="">' . esc_html__( 'Change job status', 'computer-repair-shop' ) . '</option>
 							' . wc_generate_status_options( $wc_order_status ) . '
 							</select>
 							</label></td>';
 				$output .= '<td>
 							<label for="wcRb_payment_amount">' . esc_html__( 'Payment Amount', 'computer-repair-shop' ) . '
-							<input type="number" step="any" required id="wcRb_payment_amount" name="wcRb_payment_amount" value="0.00"></label></td>';
+							<input type="number" class="form-control" step="any" required id="wcRb_payment_amount" name="wcRb_payment_amount" value="0.00"></label></td>';
 				$output .= '</tr>';
 				$output .= '</table>';
 				$output .= '</div><!-- the_payment_date /-->';
@@ -137,7 +145,7 @@ class WCRB_PAYMENT_METHODS {
 				$output .= '<input type="hidden" name="wcrb_job_id" value="' . esc_html( $_jl_payment_id ) . '" />';
 				$output .= '<table class="form-table widthfifty">
 								<tr><td>
-									<button class="button button-primary expanded" type="submit" value="Submit">' . esc_html__( 'Add Payment', 'computer-repair-shop' ) . '</button>
+									<button class="button button-primary expanded btn btn-primary btn-sm" type="submit" value="Submit">' . esc_html__( 'Add Payment', 'computer-repair-shop' ) . '</button>
 								</td><td>
 								</fieldset><small>' . esc_html__( '(*) fields are required', 'computer-repair-shop' ) . '</small>
 								</td></tr>
@@ -218,7 +226,7 @@ class WCRB_PAYMENT_METHODS {
 		$output .= '<div class="wcrb_the_payment_info"><div class="wcrb_payment_status_msg"></div>';
 		$output .= '<table class="grey-bg wc_table wcrb_payment_table">';
 
-		$output .= '<tr><td>' . esc_html__( 'Payable', 'computer-repair-shop' ) . ' <span class="wcrb_amount_payable">0.00</span><input class="wcrb_amount_payable_value" type="hidden" value="" /></td><td>&nbsp;</td></tr>';
+		$output .= '<tr><td class="grey-bg">' . esc_html__( 'Payable', 'computer-repair-shop' ) . ' <span class="wcrb_amount_payable">0.00</span><input class="wcrb_amount_payable_value" type="hidden" value="" /></td><td>&nbsp;</td></tr>';
 		$output .= '<tr><td class="orange-bg">' . esc_html__( 'Paying', 'computer-repair-shop' ) . ' <span class="wcrb_amount_paying">0.00</span></td>';
 		$output .= '<td class="blue-bg">' . esc_html__( 'Balance', 'computer-repair-shop' ) . ' <span class="wcrb_amount_balance">0.00</span></td></tr>';
 
@@ -233,6 +241,7 @@ class WCRB_PAYMENT_METHODS {
 		$output .= '</div><!-- the_payment_note /-->';
 
 		$output .= '<div class="wcrb_the_payment_date">';
+
 		$output .= '<div class="grid-x grid-padding-x">
 					<div class="small-3 cell">
 						<label for="wcrb_payment_datetime" class="text-right">' . esc_html__( 'Payment Date', 'computer-repair-shop' ) . '</label>
@@ -240,6 +249,15 @@ class WCRB_PAYMENT_METHODS {
 					<div class="small-9 cell">
 						<input type="datetime-local" id="wcrb_payment_datetime" name="wcrb_payment_datetime" value="' . esc_html( wp_date( 'Y-m-d H:i:s' ) ) . '" />
 					</div></div>';
+
+		$output .= '<br><div class="grid-x grid-padding-x">
+					<div class="small-3 cell">
+						<label for="wcrb_transaction_id" class="text-right">' . esc_html__( 'Transaction ID', 'computer-repair-shop' ) . '</label>
+					</div>
+					<div class="small-9 cell">
+						<input type="text" id="wcrb_transaction_id" name="wcrb_transaction_id" value="" />
+					</div></div>';
+
 		$output .= '</div><!-- the_payment_date /-->';
 
 		$output .= '<div class="wcrb_the_payment_payment">';
@@ -249,7 +267,7 @@ class WCRB_PAYMENT_METHODS {
 			$output .= '<div class="grid-x grid-padding-x">';
 				$output .= '<div class="medium-6 cell">
 							<label>' . esc_html__( 'Payment Status', 'computer-repair-shop' ) . '
-							<select name="wcRB_payment_status" required><option value="">' . esc_html__( 'Select Status', 'computer-repair-shop' ) . '</option>';
+							<select name="wcRB_payment_status" class="form-control form-select" required><option value="">' . esc_html__( 'Select Status', 'computer-repair-shop' ) . '</option>';
 							
 				if ( empty ( $wc_payment_status ) ) {
 					$wc_payment_status = '';
@@ -261,7 +279,7 @@ class WCRB_PAYMENT_METHODS {
 
 				$output .= '<div class="medium-6 cell">
 								<label>' . esc_html__( 'Payment Method', 'computer-repair-shop' ) . '
-								<select name="wcRB_payment_method" required>
+								<select name="wcRB_payment_method" class="form-control form-select" required>
 								<option value="">' . esc_html__( 'Select Method', 'computer-repair-shop' ) . '</option>
 								' . $this->wc_generate_payment_method_options( 'NO', 'NO', '' ) . '
 								</select>
@@ -355,7 +373,7 @@ class WCRB_PAYMENT_METHODS {
         $computer_repair_payment_status = $wpdb->prefix.'wc_cr_payment_status';
             
         $select_query 	= "SELECT * FROM `" . $computer_repair_payment_status . "`";
-        $select_results = $wpdb->get_results( $select_query );
+        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
             
         $output = '';
         foreach( $select_results as $result ) {
@@ -363,7 +381,7 @@ class WCRB_PAYMENT_METHODS {
             $output .= '<td><strong>' . $result->status_name . '</strong></td>';
             $output .= '<td>' . $result->status_slug . '</td>';
             $output .= '<td>' . $result->status_description . '</td>';
-            $output .= '<td><a href="#" title="'.esc_html__("Change Status", "computer-repair-shop").'" class="change_tax_status" data-type="paymentStatus" data-value="'.esc_attr($result->status_id).'">'.$result->status_status.'</a></td>';
+            $output .= '<td><a href="#" title="'.esc_html__("Change Status", "computer-repair-shop").'" class="change_tax_status"  data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" data-type="paymentStatus" data-value="'.esc_attr($result->status_id).'">'.$result->status_status.'</a></td>';
             $output .= '<td><a href="'.esc_url( add_query_arg( 'update_payment_status', $result->status_id, remove_query_arg( 'update_status' ) ) ).'" class="update_tax_status" data-type="status" data-value="'.esc_attr($result->status_id).'">'.esc_html__("Edit", "computer-repair-shop").'</a>';
             $output .= '</td></tr>';
         }
@@ -407,6 +425,7 @@ class WCRB_PAYMENT_METHODS {
 		$setting_body .= '</fieldset>';
 
 		$setting_body .= '<input type="hidden" name="form_type" value="wc_rb_update_methods_ac" />';
+		$setting_body .= wp_nonce_field( 'wcrb_nonce_adrepairbuddy', 'wcrb_nonce_adrepairbuddy_field', true, false );
 
 		$setting_body .= '<button type="submit" class="button button-primary" data-type="rbsubmitmethods">' . esc_html__( 'Update Methods', 'computer-repair-shop' ) . '</button></form>';
 
@@ -421,55 +440,60 @@ class WCRB_PAYMENT_METHODS {
 	function wc_post_payment_status() { 
 		global $wpdb;
 
-		$computer_repair_payment_status = $wpdb->prefix . 'wc_cr_payment_status';
+		if ( ! isset( $_POST['wcrb_nonce_paymentstatus_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_paymentstatus_field'], 'wcrb_nonce_paymentstatus' ) ) {
+			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
+		} else {
 
-		$form_type 			  = sanitize_text_field( $_POST['form_type'] );
-		$status_name 		  = sanitize_text_field( $_POST['payment_status_name'] );
-		$status_slug 		  = sanitize_text_field( $_POST['payment_status_slug'] );
-		$status_description	  = sanitize_textarea_field( $_POST['payment_status_description'] );
-		$status_status 		  = sanitize_text_field( $_POST['payment_status_status'] );	
-		$status_email_message = '';
+			$computer_repair_payment_status = $wpdb->prefix . 'wc_cr_payment_status';
 
-		if ( isset ( $_POST['form_type_status_payment'] ) && $_POST['form_type_status_payment'] == 'update' ) {
-			if ( isset ( $_POST['status_id'] ) && is_numeric( $_POST['status_id'] ) ) {
-				$update_form = sanitize_text_field( $_POST['status_id'] );
-			}
-		}
+			$form_type 			  = sanitize_text_field( $_POST['form_type'] );
+			$status_name 		  = sanitize_text_field( $_POST['payment_status_name'] );
+			$status_slug 		  = sanitize_text_field( $_POST['payment_status_slug'] );
+			$status_description	  = sanitize_textarea_field( $_POST['payment_status_description'] );
+			$status_status 		  = sanitize_text_field( $_POST['payment_status_status'] );	
+			$status_email_message = '';
 
-		if ( $form_type == 'payment_status_form' ) {
-			//Process form
-			if ( empty ( $status_name ) ) {
-				$message = esc_html__("Name required", "computer-repair-shop");
-			} elseif ( empty ( $status_slug ) ) {
-				$message = esc_html__( 'Slug is required', 'computer-repair-shop' );
-			} else {
-				if ( isset ( $update_form ) && is_numeric( $update_form ) ) {
-					//Update functionality
-					$data 	= array(
-						'status_name' 			=> $status_name,
-						'status_slug' 			=> $status_slug,
-						'status_description' 	=> $status_description,
-						'status_status' 		=> $status_status, 
-					); 
-					$where 	= ['status_id' 	=> $update_form];
-
-					$update_row = $wpdb->update( $computer_repair_payment_status, $data, $where );
-
-					$message = esc_html__("You have updated status.", "computer-repair-shop");
-				} else {
-					$insert_query =  "INSERT INTO `{$computer_repair_payment_status}` VALUES( NULL, %s, %s, %s, %s, %s )";
-	
-					$wpdb->query(
-							$wpdb->prepare( $insert_query, $status_name, $status_slug, $status_description, $status_email_message, $status_status )
-					);
-
-					$status_id = $wpdb->insert_id;
-
-					$message = esc_html__( 'You have added payment status.', 'computer-repair-shop' );
+			if ( isset ( $_POST['form_type_status_payment'] ) && $_POST['form_type_status_payment'] == 'update' ) {
+				if ( isset ( $_POST['status_id'] ) && is_numeric( $_POST['status_id'] ) ) {
+					$update_form = sanitize_text_field( $_POST['status_id'] );
 				}
 			}
-		} else {
-			$message = esc_html__( 'Invalid Form', 'computer-repair-shop' );	
+
+			if ( $form_type == 'payment_status_form' ) {
+				//Process form
+				if ( empty ( $status_name ) ) {
+					$message = esc_html__("Name required", "computer-repair-shop");
+				} elseif ( empty ( $status_slug ) ) {
+					$message = esc_html__( 'Slug is required', 'computer-repair-shop' );
+				} else {
+					if ( isset ( $update_form ) && is_numeric( $update_form ) ) {
+						//Update functionality
+						$data 	= array(
+							'status_name' 			=> $status_name,
+							'status_slug' 			=> $status_slug,
+							'status_description' 	=> $status_description,
+							'status_status' 		=> $status_status, 
+						); 
+						$where 	= ['status_id' 	=> $update_form];
+
+						$update_row = $wpdb->update( $computer_repair_payment_status, $data, $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+						$message = esc_html__( "Settings updated!", "computer-repair-shop" );
+					} else {
+						$insert_query =  "INSERT INTO `{$computer_repair_payment_status}` VALUES( NULL, %s, %s, %s, %s, %s )";
+		
+						$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+								$wpdb->prepare( $insert_query, $status_name, $status_slug, $status_description, $status_email_message, $status_status )
+						);
+
+						$status_id = $wpdb->insert_id;
+
+						$message = esc_html__( 'Settings updated!', 'computer-repair-shop' );
+					}
+				}
+			} else {
+				$message = esc_html__( 'Invalid Form', 'computer-repair-shop' );	
+			}
 		}
 
 		$values['message'] = $message;
@@ -481,101 +505,143 @@ class WCRB_PAYMENT_METHODS {
 
 	function wc_rb_generate_woocommerce_order() {
 		$error = 0;
-		if ( wcrb_is_method_woocommerce() == FALSE ) {
-			$message = esc_html__( 'Woo Method and WooCommerce should be active.', 'computer-repair-shop' );			
-			$error = 1;
-		}
-
-		if ( !isset( $_POST['wcrb_submit_type'] ) || $_POST['wcrb_submit_type'] != 'create_the_order' ) {
-			$message = esc_html__( 'Unknown data!', 'computer-repair-shop' );
-			$error = 1;
-		}
-
-		if ( ! isset( $_POST['wcrb_job_id'] ) || empty( $_POST['wcrb_job_id'] ) ) {
-			$message = esc_html__( 'Unknown data!', 'computer-repair-shop' );
-			$error = 1;
-		}
-		if ( ! wc_rs_license_state() ) {
-			$message = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
-			$error = 1;
-		}
-		
-		if ( $error == 0 ) :
-			$theJobId   = sanitize_text_field( $_POST['wcrb_job_id'] );
-
-			$orders_array = $this->wc_return_woo_order_numbers( $theJobId );
-
-			$theBalance    = 0;
-			$receiving      = $this->wc_return_receivings_total( $theJobId );
-			$theGrandTotal  = wc_order_grand_total( $theJobId, 'grand_total' );
-			$theBalance     = $theGrandTotal-$receiving;
-
-			if ( $theBalance < 1 ) {
-				$message = esc_html__( 'The remaining amount is less than 1 which is not enough to create WooCommerce Order.', 'computer-repair-shop' );
-				if ( ! empty( $orders_array ) && is_array( $orders_array ) ) {
-					$orderNumbs = '{ ';
-					foreach ( $orders_array as $orderNumber ) {
-						$orderNumbs .= $orderNumber . ', ';
-					}
-					$orderNumbs .= ' }';
-					$message .= '<br><br>' . esc_html__( 'Existing WooCommerce order numbers for this job', 'computer-repair-shop' ) . ' ' . $orderNumbs;
-				}
-			} else {
-				$order_obj = $this->wc_create_wooCommerce_order_return_id( $theJobId );
-				$order_id  = $order_obj->get_id();
-
-				if ( empty( $order_id ) ) {
-					$message = esc_html__( 'Something went wrong.', 'computer-repair-shop' );
-				} else {
-					$this->wc_add_items_from_job_to_woo( $theJobId, 'parts', $order_id );
-					$this->wc_add_items_from_job_to_woo( $theJobId, 'services', $order_id );
-					$this->wc_add_items_from_job_to_woo( $theJobId, 'products', $order_id );
-					$this->wc_add_items_from_job_to_woo( $theJobId, 'extras', $order_id );
-
-					//Let's Deduct existing Receivings
-
-					if ( $receiving > 0 ) {
-						$WCfee = new WC_Order_Item_Fee();
-						$nameFee = esc_html__( 'Received', 'computer-repair-shop' );
-						$WCfee->set_name( $nameFee );
-						$receivingT = -1 * abs( $receiving );
-						$WCfee->set_amount( $receivingT );
-						$WCfee->set_total( $receivingT );
-
-						$order_obj->add_item( $WCfee );
-					}
-					$order_obj->calculate_totals();
-					$order_obj->save();
-
-					$payment_url = $order_obj->get_checkout_payment_url();
-
-					$user_id 				= get_current_user_id();
-					$wcrb_payment_datetime  = wp_date( 'Y-m-d H:i:s' );
-					$wcRb_payment_amount	= $order_obj->get_total();
-
-					$args = array(
-						'date' 			 => $wcrb_payment_datetime, 
-						'order_id' 		 => $theJobId,
-						'receiver_id'    => $user_id,
-						'method' 	 	 => 'woocommerce',
-						'identifier' 	 => 'Online Payment',
-						'payment_status' => 'nostatus',
-						'note' 			 => esc_html__( 'Payment link', 'computer-repair-shop' ) . ' : <a href="' . $payment_url . '" target="_blank">' . esc_html__( 'View Order', 'computer-repair-shop' ) . '</a>',
-						'amount' 		 => $wcRb_payment_amount,
-						'discount' 		 => '0.0',
-						'status' 		 => 'active',
-						'woo_orders' 	 => $order_id,
-					);
-					$this->record_a_payment( $args );
-
-					//Send email about payment link to Customer.
-					$this->wc_send_payment_link_to_customer_email( $theJobId, $order_id, $payment_url );
-
-					$message = esc_html__( 'Order generated and sent to customer.', 'computer-repair-shop' );
-				}
+		if ( ! isset( $_POST['wcrb_nonce_adrepairbuddy_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_adrepairbuddy_field'], 'wcrb_nonce_adrepairbuddy' ) ) {
+			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
+		} else {
+			if ( wcrb_is_method_woocommerce() == FALSE ) {
+				$message = esc_html__( 'Woo Method and WooCommerce should be active.', 'computer-repair-shop' );            
+				$error = 1;
 			}
-		endif;
-		
+
+			if ( !isset( $_POST['wcrb_submit_type'] ) || $_POST['wcrb_submit_type'] != 'create_the_order' ) {
+				$message = esc_html__( 'Unknown data!', 'computer-repair-shop' );
+				$error = 1;
+			}
+
+			if ( ! isset( $_POST['wcrb_job_id'] ) || empty( $_POST['wcrb_job_id'] ) ) {
+				$message = esc_html__( 'Unknown data!', 'computer-repair-shop' );
+				$error = 1;
+			}
+			if ( ! wc_rs_license_state() ) {
+				$message = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
+				$error = 1;
+			}
+			
+			if ( $error == 0 ) :
+				$theJobId   = sanitize_text_field( $_POST['wcrb_job_id'] );
+				$orders_array = $this->wc_return_woo_order_numbers( $theJobId );
+
+				$theBalance    = 0;
+				$receiving      = $this->wc_return_receivings_total( $theJobId );
+				$theGrandTotal  = wc_order_grand_total( $theJobId, 'grand_total' );
+				$theBalance     = $theGrandTotal - $receiving;
+
+				if ( $theBalance < 0.01 ) {
+					$message = esc_html__( 'The remaining amount is less than 0.01 which is not enough to create WooCommerce Order.', 'computer-repair-shop' );
+					if ( ! empty( $orders_array ) && is_array( $orders_array ) ) {
+						$orderNumbs = implode(', ', $orders_array);
+						$message .= '<br><br>' . esc_html__( 'Existing WooCommerce order numbers for this job', 'computer-repair-shop' ) . ': ' . $orderNumbs;
+					}
+				} else {
+					// Create order as pending initially
+					$order_obj = $this->wc_create_wooCommerce_order_return_id( $theJobId );
+					$order_id  = $order_obj->get_id();
+
+					if ( empty( $order_id ) ) {
+						$message = esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
+					} else {
+						// Add items to the order
+						$this->wc_add_items_from_job_to_woo( $theJobId, 'parts', $order_id );
+						$this->wc_add_items_from_job_to_woo( $theJobId, 'services', $order_id );
+						$this->wc_add_items_from_job_to_woo( $theJobId, 'products', $order_id );
+						$this->wc_add_items_from_job_to_woo( $theJobId, 'extras', $order_id );
+
+						// Refresh the order object after adding items
+						$order_obj = wc_get_order($order_id);
+						
+						// Apply discount for already received payments
+						if ($receiving > 0) {
+							// Calculate current total BEFORE adding fee
+							$order_obj->calculate_totals();
+							$current_total = $order_obj->get_total();
+
+							// Cap discount to current total to prevent negative/zero total
+							$discount = min($receiving, $current_total);
+							$fee_amount = -1 * $discount; // Make negative
+
+							$WCfee = new WC_Order_Item_Fee();
+							$WCfee->set_name(esc_html__('Received', 'computer-repair-shop'));
+							$WCfee->set_amount($fee_amount);
+							$WCfee->set_total($fee_amount);
+							$WCfee->set_tax_status('none'); // Make fee non-taxable
+							
+							// Add fee to order
+							$order_obj->add_item($WCfee);
+						}
+
+						// Recalculate totals after adding discount fee
+						$order_obj->calculate_totals();
+						$order_obj->save();
+
+						// Get final order total
+						$order_total = $order_obj->get_total();
+						
+						// Check if total is valid
+						if ($order_total <= 0) {
+							$message = esc_html__( 'Order total is invalid. Cannot generate payment link.', 'computer-repair-shop' );
+						} else {
+							// Set payment method
+							$gateways = WC()->payment_gateways->get_available_payment_gateways();
+
+							if (empty($gateways)) {
+								$message = esc_html__( 'No payment gateways available.', 'computer-repair-shop' );
+							} else {
+								// Only auto-set payment method if there's exactly one gateway
+								// Otherwise, let customer choose at checkout
+								if (count($gateways) === 1) {
+									$first_gateway = reset($gateways);
+									$order_obj->set_payment_method($first_gateway->id);
+									$order_obj->set_payment_method_title($first_gateway->get_title());
+								}
+								// For multiple gateways, don't set any specific method - let WooCommerce handle it
+								
+								// Set status to pending payment explicitly
+								$order_obj->set_status('pending');
+								$order_obj->save();
+								
+								$payment_url = $order_obj->get_checkout_payment_url();
+
+								$user_id                = get_current_user_id();
+								$wcrb_payment_datetime  = wp_date( 'Y-m-d H:i:s' );
+								
+								// Record payment in our system
+								$args = array(
+									'date'              => $wcrb_payment_datetime, 
+									'order_id'          => $theJobId,
+									'receiver_id'       => $user_id,
+									'method'            => 'woocommerce',  // Keep as woocommerce for tracking
+									'identifier'        => 'Online Payment Link',
+									'payment_status'    => 'pending',  // Change to pending since no payment made yet
+									'note'              => esc_html__( 'Payment link generated', 'computer-repair-shop' ) . ' : <a href="' . $payment_url . '" target="_blank">' . esc_html__( 'View Order', 'computer-repair-shop' ) . '</a>',
+									'amount'            => $order_total,
+									'discount'          => '0.0',
+									'status'            => 'active',
+									'woo_orders'        => $order_id,
+									'transaction_id'	=> $order_id,
+									'currency'			=> get_option( 'wc_cr_selected_currency' )
+								);
+								$this->record_a_payment( $args );
+
+								// Send email about payment link to Customer
+								$this->wc_send_payment_link_to_customer_email( $theJobId, $order_id, $payment_url );
+
+								$message = esc_html__( 'Order generated and sent to customer.', 'computer-repair-shop' );
+							}
+						}
+					}
+				}
+			endif;
+		}
 		$values['message'] = $message;
 		$values['success'] = "YES";
 
@@ -604,7 +670,7 @@ class WCRB_PAYMENT_METHODS {
 		}
 
 		$to 		= $customer_email;
-		$subject 	= esc_html__( 'Online Payment Link for You Job', 'computer-repair-shop' ). ' | ' . esc_html( $menu_name_p );
+		$subject 	= esc_html__( 'Online Payment Link for Your Job', 'computer-repair-shop' ). ' | ' . esc_html( $menu_name_p );
 		$headers 	= array('Content-Type: text/html; charset=UTF-8');
 
 		$body = ( ! empty( $customerLabel ) ) ? '<p>' . esc_html( 'Hi', 'computer-repair-shop' ) . ' ' . $customerLabel . '</p>' : '';
@@ -630,7 +696,8 @@ class WCRB_PAYMENT_METHODS {
 		wp_mail( $to, $subject, $body_output, $headers );
 
 		$argums = array( 'job_id' => $job_id, 'name' => esc_html__( 'Payment link sent', 'computer-repair-shop' ), 'type' => 'public', "field" => 'payment_link_sent', "change_detail" => $payment_url );
-		wc_record_job_history( $argums );
+		$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+		$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $argums );
 	}
 
 	function wc_add_items_from_job_to_woo( $job_id, $item_type, $woo_order_id ) {
@@ -638,81 +705,85 @@ class WCRB_PAYMENT_METHODS {
 		if ( empty( $job_id ) || empty( $item_type ) || empty( $woo_order_id ) ) {
 			return;
 		}
-		$prices_inclu_exclu = ( isset( $job_id ) && ! empty( $job_id ) ) ? get_post_meta( $job_id, '_wc_prices_inclu_exclu', true ) : 'exclusive';
+		$prices_inclu_exclu = get_post_meta( $job_id, '_wc_prices_inclu_exclu', true ) ?: 'exclusive';
 
 		$type_label = $qty_key = $price_key = $tax_key = '';
 		if ( $item_type == 'parts' ) {
 			$type_label = esc_html__( 'Part', 'computer-repair-shop' ) . ' - ';
-			$qty_key 	= 'wc_part_qty';
+			$qty_key    = 'wc_part_qty';
 			$price_key  = 'wc_part_price';
 			$tax_key    = 'wc_part_tax';
 		} elseif ( $item_type == 'services' ) {
 			$type_label = esc_html__( 'Service', 'computer-repair-shop' ) . ' - ';
-			$qty_key 	= 'wc_service_qty';
+			$qty_key    = 'wc_service_qty';
 			$price_key  = 'wc_service_price';
 			$tax_key    = 'wc_service_tax';
 		} elseif ( $item_type == 'extras' ) {
 			$type_label = esc_html__( 'Other', 'computer-repair-shop' ) . ' - ';
-			$qty_key 	= 'wc_extra_qty';
+			$qty_key    = 'wc_extra_qty';
 			$price_key  = 'wc_extra_price';
 			$tax_key    = 'wc_extra_tax';
 		} elseif ( $item_type == 'products' ) {
 			$type_label = esc_html__( 'Product', 'computer-repair-shop' ) . ' - ';
-			$qty_key 	= 'wc_product_qty';
+			$qty_key    = 'wc_product_qty';
 			$price_key  = 'wc_product_price';
 			$tax_key    = 'wc_product_tax';
 		}
 
-		$table_items 		= $wpdb->prefix . 'wc_cr_order_items';
-		$table_items_meta = $wpdb->prefix . 'wc_cr_order_itemmeta';
+		$table_items       = $wpdb->prefix . 'wc_cr_order_items';
+		$table_items_meta  = $wpdb->prefix . 'wc_cr_order_itemmeta';
 		
 		$select_items_query = $wpdb->prepare( "SELECT * FROM `{$table_items}` WHERE `order_id`= %d AND `order_item_type`='%s'", $job_id, $item_type );
-		$items_result 		= $wpdb->get_results($select_items_query);
+		$items_result       = $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		foreach( $items_result as $item ) {
-			$_item_id 	 = $item->order_item_id;
-			$_item_name = $type_label . $item->order_item_name;
+			$_item_id    = $item->order_item_id;
+			$_item_name  = $type_label . $item->order_item_name;
 
-			$_qty	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table_items_meta} WHERE `order_item_id` = %d AND `meta_key` = %s", $_item_id, $qty_key ) );
-			$_price	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table_items_meta} WHERE `order_item_id` = %d AND `meta_key` = %s", $_item_id, $price_key ) );
-			$_tax	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table_items_meta} WHERE `order_item_id` = %d AND `meta_key` = %s", $_item_id, $tax_key ) );
+			$_qty   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table_items_meta} WHERE `order_item_id` = %d AND `meta_key` = %s", $_item_id, $qty_key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$_price = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table_items_meta} WHERE `order_item_id` = %d AND `meta_key` = %s", $_item_id, $price_key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$_tax   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table_items_meta} WHERE `order_item_id` = %d AND `meta_key` = %s", $_item_id, $tax_key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
-			$_qty    = $_qty->meta_value;
-			$_price   = ( empty( $_price->meta_value ) ) ? 0 : $_price->meta_value;
-			$tax_rate = $_tax->meta_value;
+			$_qty      = $_qty->meta_value;
+			$_price    = ( empty( $_price->meta_value ) ) ? 0 : (float) $_price->meta_value;
+			$tax_rate  = ( empty( $_tax->meta_value ) ) ? 0 : (float) $_tax->meta_value;
 
-			if ( empty( $tax_rate ) ) {
-				$tax_rate = 0;
-			} else {
-				$tax_price = ( $_price/100 ) * $tax_rate;
-				$_price    = ( $prices_inclu_exclu == 'inclusive' ) ? $_price : $tax_price+$_price;
+			// Calculate final price based on tax setting
+			$final_price = $_price;
+			if ($prices_inclu_exclu === 'exclusive' && $tax_rate > 0) {
+				$final_price = $_price * (1 + ($tax_rate/100));
 			}
-			$this->wc_create_woocommerce_link_item_in_order( $woo_order_id, $_item_name, $_qty, $_price );
+
+			$this->wc_create_woocommerce_link_item_in_order(
+				$woo_order_id, 
+				$_item_name, 
+				$_qty, 
+				$final_price
+			);
 		}
 	}
 
-	function wc_create_woocommerce_link_item_in_order( $order_id, $name, $qty, $pricewtx ) {
-		if ( empty( $order_id ) || empty( $name ) ) {
-			return;
-		}
-		$qty 		= ( empty( $qty ) ) ? '0' : $qty;
-		$pricewtx 	= ( empty( $pricewtx ) ) ? '0' : $pricewtx;
-		$subTotal 	= (float)$qty*(float)$pricewtx;
+	function wc_create_woocommerce_link_item_in_order( $order_id, $name, $qty, $price ) {
+		if ( empty( $order_id ) || empty( $name ) ) return;
 
-		//Let's add items to order now.
-		$order_item_id = wc_add_order_item(
-			$order_id,
-			array(
-				'order_item_name' => $name, // may differ from the product name
-				'order_item_type' => 'line_item', // product
-			)
-		);
-		if( $order_item_id ) {
-			wc_add_order_item_meta( $order_item_id, '_qty', $qty, true ); // quantity
-			//wc_add_order_item_meta( $order_item_id, '_product_id', 15, true ); // ID of the product
-			wc_add_order_item_meta( $order_item_id, '_line_subtotal', $pricewtx, true ); // price per item
-			wc_add_order_item_meta( $order_item_id, '_line_total', $subTotal, true ); // total price
-		}
+		$item = new WC_Order_Item_Product();
+		$item->set_name( $name );
+		$item->set_quantity( $qty );
+		
+		// Set prices
+		$item->set_subtotal( $price * $qty );
+		$item->set_total( $price * $qty );
+		
+		// Disable taxes safely
+		$item->set_tax_class( '' ); // FIXED: Use default tax class
+		$item->set_props( array( 'tax_status' => 'none' ) );
+		$item->set_subtotal_tax( 0 );
+		$item->set_total_tax( 0 );
+		
+		// Add to order
+		$order = wc_get_order($order_id);
+		$order->add_item($item);
+		$order->save();
 	}
 
 	function wc_create_wooCommerce_order_return_id( $job_id ) {
@@ -720,39 +791,49 @@ class WCRB_PAYMENT_METHODS {
 			return '';
 		}
 		
-		$selected_user 	= get_post_meta( $job_id, '_customer', true );
-		$user_value 	= ( $selected_user == '' ) ? '' : $selected_user;
+		$selected_user  = get_post_meta( $job_id, '_customer', true );
+		$user_value     = ( $selected_user == '' ) ? '' : $selected_user;
 		
 		$arguments = array(
 			'customer_id'   => $user_value,
 			'status'        => 'pending',
-			'customer_note' => esc_html__( 'Order is waiting payment.', 'computer-repair-shop' ),
+			'customer_note' => sprintf( esc_html__( 'Order is created for job %s', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) . ' : ' . get_the_title( $job_id ),
 			'created_via'   => esc_html__( 'Order created via RepairBuddy CRM by staff', 'computer-repair-shop' ),
 		);
 		$new_order = wc_create_order( $arguments );
+		
+		// Force zero tax settings
+		$new_order->set_cart_tax(0);
+		$new_order->set_shipping_tax(0);
+		$new_order->set_discount_tax(0);
+		$new_order->save();
 
 		return $new_order;
 	}
 
 	function wc_rb_update_payment_methods() {
-		if ( isset ( $_POST['form_type'] ) && $_POST['form_type'] == 'wc_rb_update_methods_ac' ) {
-			
-			if ( isset ( $_POST['wc_rb_payment_method'] ) ) {
-				$_POST['wc_rb_payment_method'] = ( is_array( $_POST['wc_rb_payment_method'] ) ) ? $_POST['wc_rb_payment_method'] : unserialize( $_POST['wc_rb_payment_method'] );
-
-				if ( is_array( $_POST['wc_rb_payment_method'] ) ) {
-					$received_data = sanitize_text_field( serialize( $_POST['wc_rb_payment_method'] ) );
-
-					update_option( 'wc_rb_payment_methods_active', $received_data );
-
-					$message = esc_html__( 'Payment methods updated!', 'computer-repair-shop' );
-				} else {
-					$received_data = sanitize_text_field( serialize( $_POST['wc_rb_payment_method'] ) );
-					$message = esc_html__( 'Invalid format', 'computer-repair-shop' );
-				}
-			}
+		if ( ! isset( $_POST['wcrb_nonce_adrepairbuddy_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_adrepairbuddy_field'], 'wcrb_nonce_adrepairbuddy' ) ) {
+			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 		} else {
-			$message = esc_html__( 'Invalid format', 'computer-repair-shop' );
+			if ( isset ( $_POST['form_type'] ) && $_POST['form_type'] == 'wc_rb_update_methods_ac' ) {
+				
+				if ( isset ( $_POST['wc_rb_payment_method'] ) ) {
+					$_POST['wc_rb_payment_method'] = ( is_array( $_POST['wc_rb_payment_method'] ) ) ? $_POST['wc_rb_payment_method'] : unserialize( $_POST['wc_rb_payment_method'] );
+
+					if ( is_array( $_POST['wc_rb_payment_method'] ) ) {
+						$received_data = sanitize_text_field( serialize( $_POST['wc_rb_payment_method'] ) );
+
+						update_option( 'wc_rb_payment_methods_active', $received_data );
+
+						$message = esc_html__( 'Payment methods updated!', 'computer-repair-shop' );
+					} else {
+						$received_data = sanitize_text_field( serialize( $_POST['wc_rb_payment_method'] ) );
+						$message = esc_html__( 'Invalid format', 'computer-repair-shop' );
+					}
+				}
+			} else {
+				$message = esc_html__( 'Invalid format', 'computer-repair-shop' );
+			}
 		}
 
 		$values['message'] = $message;
@@ -767,9 +848,10 @@ class WCRB_PAYMENT_METHODS {
 		$success = 'NO';
 
 		if ( ! isset( $_POST['wcrb_nonce_add_payment_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_add_payment_field'], 'wcrb_nonce_add_payment' ) ) {
-			$message = esc_html__( 'Couldn\'t verify nonce please reload page.', 'computer-repair-shop' );
+			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 		} else {
 			// process form data
+			$wcrb_transaction_id  = ( isset( $_POST['wcrb_transaction_id'] ) && ! empty( $_POST['wcrb_transaction_id'] ) ) ? sanitize_text_field( $_POST['wcrb_transaction_id'] ) : '';
 			$wcrb_payment_note     = ( isset( $_POST['wcrb_payment_note'] ) && ! empty( $_POST['wcrb_payment_note'] ) ) ? sanitize_text_field( $_POST['wcrb_payment_note'] ) : '';
 			$wcrb_payment_datetime = ( isset( $_POST['wcrb_payment_datetime'] ) && ! empty( $_POST['wcrb_payment_datetime'] ) ) ? sanitize_text_field( $_POST['wcrb_payment_datetime'] ) : wp_date( 'Y-m-d H:i:s' );
 			$wcrb_job_id		   = ( isset( $_POST['wcrb_job_id'] ) && ! empty( $_POST['wcrb_job_id'] ) ) ? sanitize_text_field( $_POST['wcrb_job_id'] ) : '';
@@ -800,13 +882,37 @@ class WCRB_PAYMENT_METHODS {
 					'discount' 		 => '0.0',
 					'status' 		 => 'active',
 					'woo_orders' 	 => '',
+					'transaction_id'	=> $wcrb_transaction_id,
+					'currency'			=> get_option( 'wc_cr_selected_currency' )
 				);
 
 				$this->record_a_payment( $args );
 
 				if ( isset( $_POST['wcRB_after_jobstatus'] ) && ! empty( $_POST['wcRB_after_jobstatus'] ) ) {
-					$theJob_status = sanitize_text_field( $_POST['wcRB_after_jobstatus'] );
-					update_post_meta( $wcrb_job_id, '_wc_order_status', $theJob_status );
+					$old_job_status = get_post_meta( $wcrb_job_id, '_wc_order_status', true );
+
+					$new_job_status = sanitize_text_field( $_POST['wcRB_after_jobstatus'] );
+					update_post_meta( $wcrb_job_id, '_wc_order_status', $new_job_status );
+
+					if ( ( $old_job_status != $new_job_status ) || empty ( $old_job_status ) ) {
+						global $OBJ_SMS_SYSTEM;
+						$wc_send_cr_notice 	= get_option( 'wc_job_status_cr_notice' );
+
+						$is_sms_active = get_option( 'wc_rb_sms_active' );
+						if ( $is_sms_active == 'YES' ) {
+							$OBJ_SMS_SYSTEM->wc_rb_status_send_the_sms( $wcrb_job_id, $new_job_status );
+						}
+
+						if ( function_exists( 'rb_qb_update_invoice_status' ) ) {
+							rb_qb_update_invoice_status( $old_job_status, $new_job_status, $wcrb_job_id );
+						}
+
+						if ( $wc_send_cr_notice == 'on' ) {
+							$_GET['wc_case_number'] = sanitize_text_field( $_POST['case_number'] );
+							
+							wc_cr_send_customer_update_email( $wcrb_job_id );
+						}
+					}
 				}
 
 				$message = esc_html__( 'Payment added!', 'computer-repair-shop' );
@@ -835,37 +941,119 @@ class WCRB_PAYMENT_METHODS {
 			return;
 		}
 
-		$date 		 	= ( isset( $args['date'] ) ) ? $args['date'] : wp_date( 'Y-m-d H:i:s' );
-		$order_id 	 	= ( isset( $args['order_id'] ) ) ? $args['order_id'] : '';
-		$receiver_id 	= ( isset( $args['receiver_id'] ) ) ? $args['receiver_id'] : get_current_user_id();
-		$method 	 	= ( isset( $args['method'] ) ) ? $args['method'] : 'cash';
-		$identifier  	= ( isset( $args['identifier'] ) ) ? $args['identifier'] : '';
+		$date           = ( isset( $args['date'] ) ) ? $args['date'] : wp_date( 'Y-m-d H:i:s' );
+		$order_id       = ( isset( $args['order_id'] ) ) ? $args['order_id'] : '';
+		$receiver_id    = ( isset( $args['receiver_id'] ) ) ? $args['receiver_id'] : get_current_user_id();
+		$method         = ( isset( $args['method'] ) ) ? $args['method'] : 'cash';
+		$identifier     = ( isset( $args['identifier'] ) ) ? $args['identifier'] : '';
+		$transaction_id = ( isset( $args['transaction_id'] ) ) ? $args['transaction_id'] : '';
 		$payment_status = ( isset( $args['payment_status'] ) ) ? $args['payment_status'] : 'nostatus';
-		$note 			= ( isset( $args['note'] ) ) ? $args['note'] : '';
-		$amount 		= ( isset( $args['amount'] ) ) ? $args['amount'] : '0.00';
-		$discount 		= ( isset( $args['discount'] ) ) ? $args['discount'] : '0.00';
-		$status 		= ( isset( $args['status'] ) ) ? $args['status'] : 'pending';
-		$woo_orders 	= ( isset( $args['woo_orders'] ) ) ? $args['woo_orders'] : '';
+		$note           = ( isset( $args['note'] ) ) ? $args['note'] : '';
+		$amount         = ( isset( $args['amount'] ) ) ? (float) $args['amount'] : 0.00;
+		$discount       = ( isset( $args['discount'] ) ) ? (float) $args['discount'] : 0.00;
+		$currency 		= ( isset( $args['currency'] ) ) ? $args['currency'] : '';
+		$status         = ( isset( $args['status'] ) ) ? $args['status'] : 'pending';
+		$woo_orders     = ( isset( $args['woo_orders'] ) ) ? $args['woo_orders'] : '';
 
 		if ( empty( $order_id ) ) {
 			return;
 		}
+
+		// Get current financial values
+		$grand_total = (float) wc_order_grand_total( $order_id, 'grand_total' );
+		$payments_total = (float) $this->wc_return_receivings_total( $order_id );
 		
-		$data = array( 'date' => $date, 'order_id' => $order_id, 'receiver_id' => $receiver_id, 'method' => $method, 'identifier' => $identifier, 'payment_status' => $payment_status, 'note' => $note, 'amount' => $amount, 'discount' => $discount, 'status' => $status, 'woo_orders' => $woo_orders );
-		$format = array( '%s', '%d', '%d', '%s', '%s', '%s', '%s', '%f', '%f', '%s', '%s' );
+		// Calculate remaining balance
+		$remaining = $grand_total - $payments_total;
+		
+		// Allow overpayment but track it
+		$is_overpayment = false;
+		$overpayment_amount = 0.00;
+		
+		if ($amount > $remaining && $remaining > 0) {
+			$is_overpayment = true;
+			$overpayment_amount = $amount - $remaining;
+			// Note: We're NOT capping the amount here - allowing the full payment to be recorded
+		}
+		
+		// Handle micro-adjustments for very small remaining amounts
+		$tolerance = 0.05; // 5 cent tolerance for auto-adjustment
+		
+		if ($remaining > 0 && $remaining <= $tolerance && $amount >= $remaining) {
+			// If remaining is very small and payment covers it, auto-adjust to exact amount
+			$amount = $remaining;
+		}
+		
+		// Round to 2 decimal places for financial precision
+		$amount = round($amount, 2);
+		
+		// Insert the payment record
+		$data = array( 
+			'date' => $date, 
+			'order_id' => $order_id, 
+			'receiver_id' => $receiver_id, 
+			'method' => $method, 
+			'identifier' => $identifier, 
+			'transaction_id' => $transaction_id,
+			'payment_status' => $payment_status, 
+			'note' => $note, 
+			'amount' => $amount, 
+			'discount' => $discount, 
+			'currency' => $currency,
+			'status' => $status, 
+			'woo_orders' => $woo_orders 
+		);
+		
+		$format = array( '%s', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%f', '%f', '%s', '%s', '%s' );
 		
 		$wpdb->insert( $table_wc_cr_payments, $data, $format );
 		$thePaymentID = $wpdb->insert_id;
 
-		//Set Payment Status
+		// Update payment status
 		update_post_meta( $order_id, '_wc_payment_status', $payment_status );
 		update_post_meta( $order_id, '_wc_payment_status_label', wc_return_payment_status( $payment_status ) );
+		
+		// If there was overpayment, add a note to the payment record
+		if ($is_overpayment && $overpayment_amount > 0) {
+			$overpayment_note = sprintf(
+				__('Overpayment of %s detected', 'computer-repair-shop'),
+				wc_price($overpayment_amount)
+			);
+			
+			// Update the note to include overpayment information
+			$wpdb->update(
+				$table_wc_cr_payments,
+				array('note' => $note . ' | ' . $overpayment_note),
+				array('id' => $thePaymentID),
+				array('%s'),
+				array('%d')
+			);
+			
+			// Also add to order notes/history
+			$overpayment_history = array(
+				'job_id' => $order_id,
+				'name' => esc_html__('Overpayment recorded', 'computer-repair-shop'),
+				'type' => 'public',
+				"field" => 'payment_overpayment',
+				"change_detail" => $overpayment_note
+			);
+			$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+			$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $overpayment_history );
+		}
 
+		// Record the payment in history
 		$history_name   = esc_html__( 'Payment added', 'computer-repair-shop' );
 		$history_detail = serialize( $args );
 
-		$argums = array( 'job_id' => $order_id, 'name' => $history_name, 'type' => 'public', "field" => 'payment_table', "change_detail" => $history_detail );
-		wc_record_job_history( $argums );
+		$argums = array( 
+			'job_id' => $order_id, 
+			'name' => $history_name, 
+			'type' => 'public', 
+			"field" => 'payment_table', 
+			"change_detail" => $history_detail 
+		);
+		$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+		$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $argums );
 
 		return $thePaymentID;
 	}
@@ -898,10 +1086,12 @@ class WCRB_PAYMENT_METHODS {
 			
 			$theHEad .= '<th>' . esc_html__( 'Receiver', 'computer-repair-shop' ) . '</th>';
 			$theHEad .= '<th>' . esc_html__( 'Method', 'computer-repair-shop' ) . '</th>';
+			$theHEad .= '<th>' . esc_html__( 'Transaction ID', 'computer-repair-shop' ) . '</th>';
 			$theHEad .= '<th>' . esc_html__( 'Status', 'computer-repair-shop' ) . '</th>';
 			$theHEad .= '<th>' . esc_html__( 'Note', 'computer-repair-shop' ) . '</th>';
 			$theHEad .= '<th>' . esc_html__( 'Validity', 'computer-repair-shop' ) . '</th>';
 			$theHEad .= '<th class="column-id">' . esc_html__( 'Amount', 'computer-repair-shop' ) . '</th>';
+			$theHEad .= '<th>' . esc_html__( 'Actions', 'computer-repair-shop' ) . '</th>';
 			$theHEad .= '</tr></thead>';
 		}
 
@@ -911,10 +1101,10 @@ class WCRB_PAYMENT_METHODS {
 			$discount = 0;
 
 			$select_items_query = "SELECT * FROM `{$table_wc_cr_payments}` WHERE `discount` = %s ORDER BY `payment_id` DESC LIMIT %d OFFSET %d";
-			$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $discount, $limit, $offset ) );
+			$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $discount, $limit, $offset ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		} else {
 			$select_items_query = "SELECT * FROM `{$table_wc_cr_payments}` WHERE `order_id`= %d ORDER BY `payment_id` DESC";
-			$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $args['job_id'] ) );
+			$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $args['job_id'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		}
 		
 		$content 	 = $theHEad;
@@ -928,6 +1118,7 @@ class WCRB_PAYMENT_METHODS {
 			$receiver_id 	= $item->receiver_id;
 			$method 		= $item->method;
 			$identifier 	= $item->identifier;
+			$transaction_id = $item->transaction_id;
 			$payment_status = $item->payment_status;
 			$note 			= stripslashes( $item->note );
 			$amount 		= $item->amount;
@@ -944,32 +1135,56 @@ class WCRB_PAYMENT_METHODS {
 			$formated_date =  date( $date_format, strtotime( $date ) );
 			$formated_time =  date( $time_format, strtotime( $date ) );
 
-			$content .= '<tr class="wcrb_payment_'. $status .'">';
-			$content .= '<td>' . $payment_id . '</td>';
-			$content .= '<td>' . $formated_date . ' ' . $formated_time . '</td>';
+			if ( $note != 'Automatic balance reconciliation' ) {
+				$content .= '<tr class="wcrb_payment_'. $status .'">';
+				$content .= '<td>' . $payment_id . '</td>';
+				$content .= '<td>' . $formated_date . ' ' . $formated_time . '</td>';
 
-			$admin_url  = admin_url( 'post.php?post=' . $order_id . '&action=edit' );
-			
-			$order_details = esc_html__( 'ID', 'computer-repair-shop' );
-			$order_details .= ' : ' . $order_id;
-			$order_details .= '<br>' . esc_html__( 'Case #', 'computer-repair-shop' ) . ': <a href="' . esc_url( $admin_url ) . '" target="_blank">' . get_the_title( $order_id ) . '</a>';
+				$admin_url  = admin_url( 'post.php?post=' . $order_id . '&action=edit' );
+				
+				$jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+				$job_data 	  = $jobs_manager->get_job_display_data( $order_id );
+				$_job_id  	  = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $order_id;
 
-			$content .= ( isset( $args['include_job'] ) && $args['include_job'] == 'YES' ) ? '<td>' . $order_details . '</td>' : '';
+				$order_details = esc_html__( 'ID', 'computer-repair-shop' );
+				$order_details .= ' : ' . $_job_id;
+				$order_details .= '<br>' . wcrb_get_label( 'casenumber', 'first' ) . ': <a href="' . esc_url( $admin_url ) . '" target="_blank">' . get_the_title( $order_id ) . '</a>';
 
-			$content .= '<td>' . $theName . '</td>';
-			$label 	  = ( ( $method == 'woocommerce' ) ) ? ' { ' . esc_html__( 'Order', 'computer-repair-shop' ) . ' # ' . $woo_orders . ' } ' : '';
-			$content .= '<td>' . $this->wc_payment_method_label( $method ) . '</td>';
-			$content .= '<td>' . wc_return_payment_status( $payment_status ) . '</td>';
-			$content .= '<td>' . $note . '</td>';
-			
-			$url_title = ( $status == 'active' ) ? esc_html__( 'Deactivate', 'computer-repair-shop' ) : esc_html__( 'Activate', 'computer-repair-shop' );
+				$content .= ( isset( $args['include_job'] ) && $args['include_job'] == 'YES' ) ? '<td>' . $order_details . '</td>' : '';
 
-			$content .= '<td><a href="#" title="' . esc_html( $url_title ) . '" class="change_tax_status" data-type="thePayment" data-value="' . esc_html( $payment_id ) . '">' . ucfirst( $status ) . '</a></td>';
+				$content .= '<td>' . $theName . '</td>';
+				$label 	  = ( ( $method == 'woocommerce' ) ) ? ' { ' . esc_html__( 'Order', 'computer-repair-shop' ) . ' # ' . $woo_orders . ' } ' : '';
+				$content .= '<td>' . $this->wc_payment_method_label( $method ) . '</td>';
+				$content .= '<td>' . esc_html( $transaction_id ) . '</td>';
+				$content .= '<td>' . wc_return_payment_status( $payment_status ) . '</td>';
+				$content .= '<td>' . $note . '</td>';
+				
+				$url_title = ( $status == 'active' ) ? esc_html__( 'Deactivate', 'computer-repair-shop' ) : esc_html__( 'Activate', 'computer-repair-shop' );
 
-			$returnField = ( $status == 'active' ) ? '<input type="hidden" name="wcrb_payment_field[]" value="' . $amount . '" />' : '';
-			$content .= '<td>' . $returnField . wc_cr_currency_format( $amount, TRUE, TRUE ) . '</td>';
-			
-			$content .= '</tr>';
+				$content .= '<td><a href="#" title="' . esc_html( $url_title ) . '" class="change_tax_status"  data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" data-type="thePayment" data-value="' . esc_html( $payment_id ) . '">' . ucfirst( $status ) . '</a></td>';
+
+				$returnField = ( $status == 'active' ) ? '<input type="hidden" name="wcrb_payment_field[]" value="' . $amount . '" />' : '';
+				$content .= '<td>' . $returnField . wc_cr_currency_format( $amount, TRUE, TRUE ) . '</td>';
+
+				$content .= '<td>
+								<div class="actionswrapperjobs">
+									<a title="'. esc_html__( 'Print Receipt', 'computer-repair-shop' ) .'" target="_blank" 
+									href="admin.php?page=wc_computer_repair_print&print_reciept=reciept_print&payment_id='. esc_attr( $payment_id ) .'&reciept_security_p='. esc_attr( wp_create_nonce( 'reciept_security' ) ) .'">
+										<span class="dashicons dashicons-printer"></span>
+									</a>
+									<a title="'. esc_html__( 'View Receipt', 'computer-repair-shop' ) .'" target="_blank" 
+									href="admin.php?page=wc_computer_repair_print&print_reciept=reciept_print&payment_id='. esc_attr( $payment_id ) .'&reciept_security_p='. esc_attr( wp_create_nonce( 'reciept_security' ) ) .'">
+										<span class="dashicons dashicons-visibility"></span>
+									</a>
+									<a title="'. esc_html__( 'Email to customer', 'computer-repair-shop' ) .'" target="_blank" 
+									href="admin.php?page=wc_computer_repair_print&print_reciept=reciept_print&email=reciept_email&job_id='. esc_attr( $order_id ) .'&payment_id='. esc_attr( $payment_id ) .'&reciept_security_p='. esc_attr( wp_create_nonce( 'reciept_security' ) ) .'">
+										<span class="dashicons dashicons-email-alt"></span>
+									</a>
+								</div>
+							</td>';
+				
+				$content .= '</tr>';
+			}
 		}
 
 		$content .= ( $print_head == 'YES' ) ? '</table>' : '';
@@ -979,55 +1194,71 @@ class WCRB_PAYMENT_METHODS {
 		}
 	}
 
-	function wc_return_order_id_by_woo_order_num( $woo_order_id ) {
+	function wc_return_order_id_by_woo_order_num($woo_order_id) {
 		global $wpdb;
-		$table_wc_cr_payments = $wpdb->prefix.'wc_cr_payments';
-
-		$select_items_query = "SELECT * FROM `{$table_wc_cr_payments}` WHERE `method`=%s AND `woo_orders`=%s ORDER BY `payment_id` DESC";
-		$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, 'woocommerce', $woo_order_id ) );
-
-		$job_id = '';
-		foreach( $items_result as $theresult ) {
-			$job_id = $theresult->order_id;
+		
+		if (empty($woo_order_id)) {
+			return;
 		}
-		return $job_id;
+
+		$table = $wpdb->prefix . 'wc_cr_payments';
+		
+		$query = "SELECT order_id FROM `{$table}` 
+				WHERE method = %s AND woo_orders = %s 
+				ORDER BY payment_id DESC 
+				LIMIT 1";
+				
+		$order_id = $wpdb->get_var(
+			$wpdb->prepare($query, 'woocommerce', $woo_order_id)
+		);
+		
+		return $order_id ? (int)$order_id : 0;
 	}
 
-	function wc_return_woo_order_numbers( $job_id ) {
+	function wc_return_woo_order_numbers($job_id) {
 		global $wpdb;
-		$table_wc_cr_payments = $wpdb->prefix.'wc_cr_payments';
-
-		$orders_array = array();
-
-		$select_items_query = "SELECT * FROM `{$table_wc_cr_payments}` WHERE `order_id`= %d AND `method`=%s AND `status` = 'active' ORDER BY `payment_id` DESC";
-		$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $job_id, 'woocommerce' ) );
-
-		foreach( $items_result as $theresult ) {
-			if ( $theresult->method == 'woocommerce' ) {
-				$orders_array[] = $theresult->woo_orders;
-			}
+		
+		if (empty($job_id) || !is_numeric($job_id)) {
+			return array();
 		}
-		return $orders_array;
+		
+		$job_id = (int)$job_id;
+		$table = $wpdb->prefix . 'wc_cr_payments';
+		
+		$query = "SELECT woo_orders FROM `{$table}` 
+				WHERE order_id = %d 
+					AND method = 'woocommerce' 
+					AND status = 'active' 
+				ORDER BY payment_id DESC";
+		
+		$results = $wpdb->get_col(
+			$wpdb->prepare($query, $job_id)
+		);
+		
+		return $results ?: array();
 	}
 
 	function wc_return_receivings_total( $job_id ) {
 		global $wpdb;
-		$table_wc_cr_payments = $wpdb->prefix.'wc_cr_payments';
-
-		if ( empty( $job_id ) ) {
-			return '0.00';
+		
+		if (empty($job_id) || !is_numeric($job_id)) {
+			return 0;
 		}
-
-		$select_items_query = "SELECT * FROM `{$table_wc_cr_payments}` WHERE `order_id`= %d AND `status`='active' ORDER BY `payment_id` DESC";
-		$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $job_id ) );
-
-		$theBalance = 0;
-
-		foreach( $items_result as $theresult ) {
-			$theBalance += (float)$theresult->amount;
-		}
-
-		return $theBalance;
+		
+		$job_id = (int)$job_id;
+		$table = $wpdb->prefix . 'wc_cr_payments';
+		
+		$query = "SELECT SUM(amount) as total 
+				FROM `{$table}` 
+				WHERE order_id = %d 
+					AND status = 'active'";
+		
+		$total = $wpdb->get_var(
+			$wpdb->prepare($query, $job_id)
+		);
+		
+		// Return 0 if no records found, otherwise the float value
+		return $total ? (float)$total : 0;
 	}
 
 	function wc_payment_method_label( $returnFor ) {
@@ -1064,7 +1295,7 @@ class WCRB_PAYMENT_METHODS {
 			$status_id = sanitize_text_field( $_GET["update_payment_status"] );
 
 			$computer_repair_payment_status = $wpdb->prefix . 'wc_cr_payment_status';
-			$wc_status_row				    = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_payment_status} WHERE `status_id` = %d", $status_id ) );
+			$wc_status_row				    = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_payment_status} WHERE `status_id` = %d", $status_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			
 			$status_name 		= $wc_status_row->status_name;
 			$status_slug 		= $wc_status_row->status_slug;
@@ -1074,7 +1305,7 @@ class WCRB_PAYMENT_METHODS {
 		?>
 		<!-- Modal for Post Entry /-->
 		<div class="small reveal" id="paymentStatusFormReveal" data-reveal>
-			<h2><?php echo esc_html( $modal_label ) . " " . esc_html__( 'Status', 'computer-repair-shop' ); ?></h2>
+			<h2><?php echo esc_html( $modal_label ) . " " . esc_html__( 'Payment status', 'computer-repair-shop' ); ?></h2>
 	
 			<div class="form-message"></div>
 	
@@ -1121,7 +1352,7 @@ class WCRB_PAYMENT_METHODS {
 	
 					<div class="cell medium-6">
 						<label><?php echo esc_html__( 'Status', 'computer-repair-shop' ); ?>
-							<select class="form-control" name="payment_status_status">
+							<select class="form-control form-select" name="payment_status_status">
 								<?php $theStatusAc = ( $status_status == "active" ) ? "selected" : ""; ?>
 								<?php $theStatusIn = ( $status_status == "inactive" ) ? "selected" : ""; ?>
 								<option <?php echo esc_html( $theStatusAc ); ?> value="active"><?php echo esc_html__( 'Active', 'computer-repair-shop' ); ?>
@@ -1133,10 +1364,11 @@ class WCRB_PAYMENT_METHODS {
 				<!-- Login Form Ends /-->
 	
 				<!-- Login Form Ends /-->
-				<input name="form_type" type="hidden" 
-								value="payment_status_form" />
+				<input name="form_type" type="hidden" value="payment_status_form" />
 
-				<?php if ( ! empty( $update_payment_status ) ) : ?>
+				<?php 
+					wp_nonce_field( 'wcrb_nonce_paymentstatus', 'wcrb_nonce_paymentstatus_field', true, true );
+					if ( ! empty( $update_payment_status ) ) : ?>
 					<input name="form_type_status_payment" type="hidden" value="update" />
 					<input name="status_id" type="hidden" value="<?php echo esc_html( $update_payment_status ); ?>" />
 				<?php else: ?>
@@ -1187,7 +1419,7 @@ class WCRB_PAYMENT_METHODS {
 		$computer_repair_payment_status = $wpdb->prefix.'wc_cr_payment_status';
 
 		$select_query 	= "SELECT * FROM `" . $computer_repair_payment_status . "` WHERE `status_status`='active'";
-		$select_results = $wpdb->get_results( $select_query );
+		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		
 		$output = '';
 		foreach($select_results as $result) {
@@ -1283,7 +1515,7 @@ class WCRB_PAYMENT_METHODS {
 		} else {
 			$select_query 	= "SELECT * FROM `" . $computer_repair_payment_status . "`";
 		}
-		$select_results = $wpdb->get_results( $select_query );
+		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		
 		$output = array();
 		foreach ( $select_results as $result ) {
@@ -1304,25 +1536,44 @@ class WCRB_PAYMENT_METHODS {
 		$table_wc_cr_payments = $wpdb->prefix.'wc_cr_payments';
 
 		if ( empty( $order_id ) ) {
-			//Here we can give option to user so he can create his online payable order
 			return '';
 		}
+
 		$select_items_query = "SELECT * FROM `{$table_wc_cr_payments}` WHERE `order_id`= %d AND `method`='woocommerce' AND `status` = 'active' ORDER BY `payment_id` DESC";
-		$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $order_id ) );
+		$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $order_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		$content = '';
 		foreach( $items_result as $theresult ) {
 			$orderID = $theresult->woo_orders;
+			
 			if ( ! empty( $orderID ) ) {
 				$order = wc_get_order( $orderID );
-				$paymentLink = $order->get_checkout_payment_url();
+				
+				// FIX: Validate the order object before calling methods
+				if ( ! $order || ! is_a( $order, 'WC_Order' ) ) {
+					// Log error for debugging
+					error_log( 'Invalid order object for order ID: ' . $orderID );
+					continue; // Skip to next iteration
+				}
+				
+				// FIX: Check if order status is valid before getting payment URL
 				if ( $order->get_status() == 'pending' ) {
-					$content .= ( ! empty( $paymentLink ) ) ? '<a href="'. esc_url( $paymentLink ) .'" class="button button-primary expanded wcrb">' . esc_html__( 'Pay Now', 'computer-repair-shop' ) . '</a>' : '';
+					try {
+						$paymentLink = $order->get_checkout_payment_url();
+						
+						if ( ! empty( $paymentLink ) ) {
+							$content .= '<a href="'. esc_url( $paymentLink ) .'" class="button btn btn-primary btn-sm button-primary expanded wcrb">' . esc_html__( 'Pay Now', 'computer-repair-shop' ) . '</a>';
+						}
+					} catch ( Exception $e ) {
+						// Log any exceptions that might occur
+						error_log( 'Error getting payment URL for order ' . $orderID . ': ' . $e->getMessage() );
+						continue;
+					}
 				}
 			}
 		}
 
-		$content = ( ! empty( $content ) ) ? '<div class="wcrb_payment_links">' . $content . '</div>' : '';
+		$content = ( ! empty( $content ) ) ? '<div class="wcrb_payment_links"><div class="d-grid gap-2 mb-2">' . $content . '</div></div>' : '';
 		
 		$allowedHTML = wc_return_allowed_tags(); 
 		return wp_kses( $content, $allowedHTML );
@@ -1380,5 +1631,192 @@ class WCRB_PAYMENT_METHODS {
 			'description' => esc_html__( 'WooCommerce needs to be active to process orders.', 'computer-repair-shop' ),
 		);
 		return $array_return;
+	}
+
+	function print_reciept( $payment_id ) {
+		global $wpdb;
+
+        if ( empty( $payment_id ) ) {
+            return;
+        }
+		$table_wc_cr_payments = $wpdb->prefix.'wc_cr_payments';
+		$_payment_ob = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table_wc_cr_payments} WHERE `payment_id` = %d", $payment_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		$order_id = $_payment_ob->order_id;
+		$customer_id = get_post_meta( $order_id, '_customer', true );
+
+		$current_user = wp_get_current_user();
+
+		if ( in_array( 'technician', (array) $current_user->roles ) || in_array( 'store_manager', (array) $current_user->roles ) || in_array( 'administrator', (array) $current_user->roles ) ) {
+			$error = 0;
+		} elseif( in_array( 'customer', (array) $current_user->roles ) ) {
+			if ( $customer_id !=  get_current_user_id() ) {
+				$error = 1;
+			} else {
+				$error = 0;
+			}
+		}
+
+		if ( $error == 1 ) {
+			return esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ) . 'ER2';
+		}
+
+		$date_format  	= get_option( 'date_format' );
+		$time_format	= get_option( 'time_format' );
+        $payment_time 	= ( ! empty( $_payment_ob->date ) ) ? date( $time_format, strtotime( $_payment_ob->date ) ) : '';
+		$payment_date 	= ( ! empty( $_payment_ob->date ) ) ? date_i18n( $date_format, strtotime( $_payment_ob->date ) ) : '';
+
+        //Let's do magic.
+        $user            = get_user_by( 'id', $customer_id );
+        $user_email      =  !empty( $user ) ? $user->user_email : '';
+        
+        $content = '<div id="invoice-box" class="invoice-box paymentReciept border-top-ten border-bottom-five">
+        <table cellpadding="0" cellspacing="0">
+            <tr class="top">
+                <td colspan="2">
+                    <table>
+                        <tr>
+                            <td>';
+        $content .= '<div  class="title">' . wc_rb_return_logo_url_with_img( 'company_logo' ) . '</div>';
+		$wc_rb_business_name	= get_option( 'wc_rb_business_name' );
+		$wc_rb_business_phone	= get_option( 'wc_rb_business_phone' );
+		$wc_rb_business_address	= get_option( 'wc_rb_business_address' );
+		$wc_rb_business_name	= ( empty( $wc_rb_business_name ) ) ? get_bloginfo( 'name' ) : $wc_rb_business_name;
+		$computer_repair_email = get_option( 'computer_repair_email' );
+
+		$_store_id = get_post_meta( $order_id, '_store_id', true );
+		if ( ! empty( $_store_id ) ) {
+			$store_address = get_post_meta( $_store_id, '_store_address', true );
+			$store_email   = get_post_meta( $_store_id, '_store_email', true );
+
+			$wc_rb_business_address = ( ! empty( $store_address ) ) ? $store_address : $wc_rb_business_address;
+			$computer_repair_email = ( ! empty( $store_email ) ) ? $store_email : $computer_repair_email;
+		}
+
+		if(empty($computer_repair_email)) {
+			$computer_repair_email	= get_option("admin_email");	
+		}
+
+		$content .= '<div class="company_info large_invoice">';
+		$content .= "<div class='address-side topmargin-fifteen'>
+						<h2>" . esc_html( wp_unslash( $wc_rb_business_name ) ) . "</h2>";
+		$content .= "<p>";
+		$content .= $wc_rb_business_address;
+		$content .= (!empty($computer_repair_email)) ? "<br><strong>".esc_html__("Email", "computer-repair-shop")."</strong>: ".$computer_repair_email : "";
+		$content .= (!empty($wc_rb_business_phone)) ? "<br><strong>".esc_html__("Phone", "computer-repair-shop")."</strong>: ".$wc_rb_business_phone : "";
+		$content .= "</p></div>";
+		$content .= '</div>';
+
+		$_transaction_id = ( ! empty( $_payment_ob->transaction_id ) ) ? '<strong>'. esc_html__( 'Transaction ID', 'computer-repair-shop' ) .' :</strong>' . esc_html( $_payment_ob->transaction_id ) . '<br>' : '';
+
+		$payment_status = ( ! empty( $_payment_ob->status ) && $_payment_ob->status == 'active' ) ? esc_html__( 'Active', 'computer-repair-shop' ) : esc_html__( 'Inactive', 'computer-repair-shop' );
+        $content .= '</td>
+                            <td class="invoice_headers">
+                                <h2 class="wcrb_invoice_label">'. esc_html__( 'Payment receipt', 'computer-repair-shop' ) .'</h2>
+                                <strong>'.esc_html__( "Payment ID", "computer-repair-shop").' :</strong> '. esc_html( $payment_id ) .'<br>
+								<strong>'.esc_html__( "Order ID", "computer-repair-shop").' :</strong> '. esc_html( $order_id ) .'<br>
+								<strong>'. wcrb_get_label( 'casenumber', 'first' ) .' :</strong> ' . esc_html( get_post_meta( $order_id, "_case_number", true ) ) . '<br>
+                                <strong>'.esc_html__( "Payment date", "computer-repair-shop").' :</strong> '. esc_html( $payment_date ) . ' - ' . esc_html( $payment_time ) . '<br>' . wp_kses_post( $_transaction_id ) . '
+								<strong>'.esc_html__( 'Status', 'computer-repair-shop' ).' :</strong> ' . esc_html( $payment_status ) . '
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr></table>';	
+
+		if ( ! wc_rs_license_state() ) {
+			$content .= esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
+		} else {
+			$customerDetails = '';
+			$customerDetails    = '<span>' . get_post_meta( $order_id, "_customer_label", true ) . '</span>';
+
+			$customer_phone  	= get_user_meta( $customer_id, 'billing_phone', true);
+			$customer_address 	= get_user_meta( $customer_id, 'billing_address_1', true);
+			$customer_city 		= get_user_meta( $customer_id, 'billing_city', true);
+			$customer_zip		= get_user_meta( $customer_id, 'billing_postcode', true);
+			$state		        = get_user_meta( $customer_id, 'billing_state', true);
+			$country		    = get_user_meta( $customer_id, 'billing_country', true);
+			$customer_company	= get_user_meta( $customer_id, 'billing_company', true);
+			$billing_tax	    = get_user_meta( $customer_id, 'billing_tax', true);
+
+			$customerDetails .= ( ! empty( $customer_company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' : </strong><span>' . $customer_company . '</span>' : '';
+			$customerDetails .= ( ! empty( $billing_tax ) ) ? '<strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' : </strong><span>' . $billing_tax . '</span>' : '';
+
+			if ( ! empty( $customer_zip ) || ! empty( $customer_city ) || ! empty( $customer_address ) ) {
+				$customerDetails .= "<strong>".esc_html__("Address", "computer-repair-shop")." :</strong><span>";
+
+				$customerDetails .= ! empty( $customer_address ) ? $customer_address.", " : " ";
+				$customerDetails .= ! empty( $customer_city ) ? ", ".$customer_city.", " : " ";
+				$customerDetails .= ! empty( $customer_zip ) ? $customer_zip.", " : " ";
+				$customerDetails .= ! empty( $state ) ? $state.", " : " ";
+				$customerDetails .= ! empty( $country ) ? $country : " ";
+				$customerDetails .= '</span>';
+			}
+			if ( ! empty( $customer_phone )) {
+				$customerDetails .= "<strong>".esc_html__("Phone", "computer-repair-shop")." :</strong><span>".$customer_phone . '</span>';	
+			}
+			if ( ! empty( $user_email ) ) {
+				$customerDetails .= "<strong>".esc_html__("Email", "computer-repair-shop")." :</strong><span>".$user_email . '</span>';	
+			}
+			
+			$paymentNote = $_payment_ob->note;
+			$paymentAmount = $_payment_ob->amount;
+			$paymentMethod = $_payment_ob->method;
+			$paymentReceiver = $_payment_ob->receiver_id;
+
+			$receiver 	 	= get_user_by( 'ID', $paymentReceiver );
+			$receiver_name	= $receiver->first_name;
+			$receiver_name	.= ' ' . $receiver->last_name;
+
+			$content .= '<table class="paymentRecieptTable">';
+			$content .= '<tr>';
+			$content .= '<td colspan="6">
+							<p>
+								<strong>'. esc_html__( 'Received From', 'computer-repair-shop' ) .' :</strong>
+								'. wp_kses_post( $customerDetails ) .'
+							</p>
+						</td>';
+			$content .= '</tr>';
+			$content .= '<tr>
+							<td colspan="6">
+								<p>
+									<strong>'. esc_html__( 'Note', 'computer-repair-shop' ) .':</strong>
+									<span>'. wp_kses_post( $paymentNote ) .'</span>
+								</p>
+							</td>
+						</tr>';
+			$content .= '<tr>
+						<td colspan="2">
+							<p>
+								<strong>'. esc_html__( 'Amount', 'computer-repair-shop' ) .':</strong>
+								<span>'. esc_html( wc_cr_currency_format( $paymentAmount ) ) .'</span>
+							</p>
+						</td>
+						<td colspan="2" style="text-align:left;">
+							<p>
+								<strong>'. esc_html__( 'Method', 'computer-repair-shop' ) .':</strong>
+								<span>'. esc_html( ucfirst( $paymentMethod ) ) .'</span>
+							</p>
+						</td>
+						<td colspan="2">
+							<p>
+								<strong>'. esc_html__( 'Received By', 'computer-repair-shop' ) .':</strong>
+								<span>' . esc_html( $receiver_name ) . '</span>
+							</p>
+						</td>
+					</tr>';
+			$content .= '</table>';
+		}
+
+        $content .= "<p class='text-center signatureblock'>";
+        $content .= ( ! empty( get_option( 'wc_rb_io_thanks_msg' ) ) ) ? get_option( 'wc_rb_io_thanks_msg' ) : esc_html__( 'Thanks for your business!', 'computer-repair-shop' );
+        $content .= "</p>";
+
+        if( isset( $_GET['email'] ) && $_GET['email'] == 'reciept_email' ){
+            $content .= '<button id="btnPrint" class="hidden-print button button-primary">' . esc_html__( 'Print', 'computer-repair-shop' ) . '</button>';
+        }
+        $content .= '</div>';
+        
+        return $content;
 	}
 }

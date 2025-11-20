@@ -17,14 +17,13 @@ if ( ! function_exists( 'wc_comp_rep_shop_payments' ) ) :
 		$current_page 	= (int)$current_page;
 		$_per_page_rec 	= (int)$_per_page_rec;
 
-		$recordscount   = $wpdb->get_var( "SELECT COUNT(*) FROM $computer_repair_payments WHERE `discount` = 0" );
+		$recordscount   = $wpdb->get_var( "SELECT COUNT(*) FROM $computer_repair_payments WHERE `discount` = 0" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		$num_pages 		= ceil( $recordscount / $_per_page_rec );
 
 		$display_from 	= ( ( $current_page*$_per_page_rec ) - $_per_page_rec );
 		$display_to 	= ( $current_page*$_per_page_rec );
 		$display_to 	= ( $display_to >= $recordscount ) ? $recordscount : $display_to;
-
 		?>
 		<div class="wrap" id="poststuff">
 			<h1 class="wp-heading-inline"><?php echo esc_html__( "Manage Payments", "computer-repair-shop" ); ?></h1>
@@ -50,6 +49,9 @@ if ( ! function_exists( 'wc_comp_rep_shop_payments' ) ) :
 						<th class="manage-column column-phone">
 							<?php echo esc_html__("Method", "computer-repair-shop"); ?>
 						</th>
+						<th class="manage-column column-id">
+							<span><?php echo esc_html__("Transaction ID", "computer-repair-shop"); ?></span>
+						</th>
 						<th class="manage-column column-address">
 							<?php echo esc_html__("Status", "computer-repair-shop"); ?>
 						</th>
@@ -61,6 +63,9 @@ if ( ! function_exists( 'wc_comp_rep_shop_payments' ) ) :
 						</th>
 						<th class="manage-column column-jobs">
 							<?php echo esc_html__("Amount", "computer-repair-shop"); ?>
+						</th>
+						<th class="manage-column column-actions">
+							<?php echo esc_html__("Actions", "computer-repair-shop"); ?>
 						</th>
 					</tr>
 				</thead>
@@ -93,6 +98,9 @@ if ( ! function_exists( 'wc_comp_rep_shop_payments' ) ) :
 						<th class="manage-column column-phone">
 							<?php echo esc_html__("Method", "computer-repair-shop"); ?>
 						</th>
+						<th class="manage-column column-id">
+							<span><?php echo esc_html__("ID", "computer-repair-shop"); ?></span>
+						</th>
 						<th class="manage-column column-address">
 							<?php echo esc_html__("Status", "computer-repair-shop"); ?>
 						</th>
@@ -104,6 +112,9 @@ if ( ! function_exists( 'wc_comp_rep_shop_payments' ) ) :
 						</th>
 						<th class="manage-column column-jobs">
 							<?php echo esc_html__("Amount", "computer-repair-shop"); ?>
+						</th>
+						<th class="manage-column column-actions">
+							<?php echo esc_html__("Actions", "computer-repair-shop"); ?>
 						</th>
 					</tr>
 				</tfoot>
@@ -117,7 +128,6 @@ if ( ! function_exists( 'wc_comp_rep_shop_payments' ) ) :
 				</span>
 
 				<span class="pagination-links">
-			
 					<?php
 						// Previous page
 						if ( $current_page > 1 ) {

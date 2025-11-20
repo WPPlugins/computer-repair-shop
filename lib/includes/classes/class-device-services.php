@@ -15,6 +15,8 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 	function __construct() {
 		add_action( 'add_meta_boxes', array( $this, 'wc_service_price_features' ) );
 		add_action( 'wp_ajax_wc_rb_update_the_prices', array( $this, 'wc_rb_update_the_prices' ) );
+
+		add_action( 'admin_footer', array( $this, 'add_select_all_javascript') );
 	}
 
 	function wc_service_price_features() { 
@@ -39,7 +41,7 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 		$output = '';
 
 		if ( empty( $thePostID ) ) :
-			$output = esc_html__( 'Service ID couldn not be found, please publish or update serviceto get price settings', 'computer-repair-shop' );
+			$output = esc_html__( 'Service ID could not be found, please publish or update service to get price settings', 'computer-repair-shop' );
 		else :
 			$output .= esc_html__( 'Please note If set deivce price that will override manufacture price, if set manufacture price that will override type price. And if only type price is set that will apply to all devices related to that type or manufacture', 'computer-repair-shop' );
 
@@ -68,7 +70,7 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 		
 		$output = '<li class="accordion-item" data-accordion-item>';
 		$output .= '<a href="#" class="accordion-title">';
-		$output .= esc_html__( 'Set price by ', 'computer-repair-shop' ) . ' ' . $wc_device_type_label_plural;		
+		$output .= esc_html__( 'Set price by ', 'computer-repair-shop' ) . ' ' . $wc_device_type_label_plural;        
 		$output .= '</a>';
 
 		$output .= '<div class="accordion-content" data-tab-content>';
@@ -82,8 +84,11 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 		$table_head .= '<th class="id_head">' . esc_html__( 'ID', 'computer-repair-shop' ) . '</th>';
 		$table_head .= '<th>' . esc_html__( 'Name', 'computer-repair-shop' ) . '</th>';
 		$table_head .= '<th class="price_head">' . esc_html__( 'Price', 'computer-repair-shop' ) . '</th>';
-		$table_head .= '<th class="action_head">' . esc_html__( 'Active', 'computer-repair-shop' ) . '</th>';
+		$table_head .= '<th class="action_head">';
+		$table_head .= '<input type="checkbox" id="select_all_types" class="select-all-checkbox" data-target="type-status" /> ';
+		$table_head .= esc_html__( 'Active', 'computer-repair-shop' );
 		$table_head .= '</th>';
+		$table_head .= '</tr>';
 		$table_head .= '</thead>';
 
 		$table_foot = '</table>';
@@ -93,7 +98,7 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 
 		$cat_terms = get_terms(
 			array(
-					'taxonomy'	 => $wcrb_tax,
+					'taxonomy'   => $wcrb_tax,
 					'hide_empty' => false,
 					'orderby'    => 'name',
 					'order'      => 'ASC',
@@ -104,7 +109,7 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 		if( $cat_terms ) :
 			$table_body = '<tbody>';
 			foreach( $cat_terms as $term ) :
-				$termPriceSet 	 = get_post_meta( $thePostID, 'type_price_' . esc_html( $term->term_id ), true );
+				$termPriceSet      = get_post_meta( $thePostID, 'type_price_' . esc_html( $term->term_id ), true );
 				$termPriceStatus = get_post_meta( $thePostID, 'type_status_' . esc_html( $term->term_id ), true );
 
 				$checked = ( $termPriceStatus == 'inactive' ) ? '' : 'checked';
@@ -116,7 +121,7 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 				$table_body .= '<td><input type="hidden" name="type_id[]" value="' . esc_html( $term->term_id ) . '" /> ' . esc_html( $term->term_id ) . '</td>';
 				$table_body .= '<td> ' . $term->name . '</td>';
 				$table_body .= '<td><input type="number" class="regular-text" name="type_price[]" step="any" value="'.esc_attr( $thePrice ). '" /></td>';
-				$table_body .= '<td><input type="checkbox" name="type_status[]" value="' . esc_html( $term->term_id ) . '" ' . esc_attr( $checked ) . ' /></td>';
+				$table_body .= '<td><input type="checkbox" name="type_status[]" value="' . esc_html( $term->term_id ) . '" ' . esc_attr( $checked ) . ' class="type-status-checkbox" /></td>';
 				$table_body .= '</tr>';
 			endforeach;
 			$table_body .= '<tbody>';
@@ -145,7 +150,7 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 		
 		$output = '<li class="accordion-item" data-accordion-item>';
 		$output .= '<a href="#" class="accordion-title">';
-		$output .= esc_html__( 'Set price by ', 'computer-repair-shop' ) . ' ' . $wc_device_brand_label_plural;		
+		$output .= esc_html__( 'Set price by ', 'computer-repair-shop' ) . ' ' . $wc_device_brand_label_plural;        
 		$output .= '</a>';
 
 		$output .= '<div class="accordion-content" data-tab-content>';
@@ -160,8 +165,11 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 		$table_head .= '<th class="id_head">' . esc_html__( 'ID', 'computer-repair-shop' ) . '</th>';
 		$table_head .= '<th>' . esc_html__( 'Name', 'computer-repair-shop' ) . '</th>';
 		$table_head .= '<th class="price_head">' . esc_html__( 'Price', 'computer-repair-shop' ) . '</th>';
-		$table_head .= '<th class="action_head">' . esc_html__( 'Active', 'computer-repair-shop' ) . '</th>';
+		$table_head .= '<th class="action_head">';
+		$table_head .= '<input type="checkbox" id="select_all_brands" class="select-all-checkbox" data-target="brand-status" /> ';
+		$table_head .= esc_html__( 'Active', 'computer-repair-shop' );
 		$table_head .= '</th>';
+		$table_head .= '</tr>';
 		$table_head .= '</thead>';
 
 		$table_foot = '</table>';
@@ -171,7 +179,7 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 
 		$cat_terms = get_terms(
 			array(
-					'taxonomy'	 => $wcrb_tax,
+					'taxonomy'   => $wcrb_tax,
 					'hide_empty' => false,
 					'orderby'    => 'name',
 					'order'      => 'ASC',
@@ -182,7 +190,7 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 		if( $cat_terms ) :
 			$table_body = '<tbody>';
 			foreach( $cat_terms as $term ) :
-				$termPriceSet 	 = get_post_meta( $thePostID, 'brand_price_' . esc_html( $term->term_id ), true );
+				$termPriceSet      = get_post_meta( $thePostID, 'brand_price_' . esc_html( $term->term_id ), true );
 				$termPriceStatus = get_post_meta( $thePostID, 'brand_status_' . esc_html( $term->term_id ), true );
 
 				$checked = ( $termPriceStatus == 'inactive' ) ? '' : 'checked';
@@ -194,7 +202,7 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 				$table_body .= '<td><input type="hidden" name="brand_id[]" value="' . esc_html( $term->term_id ) . '" /> ' . esc_html( $term->term_id ) . '</td>';
 				$table_body .= '<td> ' . $term->name . '</td>';
 				$table_body .= '<td><input type="number" class="regular-text" name="brand_price[]" step="any" value="'.esc_attr( $thePrice ). '" /></td>';
-				$table_body .= '<td><input type="checkbox" name="brand_status[]" value="' . esc_html( $term->term_id ) . '" ' . esc_attr( $checked ) . ' /></td>';
+				$table_body .= '<td><input type="checkbox" name="brand_status[]" value="' . esc_html( $term->term_id ) . '" ' . esc_attr( $checked ) . ' class="brand-status-checkbox" /></td>';
 				$table_body .= '</tr>';
 			endforeach;
 			$table_body .= '<tbody>';
@@ -224,7 +232,7 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 		
 		$output = '<li class="accordion-item" data-accordion-item>';
 		$output .= '<a href="#" class="accordion-title">';
-		$output .= esc_html__( 'Set price by ', 'computer-repair-shop' ) . ' ' . $wc_device_label_plural;		
+		$output .= esc_html__( 'Set price by ', 'computer-repair-shop' ) . ' ' . $wc_device_label_plural;        
 		$output .= '</a>';
 
 		$output .= '<div class="accordion-content" data-tab-content>';
@@ -239,8 +247,11 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 		$table_head .= '<th class="id_head">' . esc_html__( 'ID', 'computer-repair-shop' ) . '</th>';
 		$table_head .= '<th>' . esc_html__( 'Name', 'computer-repair-shop' ) . '</th>';
 		$table_head .= '<th class="price_head">' . esc_html__( 'Price', 'computer-repair-shop' ) . '</th>';
-		$table_head .= '<th class="action_head">' . esc_html__( 'Active', 'computer-repair-shop' ) . '</th>';
+		$table_head .= '<th class="action_head">';
+		$table_head .= '<input type="checkbox" id="select_all_devices" class="select-all-checkbox" data-target="device-status" /> ';
+		$table_head .= esc_html__( 'Active', 'computer-repair-shop' );
 		$table_head .= '</th>';
+		$table_head .= '</tr>';
 		$table_head .= '</thead>';
 
 		$table_foot = '</table>';
@@ -249,10 +260,10 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 		$wcrb_tax  = 'device_brand';
 
 		$device_args = array(
-			'post_type' 		=> $wcrb_type,
-			'orderby'			=> 'title',
-			'order' 			=> 'ASC',
-			'posts_per_page' 	=> -1,
+			'post_type'         => $wcrb_type,
+			'orderby'           => 'title',
+			'order'             => 'ASC',
+			'posts_per_page'    => -1,
 		);
 
 		$device_query = new WP_Query( $device_args );
@@ -262,7 +273,7 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 			while( $device_query->have_posts() ) {
 				$device_query->the_post();
 
-				$device_id 	  = $device_query->post->ID;
+				$device_id      = $device_query->post->ID;
 				$device_title  = get_the_title();
 
 				$termPriceSet = $this->get_price_by_device_for_service( $device_id, $thePostID );
@@ -276,11 +287,12 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 				$table_body .= '<td><input type="hidden" name="device_id[]" value="' . esc_html( $device_id ) . '" /> ' . esc_html( $device_id ) . '</td>';
 				$table_body .= '<td> ' . esc_html( $device_title ) . '</td>';
 				$table_body .= '<td><input type="number" class="regular-text" name="device_price[]" step="any" value="'.esc_attr( $thePrice ). '" /></td>';
-				$table_body .= '<td><input type="checkbox" name="device_status[]" value="' . esc_html( $device_id ) . '" ' . esc_attr( $checked ) . ' /></td>';
+				$table_body .= '<td><input type="checkbox" name="device_status[]" value="' . esc_html( $device_id ) . '" ' . esc_attr( $checked ) . ' class="device-status-checkbox" /></td>';
 				$table_body .= '</tr>';
 			}
 			$table_body .= '<tbody>';
 		}
+		wp_reset_postdata();
 		if ( isset( $table_body ) ) {
 			$output .= $table_head;
 			$output .= $table_body;
@@ -292,6 +304,43 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 		$output .= '</div></li>';
 			
 		return $output;
+	}
+
+	// Add this to your admin_footer function or existing JavaScript
+	function add_select_all_javascript() {
+		?>
+		<script type="text/javascript">
+		jQuery(document).ready(function($) {
+			// Select All functionality for device pricing tables
+			$('.select-all-checkbox').on('change', function() {
+				var target = $(this).data('target');
+				var isChecked = $(this).is(':checked');
+				
+				// Find all checkboxes with the corresponding class in the same table
+				$(this).closest('table').find('.' + target + '-checkbox').prop('checked', isChecked);
+			});
+			
+			// Individual checkbox behavior - update Select All status
+			$('.type-status-checkbox, .brand-status-checkbox, .device-status-checkbox').on('change', function() {
+				var table = $(this).closest('table');
+				var selectAllCheckbox = table.find('.select-all-checkbox');
+				var checkboxClass = $(this).attr('class').replace('-status-checkbox', '');
+				
+				// Check if all checkboxes are checked in this table
+				var allChecked = true;
+				table.find('.' + checkboxClass + '-status-checkbox').each(function() {
+					if (!$(this).is(':checked')) {
+						allChecked = false;
+						return false; // Break out of the loop
+					}
+				});
+				
+				// Update Select All checkbox
+				selectAllCheckbox.prop('checked', allChecked);
+			});
+		});
+		</script>
+		<?php
 	}
 
 	function get_price_by_device_for_service( $device_id, $service_id ) {
@@ -346,7 +395,7 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 			if( count($_POST, COUNT_RECURSIVE) >= ini_get("max_input_vars") ) {
 				$message = esc_html__( 'You are trying to post ', 'computer-repair-shop' ) . count($_POST, COUNT_RECURSIVE) . ' ' . esc_html__( 'while your server allows max_input_vars ', 'computer-repair-shop' ) . ini_get("max_input_vars");
 			} else {
-				$message = esc_html__( 'Couldn\'t verify nonce please reload pages.', 'computer-repair-shop' );				
+				$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );		
 			}
 		} else {
 			$service_id = ( isset( $_POST['wcrb_job_id'] ) && ! empty( $_POST['wcrb_job_id'] ) ) ? sanitize_text_field( $_POST['wcrb_job_id'] ) : '';
@@ -645,6 +694,7 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 			}
 			$table_body .= '<tbody>';
 		}
+		wp_reset_postdata();
 		if ( isset( $table_body ) ) {
 			$output .= $table_head;
 			$output .= $table_body;
@@ -840,7 +890,23 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 				if ( $device_status == 'checked' ) :
 					$deviceprice = $this->get_price_by_device_for_service( $device_id, $service_id );
 					
-					$linkForbooking = esc_url( add_query_arg( 'device_id', $device_id, get_permalink($service_id) ) );;
+					// Prepare query parameters
+					$query_args = array();
+
+					if ( ! empty( $device_id ) ) {
+						// Get device type and brand IDs
+						$_typeid = $this->get_device_term_id_for_post( $device_id, 'device_type' );
+						$_brandid = $this->get_device_term_id_for_post( $device_id, 'device_brand' );
+						
+						if ( $_typeid ) {
+							$query_args['wcrb_selected_type'] = $_typeid;
+						}
+						if ( $_brandid ) {
+							$query_args['wcrb_selected_brand'] = $_brandid;
+						}
+						$query_args['wcrb_selected_device'] = $device_id;
+					}
+					$linkForbooking = add_query_arg( $query_args, get_permalink($service_id) );
 
 					$service_block .= '<div class="cell large-4 medium-4 small-12">';
 
@@ -849,13 +915,13 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 					$service_block .= '<div class="wcrb_dev_service_head">';
 					$service_block .= '<div class="imageWrap">';
 					$thumbnail = get_the_post_thumbnail_url( $service_id );
-					$service_block .= ( ! empty( $thumbnail ) ) ? '<a href="' . $linkForbooking . '"><img src="' . $thumbnail . '" /></a>' : '';
+					$service_block .= ( ! empty( $thumbnail ) ) ? '<a href="' . esc_url( $linkForbooking ) . '"><img src="' . $thumbnail . '" /></a>' : '';
 					$service_block .= '</div>';
-					$service_block .= '<h3><a href="' . $linkForbooking . '">' . get_the_title( $service_id ) . '</a></h3>';
+					$service_block .= '<h3><a href="' . esc_url( $linkForbooking ) . '">' . get_the_title( $service_id ) . '</a></h3>';
 					$service_block .= '</div><!-- Head ends /-->';
 
 					$service_block .= '<div class="wcrb_dev_price_tag">';
-					$service_block .= '<a href="' . $linkForbooking . '">';
+					$service_block .= '<a href="' . esc_url( $linkForbooking ) . '">';
 					$service_block .= wc_cr_currency_format( $deviceprice, TRUE );
 					$service_block .= '</a>';
 					$service_block .= '</div><!-- Price Tag ends /-->';
@@ -866,6 +932,7 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 				endif;
 			}//Endwhile
 		}//Endif
+		wp_reset_postdata();
 
 		$service_block .= '</div><!-- End grid x /-->';
 
