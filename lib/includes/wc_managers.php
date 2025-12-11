@@ -1,4 +1,6 @@
 <?php
+	defined( 'ABSPATH' ) || exit;
+
 	function wc_comp_rep_shop_store_manager() {
 		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'list_users' ) ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'computer-repair-shop' ) );
@@ -66,6 +68,9 @@
 						<th class="manage-column column-address">
 							<?php echo esc_html__("Address", "computer-repair-shop"); ?>
 						</th>
+						<th class="manage-column column-address">
+							<?php echo esc_html__("Hourly Rate", "computer-repair-shop"); ?>
+						</th>
 					</tr>
 				</thead>
 
@@ -78,6 +83,7 @@
 							$user 			= get_user_by('id', $userdata->ID);
 							$phone_number 	= get_user_meta($userdata->ID, "billing_phone", true);
 							$company 		= get_user_meta($userdata->ID, "billing_company", true);
+							$hourly_rate	= get_user_meta( $userdata->ID, 'client_hourly_rate', true );
 							$address 		= get_user_meta($userdata->ID, "billing_address_1", true);
 							$city 			= get_user_meta($userdata->ID, "billing_city", true);
 							$zip_code 		= get_user_meta($userdata->ID, "billing_postcode", true);
@@ -132,6 +138,10 @@
 											}
 							$content .= '</td>';
 
+							$content .= '<td class="company column-company" data-colname="Company">';
+							$content .= wc_cr_currency_format( $hourly_rate );
+							$content .= '</td>';
+
 							$content .= '</tr>';
 						}
 
@@ -156,6 +166,9 @@
 						</th>
 						<th class="manage-column column-address">
 							<?php echo esc_html__("Address", "computer-repair-shop"); ?>
+						</th>
+						<th class="manage-column column-address">
+							<?php echo esc_html__("Hourly Rate", "computer-repair-shop"); ?>
 						</th>
 					</tr>
 				</tfoot>

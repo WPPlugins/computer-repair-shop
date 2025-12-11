@@ -144,7 +144,7 @@ if ( ! function_exists( 'wc_book_my_warranty' ) ) {
         $content .= '<div class="wc_rb_mb_head"><h2>' . esc_html__( 'Customer Information', 'computer-repair-shop' ) . '</h2></div>';
         
         $content .= '<div class="wc_rb_mb_body final_customer_message grid-container fluid">';
-        
+        $content .= '<input type="hidden" name="wcrb_wrranty_page" id="wcrb_wrranty_page" value="YES">';
         $user = '';
         $customer_id = '';
         if ( is_user_logged_in() ) {

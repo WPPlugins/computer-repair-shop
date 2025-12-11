@@ -842,6 +842,16 @@ div.wcrb_print_terms_conditions {
 	max-width:125px !important;
 	margin-bottom:0px !important;
 }
+body.wp-admin li.select2-search--inline {
+	width:Auto;
+	display:inline;
+}
+body.wp-admin textarea.select2-search__field {
+	height:1px !important;
+	margin-bottom:0px !important;
+	margin-top:0px !important;
+	min-height: 1px !important;
+}
 .select2-container {
 	margin-bottom:1rem !important;
 }
@@ -1247,6 +1257,22 @@ th.price_head {
 }
 .the-device-wrapper table.grey-bg.wc_table {
     margin-top: 12px;
+}
+.wcrb-tech-box {
+	position:relative;
+}
+.wcrbhelpfulvideo-job {
+	background-color: #fd6742;
+    display: inline-block;
+    padding: 3px;
+    border-radius: 100%;
+    position: absolute;
+    top: 0px;
+    right: 0px;
+}
+.wcrbhelpfulvideo-job img {
+	height:28px;
+	width:auto;
 }
 @media only screen and (max-width: 400px) {
 	#wcrb_service_price_device .button.button-primary,

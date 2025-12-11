@@ -4,8 +4,9 @@ function wc_comp_repair_shop_main() {
 		wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'computer-repair-shop' ) );
 	}
 
-	$pages_setup_status = get_option( 'wc_rb_setup_pages_once' );
+	$pages_setup_status 	 = get_option( 'wc_rb_setup_pages_once' );
 	$wcrb_first_installation = get_option( 'wcrb_first_installation' );
+	$wcrb_timelog_job_status = get_option( 'wcrb_timelog_job_status' );
 
 	if ( $wcrb_first_installation != 'YES' ) {
 		wc_computer_repair_shop_install();
@@ -13,13 +14,17 @@ function wc_comp_repair_shop_main() {
 	if ( $pages_setup_status != 'YES' ) {
 		wc_rb_create_default_pages();
 	}
+	if ( empty( $wcrb_timelog_job_status ) ) {
+		$default_statuses = array( 'new', 'inprocess', 'inservice' );
+		update_option( 'wcrb_timelog_job_status', serialize( $default_statuses ) );
+	}
+	//Setup tabs for > Timelog
 ?>
 	<div class="main-container computer-repair">
 		<div class="grid-x grid-container grid-margin-x grid-padding-y fluid" style="width:100%;">
 			<div class="small-12 cell">
 				<div class="form-update-message"></div>
 			</div>
-
 			<div class="large-12 medium-12 small-12 cell">
 				
 				<div class="team-wrap grid-x" data-equalizer data-equalize-on="medium">
@@ -132,8 +137,8 @@ function wc_comp_repair_shop_main() {
 							<div class="tabs-panel team-wrap<?php echo esc_attr($class_settings); ?>" id="main_page" role="tabpanel" aria-hidden="true" aria-labelledby="main_page-label">
 							<?php 
 								$MAINPAGEOUTPUT = new WCRB_DASHBOARD;
-								$dashoutput = $MAINPAGEOUTPUT->output_main_page( 'admin' ); 
-								$allowedHTML = wc_return_allowed_tags();
+								$dashoutput 	= $MAINPAGEOUTPUT->output_main_page( 'admin' ); 
+								$allowedHTML 	= wc_return_allowed_tags();
 								echo wp_kses( $dashoutput, $allowedHTML );
 							?>
 							</div>
@@ -189,18 +194,6 @@ function wc_comp_repair_shop_main() {
 
 								$wcrb_pdf_attachment = get_option( 'wcrb_attach_pdf_in_customer_emails' );
 								$attach_pdf 		 = ( $wcrb_pdf_attachment == 'on' ) ? 'checked="checked"' : '';
-
-								/*//Use admin as Technicians 
-								$wc_add_admin_to_technician = get_option( 'wc_add_admin_to_technician' );
-								$adminrole 					= ( $wc_add_admin_to_technician == 'on' ) ? 'checked="checked"' : '';
-								<tr>
-									<th scope="row">
-										<label for="add_admin_to_technician">'.esc_html__("Add admin Role to Technicians Dropdown", 'computer-repair-shop').'</label>
-									</th>
-									<td>
-										<input type="checkbox" '.$adminrole.' name="add_admin_to_technician" id="add_admin_to_technician" />
-									</td>
-								</tr>*/
 								?>
 		
 								<div class="wrap">
@@ -823,7 +816,56 @@ function wc_comp_repair_shop_main() {
 											?>	
 										</tbody>
 									</table>
+									<!-- Let's produce the form for status to consider completed and cancelled /-->
 								</div><!-- Post Stuff/-->
+
+								<div class="wc-rb-grey-bg-box">
+									<h2><?php esc_html_e( 'Status settings', 'computer-repair-shop' ); ?></h2>
+									<div class="job_status_settings_msg"></div>
+
+									<form data-async data-abide class="needs-validation" novalidate method="post" data-success-class=".job_status_settings_msg">
+										<?php
+											$job_status_delivered = ( ! empty( get_option( 'wcrb_job_status_delivered' ) ) ) ? get_option( 'wcrb_job_status_delivered' ) : 'delivered';
+											$job_status_cancelled = ( ! empty( get_option( 'wcrb_job_status_cancelled' ) ) ) ? get_option( 'wcrb_job_status_cancelled' ) : 'cancelled';
+										?>
+										<table class="form-table border">
+											<tbody>
+												<tr>
+													<th scope="row">
+														<label for="wcrb_job_status_delivered"><?php echo esc_html__( 'Job status to consider job completed', 'computer-repair-shop' ); ?></label>
+													</th>
+													<td>
+														<select class="form-select" name="wcrb_job_status_delivered" id="wcrb_job_status_delivered">
+														<?php
+															$optionsGenerated = wc_generate_status_options( $job_status_delivered );
+															echo wp_kses( $optionsGenerated, $allowedHTML );
+														?>
+														</select>
+													</td>
+												</tr>
+												<tr>
+													<th scope="row">
+														<label for="wcrb_job_status_cancelled"><?php echo esc_html__( 'Job status to consider job cancelled', 'computer-repair-shop' ); ?></label>
+													</th>
+													<td>
+														<select class="form-select" name="wcrb_job_status_cancelled" id="wcrb_job_status_cancelled">
+														<?php
+															$optionsGenerated = wc_generate_status_options( $job_status_cancelled );
+															echo wp_kses( $optionsGenerated, $allowedHTML );
+														?>
+														</select>
+													</td>
+												</tr>
+											</tbody>
+										</table>
+										
+										<input type="hidden" name="form_action" value="wcrb_update_job_status_consideration" />
+										<input type="hidden" name="form_type" value="wcrb_update_job_status_consideration" />
+										<?php wp_nonce_field( 'wcrb_nonce_delivered_status', 'wcrb_nonce_delivered_status_field' ); ?>
+
+										<button type="submit" class="button button-primary" data-type="rbssubmitdevices"><?php echo esc_html__( 'Update', 'computer-repair-shop' ); ?></button>
+									</form>
+								</div><!-- wc rb Devices /-->
 
 							</div><!-- tab 3 Ends -->
 

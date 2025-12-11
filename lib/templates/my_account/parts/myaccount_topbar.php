@@ -42,9 +42,12 @@
                         </div>
 
                         <!-- New Job Button -->
-                        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newJobModal">
-                            <i class="bi bi-plus-circle me-1"></i>New Job
-                        </button>
+                         <?php
+                            $_jobURL = ( $role == 'administrator' || $role == 'store_manager' || $role == 'technician' ) ? esc_url( admin_url('post-new.php?post_type=rep_jobs') ) : add_query_arg( array( 'screen' => 'book-my-device' ), get_the_permalink( $_mainpage ) );
+                        ?>
+                        <a class="btn btn-primary btn-sm" href="<?php echo esc_url( $_jobURL ); ?>" target="_blank">
+                            <i class="bi bi-plus-circle me-1"></i><?php echo esc_html__( 'New Job', 'computer-repair-shop' ); ?>
+                        </a>
 
                         <?php
                             $current_user = wp_get_current_user();

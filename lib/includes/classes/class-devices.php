@@ -654,6 +654,589 @@ class WCRB_MANAGE_DEVICES {
 		echo wp_kses( $output, $allowedHTML );
 	}
 
+	function return_add_device_form_boot( $view ) {
+		global $WCRB_MANAGE_DEVICES;
+
+		$current_user = wp_get_current_user();
+		$role         = $current_user->roles[0] ?? 'guest';
+
+		$view = ( isset( $view ) ) ? $view : 'front';
+
+		$wc_device_id_imei_label = ( empty( get_option( 'wc_device_id_imei_label' ) ) ) ? esc_html__( 'ID/IMEI', 'computer-repair-shop' ) : get_option( 'wc_device_id_imei_label' );
+		$wc_pin_code_label 		 = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
+		$wc_device_label         = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
+		$wc_device_brand_label   = ( empty( get_option( 'wc_device_brand_label' ) ) ) ? esc_html__( 'Device Brand', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label' );
+		$wc_device_type_label    = ( empty( get_option( 'wc_device_type_label' ) ) ) ? esc_html__( 'Device Type', 'computer-repair-shop' ) : get_option( 'wc_device_type_label' );
+
+		$output = '<div class="modal fade" id="addDeviceModal" tabindex="-1" aria-labelledby="addDeviceModalLabel" aria-hidden="true">';
+		$output .= '<div class="modal-dialog modal-lg">';
+		$output .= '<div class="modal-content">';
+		$output .= '<div class="modal-header">';
+		$output .= '<h5 class="modal-title" id="addDeviceModalLabel">' . esc_html__( 'Add New ', 'computer-repair-shop' ) . $wc_device_label . '</h5>';
+		$output .= '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>';
+		$output .= '</div>'; // .modal-header
+		
+		$output .= '<div class="modal-body">';
+		$output .= '<div class="adddevicecustomermessage"></div>';
+		
+		$output .= '<form data-async class="needs-validation" novalidate method="post" data-success-class=".adddevicecustomermessage">';
+		$output .= '<input type="hidden" name="form_action" value="wcrb_add_customer_device" />';
+		$output .= '<input type="hidden" name="reload_location" value="deviceslistcustomer" />';
+
+		$output .= '<div class="row g-3">';
+		
+		if ( $role == 'administrator' || $role == 'store_manager' ) : 
+			// Select Customer
+			$output .= '<div class="col-md-6">';
+			$output .= '<label for="devicecustomer" class="form-label">' . esc_html__( 'Select Customer', 'computer-repair-shop' ) . ' *</label>';
+			$output .= wcrb_return_customer_select_options( '', 'devicecustomer', 'devicecustomer' );
+			$output .= '<div class="invalid-feedback">' . esc_html__( 'Please select a customer.', 'computer-repair-shop' ) . '</div>';
+			$output .= '</div>';
+		endif;
+
+		// Device Type
+		$output .= '<div class="col-md-6">';
+		$output .= '<label for="devicetype" class="form-label">' . esc_html__( 'Select ', 'computer-repair-shop' ) . $wc_device_type_label . ' *</label>';
+		$output .= '<select class="form-select wcrbupdatedatalist" id="devicetype" name="devicetype" required>';
+		$output .= $this->generate_device_type_options( '', '' );
+		$output .= '</select>';
+		$output .= '<div class="invalid-feedback">' . sprintf( esc_html__( 'Please select a %s.', 'computer-repair-shop' ), $wc_device_type_label ) . '</div>';
+		$output .= '</div>';
+
+		// Device Brand
+		$output .= '<div class="col-md-6">';
+		$output .= '<label for="manufacture" class="form-label">' . esc_html__( 'Select ', 'computer-repair-shop' ) . $wc_device_brand_label . ' *</label>';
+		$output .= '<select class="form-select wcrbupdatedatalist" id="manufacture" name="manufacture" required>';
+		$output .= $this->generate_manufacture_options( '', '' );
+		$output .= '</select>';
+		$output .= '<div class="invalid-feedback">' . sprintf( esc_html__( 'Please select a %s.', 'computer-repair-shop' ), $wc_device_brand_label ) . '</div>';
+		$output .= '</div>';
+
+
+		// Device Name
+		$output .= '<div class="col-md-6">';
+		$output .= '<label for="device_name" class="form-label">' . $wc_device_label . ' ' . esc_html__( 'Name', 'computer-repair-shop' ) . '</label>';
+		$output .= '<input list="device_name_list" class="form-control" type="text" id="device_name" name="device_name" />';
+		$output .= '<datalist id="device_name_list">';
+		$output .= $GLOBALS['WCRB_MY_ACCOUNT']->wc_return_devices_datalist();
+		$output .= '</datalist>';
+		$output .= '</div>';
+
+		// IMEI/Serial
+		$output .= '<div class="col-md-6">';
+		$output .= '<label for="imei_serial" class="form-label">' . $wc_device_id_imei_label . '</label>';
+		$output .= '<input name="imei_serial" type="text" class="form-control" id="imei_serial" />';
+		$output .= '</div>';
+
+		// Pin Code
+		$output .= '<div class="col-md-6">';
+		$output .= '<label for="device_pincode" class="form-label">' . $wc_pin_code_label . '</label>';
+		$output .= '<input name="device_pincode" type="text" class="form-control" id="device_pincode" />';
+		$output .= '</div>';
+						
+		$output .= '</div>'; // .row
+		
+		$output .= '<input name="form_type" type="hidden" value="add_device_form_front" />';
+		$output .= wp_nonce_field( 'wcrb_add_device_nonce', 'wcrb_add_device_nonce_post', true, false );
+
+		$output .= '</div>'; // .modal-body
+		
+		$output .= '<div class="modal-footer">';
+		$output .= '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">' . esc_html__( 'Close', 'computer-repair-shop' ) . '</button>';
+		$output .= '<button type="submit" class="btn btn-primary">' . esc_html__( 'Add ', 'computer-repair-shop' ) . $wc_device_label . '</button>';
+		$output .= '</div>'; // .modal-footer
+		
+		$output .= '</form>';
+		$output .= '</div>'; // .modal-content
+		$output .= '</div>'; // .modal-dialog
+		$output .= '</div>'; // .modal
+
+		$allowedHTML = ( function_exists( 'wc_return_allowed_tags' ) ) ? wc_return_allowed_tags() : '';
+		return wp_kses( $output, $allowedHTML );
+	}
+
+	function list_customer_devices_bootstrap( $view = 'frontend' ) {
+		global $wpdb;
+		
+		if ( ! is_user_logged_in() ) {
+			return array(
+				'stats' 	 => '',
+				'filters' 	 => '',
+				'rows' 		 => esc_html__( 'You are not logged in.', 'computer-repair-shop' ),
+				'pagination' => ''
+			);
+		}
+		
+		// Load device labels from options
+		$wc_device_label 		 = ( empty( get_option( 'wc_device_label_plural' ) ) ) ? esc_html__( 'Devices', 'computer-repair-shop' ) : get_option( 'wc_device_label_plural' );
+		$sing_device_label 		 = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
+		$wc_device_id_imei_label = ( empty( get_option( 'wc_device_id_imei_label' ) ) ) ? esc_html__( 'ID/IMEI', 'computer-repair-shop' ) : get_option( 'wc_device_id_imei_label' );
+		$wc_pin_code_label 		 = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
+		
+		$current_user = wp_get_current_user();
+		$user_id = $current_user->ID;
+		$user_roles = (array) $current_user->roles;
+		
+		// Determine if user can view all devices (admin/store manager)
+		$can_view_all = array_intersect( array( 'administrator', 'store_manager' ), $user_roles );
+		$is_admin 	  = ! empty( $can_view_all ) && $view === 'admin';
+		
+		// Setup pagination
+		$devices_per_page = 20;
+		$current_page 	  = isset( $_GET['devices_page'] ) ? max( 1, intval( $_GET['devices_page'] ) ) : 1;
+		$offset 		  = ( $current_page - 1 ) * $devices_per_page;
+		
+		// Table name
+		$computer_repair_customer_devices = $wpdb->prefix . 'wc_cr_customer_devices';
+		
+		// Build WHERE clause
+		$where_clause = '';
+		$query_params = array();
+		
+		if ( ! $is_admin ) {
+			// Customer sees only their devices
+			$where_clause   = "WHERE `customer_id` = %d";
+			$query_params[] = $user_id;
+		}
+		
+		// Apply filters
+		$filters = array();
+		
+		// Filter: Search (Device Label, Serial Number, PIN)
+		if ( isset( $_GET["device_search"] ) && ! empty( $_GET["device_search"] ) ) {
+			$search_term = sanitize_text_field( $_GET['device_search'] );
+			$filters[] = $wpdb->prepare( "(`device_label` LIKE %s OR `serial_nuumber` LIKE %s OR `pint_code` LIKE %s)", 
+				'%' . $wpdb->esc_like( $search_term ) . '%',
+				'%' . $wpdb->esc_like( $search_term ) . '%',
+				'%' . $wpdb->esc_like( $search_term ) . '%'
+			);
+		}
+		
+		// Filter: Device Post ID
+		if ( isset( $_GET["device_post_id"] ) && ! empty( $_GET["device_post_id"] ) && $_GET["device_post_id"] != 'All' ) {
+			$device_post_id = intval( $_GET["device_post_id"] );
+			$filters[] = $wpdb->prepare( "`device_post_id` = %d", $device_post_id );
+		}
+		
+		// Filter: Customer (for admin only)
+		if ( $is_admin && isset( $_GET["job_customer"] ) && ! empty( $_GET["job_customer"] ) && $_GET["job_customer"] != 'all' ) {
+			$customer_id = intval( $_GET['job_customer'] );
+			$filters[] = $wpdb->prepare( "`customer_id` = %d", $customer_id );
+		}
+		
+		// Add filters to WHERE clause
+		if ( ! empty( $filters ) ) {
+			$where_clause .= ( empty( $where_clause ) ? 'WHERE ' : ' AND ' ) . implode( ' AND ', $filters );
+		}
+		
+		// Get total count for pagination
+		$count_query = "SELECT COUNT(*) FROM `{$computer_repair_customer_devices}` {$where_clause}";
+		if ( ! empty( $query_params ) ) {
+			$count_query = $wpdb->prepare( $count_query, $query_params );
+		}
+		$total_devices = $wpdb->get_var( $count_query );
+		
+		// Get stats for top 6 device types/brands
+		$stats = array();
+		if ( $is_admin ) {
+			$stats_query = "
+				SELECT 
+					c.`customer_id`,
+					COUNT(*) as device_count,
+					u.display_name,
+					u.user_email,
+					um_first.meta_value as first_name,
+					um_last.meta_value as last_name
+				FROM `{$computer_repair_customer_devices}` c
+				LEFT JOIN {$wpdb->users} u ON c.customer_id = u.ID
+				LEFT JOIN {$wpdb->usermeta} um_first ON (
+					um_first.user_id = u.ID 
+					AND um_first.meta_key = 'first_name'
+				)
+				LEFT JOIN {$wpdb->usermeta} um_last ON (
+					um_last.user_id = u.ID 
+					AND um_last.meta_key = 'last_name'
+				)
+				GROUP BY c.`customer_id`
+				ORDER BY device_count DESC
+				LIMIT 6
+			";
+			
+			$stats_results = $wpdb->get_results( $stats_query );
+			
+			foreach ( $stats_results as $stat ) {
+				// Build the best possible name
+				$customer_name = '';
+				if ( ! empty( $stat->first_name ) && ! empty( $stat->last_name ) ) {
+					$customer_name = $stat->first_name . ' ' . $stat->last_name;
+				} elseif ( ! empty( $stat->display_name ) ) {
+					$customer_name = $stat->display_name;
+				} elseif ( ! empty( $stat->user_email ) ) {
+					$customer_name = $stat->user_email;
+				} else {
+					$customer_name = __( 'Customer #', 'computer-repair-shop' ) . $stat->customer_id;
+				}
+				
+				$stats[] = array(
+					'label' => $customer_name,
+					'count' => $stat->device_count,
+					'email' => $stat->user_email,
+					'customer_id' => $stat->customer_id
+				);
+			}
+		} else {
+			// For customer: Show device distribution by type (if you have device type data)
+			$stats = array(
+				array(
+					'label' => $wc_device_label,
+					'count' => $total_devices,
+					'icon' => 'bi-device-hdd',
+					'color' => 'bg-primary'
+				),
+				array(
+					'label' => esc_html__( 'Active', 'computer-repair-shop' ),
+					'count' => $total_devices,
+					'icon' => 'bi-check-circle',
+					'color' => 'bg-success'
+				),
+				array(
+					'label' => esc_html__( 'Needs Repair', 'computer-repair-shop' ),
+					'count' => 0,
+					'icon' => 'bi-tools',
+					'color' => 'bg-warning'
+				),
+				array(
+					'label' => esc_html__( 'Under Warranty', 'computer-repair-shop' ),
+					'count' => 0,
+					'icon' => 'bi-shield-check',
+					'color' => 'bg-info'
+				)
+			);
+		}
+		
+		// Generate stats HTML
+		$stats_html = '';
+		if ( ! empty( $stats ) ) {
+			$stats_html .= '<div class="row g-3 mb-4">';
+			foreach ( $stats as $index => $stat ) {
+				$bg_color = isset( $stat['color'] ) ? $stat['color'] : 'bg-primary';
+				$text_color = 'text-white';
+				$icon = isset( $stat['icon'] ) ? $stat['icon'] : 'bi-device-hdd';
+				
+				$stats_html .= '<div class="col">';
+				$stats_html .= '<div class="card stats-card ' . esc_attr( $bg_color ) . ' ' . esc_attr( $text_color ) . '">';
+				$stats_html .= '<div class="card-body text-center p-3">';
+				$stats_html .= '<div class="mb-2"><i class="bi ' . esc_attr( $icon ) . ' fs-1 opacity-75"></i></div>';
+				$stats_html .= '<h6 class="card-title mb-1 '. esc_attr( $text_color ) .'">' . esc_html( $stat['label'] ) . '</h6>';
+				$stats_html .= '<h3 class="mb-0 '. esc_attr( $text_color ) .'">' . esc_html( $stat['count'] ) . '</h3>';
+				
+				if ( $is_admin && isset( $stat['email'] ) ) {
+					$stats_html .= '<small class="d-block mt-1 opacity-75">' . esc_html( $stat['email'] ) . '</small>';
+					$view_url = add_query_arg( array( 'screen' => 'customer-devices', 'job_customer' => $stat['customer_id'] ), get_the_permalink() );
+					$stats_html .= '<a href="' . esc_url( $view_url ) . '" class="stretched-link"></a>';
+				}
+				
+				$stats_html .= '</div>';
+				$stats_html .= '</div>';
+				$stats_html .= '</div>';
+			}
+			$stats_html .= '</div>';
+		}
+		
+		// Generate filters HTML
+		$filters_html = '';
+		$filters_html .= '<div class="card mb-4">';
+		$filters_html .= '<div class="card-body">';
+		$filters_html .= '<form method="get" action="" class="row g-3">';
+		$filters_html .= '<input type="hidden" name="screen" value="customer-devices" />';
+		
+		// Search input
+		$filters_html .= '<div class="col-md-3">';
+		$filters_html .= '<div class="input-group">';
+		$filters_html .= '<span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>';
+		$filters_html .= '<input type="text" class="form-control border-start-0" name="device_search" id="deviceSearch" ';
+		$filters_html .= 'value="' . ( isset( $_GET['device_search'] ) ? esc_attr( sanitize_text_field( $_GET['device_search'] ) ) : '' ) . '" ';
+		$filters_html .= 'placeholder="' . sprintf( esc_attr__( 'Search %s...', 'computer-repair-shop' ), strtolower( $wc_device_label ) ) . '">';
+		$filters_html .= '</div>';
+		$filters_html .= '</div>';
+		
+		// Device filter
+		$filters_html .= '<div class="col-md-3">';
+		if ( wcrb_use_woo_as_devices() == 'YES' ) {
+			$theSearchClass = ( ! empty( get_option('wcrb_special_PR_Search_class') ) ) ? get_option('wcrb_special_PR_Search_class') : 'bc-product-search';
+			
+			$filters_html .= '<select name="device_post_id" id="rep_devices" data-display_stock="true" data-exclude_type="variable" data-security="' . wp_create_nonce( 'search-products' ) . '" ';
+			$filters_html .= 'class="' . esc_attr( $theSearchClass ) . ' form-select">';
+			$filters_html .= '<option value="">' . esc_html( $sing_device_label ) . ' ' . esc_html__( '(All)', 'computer-repair-shop' ) . '</option>';
+			$filters_html .= '</select>';
+		} else {
+			$device_post_id = isset( $_GET["device_post_id"] ) ? sanitize_text_field( $_GET["device_post_id"] ) : "";
+			$optionsGenerated = wc_generate_device_options( $device_post_id );
+			$filters_html .= '<select id="rep_devices" name="device_post_id" class="form-select">';
+			$filters_html .= '<option value="All">' . esc_html( $sing_device_label ) . ' ' . esc_html__( '(All)', 'computer-repair-shop' ) . '</option>';
+			$filters_html .= $optionsGenerated;
+			$filters_html .= '</select>';
+		}
+		$filters_html .= '</div>';
+		
+		// Customer filter (admin/technician only)
+		if ( $is_admin || in_array( 'technician', $user_roles ) ) {
+			$filters_html .= '<div class="col-md-3">';
+			$current_job_customer = isset( $_GET['job_customer'] ) ? sanitize_text_field( $_GET['job_customer'] ) : '';
+			$optionsGenerated = wcrb_return_customer_select_options( $current_job_customer, 'job_customer', 'updatenone' );
+			$filters_html .= $optionsGenerated;
+			$filters_html .= '</div>';
+		}
+		
+		// Action buttons
+		$filters_html .= '<div class="col-md-3">';
+		$filters_html .= '<div class="d-flex gap-2">';
+		$filters_html .= '<a href="' . esc_url( add_query_arg( 'screen', 'customer-devices', get_the_permalink() ) ) . '" ';
+		$filters_html .= 'class="btn btn-outline-secondary" id="clearDeviceFilters">';
+		$filters_html .= '<i class="bi bi-arrow-clockwise"></i>';
+		$filters_html .= '</a>';
+		$filters_html .= '<button type="submit" class="btn btn-primary" id="applyDeviceFilters">';
+		$filters_html .= '<i class="bi bi-funnel"></i> ' . esc_html__( 'Filter', 'computer-repair-shop' );
+		$filters_html .= '</button>';
+		$filters_html .= '</div>';
+		$filters_html .= '</div>';
+		
+		$filters_html .= '</form>';
+		$filters_html .= '</div>';
+		$filters_html .= '</div>';
+		
+		// Get devices for current page
+		$select_query = "
+			SELECT 
+				c.*,
+				u.display_name,
+				u.user_email,
+				u.user_login
+			FROM `{$computer_repair_customer_devices}` c
+			LEFT JOIN {$wpdb->users} u ON c.customer_id = u.ID
+			{$where_clause}
+			ORDER BY c.`device_id` DESC
+			LIMIT %d OFFSET %d
+		";
+		
+		$query_params[] = $devices_per_page;
+		$query_params[] = $offset;
+		
+		$select_query = $wpdb->prepare( $select_query, $query_params );
+		$select_results = $wpdb->get_results( $select_query );
+		
+		// Generate table rows
+		$rows_html = '';
+		if ( empty( $select_results ) ) {
+			$rows_html .= '<tr>';
+			$rows_html .= '<td colspan="' . ( $is_admin ? '8' : '6' ) . '" class="text-center py-5">';
+			$rows_html .= '<i class="bi bi-device-hdd display-1 text-muted"></i>';
+			$rows_html .= '<h4 class="text-muted mt-3">' . sprintf( esc_html__( 'No %s found!', 'computer-repair-shop' ), strtolower( $wc_device_label ) ) . '</h4>';
+			if ( $is_admin && ! isset( $_GET['job_customer'] ) ) {
+				$rows_html .= '<p class="text-muted">' . esc_html__( 'Try filtering by customer or search term.', 'computer-repair-shop' ) . '</p>';
+			}
+			$rows_html .= '</td>';
+			$rows_html .= '</tr>';
+		} else {
+			foreach ( $select_results as $item ) {
+				$device_id = $item->device_id;
+				$device_post_id = $item->device_post_id;
+				$device_label = $item->device_label;
+				$serial_number = $item->serial_nuumber;
+				$pint_code = $item->pint_code;
+				$customer_id = $item->customer_id;
+				$customer_name = $item->display_name ?: __( 'Customer #', 'computer-repair-shop' ) . $customer_id;
+				
+				$rows_html .= '<tr>';
+				$rows_html .= '<td class="ps-4"><strong>#' . esc_html( $device_id ) . '</strong></td>';
+				$rows_html .= '<td><strong>' . esc_html( $device_label ) . '</strong></td>';
+				$rows_html .= '<td>';
+				if ( ! empty( $serial_number ) ) {
+					$rows_html .= '<span class="badge bg-light text-dark border">' . esc_html( $serial_number ) . '</span>';
+				} else {
+					$rows_html .= '<span class="text-muted">-</span>';
+				}
+				$rows_html .= '</td>';
+				$rows_html .= '<td>';
+				if ( ! empty( $pint_code ) ) {
+					$rows_html .= '<span class="badge bg-info">' . esc_html( $pint_code ) . '</span>';
+				} else {
+					$rows_html .= '<span class="text-muted">-</span>';
+				}
+				$rows_html .= '</td>';
+				
+				// Device details column (shows device post details if available)
+				$rows_html .= '<td>';
+				if ( ! empty( $device_post_id ) && get_post_status( $device_post_id ) ) {
+					$device_post = get_post( $device_post_id );
+					if ( $device_post ) {
+						$rows_html .= '<a href="' . get_edit_post_link( $device_post_id ) . '" target="_blank" class="text-decoration-none">';
+						$rows_html .= '<span class="badge bg-secondary">' . esc_html( $device_post->post_title ) . '</span>';
+						$rows_html .= '</a>';
+					}
+				} else {
+					$rows_html .= '<span class="text-muted">-</span>';
+				}
+				$rows_html .= '</td>';
+				
+				if ( $is_admin ) {
+					// Customer details column
+					$rows_html .= '<td>';
+					if ( ! empty( $customer_id ) ) {
+						$user = get_user_by( 'id', $customer_id );
+						if ( $user ) {
+							$phone_number = get_user_meta( $customer_id, "billing_phone", true );
+							$billing_tax = get_user_meta( $customer_id, "billing_tax", true );
+							$company = get_user_meta( $customer_id, "billing_company", true );
+							
+							$first_name = empty( $user->first_name ) ? "" : $user->first_name;
+							$last_name = empty( $user->last_name ) ? "" : $user->last_name;
+							$theFullName = $first_name . ' ' . $last_name;
+							$email = empty( $user->user_email ) ? "" : $user->user_email;
+							
+							$rows_html .= '<div class="customer-info">';
+							$rows_html .= '<div class="fw-medium">' . esc_html( $theFullName ) . '</div>';
+							
+							if ( ! empty( $phone_number ) ) {
+								$rows_html .= '<small class="d-block text-muted">';
+								$rows_html .= '<i class="bi bi-telephone me-1"></i>' . esc_html( $phone_number );
+								$rows_html .= '</small>';
+							}
+							
+							if ( ! empty( $email ) ) {
+								$rows_html .= '<small class="d-block text-muted">';
+								$rows_html .= '<i class="bi bi-envelope me-1"></i>' . esc_html( $email );
+								$rows_html .= '</small>';
+							}
+							
+							if ( ! empty( $company ) ) {
+								$rows_html .= '<small class="d-block text-muted">';
+								$rows_html .= '<i class="bi bi-building me-1"></i>' . esc_html( $company );
+								$rows_html .= '</small>';
+							}
+							
+							if ( ! empty( $billing_tax ) ) {
+								$rows_html .= '<small class="d-block text-muted">';
+								$rows_html .= '<i class="bi bi-card-text me-1"></i>' . esc_html__( 'Tax ID:', 'computer-repair-shop' ) . ' ' . esc_html( $billing_tax );
+								$rows_html .= '</small>';
+							}
+							
+							$rows_html .= '</div>';
+						}
+					} else {
+						$rows_html .= '<span class="text-muted">-</span>';
+					}
+					$rows_html .= '</td>';
+				}
+				
+				// Booking button
+				$booking_btn = '';
+				$_bookpageid = get_option( 'wc_rb_device_booking_page_id' );
+				
+				if ( ! empty( $_bookpageid ) && $_bookpageid > 0 ) {
+					$booking_url = get_permalink( $_bookpageid );
+					$query_args = array();
+					
+					if ( ! empty( $device_post_id ) ) {
+						$_typeid = $this->get_device_term_id_for_post( $device_post_id, 'device_type' );
+						$_brandid = $this->get_device_term_id_for_post( $device_post_id, 'device_brand' );
+						
+						if ( $_typeid ) $query_args['wcrb_selected_type'] = $_typeid;
+						if ( $_brandid ) $query_args['wcrb_selected_brand'] = $_brandid;
+						$query_args['wcrb_selected_device'] = $device_post_id;
+					}
+					
+					if ( ! empty( $serial_number ) ) $query_args['serial_number'] = $serial_number;
+					if ( ! empty( $pint_code ) ) $query_args['pincode'] = $pint_code;
+					if ( ! empty( $customer_id ) ) $query_args['customer'] = $customer_id;
+					
+					$final_url = add_query_arg( $query_args, $booking_url );
+					
+					$booking_btn = '<a href="' . esc_url( $final_url ) . '" target="_blank" ';
+					$booking_btn .= 'class="btn btn-sm btn-success d-inline-flex align-items-center">';
+					$booking_btn .= '<i class="bi bi-tools me-1"></i>';
+					$booking_btn .= esc_html__( 'Book Repair', 'computer-repair-shop' );
+					$booking_btn .= '</a>';
+				} else {
+					$booking_btn = '<span class="badge bg-warning">' . esc_html__( 'Booking unavailable', 'computer-repair-shop' ) . '</span>';
+				}
+				
+				$rows_html .= '<td class="text-end pe-4">';
+				$rows_html .= $booking_btn;
+				$rows_html .= '</td>';
+				
+				$rows_html .= '</tr>';
+			}
+		}
+		
+		// Generate pagination
+		$pagination_html = '';
+		$total_pages = ceil( $total_devices / $devices_per_page );
+		
+		if ( $total_pages > 1 ) {
+			$showing_start = $offset + 1;
+			$showing_end = min( $offset + $devices_per_page, $total_devices );
+			$current_url = add_query_arg( $_GET, get_the_permalink() );
+			
+			$pagination_html .= '<div class="card-footer">';
+			$pagination_html .= '<div class="d-flex justify-content-between align-items-center">';
+			$pagination_html .= '<div class="text-muted">';
+			$pagination_html .= sprintf( 
+				esc_html__( 'Showing %1$s to %2$s of %3$s %4$s', 'computer-repair-shop' ),
+				$showing_start,
+				$showing_end,
+				$total_devices,
+				strtolower( $wc_device_label )
+			);
+			$pagination_html .= '</div>';
+			
+			$pagination_html .= '<nav><ul class="pagination mb-0">';
+			
+			// Previous button
+			if ( $current_page > 1 ) {
+				$prev_url = add_query_arg( 'devices_page', $current_page - 1, $current_url );
+				$pagination_html .= '<li class="page-item"><a class="page-link" href="' . esc_url( $prev_url ) . '">';
+				$pagination_html .= '<i class="bi bi-chevron-left"></i></a></li>';
+			} else {
+				$pagination_html .= '<li class="page-item disabled"><a class="page-link" href="#" tabindex="-1" aria-disabled="true">';
+				$pagination_html .= '<i class="bi bi-chevron-left"></i></a></li>';
+			}
+			
+			// Page numbers
+			for ( $i = 1; $i <= $total_pages; $i++ ) {
+				if ( $i == 1 || $i == $total_pages || ( $i >= $current_page - 2 && $i <= $current_page + 2 ) ) {
+					$page_url = add_query_arg( 'devices_page', $i, $current_url );
+					$active_class = ( $i == $current_page ) ? ' active' : '';
+					$pagination_html .= '<li class="page-item' . $active_class . '">';
+					$pagination_html .= '<a class="page-link" href="' . esc_url( $page_url ) . '">' . $i . '</a></li>';
+				} elseif ( $i == $current_page - 3 || $i == $current_page + 3 ) {
+					$pagination_html .= '<li class="page-item disabled"><span class="page-link">...</span></li>';
+				}
+			}
+			
+			// Next button
+			if ( $current_page < $total_pages ) {
+				$next_url = add_query_arg( 'devices_page', $current_page + 1, $current_url );
+				$pagination_html .= '<li class="page-item"><a class="page-link" href="' . esc_url( $next_url ) . '">';
+				$pagination_html .= '<i class="bi bi-chevron-right"></i></a></li>';
+			} else {
+				$pagination_html .= '<li class="page-item disabled"><a class="page-link" href="#">';
+				$pagination_html .= '<i class="bi bi-chevron-right"></i></a></li>';
+			}
+			
+			$pagination_html .= '</ul></nav>';
+			$pagination_html .= '</div>';
+			$pagination_html .= '</div>';
+		}
+		
+		return array(
+			'stats' => $stats_html,
+			'filters' => $filters_html,
+			'rows' => $rows_html,
+			'pagination' => $pagination_html
+		);
+	}
+
 	function list_customer_devices( $view ) {
 		global $wpdb;
 

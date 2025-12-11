@@ -652,18 +652,28 @@ class WCRB_MY_ACCOUNT {
 				$error = 1;
 		endif;
 
-		$customer_id = get_current_user_id();
+		$customer_id = '';
+		if ( isset( $_POST['devicecustomer'] ) && ! empty( $_POST['devicecustomer'] ) ) {
+			$current_user = wp_get_current_user();
+			$role         = $current_user->roles[0] ?? 'guest';
+
+			if ( $role == 'administrator' || $role == 'store_manager' ) : 
+				$customer_id = sanitize_text_field( $_POST['devicecustomer'] );
+			endif;
+		}
+		
+		$customer_id = ( empty( $customer_id ) ) ? get_current_user_id() : $customer_id;
 
 		if ( empty( $customer_id ) ) {
 			$message = esc_html__( 'Missing customer', 'computer-repair-shop' );
 			$error = 1;
 		}
 
-		$wc_device_brand_label = ( empty( get_option( 'wc_device_brand_label' ) ) ) ? esc_html__( 'Device Brand', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label' );
-		$wc_device_type_label = ( empty( get_option( 'wc_device_type_label' ) ) ) ? esc_html__( 'Device Type', 'computer-repair-shop' ) : get_option( 'wc_device_type_label' );
+		$wc_device_brand_label 	 = ( empty( get_option( 'wc_device_brand_label' ) ) ) ? esc_html__( 'Device Brand', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label' );
+		$wc_device_type_label 	 = ( empty( get_option( 'wc_device_type_label' ) ) ) ? esc_html__( 'Device Type', 'computer-repair-shop' ) : get_option( 'wc_device_type_label' );
 		$wc_device_id_imei_label = ( empty( get_option( 'wc_device_id_imei_label' ) ) ) ? esc_html__( 'ID/IMEI', 'computer-repair-shop' ) : get_option( 'wc_device_id_imei_label' );
-		$wc_pin_code_label = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
-		$wc_device_label 	   = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
+		$wc_pin_code_label 		 = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
+		$wc_device_label 	     = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 		
 		$error = 0;
 		//Process my device
@@ -706,16 +716,36 @@ class WCRB_MY_ACCOUNT {
 					//Insert post and retrive id.
 					$post_arr = array(
 						'post_title'   => $device_name,
-						'post_type'	   => 'rep_devices',
+						'post_type'    => 'rep_devices',
 						'post_content' => '',
 						'post_status'  => 'draft',
 						'post_author'  => $customer_id,
-						'tax_input'    => array(
-							'device_brand' => array( $manufacture ),
-							'device_type'  => array( $devicetype ),
-						)
 					);
 					$device_post_id = wp_insert_post( $post_arr );
+					
+					// Now set the taxonomy terms
+					if ( $device_post_id && ! is_wp_error( $device_post_id ) ) {
+						if ( ! empty( $manufacture ) ) {
+							// Check if $manufacture is numeric (ID) or string (name/slug)
+							if ( is_numeric( $manufacture ) ) {
+								// It's a numeric ID, pass as integer
+								wp_set_object_terms( $device_post_id, (int)$manufacture, 'device_brand', false );
+							} else {
+								// It's a name/slug, pass as string
+								wp_set_object_terms( $device_post_id, $manufacture, 'device_brand', false );
+							}
+						}
+						if ( ! empty( $devicetype ) ) {
+							// Check if $devicetype is numeric (ID) or string (name/slug)
+							if ( is_numeric( $devicetype ) ) {
+								// It's a numeric ID, pass as integer
+								wp_set_object_terms( $device_post_id, (int)$devicetype, 'device_type', false );
+							} else {
+								// It's a name/slug, pass as string
+								wp_set_object_terms( $device_post_id, $devicetype, 'device_type', false );
+							}
+						}
+					}
 				}
 
 				$device_label = return_device_label( $device_post_id );

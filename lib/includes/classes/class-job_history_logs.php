@@ -97,81 +97,7 @@ class WCRB_JOB_HISTORY_LOGS {
                         <div class="note_content">
                             <p> ' . $name;
 
-            if ( $field == '_wc_device_data' ) {
-                if ( !empty( $change_detail ) ) {
-                    $change_detail = unserialize($change_detail);
-
-                    $counter = 0;
-                    foreach ( $change_detail as $device_detail ) {
-                        $content .= ( $counter != 0 ) ? '<br>' : '';
-
-                        $content .= '<strong> ';
-                        $content .= ( isset( $device_detail['device_post_id'] ) ) ? return_device_label( $device_detail['device_post_id'] ) . ' | ' : '';
-                        $content .= ( isset( $device_detail['device_id'] ) ) ? $device_detail['device_id'] . ' | ' : '';
-                        if ( $type_display != 'hide' ) {
-                            $content .= ( isset( $device_detail['device_login'] ) ) ? $device_detail['device_login'] . ' | ' : '';
-                        }
-                        $content .= ( isset( $device_detail['device_note'] ) ) ? $device_detail['device_note'] : '';
-                        $content .= '</strong>';
-
-                        $counter++;
-                    }
-                }
-            } elseif ( $field == '_wc_job_extra_items' ) {
-                if ( ! empty( $change_detail ) ) {
-                    $change_details = unserialize( $change_detail );
-                    $change_detail = '';
-
-                    foreach ( $change_details as $change_detail ) {
-                        $Hformated_date =  ( isset( $change_detail['date'] ) ) ? date( $date_format, strtotime( $change_detail['date'] ) ) : '';
-                        $Hformated_time = ( isset( $change_detail['date'] ) ) ? date( $time_format, strtotime( $change_detail['date'] ) ) : '';
-
-                        $content .= ( isset( $change_detail['date'] ) ) ? ' { <strong>' . esc_html__( 'Date', 'computer-repair-shop' ) . '</strong> : ' . $Hformated_date . ' ' . $Hformated_time . ' } ' : '';
-                        $content .= ( isset( $change_detail['label'] ) ) ? ' { <strong>' . esc_html__( 'label', 'computer-repair-shop' ) . '</strong> : ' . $change_detail['label'] . ' } ' : '';
-                        $content .= ( isset( $change_detail['detail'] ) ) ? ' { <strong>' . esc_html__( 'detail', 'computer-repair-shop' ) . '</strong> : ' . $change_detail['detail'] . ' } ' : '';
-                        $content .= ( isset( $change_detail['description'] ) ) ? ' { <strong>' . esc_html__( 'description', 'computer-repair-shop' ) . '</strong> : ' . $change_detail['description'] . ' } ' : '';
-                        $content .= ( isset( $change_detail['type'] ) ) ? ' { <strong>' . esc_html__( 'type', 'computer-repair-shop' ) . '</strong> : ' . $change_detail['type'] . ' } ' : '';
-                        $content .= ( isset( $change_detail['visibility'] ) ) ? ' { <strong>' . esc_html__( 'visibility', 'computer-repair-shop' ) . '</strong> : ' . $change_detail['visibility'] . ' } ' : '';
-                    }
-                }
-            } elseif ( $field == 'payment_table' ) {
-                if ( ! empty( $change_detail ) ) {
-                    global $PAYMENT_STATUS_OBJ;
-                    $change_detail = unserialize( $change_detail );
-
-                    $Hformated_date =  date( $date_format, strtotime( $change_detail['date'] ) );
-                    $Hformated_time =  date( $time_format, strtotime( $change_detail['date'] ) );
-
-                    $receiv_info 	= get_userdata( $change_detail['receiver_id'] );
-                    $theName 		= $receiv_info->first_name;
-                    $theName 		.= ' ' . $receiv_info->last_name;
-
-                    $theName		= ( empty( $theName ) ) ? $receiv_info->user_login : $theName;
-
-                    $content .= ' { <strong>' . esc_html__( 'Date', 'computer-repair-shop' ) . '</strong> : ' . $Hformated_date . ' ' . $Hformated_time . ' } ';
-                    $content .= ' { <strong>' . esc_html__( 'Receiver', 'computer-repair-shop' ) . '</strong> : ' . $theName . ' } ';
-                    $content .= ' { <strong>' . esc_html__( 'Method', 'computer-repair-shop' ) . '</strong> : ' . $PAYMENT_STATUS_OBJ->wc_payment_method_label( $change_detail['method'] ) . ' } ';
-                    $content .= ' { <strong>' . esc_html__( 'Payment Status', 'computer-repair-shop' ) . '</strong> : ' . wc_return_payment_status( $change_detail['payment_status'] ) . ' } ';
-                    $wc_note_label = ( empty( get_option( 'wc_note_label' ) ) ) ? esc_html__( 'Note', 'computer-repair-shop' ) : get_option( 'wc_note_label' );
-                    $content .= ' { <strong>' . esc_html( $wc_note_label ) . '</strong> : ' . stripslashes( $change_detail['note'] ) . ' } ';
-                    $content .= ' { <strong>' . esc_html__( 'Amount', 'computer-repair-shop' ) . '</strong> : ' . wc_cr_currency_format( $change_detail['amount'] ) . ' } ';
-                }
-            } elseif( $field == 'stock_management' ) {
-                if ( ! empty( $change_detail ) ) {
-                    $change_detail = unserialize( $change_detail );
-
-                    if ( is_array( $change_detail ) ) {
-                        foreach( $change_detail as $change_arr ) {
-                            $productID = ( isset( $change_arr['product_id'] ) ) ? $change_arr['product_id'] : '';
-                            $qty 	   = ( isset( $change_arr['qty'] ) ) ? $change_arr['qty'] : '';
-                            $content .= ' { <strong>' . esc_html__( 'Product Id', 'computer-repair-shop' ) . ' </strong> : ' . $productID . ', ';
-                            $content .= ' <strong>' . esc_html__( 'Qty', 'computer-repair-shop' ) . ' </strong> : ' . $qty . '}, ';
-                        }
-                    }
-                }
-            } else {
-                $content .= '<strong> '.$change_detail.'</strong>';
-            }
+            $content .= $this->return_change_detail_by_field( $change_detail, $field, $type );
 
             if($type_display != 'hide'): 
                 $content .= '<span class="typelabel">'.$type.'</span>';
@@ -187,6 +113,99 @@ class WCRB_JOB_HISTORY_LOGS {
                         </p></li>';
         }//EndForEach
         return (!empty($content)) ? $content : esc_html__("No history found.", "computer-repair-shop");
+    }
+
+    function return_change_detail_by_field( $change_detail, $field, $type ) {
+
+        if ( empty( $change_detail ) && empty( $field ) ) {
+            return;
+        }
+
+        $date_format	= get_option( 'date_format' );
+        $time_format	= get_option( 'time_format' );
+
+
+        $type_display  = ( $type == "public" ) ? "hide" : "show";
+
+        $content = '';
+
+        if ( $field == '_wc_device_data' ) {
+            if ( !empty( $change_detail ) ) {
+                $change_detail = unserialize($change_detail);
+
+                $counter = 0;
+                foreach ( $change_detail as $device_detail ) {
+                    $content .= ( $counter != 0 ) ? '<br>' : '';
+
+                    $content .= '<strong> ';
+                    $content .= ( isset( $device_detail['device_post_id'] ) ) ? return_device_label( $device_detail['device_post_id'] ) . ' | ' : '';
+                    $content .= ( isset( $device_detail['device_id'] ) ) ? $device_detail['device_id'] . ' | ' : '';
+                    if ( $type_display != 'hide' ) {
+                        $content .= ( isset( $device_detail['device_login'] ) ) ? $device_detail['device_login'] . ' | ' : '';
+                    }
+                    $content .= ( isset( $device_detail['device_note'] ) ) ? $device_detail['device_note'] : '';
+                    $content .= '</strong>';
+
+                    $counter++;
+                }
+            }
+        } elseif ( $field == '_wc_job_extra_items' ) {
+            if ( ! empty( $change_detail ) ) {
+                $change_details = unserialize( $change_detail );
+                $change_detail = '';
+
+                foreach ( $change_details as $change_detail ) {
+                    $Hformated_date =  ( isset( $change_detail['date'] ) ) ? date( $date_format, strtotime( $change_detail['date'] ) ) : '';
+                    $Hformated_time = ( isset( $change_detail['date'] ) ) ? date( $time_format, strtotime( $change_detail['date'] ) ) : '';
+
+                    $content .= ( isset( $change_detail['date'] ) ) ? ' { <strong>' . esc_html__( 'Date', 'computer-repair-shop' ) . '</strong> : ' . $Hformated_date . ' ' . $Hformated_time . ' } ' : '';
+                    $content .= ( isset( $change_detail['label'] ) ) ? ' { <strong>' . esc_html__( 'label', 'computer-repair-shop' ) . '</strong> : ' . $change_detail['label'] . ' } ' : '';
+                    $content .= ( isset( $change_detail['detail'] ) ) ? ' { <strong>' . esc_html__( 'detail', 'computer-repair-shop' ) . '</strong> : ' . $change_detail['detail'] . ' } ' : '';
+                    $content .= ( isset( $change_detail['description'] ) ) ? ' { <strong>' . esc_html__( 'description', 'computer-repair-shop' ) . '</strong> : ' . $change_detail['description'] . ' } ' : '';
+                    $content .= ( isset( $change_detail['type'] ) ) ? ' { <strong>' . esc_html__( 'type', 'computer-repair-shop' ) . '</strong> : ' . $change_detail['type'] . ' } ' : '';
+                    $content .= ( isset( $change_detail['visibility'] ) ) ? ' { <strong>' . esc_html__( 'visibility', 'computer-repair-shop' ) . '</strong> : ' . $change_detail['visibility'] . ' } ' : '';
+                }
+            }
+        } elseif ( $field == 'payment_table' ) {
+            if ( ! empty( $change_detail ) ) {
+                global $PAYMENT_STATUS_OBJ;
+                $change_detail = unserialize( $change_detail );
+
+                $Hformated_date =  date( $date_format, strtotime( $change_detail['date'] ) );
+                $Hformated_time =  date( $time_format, strtotime( $change_detail['date'] ) );
+
+                $receiv_info 	= get_userdata( $change_detail['receiver_id'] );
+                $theName 		= $receiv_info->first_name;
+                $theName 		.= ' ' . $receiv_info->last_name;
+
+                $theName		= ( empty( $theName ) ) ? $receiv_info->user_login : $theName;
+
+                $content .= ' { <strong>' . esc_html__( 'Date', 'computer-repair-shop' ) . '</strong> : ' . $Hformated_date . ' ' . $Hformated_time . ' } ';
+                $content .= ' { <strong>' . esc_html__( 'Receiver', 'computer-repair-shop' ) . '</strong> : ' . $theName . ' } ';
+                $content .= ' { <strong>' . esc_html__( 'Method', 'computer-repair-shop' ) . '</strong> : ' . $PAYMENT_STATUS_OBJ->wc_payment_method_label( $change_detail['method'] ) . ' } ';
+                $content .= ' { <strong>' . esc_html__( 'Payment Status', 'computer-repair-shop' ) . '</strong> : ' . wc_return_payment_status( $change_detail['payment_status'] ) . ' } ';
+                $wc_note_label = ( empty( get_option( 'wc_note_label' ) ) ) ? esc_html__( 'Note', 'computer-repair-shop' ) : get_option( 'wc_note_label' );
+                $content .= ' { <strong>' . esc_html( $wc_note_label ) . '</strong> : ' . stripslashes( $change_detail['note'] ) . ' } ';
+                $content .= ' { <strong>' . esc_html__( 'Amount', 'computer-repair-shop' ) . '</strong> : ' . wc_cr_currency_format( $change_detail['amount'] ) . ' } ';
+            }
+        } elseif( $field == 'stock_management' ) {
+            if ( ! empty( $change_detail ) ) {
+                $change_detail = unserialize( $change_detail );
+
+                if ( is_array( $change_detail ) ) {
+                    foreach( $change_detail as $change_arr ) {
+                        $productID = ( isset( $change_arr['product_id'] ) ) ? $change_arr['product_id'] : '';
+                        $qty 	   = ( isset( $change_arr['qty'] ) ) ? $change_arr['qty'] : '';
+                        $content .= ' { <strong>' . esc_html__( 'Product Id', 'computer-repair-shop' ) . ' </strong> : ' . $productID . ', ';
+                        $content .= ' <strong>' . esc_html__( 'Qty', 'computer-repair-shop' ) . ' </strong> : ' . $qty . '}, ';
+                    }
+                }
+            }
+        } else {
+            $content .= '<strong> '.$change_detail.'</strong>';
+        }
+
+        return $content;
     }
 
     /**
@@ -350,6 +369,35 @@ class WCRB_JOB_HISTORY_LOGS {
             $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
                 $wpdb->prepare($insert_query, array( $datetime, $new_job_id, $name, $type, $field, $change_detail, $user_id))
             );
+        }
+    }
+
+    /**
+     * Helper function to get time ago string
+     */
+    function get_time_ago($time) {
+        $time_difference = time() - $time;
+        
+        if ($time_difference < 1) {
+            return esc_html__('just now', 'computer-repair-shop');
+        }
+        
+        $condition = array(
+            12 * 30 * 24 * 60 * 60 => esc_html__('year', 'computer-repair-shop'),
+            30 * 24 * 60 * 60      => esc_html__('month', 'computer-repair-shop'),
+            24 * 60 * 60           => esc_html__('day', 'computer-repair-shop'),
+            60 * 60                => esc_html__('hour', 'computer-repair-shop'),
+            60                     => esc_html__('minute', 'computer-repair-shop'),
+            1                      => esc_html__('second', 'computer-repair-shop')
+        );
+        
+        foreach ($condition as $secs => $str) {
+            $d = $time_difference / $secs;
+            
+            if ($d >= 1) {
+                $t = round($d);
+                return $t . ' ' . $str . ($t > 1 ? 's' : '') . ' ' . esc_html__('ago', 'computer-repair-shop');
+            }
         }
     }
 }

@@ -183,6 +183,9 @@ Job Details are listed below.
             $approve_url = add_query_arg( $appro_params, $page_link );
             $reject_url = add_query_arg( $reje_params, $page_link );
 
+            $approve_url = wcrb_create_short_url( $approve_url, $slug = null );
+            $reject_url = wcrb_create_short_url( $reject_url, $slug = null );
+
             $start_approve_estimate_link = '<a href="' . esc_url( $approve_url ) . '">';
             $end_approve_estimate_link = '</a>';
             $start_reject_estimate_link = '<a href="' . esc_url( $reject_url ) . '">';

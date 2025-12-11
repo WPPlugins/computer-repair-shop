@@ -25,6 +25,36 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$computer_repair_reminder_logs   = $wpdb->prefix.'wc_cr_reminder_logs';
 			$computer_repair_customer_devices = $wpdb->prefix.'wc_cr_customer_devices';
 			$computer_repair_feedback_log 	  = $wpdb->prefix.'wc_cr_feedback_log';
+			$computer_repair_time_logs 		  = $wpdb->prefix . 'wc_cr_time_logs';
+
+			$sql = 'CREATE TABLE IF NOT EXISTS ' . $computer_repair_time_logs . '(
+				`log_id` bigint(20) NOT NULL AUTO_INCREMENT,
+				`start_time` datetime NOT NULL,
+				`end_time` datetime NULL,
+				`time_type` varchar(50) NOT NULL,
+				`activity` varchar(100) NOT NULL,
+				`priority` varchar(20) NOT NULL DEFAULT "medium",
+				`work_description` text NOT NULL,
+				`technician_id` bigint(20) NOT NULL,
+				`job_id` bigint(20) NOT NULL,
+				`device_data` text NULL,
+				`log_state` varchar(20) NOT NULL DEFAULT "pending",
+				`total_minutes` int(11) NULL,
+				`hourly_rate` decimal(10,2) NULL,
+				`hourly_cost` decimal(10,2) NULL,
+				`is_billable` tinyint(1) DEFAULT 1,
+				`approved_by` bigint(20) NULL,
+				`approved_at` datetime NULL,
+				`rejection_reason` text NULL,
+				`created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+				PRIMARY KEY (`log_id`),
+				KEY `idx_technician_id` (`technician_id`),
+				KEY `idx_job_id` (`job_id`),
+				KEY `idx_start_time` (`start_time`),
+				KEY `idx_log_state` (`log_state`),
+				KEY `idx_activity` (`activity`)
+			) ' . $charset_collate . ';';
+			dbDelta( $sql );
 						
 			$sql = 'CREATE TABLE IF NOT EXISTS '.$computer_repair_customer_devices.'(
 				`device_id` bigint(20) NOT NULL AUTO_INCREMENT,

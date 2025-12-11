@@ -1481,4 +1481,705 @@ Thank you again for your business!';
 			//Query Ends
 		}
 	}
+    
+	function generate_star_rating( $rating ) {
+		$rating = intval( $rating );
+		$stars_html = '';
+		
+		$stars_html .= '<div class="star-rating d-inline-block">';
+		for ( $i = 1; $i <= 5; $i++ ) {
+			if ( $i <= $rating ) {
+				$stars_html .= '<i class="bi bi-star-fill text-warning"></i>';
+			} else {
+				$stars_html .= '<i class="bi bi-star text-muted"></i>';
+			}
+		}
+		$stars_html .= '</div>';
+		$stars_html .= '<small class="text-muted ms-1">(' . esc_html( $rating ) . '/5)</small>';
+		
+		return $stars_html;
+	}
+
+	function list_customer_reviews_bootstrap( $view = 'frontend' ) {
+		global $wpdb;
+		
+		if ( ! is_user_logged_in() ) {
+			return array(
+				'stats'      => '',
+				'filters'    => '',
+				'rows'       => '<tr><td colspan="9" class="text-center py-5">' . esc_html__( 'You are not logged in.', 'computer-repair-shop' ) . '</td></tr>',
+				'pagination' => ''
+			);
+		}
+		$jobs_manager    = WCRB_JOBS_MANAGER::getInstance();
+
+		$current_user = wp_get_current_user();
+		$user_id 	  = $current_user->ID;
+		$user_roles   = (array) $current_user->roles;
+		
+		// Determine user type
+		$is_admin_user = ! empty( array_intersect( array( 'administrator', 'store_manager', 'technician' ), $user_roles ) );
+		$is_customer   = in_array( 'customer', $user_roles );
+		$is_admin_view = $is_admin_user && $view === 'admin';
+		
+		// Setup pagination
+		$reviews_per_page = 20;
+		$current_page     = isset( $_GET['reviews_page'] ) ? max( 1, intval( $_GET['reviews_page'] ) ) : 1;
+		$offset           = ( $current_page - 1 ) * $reviews_per_page;
+		
+		// Get device labels
+		$sing_device_label = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
+		$casenumber_label = wcrb_get_label( 'casenumber', 'first' );
+		
+		// Initialize data arrays
+		$rows_html = '';
+		$total_items = 0;
+		
+		if ( $is_admin_user ) {
+			// ADMIN/STORE_MANAGER/TECHNICIAN VIEW: Show all reviews
+			
+			// Build query for reviews
+			$args = array(
+				'post_type'      => 'rep_reviews',
+				'posts_per_page' => $reviews_per_page,
+				'offset'         => $offset,
+				'post_status'    => 'publish',
+				'meta_query'     => array()
+			);
+			
+			// Apply filters
+			if ( isset( $_GET['review_search'] ) && ! empty( $_GET['review_search'] ) ) {
+				$search_term = sanitize_text_field( $_GET['review_search'] );
+				$args['s'] = $search_term;
+			}
+			
+			// Filter by rating
+			if ( isset( $_GET['rating_filter'] ) && ! empty( $_GET['rating_filter'] ) && $_GET['rating_filter'] != 'all' ) {
+				$rating = intval( $_GET['rating_filter'] );
+				$args['meta_query'][] = array(
+					'key'     => '_review_rating',
+					'value'   => $rating,
+					'compare' => '='
+				);
+			}
+
+			// Get reviews
+			$reviews_query = new WP_Query( $args );
+			$total_reviews = $reviews_query->found_posts;
+			$total_items   = $total_reviews;
+			
+			// Generate table rows for admin view
+			if ( ! $reviews_query->have_posts() ) {
+				$rows_html .= '<tr>';
+				$rows_html .= '<td colspan="9" class="text-center py-5">';
+				$rows_html .= '<i class="bi bi-star display-1 text-muted"></i>';
+				$rows_html .= '<h4 class="text-muted mt-3">' . esc_html__( 'No reviews found!', 'computer-repair-shop' ) . '</h4>';
+				$rows_html .= '</td>';
+				$rows_html .= '</tr>';
+			} else {
+				while ( $reviews_query->have_posts() ) {
+					$reviews_query->the_post();
+					$review_id = get_the_ID();
+					
+					// Get review data
+					$rating = get_post_meta( $review_id, '_review_rating', true );
+					$job_id = get_post_meta( $review_id, '_job_id', true );
+					$review_summary = get_post_meta( $review_id, '_review_feedback', true );
+					
+					// Get job data
+					$case_number = '';
+					$device_name = '';
+					$device_post_id = '';
+					$customer_id = 0;
+					$customer_name = '';
+					$order_date = '';
+					
+					if ( $job_id ) {
+						$case_number     = get_post_meta( $job_id, '_case_number', true );
+						$customer_id     = get_post_meta( $job_id, '_customer', true );
+						$order_date      = get_the_date( 'M d, Y', $job_id );
+
+						// Get device info
+						$device_post_id = get_post_meta( $job_id, '_device_post_id', true );
+						$current_devices = get_post_meta( $job_id, '_wc_device_data', true );
+						
+						$devicess = '';
+						if ( ! empty( $current_devices ) && is_array( $current_devices ) ) {
+							$counter = 0;
+							foreach( $current_devices as $device_data ) {
+								$devicess .= ( $counter != 0 ) ? '<br>' : '';                
+								$device_post_id = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
+								$device_id = ( isset( $device_data['device_id'] ) ) ? $device_data['device_id'] : '';
+								
+								$devicess .= return_device_label( $device_post_id );
+								$devicess .= ( ! empty( $device_id ) ) ? ' (' . esc_html( $device_id ) . ')' : '';
+								$counter++;
+							}
+						}
+						
+						// Get customer name
+						if ( $customer_id ) {
+							$user = get_user_by( 'id', $customer_id );
+							if ( $user ) {
+								$first_name = empty( $user->first_name ) ? "" : $user->first_name;
+								$last_name = empty( $user->last_name ) ? "" : $user->last_name;
+								$customer_name = trim( $first_name . ' ' . $last_name );
+								if ( empty( $customer_name ) ) {
+									$customer_name = $user->display_name;
+								}
+							}
+						}
+					}
+  
+					$rows_html .= '<tr>';
+					$rows_html .= '<td class="ps-4"><strong>#' . esc_html( $review_id ) . '</strong></td>';
+					
+					$job_data 	     = $jobs_manager->get_job_display_data( $job_id );
+					$_job_id  	     = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $job_id;
+
+					// Job ID
+					$rows_html .= '<td>';
+					if ( ! empty( $job_id ) ) {
+						$rows_html .= '<span class="badge bg-secondary">#' . esc_html( $_job_id ) . '</span>';
+					} else {
+						$rows_html .= '<span class="text-muted">-</span>';
+					}
+					$rows_html .= '</td>';
+					
+					// Case Number
+					$rows_html .= '<td>';
+					if ( ! empty( $case_number ) ) {
+						$rows_html .= '<span class="badge bg-primary">' . esc_html( $case_number ) . '</span>';
+					} else {
+						$rows_html .= '<span class="text-muted">-</span>';
+					}
+					$rows_html .= '</td>';
+					
+					// Device
+					$rows_html .= '<td>';
+					if ( ! empty( $devicess ) ) {
+						$rows_html .= '<strong>' . wp_kses_post( $devicess ) . '</strong>';
+					} else {
+						$rows_html .= '<span class="text-muted">-</span>';
+					}
+					$rows_html .= '</td>';
+					
+					// Order Date
+					$rows_html .= '<td>' . esc_html( $order_date ) . '</td>';
+					
+					// Rating
+					$rows_html .= '<td>';
+					$rows_html .= $this->generate_star_rating( $rating );
+					$rows_html .= '</td>';
+					
+					// Review Summary
+					$rows_html .= '<td>';
+					if ( ! empty( $review_summary ) ) {
+						$rows_html .= '<div class="text-truncate" style="max-width: 200px;" title="' . esc_attr( $review_summary ) . '">';
+						$rows_html .= esc_html( $review_summary );
+						$rows_html .= '</div>';
+					} else {
+						$rows_html .= '<span class="text-muted">' . esc_html__( 'No summary', 'computer-repair-shop' ) . '</span>';
+					}
+					$rows_html .= '</td>';
+					
+					// Customer Column
+					$rows_html .= '<td>';
+					if ( ! empty( $customer_name ) ) {
+						$rows_html .= '<div class="customer-info">';
+						$rows_html .= '<div class="fw-medium">' . esc_html( $customer_name ) . '</div>';
+						$rows_html .= '</div>';
+					} else {
+						$rows_html .= '<span class="text-muted">-</span>';
+					}
+					$rows_html .= '</td>';
+					
+					// Actions
+					$rows_html .= '<td class="text-end pe-4">';
+					
+					// View Review button
+					$_feedback_page = get_option( 'wc_rb_get_feedback_page_id' );
+					if ( ! empty( $_feedback_page ) && $job_id ) {
+						$page_link = wc_rb_return_get_feedback_link( '', $job_id );
+						$rows_html .= '<a href="' . esc_url( $page_link ) . '" target="_blank" ';
+						$rows_html .= 'class="btn btn-sm btn-outline-primary d-inline-flex align-items-center">';
+						$rows_html .= '<i class="bi bi-eye me-1"></i>';
+						$rows_html .= esc_html__( 'View', 'computer-repair-shop' );
+						$rows_html .= '</a>';
+					} else {
+						$rows_html .= '<span class="badge bg-warning">' . esc_html__( 'Unavailable', 'computer-repair-shop' ) . '</span>';
+					}
+					
+					$rows_html .= '</td>';
+					$rows_html .= '</tr>';
+				}
+				wp_reset_postdata();
+			}
+			
+		} elseif ( $is_customer ) {
+			// CUSTOMER VIEW: Show jobs they can review AND jobs they've already reviewed
+			
+			$selected_status = ( empty( get_option( 'wcrb_send_feedback_request_jobstatus' ) ) ) ? 'delivered' : get_option( 'wcrb_send_feedback_request_jobstatus' );
+			
+			// Query for customer's jobs with selected status
+			$meta_query_arr = array(
+				array(
+					'key'     => '_customer',
+					'value'   => $user_id,
+					'compare' => '=',
+				),
+				array(
+					'key'     => '_wc_order_status',
+					'value'   => sanitize_text_field( $selected_status ),
+					'compare' => '=',
+				)
+			);
+			
+			// WordPress Query for Rep Jobs
+			$jobs_args = array(
+				'post_type'      => 'rep_jobs',
+				'orderby'        => 'ID',
+				'order'          => 'DESC',
+				'posts_per_page' => $reviews_per_page,
+				'offset'         => $offset,
+				'post_status'    => array('publish'),
+				'meta_query'     => $meta_query_arr,
+			);
+			
+			$jobs_query = new WP_Query( $jobs_args );
+			$total_jobs = $jobs_query->found_posts;
+			$total_items = $total_jobs;
+			
+			if ( ! $jobs_query->have_posts() ) {
+				$rows_html .= '<tr>';
+				$rows_html .= '<td colspan="8" class="text-center py-5">';
+				$rows_html .= '<i class="bi bi-clipboard-check display-1 text-muted"></i>';
+				$rows_html .= '<h4 class="text-muted mt-3">' . esc_html__( 'No jobs available for review!', 'computer-repair-shop' ) . '</h4>';
+				$rows_html .= '<p class="text-muted">' . sprintf( 
+					esc_html__( 'Jobs with status "%s" will appear here for review.', 'computer-repair-shop' ), 
+					$selected_status 
+				) . '</p>';
+				$rows_html .= '</td>';
+				$rows_html .= '</tr>';
+			} else {
+				while ( $jobs_query->have_posts() ) {
+					$jobs_query->the_post();
+					$job_id = get_the_ID();
+					
+					// Get job data
+					$case_number = get_post_meta( $job_id, '_case_number', true );
+					$order_date = get_the_date( 'M d, Y', $job_id );
+					$order_total = wc_order_grand_total( $job_id, 'grand_total' );
+					$order_total = wc_cr_currency_format( $order_total );
+					
+					// Get device info
+					$device_post_id = get_post_meta( $job_id, '_device_post_id', true );
+					$current_devices = get_post_meta( $job_id, '_wc_device_data', true );
+					
+					$devicess = '';
+					if ( ! empty( $current_devices ) && is_array( $current_devices ) ) {
+						$counter = 0;
+						foreach( $current_devices as $device_data ) {
+							$devicess .= ( $counter != 0 ) ? '<br>' : '';                
+							$device_post_id = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
+							$device_id = ( isset( $device_data['device_id'] ) ) ? $device_data['device_id'] : '';
+							
+							$devicess .= return_device_label( $device_post_id );
+							$devicess .= ( ! empty( $device_id ) ) ? ' (' . esc_html( $device_id ) . ')' : '';
+							$counter++;
+						}
+					}
+					
+					// Check if review exists
+					$review_id = get_post_meta( $job_id, '_review_id', true );
+					$review_rating = ( ! empty( $review_id ) ) ? get_post_meta( $review_id, '_review_rating', true ) : 0;
+					$review_rating = ( ! empty( $review_rating ) ) ? $review_rating : 0;
+					
+					$job_data 	     = $jobs_manager->get_job_display_data( $job_id );
+					$_job_id  	     = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $job_id;
+
+					$rows_html .= '<tr>';
+					$rows_html .= '<td class="ps-4"><strong>#' . esc_html( $_job_id ) . '</strong></td>';
+					$rows_html .= '<td>' . esc_html( $case_number ) . '</td>';
+					$rows_html .= '<td>' . wp_kses_post( $devicess ) . '</td>';
+					$rows_html .= '<td>' . esc_html( $order_date ) . '</td>';
+					$rows_html .= '<td>' . esc_html( $order_total ) . '</td>';
+					
+					// Rating column - shows actual rating or empty if not reviewed
+					$rows_html .= '<td>';
+					if ( $review_rating > 0 ) {
+						$rows_html .= $this->generate_star_rating( $review_rating );
+					} else {
+						$rows_html .= '<span class="badge bg-light text-muted">' . esc_html__( 'Not reviewed', 'computer-repair-shop' ) . '</span>';
+					}
+					$rows_html .= '</td>';
+					
+					// Review Status
+					$rows_html .= '<td>';
+					if ( $review_id ) {
+						$rows_html .= '<span class="badge bg-success">' . esc_html__( 'Reviewed', 'computer-repair-shop' ) . '</span>';
+					} else {
+						$rows_html .= '<span class="badge bg-warning">' . esc_html__( 'Pending Review', 'computer-repair-shop' ) . '</span>';
+					}
+					$rows_html .= '</td>';
+					
+					// Actions
+					$rows_html .= '<td class="text-end pe-4">';
+					
+					$_feedback_page = get_option( 'wc_rb_get_feedback_page_id' );
+					if ( ! empty( $_feedback_page ) ) {
+						$page_link = wc_rb_return_get_feedback_link( '', $job_id );
+						
+						if ( $review_id ) {
+							// Already reviewed - show View button
+							$rows_html .= '<a href="' . esc_url( $page_link ) . '" target="_blank" ';
+							$rows_html .= 'class="btn btn-sm btn-outline-primary d-inline-flex align-items-center">';
+							$rows_html .= '<i class="bi bi-eye me-1"></i>';
+							$rows_html .= esc_html__( 'View', 'computer-repair-shop' );
+							$rows_html .= '</a>';
+						} else {
+							// Not reviewed - show Review button
+							$rows_html .= '<a href="' . esc_url( $page_link ) . '" target="_blank" ';
+							$rows_html .= 'class="btn btn-sm btn-success d-inline-flex align-items-center">';
+							$rows_html .= '<i class="bi bi-pencil-square me-1"></i>';
+							$rows_html .= esc_html__( 'Review', 'computer-repair-shop' );
+							$rows_html .= '</a>';
+						}
+					} else {
+						$rows_html .= '<span class="badge bg-warning">' . esc_html__( 'Unavailable', 'computer-repair-shop' ) . '</span>';
+					}
+					
+					$rows_html .= '</td>';
+					$rows_html .= '</tr>';
+				}
+				wp_reset_postdata();
+			}
+		}
+		
+		// Get stats
+		$stats_html = $this->generate_reviews_stats( $is_admin_user, $user_id );
+		
+		// Generate filters HTML
+		$filters_html = ( $is_admin_user ) ? $this->generate_reviews_filters( $is_admin_view ) : '';
+		
+		// Generate pagination
+		$pagination_html = $this->generate_reviews_pagination( $total_items, $reviews_per_page, $current_page, $is_admin_user );
+		
+		return array(
+			'stats' => $stats_html,
+			'filters' => $filters_html,
+			'rows' => $rows_html,
+			'pagination' => $pagination_html
+		);
+	}
+
+	function generate_reviews_stats( $is_admin_user, $user_id ) {
+		global $wpdb;
+		
+		$stats_html = '<div class="row g-3 mb-4">';
+		
+		if ( $is_admin_user ) {
+			// Admin/Technician/Store Manager stats: Rating distribution
+			$rating_counts = array(5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0);
+			
+			$all_reviews_args = array(
+				'post_type'      => 'rep_reviews',
+				'posts_per_page' => -1,
+				'post_status'    => 'publish',
+				'fields'         => 'ids'
+			);
+			
+			$all_reviews = new WP_Query( $all_reviews_args );
+			
+			foreach ( $all_reviews->posts as $review_id ) {
+				$rating = get_post_meta( $review_id, '_review_rating', true );
+				if ( $rating && isset( $rating_counts[$rating] ) ) {
+					$rating_counts[$rating]++;
+				}
+			}
+			wp_reset_postdata();
+			
+			// Total reviews
+			$total_reviews = array_sum( $rating_counts );
+			$average_rating = 0;
+			
+			if ( $total_reviews > 0 ) {
+				$total_stars = 0;
+				foreach ( $rating_counts as $stars => $count ) {
+					$total_stars += $stars * $count;
+				}
+				$average_rating = round( $total_stars / $total_reviews, 1 );
+			}
+			
+			// Total reviews card
+			$stats_html .= '<div class="col">';
+			$stats_html .= '<div class="card stats-card bg-primary text-white">';
+			$stats_html .= '<div class="card-body text-center p-3">';
+			$stats_html .= '<div class="mb-2"><i class="bi bi-star-fill fs-1 opacity-75"></i></div>';
+			$stats_html .= '<h6 class="card-title mb-1 text-white">' . esc_html__( 'Total Reviews', 'computer-repair-shop' ) . '</h6>';
+			$stats_html .= '<h3 class="mb-0 text-white">' . esc_html( $total_reviews ) . '</h3>';
+			$stats_html .= '</div>';
+			$stats_html .= '</div>';
+			$stats_html .= '</div>';
+			
+			// Average rating card
+			$stats_html .= '<div class="col">';
+			$stats_html .= '<div class="card stats-card bg-success text-white">';
+			$stats_html .= '<div class="card-body text-center p-3">';
+			$stats_html .= '<div class="mb-2"><i class="bi bi-graph-up fs-1 opacity-75"></i></div>';
+			$stats_html .= '<h6 class="card-title mb-1 text-white">' . esc_html__( 'Avg. Rating', 'computer-repair-shop' ) . '</h6>';
+			$stats_html .= '<h3 class="mb-0 text-white">' . esc_html( $average_rating ) . '/5</h3>';
+			$stats_html .= '</div>';
+			$stats_html .= '</div>';
+			$stats_html .= '</div>';
+			
+			// Rating distribution cards (5-star and 1-star only for space)
+			$stats_html .= '<div class="col">';
+			$stats_html .= '<div class="card stats-card bg-warning text-white">';
+			$stats_html .= '<div class="card-body text-center p-3">';
+			$stats_html .= '<div class="mb-2"><i class="bi bi-star-fill fs-1 opacity-75"></i><i class="bi bi-star-fill fs-1 opacity-75"></i><i class="bi bi-star-fill fs-1 opacity-75"></i><i class="bi bi-star-fill fs-1 opacity-75"></i><i class="bi bi-star-fill fs-1 opacity-75"></i></div>';
+			$stats_html .= '<h6 class="card-title mb-1 text-white">' . esc_html__( '5 Stars', 'computer-repair-shop' ) . '</h6>';
+			$stats_html .= '<h3 class="mb-0 text-white">' . esc_html( $rating_counts[5] ) . '</h3>';
+			$stats_html .= '</div>';
+			$stats_html .= '</div>';
+			$stats_html .= '</div>';
+			
+			$stats_html .= '<div class="col">';
+			$stats_html .= '<div class="card stats-card bg-danger text-white">';
+			$stats_html .= '<div class="card-body text-center p-3">';
+			$stats_html .= '<div class="mb-2"><i class="bi bi-star-fill fs-1 opacity-75"></i></div>';
+			$stats_html .= '<h6 class="card-title mb-1 text-white">' . esc_html__( '1 Star', 'computer-repair-shop' ) . '</h6>';
+			$stats_html .= '<h3 class="mb-0 text-white">' . esc_html( $rating_counts[1] ) . '</h3>';
+			$stats_html .= '</div>';
+			$stats_html .= '</div>';
+			$stats_html .= '</div>';
+			
+		} else {
+			// Customer stats
+			$selected_status = ( empty( get_option( 'wcrb_send_feedback_request_jobstatus' ) ) ) ? 'delivered' : get_option( 'wcrb_send_feedback_request_jobstatus' );
+			
+			// Get user's completed jobs (with reviewable status)
+			$completed_jobs_args = array(
+				'post_type'      => 'rep_jobs',
+				'posts_per_page' => -1,
+				'post_status'    => 'publish',
+				'meta_query'     => array(
+					'relation' => 'AND',
+					array(
+						'key'     => '_customer',
+						'value'   => $user_id,
+						'compare' => '='
+					),
+					array(
+						'key'     => '_wc_order_status',
+						'value'   => $selected_status,
+						'compare' => '='
+					)
+				),
+				'fields'         => 'ids'
+			);
+			
+			$completed_jobs = new WP_Query( $completed_jobs_args );
+			$total_completed = $completed_jobs->found_posts;
+			
+			// Get user's reviews by finding reviews linked to their jobs
+			$user_reviews_count = 0;
+			$total_stars = 0;
+			
+			if ( $completed_jobs->have_posts() ) {
+				foreach ( $completed_jobs->posts as $job_id ) {
+					$review_id = get_post_meta( $job_id, '_review_id', true );
+					if ( ! empty( $review_id ) ) {
+						$user_reviews_count++;
+						
+						// Get rating for this review
+						$rating = get_post_meta( $review_id, '_review_rating', true );
+						if ( $rating ) {
+							$total_stars += $rating;
+						}
+					}
+				}
+				wp_reset_postdata();
+			}
+			
+			// Calculate average rating
+			$average_rating = 0;
+			if ( $user_reviews_count > 0 ) {
+				$average_rating = round( $total_stars / $user_reviews_count, 1 );
+			}
+			
+			// Stats cards for customer
+			$customer_stats = array(
+				array(
+					'label' => esc_html__( 'Jobs Completed', 'computer-repair-shop' ),
+					'count' => $total_completed,
+					'icon' => 'bi-check-circle',
+					'color' => 'bg-primary'
+				),
+				array(
+					'label' => esc_html__( 'Reviews Given', 'computer-repair-shop' ),
+					'count' => $user_reviews_count,
+					'icon' => 'bi-star-fill',
+					'color' => 'bg-success'
+				),
+				array(
+					'label' => esc_html__( 'Average Rating', 'computer-repair-shop' ),
+					'count' => $average_rating . '/5',
+					'icon' => 'bi-graph-up',
+					'color' => 'bg-info'
+				),
+				array(
+					'label' => esc_html__( 'Pending Review', 'computer-repair-shop' ),
+					'count' => max( 0, $total_completed - $user_reviews_count ),
+					'icon' => 'bi-clock',
+					'color' => 'bg-warning'
+				)
+			);
+			
+			foreach ( $customer_stats as $stat ) {
+				$stats_html .= '<div class="col">';
+				$stats_html .= '<div class="card stats-card ' . esc_attr( $stat['color'] ) . ' text-white">';
+				$stats_html .= '<div class="card-body text-center p-3">';
+				$stats_html .= '<div class="mb-2"><i class="bi ' . esc_attr( $stat['icon'] ) . ' fs-1 opacity-75"></i></div>';
+				$stats_html .= '<h6 class="card-title mb-1 text-white">' . esc_html( $stat['label'] ) . '</h6>';
+				$stats_html .= '<h3 class="mb-0 text-white">' . esc_html( $stat['count'] ) . '</h3>'; // FIXED: Changed $rows_html to $stats_html
+				$stats_html .= '</div>';
+				$stats_html .= '</div>';
+				$stats_html .= '</div>';
+			}
+		}
+		
+		$stats_html .= '</div>';
+		return $stats_html;
+	}
+
+	function generate_reviews_filters( $is_admin_view ) {
+		$filters_html = '';
+		$filters_html .= '<div class="card mb-4">';
+		$filters_html .= '<div class="card-body">';
+		$filters_html .= '<form method="get" action="" class="row g-3">';
+		$filters_html .= '<input type="hidden" name="screen" value="reviews" />';
+		
+		// Search input
+		$filters_html .= '<div class="col-md-4">';
+		$filters_html .= '<div class="input-group">';
+		$filters_html .= '<span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>';
+		$filters_html .= '<input type="text" class="form-control border-start-0" name="review_search" id="reviewSearch" ';
+		$filters_html .= 'value="' . ( isset( $_GET['review_search'] ) ? esc_attr( sanitize_text_field( $_GET['review_search'] ) ) : '' ) . '" ';
+		$filters_html .= 'placeholder="' . esc_attr__( 'Search...', 'computer-repair-shop' ) . '">';
+		$filters_html .= '</div>';
+		$filters_html .= '</div>';
+		
+		// Rating filter (for admin view)
+		if ( $is_admin_view ) {
+			$filters_html .= '<div class="col-md-3">';
+			$filters_html .= '<select name="rating_filter" class="form-select">';
+			$filters_html .= '<option value="all">' . esc_html__( 'All Ratings', 'computer-repair-shop' ) . '</option>';
+			for ( $i = 5; $i >= 1; $i-- ) {
+				$selected = ( isset( $_GET['rating_filter'] ) && $_GET['rating_filter'] == $i ) ? 'selected' : '';
+				$filters_html .= '<option value="' . $i . '" ' . $selected . '>';
+				for ( $j = 1; $j <= $i; $j++ ) {
+					$filters_html .= '★';
+				}
+				$filters_html .= ' (' . $i . ' ' . esc_html__( 'stars', 'computer-repair-shop' ) . ')';
+				$filters_html .= '</option>';
+			}
+			$filters_html .= '</select>';
+			$filters_html .= '</div>';
+		} else {
+			// For customer view, we can add other filters if needed
+			$filters_html .= '<div class="col-md-4"></div>';
+			$filters_html .= '<div class="col-md-4"></div>';
+		}
+		
+		// Action buttons
+		$filters_html .= '<div class="col-md-2">';
+		$filters_html .= '<div class="d-flex gap-2">';
+		$filters_html .= '<a href="' . esc_url( add_query_arg( 'screen', 'customer-reviews', get_the_permalink() ) ) . '" ';
+		$filters_html .= 'class="btn btn-outline-secondary" id="clearReviewFilters">';
+		$filters_html .= '<i class="bi bi-arrow-clockwise"></i>';
+		$filters_html .= '</a>';
+		$filters_html .= '<button type="submit" class="btn btn-primary" id="applyReviewFilters">';
+		$filters_html .= '<i class="bi bi-funnel"></i> ' . esc_html__( 'Filter', 'computer-repair-shop' );
+		$filters_html .= '</button>';
+		$filters_html .= '</div>';
+		$filters_html .= '</div>';
+		
+		$filters_html .= '</form>';
+		$filters_html .= '</div>';
+		$filters_html .= '</div>';
+		
+		return $filters_html;
+	}
+
+	function generate_reviews_pagination( $total_items, $items_per_page, $current_page, $is_admin_user = true ) {
+		$pagination_html = '';
+		$total_pages = ceil( $total_items / $items_per_page );
+		
+		if ( $total_pages > 1 ) {
+			$showing_start = ( $current_page - 1 ) * $items_per_page + 1;
+			$showing_end = min( ( $current_page - 1 ) * $items_per_page + $items_per_page, $total_items );
+			$current_url = add_query_arg( $_GET, get_the_permalink() );
+			
+			$pagination_html .= '<div class="card-footer">';
+			$pagination_html .= '<div class="d-flex justify-content-between align-items-center">';
+			$pagination_html .= '<div class="text-muted">';
+			if ( $is_admin_user ) {
+				$pagination_html .= sprintf( 
+					esc_html__( 'Showing %1$s to %2$s of %3$s reviews', 'computer-repair-shop' ),
+					$showing_start,
+					$showing_end,
+					$total_items
+				);
+			} else {
+				$pagination_html .= sprintf( 
+					esc_html__( 'Showing %1$s to %2$s of %3$s jobs', 'computer-repair-shop' ),
+					$showing_start,
+					$showing_end,
+					$total_items
+				);
+			}
+			$pagination_html .= '</div>';
+			
+			$pagination_html .= '<nav><ul class="pagination mb-0">';
+			
+			// Previous button
+			if ( $current_page > 1 ) {
+				$prev_url = add_query_arg( 'reviews_page', $current_page - 1, $current_url );
+				$pagination_html .= '<li class="page-item"><a class="page-link" href="' . esc_url( $prev_url ) . '">';
+				$pagination_html .= '<i class="bi bi-chevron-left"></i></a></li>';
+			} else {
+				$pagination_html .= '<li class="page-item disabled"><a class="page-link" href="#" tabindex="-1" aria-disabled="true">';
+				$pagination_html .= '<i class="bi bi-chevron-left"></i></a></li>';
+			}
+			
+			// Page numbers
+			for ( $i = 1; $i <= $total_pages; $i++ ) {
+				if ( $i == 1 || $i == $total_pages || ( $i >= $current_page - 2 && $i <= $current_page + 2 ) ) {
+					$page_url = add_query_arg( 'reviews_page', $i, $current_url );
+					$active_class = ( $i == $current_page ) ? ' active' : '';
+					$pagination_html .= '<li class="page-item' . $active_class . '">';
+					$pagination_html .= '<a class="page-link" href="' . esc_url( $page_url ) . '">' . $i . '</a></li>';
+				} elseif ( $i == $current_page - 3 || $i == $current_page + 3 ) {
+					$pagination_html .= '<li class="page-item disabled"><span class="page-link">...</span></li>';
+				}
+			}
+			
+			// Next button
+			if ( $current_page < $total_pages ) {
+				$next_url = add_query_arg( 'reviews_page', $current_page + 1, $current_url );
+				$pagination_html .= '<li class="page-item"><a class="page-link" href="' . esc_url( $next_url ) . '">';
+				$pagination_html .= '<i class="bi bi-chevron-right"></i></a></li>';
+			} else {
+				$pagination_html .= '<li class="page-item disabled"><a class="page-link" href="#">';
+				$pagination_html .= '<i class="bi bi-chevron-right"></i></a></li>';
+			}
+			
+			$pagination_html .= '</ul></nav>';
+			$pagination_html .= '</div>';
+			$pagination_html .= '</div>';
+		}
+		
+		return $pagination_html;
+	}
 }

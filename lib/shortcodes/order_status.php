@@ -170,6 +170,132 @@
 		} 
 	endif;
 
+	if ( ! function_exists( 'wcrb_return_job_history_bootstrap' ) ) :
+		function wcrb_return_job_history_bootstrap( $order_id, $message_field ) {
+			if ( empty( $order_id ) ) {
+				return '';
+			}
+			
+			wp_enqueue_style( 'checkstatus-style');
+
+			$message_field = ( $message_field == 'active' ) ? 'active' : '';
+			ob_start(); // Use output buffering for cleaner code
+			?>
+			<!-- Job History Bootstrap Component -->
+			<div class="card job-history-card border-0 shadow-sm mb-4 hidden-print">
+				
+				<!-- Toggle Header -->
+				<div class="card-header bg-primary border-bottom-0 p-3" id="jobHistoryHeading">
+					<button class="btn btn-link w-100 d-flex justify-content-between align-items-center p-0" 
+							type="button" 
+							data-bs-toggle="collapse" 
+							data-bs-target="#jobHistoryCollapse" 
+							aria-expanded="false" 
+							aria-controls="jobHistoryCollapse">
+						
+						<span class="fs-5 fw-semibold text-white">
+							<i class="fas fa-history me-2"></i>
+							<?php esc_html_e( 'Job History & Messages', 'computer-repair-shop' ); ?>
+						</span>
+						
+						<span class="badge bg-light text-dark">
+							<i class="bi bi-chevron-bar-up"></i>
+						</span>
+					</button>
+				</div>
+
+				<!-- Collapsible Content -->
+				<div class="collapse show hidden-print orderstatusholder" id="jobHistoryCollapse">
+					<div class="card-body p-0">
+						
+						<!-- Message Form -->
+						<div class="message-form-section p-4 bg-light rounded-top">
+							<h3 class="h5 mb-3 fw-semibold">
+								<i class="fas fa-comment-dots me-2 text-primary"></i>
+								<?php esc_html_e( 'Add New Message', 'computer-repair-shop' ); ?>
+							</h3>
+							
+							<form id="wcrb_post_customer_msg" class="needs-validation" method="post" enctype="multipart/form-data">
+
+								<!-- Message Textarea -->
+								<div class="mb-3">
+									<label for="wcrb_message_on_status" class="form-label fw-medium">
+										<?php esc_html_e( 'Your Message', 'computer-repair-shop' ); ?>
+									</label>
+									<textarea 
+										name="wcrb_message_on_status" 
+										id="wcrb_message_on_status" 
+										class="form-control" 
+										rows="4"
+										placeholder="<?php esc_attr_e( 'Type your message here...', 'computer-repair-shop' ); ?>"
+										required></textarea>
+									<div class="form-text">
+										<?php esc_html_e( 'This message will be visible to technicians and administrators.', 'computer-repair-shop' ); ?>
+									</div>
+								</div>
+								<div class="attachmentserror"></div>
+								<div class="jobAttachments displayNone" id="jobAttachments"></div>
+
+								<!-- File Attachments -->
+								<div class="mb-3">
+									<div class="attachments-error alert alert-danger d-none" role="alert"></div>
+									<div class="file-attachment-preview mb-2" id="fileAttachmentPreview"></div>
+								</div>
+
+								<!-- Hidden Fields -->
+								<?php wp_nonce_field( 'wcrb_customer_msg_post_action', 'wcrb_customer_msg_post_action_field' ); ?>
+								<input type="hidden" name="order_id" value="<?php echo esc_attr( $order_id ); ?>">
+
+								<!-- Submit Button -->
+								<div class="d-grid gap-2">
+									<label for="reciepetAttachment" class="btn btn-success btn-sm w-100" id="addAttachmentBtn">
+											<i class="fas fa-paperclip me-1"></i>
+											<?php esc_html_e( 'Add Files', 'computer-repair-shop' ); ?>
+										</label>
+										<input type="file" reciepetAttachment
+											id="reciepetAttachment" 
+											name="reciepetAttachment" 
+											multiple 
+											class="d-none"
+											data-security="<?php echo esc_attr( wp_create_nonce( 'file_security' ) ); ?>">
+									<button type="submit" class="btn btn-primary btn-sm expanded extended w-100">
+										<i class="fas fa-paper-plane me-2"></i>
+										<?php esc_html_e( 'Post Message', 'computer-repair-shop' ); ?>
+									</button>
+								</div>
+
+								<!-- AJAX Response -->
+								<div class="client_msg_post_reply mt-3"></div>
+							</form>
+						</div>
+
+						<!-- Job History Logs -->
+						<div class="history-logs-section p-4">
+							<h3 class="h5 mb-4 fw-semibold border-bottom pb-2">
+								<i class="fas fa-stream me-2 text-primary"></i>
+								<?php esc_html_e( 'Job History', 'computer-repair-shop' ); ?>
+							</h3>
+							
+							<div class="timeline">
+								<ul>
+								<?php
+									$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+									echo $WCRB_JOB_HISTORY_LOGS->wc_list_job_history( $order_id, "public" );
+								?>
+								</ul>
+							</div>
+						</div>
+
+					</div>
+				</div>
+
+			</div>
+			<?php
+			
+			return ob_get_clean();
+		}
+	endif;
+
 	if ( ! function_exists( 'wcrb_post_customer_message_status' ) ) :
 		function wcrb_post_customer_message_status() {
 			global $WCRB_EMAILS;

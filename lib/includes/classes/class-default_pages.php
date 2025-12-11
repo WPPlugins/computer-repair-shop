@@ -91,6 +91,38 @@ class WCRB_DEFAULT_PAGES {
 		$setting_body .= '<table cellpadding="5" cellspacing="5" class="form-table border">';
 		$setting_body .= '<tbody>';
 
+		//My Account Option
+		$setting_body .= '<tr>
+							<th scope="row">
+								<label for="wc_rb_my_account_page_id"><strong>
+									' . esc_html__( 'Select Dashboard Page', 'computer-repair-shop' ) . '
+								</strong></label>
+							</th>';
+		$setting_body .= '<td>';
+
+		$selected_page = get_option( 'wc_rb_my_account_page_id' );
+		$default_value = esc_html__( 'Select my account page', 'computer-repair-shop' );
+
+		$setting_body .= wp_dropdown_pages( array(
+			'selected'              => esc_attr( $selected_page ),
+			'echo'                  => 0,
+			'name'                  => 'wc_rb_my_account_page_id',
+			'class'                 => 'form-control',
+			'show_option_no_change'	=> esc_attr( $default_value ),
+			'value_field'           => 'ID',
+		) );
+		
+		if ( ! empty( $selected_page ) && $selected_page > 0 ) {
+			$url = esc_url( get_the_permalink( $selected_page ) );
+			$setting_body .= sprintf(
+				'<a href="%s" target="_blank"><span class="dashicons dashicons-external pagelink"></span></a>',
+				$url
+			);
+		}
+		$setting_body .= '<label>';
+		$setting_body .= esc_html__( 'A page for customers, technicians, store managers and administrators to perform various tasks page with shortcode ', 'computer-repair-shop' ) . '<strong>[wc_cr_my_account]</strong> ';
+		$setting_body .= '</label></td></tr>';
+
 		$setting_body .= '<tr>
 							<th scope="row">
 								<label for="wc_rb_status_check_page_id">
@@ -186,40 +218,6 @@ class WCRB_DEFAULT_PAGES {
 		}
 		$setting_body .= '<label>';
 		$setting_body .= esc_html__( 'A page for booking process with shortcode ', 'computer-repair-shop' ) . '<strong>[wc_book_my_service]</strong> ';
-		$setting_body .= '</label></td></tr>';
-
-
-		//My Account Option
-		$setting_body .= '<tr>
-							<th scope="row">
-								<label for="wc_rb_my_account_page_id">
-									' . esc_html__( 'Select My Account Page', 'computer-repair-shop' ) . '
-								</label>
-							</th>';
-		$setting_body .= '<td>';
-
-		$selected_page = get_option( 'wc_rb_my_account_page_id' );
-		$default_value = esc_html__( 'Select my account page', 'computer-repair-shop' );
-
-		$setting_body .= wp_dropdown_pages( array(
-			'selected'              => esc_attr( $selected_page ),
-			'echo'                  => 0,
-			'name'                  => 'wc_rb_my_account_page_id',
-			'class'                 => 'form-control',
-			'show_option_no_change'	=> esc_attr( $default_value ),
-			'value_field'           => 'ID',
-		) );
-		
-		if ( ! empty( $selected_page ) && $selected_page > 0 ) {
-			$url = esc_url( get_the_permalink( $selected_page ) );
-			$setting_body .= sprintf(
-				'<a href="%s" target="_blank"><span class="dashicons dashicons-external pagelink"></span></a>',
-				$url
-			);
-		}
-		$setting_body .= '<label>';
-		$setting_body .= esc_html__( 'A page for customer account with shortcode ', 'computer-repair-shop' ) . '<strong>[wc_cr_my_account]</strong> ';
-		$setting_body .= esc_html__( 'If you are using WooCommerce you can use its my account page which can display job history to customers as well', 'computer-repair-shop' );
 		$setting_body .= '</label></td></tr>';
 
 

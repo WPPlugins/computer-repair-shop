@@ -2,10 +2,10 @@
 Contributors: sweetdaisy86
 Tags: repair shop crm, repair booking plugin, repair shop software, device repair management, booking calendar
 Donate link: https://www.webfulcreations.com/repairbuddy-wordpress-plugin/
-Requires PHP: 7.4
+Requires PHP: 8.1
 Requires at least: 5.0
-Tested up to: 6.8.3
-Stable tag: 3.8228
+Tested up to: 6.9
+Stable tag: 4.1111
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,7 +40,7 @@ RepairBuddy transforms your website into a **professional repair shop management
 ---
 
 To see RepairBuddy in action, watch the demo video:  
-<iframe width="560" height="315" src="https://www.youtube.com/embed/ZhEL3a5rC3g" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+<iframe width="560" height="315" src="https://www.youtube.com/embed/ZhEL3a5rC3g?si=7RbB8BJMEQpCqHZZ" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 ----
 
 ### 🔥 Key Features of RepairBuddy
@@ -227,6 +227,11 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 30. Works for any repair business  
 
 == Changelog ==
+= 4.1111 =
+* Timelog feature
+* Multiple technicians in single job
+* New dashboard for technicians, customers, managers and administrators
+
 = 3.8228 =
 * Priority feature in jobs (Medium, normal, high, etc)
 * Transaction ID in payment
@@ -602,7 +607,7 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 * Initial Release.
 
 == Upgrade Notice ==
-= 3.8228 =
-* Priority feature in jobs (Medium, normal, high, etc)
-* Transaction ID in payment
-* Proper job numbers
+= 4.1111 =
+* Timelog feature
+* Multiple technicians in single job
+* New dashboard for technicians, customers, managers and administrators

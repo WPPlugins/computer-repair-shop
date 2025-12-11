@@ -71,6 +71,9 @@
 						<th class="manage-column column-company">
 							<?php echo esc_html__("Company", "computer-repair-shop"); ?>
 						</th>
+						<th class="manage-column column-company">
+							<?php echo esc_html__( "Hourly Rate", "computer-repair-shop" ); ?>
+						</th>
 						<th class="manage-column column-jobs">
 							<?php echo esc_html__("Jobs", "computer-repair-shop"); ?>
 						</th>
@@ -86,6 +89,7 @@
 							$user 			= get_user_by('id', $userdata->ID);
 							$phone_number 	= get_user_meta($userdata->ID, "billing_phone", true);
 							$company 		= get_user_meta($userdata->ID, "billing_company", true);
+							$hourly_rate	= get_user_meta( $userdata->ID, 'client_hourly_rate', true );
 							$address 		= get_user_meta($userdata->ID, "billing_address_1", true);
 							$city 			= get_user_meta($userdata->ID, "billing_city", true);
 							$zip_code 		= get_user_meta($userdata->ID, "billing_postcode", true);
@@ -143,7 +147,11 @@
 							$content .= '<td class="company column-company" data-colname="Company">';
 							$content .= $company;
 							$content .= '</td>';
-			
+
+							$content .= '<td class="company column-company" data-colname="Company">';
+							$content .= wc_cr_currency_format( $hourly_rate );
+							$content .= '</td>';
+											
 							$content .= '<td class="jobs column-jobs num" data-colname="Jobs">';
 							$content .= wc_return_jobs_by_user( $userdata->ID, "technician", array() );
 							$content .= '</td></tr>';
@@ -172,6 +180,9 @@
 						</th>
 						<th class="manage-column column-company">
 							<?php echo esc_html__("Company", "computer-repair-shop"); ?>
+						</th>
+						<th class="manage-column column-company">
+							<?php echo esc_html__( "Hourly Rate", "computer-repair-shop" ); ?>
 						</th>
 						<th class="manage-column column-jobs">
 							<?php echo esc_html__("Jobs", "computer-repair-shop"); ?>

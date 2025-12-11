@@ -1,5 +1,14 @@
 <?php
     defined( 'ABSPATH' ) || exit;
+
+    // Get current user data
+    $current_user = wp_get_current_user();
+    
+    $_user_role = $current_user->roles[0] ?? 'guest';
+    if ( $_user_role != 'technician' && $_user_role != 'administrator' && $_user_role != 'store_manager' ) {
+        echo esc_html__( "You do not have sufficient permissions to access this page.", "computer-repair-shop" );
+        exit;
+    }
 ?>
 
 <!-- Job Detail Content -->

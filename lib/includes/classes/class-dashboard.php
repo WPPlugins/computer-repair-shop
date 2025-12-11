@@ -122,66 +122,108 @@ class WCRB_DASHBOARD {
 		return $output;		
 	}
 
-	function wcrb_count_estimates_by_status( $status_slug, $state ) {
-		if ( empty( $status_slug ) ) {
-			return;
-		}
-		$state = ( empty( $state ) ) ? 'backend' : $state;
+    function wcrb_count_estimates_by_status( $status_slug, $state = 'backend' ) {
+        if ( empty( $status_slug ) ) {
+            return 0;
+        }
 
-		$customerId = get_current_user_id();
-		$user_role   = wc_get_user_roles_by_user_id( $customerId );
+        $user_id    = get_current_user_id();
+        $user_roles = wc_get_user_roles_by_user_id( $user_id );
+        
+        // Determine if user should see all estimates
+        $can_view_all = array_intersect( array( 'administrator', 'store_manager' ), $user_roles );
+        
+        // Base query arguments for estimates
+        $args = array(
+            'post_type'      => 'rep_estimates',
+            'posts_per_page' => -1,
+            'fields'         => 'ids', // Optimize: only get IDs
+        );
 
-		$filterBy 	 = '_customer';
-		$loadAllJobs = 'NotAll';
+        // Handle estimate status logic
+        $status_meta_query = array();
+        
+        if ( $status_slug === 'pending' ) {
+            // Pending = no _wc_estimate_status meta exists
+            $status_meta_query = array(
+                'key'     => '_wc_estimate_status',
+                'compare' => 'NOT EXISTS',
+            );
+        } else {
+            // Approved or rejected = has status meta
+            $status_meta_query = array(
+                'key'     => '_wc_estimate_status',
+                'value'   => sanitize_text_field( $status_slug ),
+                'compare' => '=',
+            );
+        }
+        
+        // Add status meta query
+        $args['meta_query'][] = $status_meta_query;
 
-		if ( in_array( 'customer', $user_role ) ) {
-			$filterBy = '_customer';
-		} elseif ( in_array( 'technician', $user_role ) ) {
-			$filterBy = '_technician';
-		} elseif ( in_array( 'administrator', $user_role ) ) {
-			$loadAllJobs = 'YES';
-		} elseif ( in_array( 'store_manager', $user_role ) ) {
-			$loadAllJobs = 'YES';
-		}
+        // For backend or users who can view all estimates
+        if ( $state !== 'frontend' || ! empty( $can_view_all ) ) {
+            $args['post_status'] = array( 'publish', 'pending', 'draft', 'private', 'future' );
+        }
+        
+        // For frontend users with limited view
+        if ( $state === 'frontend' && empty( $can_view_all ) ) {
+            $user_meta_query = $this->wcrb_get_user_estimates_meta_query( $user_id, $user_roles );
+            
+            if ( $user_meta_query ) {
+                $args['meta_query'][] = $user_meta_query;
+                $args['meta_query']['relation'] = 'AND';
+            }
+        }
 
-		$slug_array = array(
-			'key'     => '_wc_estimate_status',
-			'value'   => esc_attr( $status_slug ),
-			'compare' => '=',
-		);
-		if ( $status_slug == 'pending' ) {
-			$slug_array = array(
-				'key'     => '_wc_estimate_status',
-				'compare' => 'NOT EXISTS',
-			);
-		}
+        $query = new WP_Query( $args );
+        return $query->found_posts;
+    }
 
-		if ( $state == 'frontend' && $loadAllJobs != 'YES' ) :
-			$args = array(
-				'post_type'=> 'rep_estimates',
-				'posts_per_page' 	=> -1,
-				'post_status'		=> array('publish','draft'),
-				'meta_query' => array(
-								$slug_array,
-								 array(
-									'key'     => esc_attr( $filterBy ),
-									'value'   => esc_attr( $customerId ),
-									'compare' => '=',
-								 ),
-							),
-			);
-		else :
-			$args = array(
-				'post_type'=> 'rep_estimates',
-				'meta_query' => array( $slug_array ),
-				'posts_per_page' 	=> -1,
-				'post_status'		=> array('publish','draft'),
-			);
-		endif;
-		
-		$Numquery = new WP_Query( $args );
-		return $Numquery->found_posts;
-	}
+	// Helper function for user-specific estimate queries
+    function wcrb_get_user_estimates_meta_query( $user_id, $user_roles ) {
+        if ( in_array( 'customer', $user_roles ) ) {
+            return array(
+                'key'     => '_customer',
+                'value'   => (int) $user_id,
+                'compare' => '=',
+                'type'    => 'NUMERIC',
+            );
+        }
+        
+        if ( in_array( 'technician', $user_roles ) ) {
+            return array(
+                'relation' => 'OR',
+                // Exact numeric match (single technician)
+                array(
+                    'key'     => '_technician',
+                    'value'   => (int) $user_id,
+                    'compare' => '=',
+                    'type'    => 'NUMERIC',
+                ),
+                // Serialized array with quotes (most common)
+                array(
+                    'key'     => '_technician',
+                    'value'   => '"' . (int) $user_id . '"',
+                    'compare' => 'LIKE',
+                ),
+                // Serialized array without quotes
+                array(
+                    'key'     => '_technician',
+                    'value'   => ':' . (int) $user_id . ';',
+                    'compare' => 'LIKE',
+                ),
+                // For comma-separated strings
+                array(
+                    'key'     => '_technician',
+                    'value'   => '^' . (int) $user_id . '$|^' . (int) $user_id . ',|,' . (int) $user_id . '$|,' . (int) $user_id . ',',
+                    'compare' => 'REGEXP',
+                ),
+            );
+        }
+        
+        return null;
+    }
 
 	function section_navigation() {
 		$nav_items = array();

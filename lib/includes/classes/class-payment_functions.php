@@ -60,7 +60,7 @@ class WCRB_PAYMENT_METHODS {
 			}
 
 			$wc_order_status = get_post_meta( $_jl_payment_id, '_wc_order_status', true );
-			$wc_order_status = ( empty( $wc_order_status ) ) ? 'new' : $wc_order_status;
+			$wc_order_status = ( empty( $wc_order_status ) ) ? 'neworder' : $wc_order_status;
 
 			$receiving      = $this->wc_return_receivings_total( $_jl_payment_id );
 			$theGrandTotal  = wc_order_grand_total( $_jl_payment_id, 'grand_total' );
@@ -1408,8 +1408,8 @@ class WCRB_PAYMENT_METHODS {
 	function wc_generate_payment_status_options( $wc_selected_status ) {
 		global $wpdb;
 
-		$field_to_select 	= "status_slug";
-		$selected_field 	= $wc_selected_status;
+		$field_to_select  = "status_slug";
+		$selected_field   = $wc_selected_status;
 
 		if ( ! isset ( $selected_field ) ) {
 			$selected_field = '';
@@ -1418,7 +1418,8 @@ class WCRB_PAYMENT_METHODS {
 		//Table
 		$computer_repair_payment_status = $wpdb->prefix.'wc_cr_payment_status';
 
-		$select_query 	= "SELECT * FROM `" . $computer_repair_payment_status . "` WHERE `status_status`='active'";
+		// Modified query to order by status_name alphabetically
+		$select_query   = "SELECT * FROM `" . $computer_repair_payment_status . "` WHERE `status_status`='active' ORDER BY `status_name` ASC";
 		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		
 		$output = '';
@@ -1432,7 +1433,7 @@ class WCRB_PAYMENT_METHODS {
 			$output .= '<option '.$selected.' value="' . esc_attr( $result->$field_to_select ) . '">';
 			$output .= esc_html( $result->status_name );
 			$output .= '</option>';
-		} // End Foreach	
+		} // End Foreach    
 
 		return $output;
 	}
@@ -1534,6 +1535,10 @@ class WCRB_PAYMENT_METHODS {
 	function wc_return_online_payment_link( $order_id ) {
 		global $wpdb;
 		$table_wc_cr_payments = $wpdb->prefix.'wc_cr_payments';
+
+		if ( rb_is_woocommerce_activated() == false ) {
+			return;
+		}
 
 		if ( empty( $order_id ) ) {
 			return '';

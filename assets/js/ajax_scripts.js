@@ -206,6 +206,7 @@
 		$(this).addClass('selected');
 		
 		add_device_extra_field($theDeviceId);
+		$('#wcrb_thedevice_id').val($theDeviceId);
 	});
 
 	$(document).on("change", "input[name='book_deivce_name_other[]']", function(e){
@@ -284,7 +285,9 @@
 
 		add_device_extra_field($theDeviceId);
 
-		$('#wcrb_thedevice_id').val($theDeviceId);
+		if ( $('#wcrb_wrranty_page').val() == 'YES' ) {
+			$('#wcrb_thedevice_id').val($theDeviceId);
+		}
 	});
 
 	$(document).on("submit", ".orderstatusholder form#wcrb_post_customer_msg", function(e) {

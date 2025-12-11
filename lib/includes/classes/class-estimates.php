@@ -538,16 +538,29 @@ Thank you!';
 	$content .= '<label class="have-addition">';
 	$content .= esc_html__('Select Technician', 'computer-repair-shop');
 	$selected_user 	= get_post_meta( $post->ID, "_technician", true );
-	$user_value 	= ( $selected_user == '' ) ? '': $selected_user;
 	
-	/*$wc_add_admin_to_technician = get_option("wc_add_admin_to_technician");
+	$_techarray = array();
 
-	if($wc_add_admin_to_technician == "on") {
-		$technician_role = '';	
+	$_technicians = get_post_meta( $post->ID, '_technician', true );
+
+	if ( is_array( $_technicians ) && ! empty( $_technicians ) ) {
+		$_techarray = $_technicians;
+	} elseif ( ! empty( $_technicians ) ) {
+		$_techarray = array( $_technicians );
+		update_post_meta( $post->ID, '_technician', $_techarray );
 	} else {
-		$technician_role = array('technician');
-	}*/
-	$content .= wp_dropdown_users( array( 'show_option_all' => esc_html__('Select Technician', 'computer-repair-shop'), 'name' => 'technician', 'role' => 'technician', 'echo' => 0, 'selected' => $user_value ));
+		$_techarray = array();
+	}
+
+	$content .= wcrb_dropdown_users_multiple_roles( array(
+					'show_option_all' => esc_html__('Select Technician', 'computer-repair-shop'),
+					'name' 		  => 'technician',
+					'role__in' 	  => array( 'technician', 'store_manager', 'administrator' ),
+					'selected' 	  => $selected_user,
+					'multiple' 	  => true,
+					'placeholder' => esc_html__( 'Select Technician', 'computer-repair-shop' ),
+					'show_roles'  => true) 
+				);
 
 	$content .= '<a class="button button-primary button-small" title="' . esc_html__( 'Add New Technician', 'computer-repair-shop' ) . '" data-open="technicianFormReveal"><span class="dashicons dashicons-plus"></span></a>';
 	$content .= '</label>';
@@ -1038,11 +1051,15 @@ Thank you!';
 		$wc_device_label         = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 		$wc_device_id_imei_label = ( empty( get_option( 'wc_device_id_imei_label' ) ) ) ? esc_html__( 'ID/IMEI', 'computer-repair-shop' ) : get_option( 'wc_device_id_imei_label' );
 
+		if ( isset( $_POST['technician'] ) ) {
+			$WCRB_TIME_MANAGEMENT = WCRB_TIME_MANAGEMENT::getInstance();
+			$WCRB_TIME_MANAGEMENT->wcrb_update_job_technicians( $post_id, $_POST['technician'] );
+		}
+
 		//Form PRocessing
 		$submission_values = array (
 								'case_number',
 								'customer',
-								'technician',
 								'pickup_date',
 								'delivery_date',
 								'case_detail',

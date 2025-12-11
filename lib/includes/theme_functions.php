@@ -383,7 +383,7 @@
 					$WCRB_WOO_FUNCTIONS_OBJ->wc_update_woo_stock_if_enabled($record_id, $new_job_status);
 				}
 
-				wp_send_json_success(esc_html__('Record updated successfully!', 'computer-repair-shop'));
+				wp_send_json_success(esc_html__('Record updated!', 'computer-repair-shop'));
 				
 			} catch (Exception $e) {
 				wp_send_json_error(esc_html__('An error occurred while updating the record.', 'computer-repair-shop'));
@@ -447,7 +447,7 @@
 				$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
 				$WCRB_JOB_HISTORY_LOGS->wc_record_job_history($args);
 
-				wp_send_json_success(esc_html__('Record updated successfully!', 'computer-repair-shop'));
+				wp_send_json_success(esc_html__('Record updated!', 'computer-repair-shop'));
 				
 			} catch (Exception $e) {
 				wp_send_json_error(esc_html__('An error occurred while updating the record.', 'computer-repair-shop'));
@@ -1919,6 +1919,7 @@
 						$state 			= get_user_meta( $user_id, 'billing_state', true );
 						$country 		= get_user_meta( $user_id, 'billing_country', true );
 						$country 		= ( empty( $country ) ) ? get_option( 'wc_primary_country' ) : $country;
+
 					}
 
 				} else { return; }	
@@ -2834,11 +2835,12 @@
 	 * Takes parameter for selected option.
 	 */
 	if(!function_exists("wc_generate_status_options")):
-		function wc_generate_status_options($wc_selected_status) {
+		function wc_generate_status_options( $wc_selected_status ) {
 			global $wpdb;
 
 			$field_to_select 	= "status_slug";
-			$selected_field 	= ! empty( $wc_selected_status ) ? $wc_selected_status : 'neworder';
+			//neworder
+			$selected_field 	= ! empty( $wc_selected_status ) ? $wc_selected_status : '';
 
 			if(!isset($selected_field)) {
 				$selected_field = "";
@@ -3233,32 +3235,67 @@
 				'limit'     => -1,
 			);
 			
-			$args = wp_parse_args($args, $defaults);
+			$args = wp_parse_args( $args, $defaults );
 			
 			// Validate user_type
-			$user_type = ($user_type == "customer") ? "_customer" : "_technician";    
+			$user_type = ( $user_type == "customer" ) ? "_customer" : "_technician";    
 
 			// Build query arguments
 			$query_args = array(
 				'post_type'      => $args['post_type'],
-				'meta_key'       => $user_type, 
-				'meta_value'     => $user_id,
 				'posts_per_page' => $args['limit'],
 				'post_status'    => $args['status'],
+				'meta_query'     => array(),
 			);
-			
+
+			// Different meta queries for customer vs technician
+			if ( $user_type === "_customer" ) {
+				// Customer - simple exact match (single ID)
+				$query_args['meta_query'][] = array(
+					'key'   => $user_type,
+					'value' => $user_id,
+					'type'  => 'NUMERIC',
+				);
+			} else {
+				// Technician - handle both single IDs and arrays
+				$query_args['meta_query'][] = array(
+					'relation' => 'OR',
+					// For single technician IDs
+					array(
+						'key'   => $user_type,
+						'value' => $user_id,
+						'compare' => '=',
+						'type'  => 'NUMERIC',
+					),
+					// For serialized arrays containing the technician ID
+					array(
+						'key'   => $user_type,
+						'value' => '"' . $user_id . '"',
+						'compare' => 'LIKE',
+						'type'  => 'CHAR',
+					),
+					// For comma-separated arrays (if stored that way)
+					array(
+						'key'   => $user_type,
+						'value' => $user_id,
+						'compare' => 'REGEXP',
+						'type'  => 'CHAR',
+					)
+				);
+			}
+
 			// Set fields based on return type
-			if ($args['return'] === 'ids') {
+			if ( $args['return'] === 'ids' ) {
 				$query_args['fields'] = 'ids';
-			} elseif ($args['return'] === 'count') {
-				$query_args['fields'] = '';
+			} elseif ( $args['return'] === 'count' ) {
+				$query_args['fields'] = 'ids'; // More efficient for counting
 			}
 			// For 'objects', don't set fields (default WP_Post objects)
 
-			$query = new WP_Query($query_args);
+			$query = new WP_Query( $query_args );
 			
 			// Return based on parameters
-			switch ($args['return']) {
+			switch ( $args['return'] ) {
 				case 'ids':
 					return $query->posts;
 				case 'objects':
@@ -3289,20 +3326,19 @@
 		* Sends Job Status Email
 	*/
 	if ( ! function_exists( "wcrb_send_technician_update_email" ) ) :
-		function wcrb_send_technician_update_email( $job_id ) {
+		function wcrb_send_technician_update_email( $job_id, $technician_id = '' ) {
 			global $wpdb, $WCRB_EMAILS;
 
 			if ( empty( $job_id ) ) { return; }
 			if ( get_post_type( $job_id ) != 'rep_jobs' ) { return; }
 
-			$customer_id 		= get_post_meta( $job_id, "_technician", true );
 			$status_label 		= get_post_meta( $job_id, "_wc_order_status_label", true );
 			$wc_order_status 	= get_post_meta( $job_id, '_wc_order_status', true );
 
-			if ( empty( $customer_id ) ) {
+			if ( empty( $technician_id ) ) {
 				return;
 			}
-			$user_info 	 = get_userdata( $customer_id );
+			$user_info 	 = get_userdata( $technician_id );
 			$user_name 	 = $user_info->first_name . ' ' . $user_info->last_name;
 			$user_email  = $user_info->user_email;
 
@@ -3327,7 +3363,7 @@
 			$arguments = array(
 				'job_id'        => $job_id,
 				'name'          => esc_html__( 'Work order email sent to technician', 'computer-repair-shop' ),
-				'type'          => 'public',
+				'type'          => 'private',
 				'field'         => '_notification_update_email',
 				'change_detail' => sprintf(
 					esc_html__( 'Email sent to %s', 'computer-repair-shop' ),
@@ -3629,7 +3665,7 @@
 				$curr_case_number = ( isset( $_GET["wc_case_number"] ) ) ? sanitize_text_field( $_GET["wc_case_number"] ) : "";
 
 				if($case_number != $curr_case_number) {
-					echo esc_html__("You do not have permission to view this record.", "computer-repair-shop");
+					echo esc_html__( "You do not have permission to view this record.", "computer-repair-shop" );
 				} else {
 					$order_id = $the_order_id;
 					$generatedHTML = "<div class='callout success'><div class='orderstatusholder'>";
@@ -3641,7 +3677,7 @@
 				}
 			else:
 				echo '<h2>' . esc_html__( 'Welcome', 'computer-repair-shop' ) . ' ' . esc_html( $current_user->user_firstname ) . ' ' . esc_html( $current_user->user_lastname ) . '</h2>';
-				echo "<p>".esc_html__("Here you can check your jobs and their statuses also you can request new quote.", "computer-repair-shop")."</p>";
+				echo "<p>". esc_html__( "Here you can check your jobs and their statuses also you can request new quote.", "computer-repair-shop" ) ."</p>";
 				echo "<h3>".esc_html__("Filter Jobs", "computer-repair-shop")."</h3>";		
 				echo "<div class='job_status_holder'><ul class='horizontal wc_menu'>";
 				$allowed_html = wc_return_allowed_tags();
@@ -3743,17 +3779,45 @@
 		}
 	}
 
-	if(!function_exists("wc_number_format")) {
-		function wc_number_format($number) {
-			if(!isset($number)) {
-				return;
+	if ( ! function_exists( 'is_wcrb_current_user_have_technician_access' ) ) :
+		function is_wcrb_current_user_have_technician_access( $job_id = null ) {
+			if ( ! is_user_logged_in() ) {
+				return false;
 			}
-
-			$return_number = number_format($number, 2, '.', '');
-
-			return $return_number;
+			
+			$user_id = get_current_user_id();
+			
+			if ( empty( $job_id ) ) {
+				return false;
+			}
+			
+			$technicians = get_post_meta( $job_id, '_technician', true );
+			
+			// Handle both array and single technician ID
+			if ( is_array( $technicians ) ) {
+				return in_array( $user_id, $technicians );
+			} elseif ( ! empty( $technicians ) ) {
+				// Single technician ID stored as string or integer
+				return (int) $technicians === $user_id;
+			}
+			
+			return false;
 		}
-	}
+	endif;
+
+	if ( ! function_exists( 'wcrb_get_job_customer_name' ) ) :
+		function wcrb_get_job_customer_name( $job_id ) {
+			// Adjust this based on how you store customer info in rep_jobs
+			$customer_id = get_post_meta( $job_id, '_customer', true );
+			if ( $customer_id ) {
+				$user = get_user_by( 'id', $customer_id );
+				if ( $user ) {
+					return $user->first_name . ' ' . $user->last_name;
+				}
+			}
+			return '';
+		}
+	endif;
 
 	/*
 	 * Takes Device ID
@@ -3884,49 +3948,6 @@
 		}
 	endif;
 
-	if(!function_exists("wc_users_dropdown")):
-		function wc_users_dropdown($args) {
-			if(!is_array($args)) {
-				return;
-			}
-			if(empty($args["name"]) || empty($args["role"])) {
-				return;
-			}
-			$show_phone = ( isset( $args['show_phone'] ) && $args['show_phone'] == 'YES' ) ? 'YES' : 'NO';
-			// query array
-			$user_args = array(
-				'role' => $args["role"]
-			);
-
-			$users = get_users( $user_args );
-
-			if( empty($users) ) {
-				return;
-			}
-
-			$output = '<select id="'.$args["name"].'" name="'.$args["name"].'">';
-			
-			if(isset($args["show_option_all"])) {
-				$output .= '<option value="0">'.$args["show_option_all"].'</option>';
-			}
-			
-			foreach( $users as $user ) {
-				$selected = ($args["selected"] == $user->ID)? " selected": "";
-				$thePhone = ( $show_phone == 'YES' ) ? get_user_meta( $user->ID, 'billing_phone', true) : '';
-				$thePhone = ( ! empty( $thePhone ) ) ? ' (' . $thePhone . ')' : '';
-				$output .= '<option '.$selected.' value="'.$user->ID.'">'.$user->ID.' | '.$user->display_name . $thePhone . '</option>';
-			}
-			$output .= '</select>';
-
-			if($args["echo"] == 0) {
-				return $output;
-			} else {
-				$allowedHTML = wc_return_allowed_tags(); 
-				echo wp_kses($output, $allowedHTML);
-			}
-		}
-	endif;
-
 	/**
 	 * WC repairBuddy Status Check link
 	 * Only Sends if exists
@@ -3953,10 +3974,55 @@
 				return;
 			} else {
 				$theRetunLink = add_query_arg( 'case_id', $theCaseNumber, $thePermalink );
-				return $theRetunLink;
+				return wcrb_create_short_url( $theRetunLink, 'status_' . $theCaseNumber );
 			}
 		}
 	}
+
+	// Create short URLs with query string support
+	if ( ! function_exists( 'wcrb_create_short_url' ) ) : 
+		function wcrb_create_short_url( $long_url, $slug = null ) {
+			// Generate random slug if not provided
+			if (!$slug) {
+				$slug = wp_generate_password(8, false, false); // 8-character random slug
+			}
+			
+			$short_url = home_url('/s/' . $slug);
+			
+			// Store mapping in options - URL is stored with full query strings
+			$url_mappings = get_option('url_shortener_mappings', array());
+			$url_mappings[$slug] = $long_url; // Stores complete URL with query strings
+			update_option('url_shortener_mappings', $url_mappings);
+			
+			return $short_url;
+		}
+	endif;
+
+	// Redirect short URLs - handles query strings perfectly
+	if ( ! function_exists( 'wcrb_redirect_short_urls' ) ) : 
+		add_action( 'init', 'wcrb_redirect_short_urls' );
+		function wcrb_redirect_short_urls() {
+			if (preg_match('/\/s\/([a-zA-Z0-9_-]+)/', $_SERVER['REQUEST_URI'], $matches)) {
+				$slug = $matches[1];
+				$url_mappings = get_option('url_shortener_mappings', array());
+				
+				if (isset($url_mappings[$slug])) {
+					$long_url = $url_mappings[$slug];
+					
+					// Debug log (optional)
+					error_log("Short URL Redirect: {$slug} -> {$long_url}");
+					
+					// Permanent redirect to the long URL (with all query strings preserved)
+					wp_redirect($long_url, 301);
+					exit;
+				} else {
+					// Slug not found - redirect to homepage or show 404
+					wp_redirect(home_url(), 302);
+					exit;
+				}
+			}
+		}
+	endif;
 
 	if ( ! function_exists( 'wcrb_download_pdf_link' ) ) {
 		function wcrb_download_pdf_link( $job_id ) {
@@ -4020,7 +4086,7 @@
 			$_params = array( 'review_id' => $feedback_id, 'case_number' => $theCaseNumber, 'job_id' => $job_id );
 			$page_link = add_query_arg( $_params, $page_link );
 
-			return ( ! empty( $page_link ) ) ? $page_link : '';
+			return ( ! empty( $page_link ) ) ? wcrb_create_short_url( $page_link, 'feedback_' . $theCaseNumber ) : '';
 		}
 	}
 
@@ -4425,6 +4491,10 @@
 				'placeholder'	=> array(),
 				'checked' => array(),
 				'step'	=> array(),
+				'inputmode' => array(),
+				'min'	=> array(),
+				'style'	=> array(),
+				'max'	=> array(),
 				'list'	=> array(),
 				'disabled' => array(),
 				'readonly' => array(),
@@ -4449,9 +4519,10 @@
 				'id' => array(),
 				'name'	=> array(),
 				'required' => array(),
+				'multiple' => array(),
+				'data-placeholder' => array(),
 				'data-security' => array(),
 				'data-device-id' => array(),
-				'data-placeholder' => array(),
 				'data-exclude_type' => array(),
 				'data-display_stock' => array(),
 				'data-post' => array(),
@@ -4469,6 +4540,8 @@
 				'class' => array(),
 				'id' => array(),
 				'for'	=> array(),
+				'data-bs-dismiss' => array(),
+				'name'	=> array(),
 				'type' => array(),
 				'data-bs-toggle' => array(),
 				'data-bs-target' => array(),
@@ -4477,7 +4550,9 @@
 				'data-type' => array(), 'recordid' => array(), 'data-value' => array(),
 				'data-job-id' => array(),
 				'data-part-identifier' => array(),
-				'data-toggle' => array()
+				'data-toggle' => array(),
+				'for' => array(),
+				'data-field' => array()
 			),
 			'fieldset' => array(
 				'class' => array(),
@@ -4508,11 +4583,17 @@
 			'tbody' => array( 'class' => array(), 'id' => array() ),
 			'tr' => array( 'class' => array(), 'id' => array() ),
 			'th' => array( 'class' => array(), 'id' => array(), 'colspan' => array(), 'data-colname' => array(), 'data-label' => array() ),
-			'td' => array( 'class' => array(), 'id' => array(), 'colspan' => array(), 'data-colname' => array(), 'data-label' => array(), 'data-bs-toggle' => array(), 'data-bs-title' => array() ),
+			'td' => array( 'class' => array(), 'id' => array(), 'colspan' => array(), 'data-colname' => array(), 'data-label' => array(), 'data-bs-toggle' => array(), 'data-bs-title' => array(), 'style' => array() ),
 			'img' => array( 'class' => array(), 'id' => array(), 'src' => array(), 'alt' => array() ),
+			'h1' => array( 'class' => array(), 'id' => array(), ),
 			'h2' => array( 'class' => array(), 'id' => array(), ),
+			'h3' => array( 'class' => array(), 'id' => array(), ),
+			'h4' => array( 'class' => array(), 'id' => array(), ),
+			'h5' => array( 'class' => array(), 'id' => array(), ),
+			'h6' => array( 'class' => array(), 'id' => array(), ),
+			'small' => array( 'class' => array(), 'id' => array(), ),
 			'ul' => array( 'class' => array(), 'id' => array(), 'data-accordion'	=> array(), 'data-multi-expand'	=> array(), 'data-allow-all-closed' => array(), ),
-			'ol' => array(), 'li' => array( 'class' => array(), 'id' => array(), 'data-accordion-item' => array(), ), 'h1' => array(), 'h3' => array(), 'h4' => array(), 'h5' => array(), 'h6' => array(), 'p' => array( 'class' => array() ), 'br' => array(), 'em' => array(), 'em' => array(), 'hr' => array(), 'pre' => array(), 'small' => array(),
+			'ol' => array(), 'li' => array( 'class' => array(), 'id' => array(), 'data-accordion-item' => array(), ), 'p' => array( 'class' => array() ), 'br' => array(), 'em' => array(), 'em' => array(), 'hr' => array(), 'pre' => array(),
 			'strong' => array( 'class' => array(), 'title' => array() ), 
 			'span' => array( 'class' => array() ),
 			'style' => array( 'type' => array() ), 'head' => array(), 'body' => array(), 'html' => array(),
@@ -4668,58 +4749,95 @@
 	}
 
 	if ( ! function_exists( 'wcrb_count_jobs_by_status' ) ) : 
-		function wcrb_count_jobs_by_status( $status_slug, $state ) {
+		function wcrb_count_jobs_by_status( $status_slug, $state = 'backend' ) {
 			if ( empty( $status_slug ) ) {
-				return;
-			}
-			$state = ( empty( $state ) ) ? 'backend' : $state;
-
-			$customerId = get_current_user_id();
-			$user_role   = wc_get_user_roles_by_user_id( $customerId );
-
-			$filterBy 	 = '_customer';
-			$loadAllJobs = 'NotAll';
-
-			if ( in_array( 'customer', $user_role ) ) {
-				$filterBy = '_customer';
-			} elseif ( in_array( 'technician', $user_role ) ) {
-				$filterBy = '_technician';
-			} elseif ( in_array( 'administrator', $user_role ) ) {
-				$loadAllJobs = 'YES';
-			} elseif ( in_array( 'store_manager', $user_role ) ) {
-				$loadAllJobs = 'YES';
+				return 0;
 			}
 
-			if ( $state == 'frontend' && $loadAllJobs != 'YES' ) :
-				$args = array(
-					'post_type'=> 'rep_jobs',
-					'meta_query' => array(
-									 array(
-										'key'     => '_wc_order_status',
-										'value'   => esc_attr( $status_slug ),
-										'compare' => '=',
-									 ),
-									 array(
-										'key'     => esc_attr( $filterBy ),
-										'value'   => esc_attr( $customerId ),
-										'compare' => '=',
-									)
-								),
+			$user_id    = get_current_user_id();
+			$user_roles = wc_get_user_roles_by_user_id( $user_id );
+			
+			// Determine if user should see all jobs
+			$can_view_all = array_intersect( array( 'administrator', 'store_manager' ), $user_roles );
+			
+			// Base query arguments
+			$args = array(
+				'post_type'      => 'rep_jobs',
+				'posts_per_page' => -1,
+				'fields'         => 'ids', // Optimize: only get IDs
+				'meta_query'     => array(
+					array(
+						'key'     => '_wc_order_status',
+						'value'   => sanitize_text_field( $status_slug ),
+						'compare' => '=',
+					)
+				),
+			);
+
+			// For backend or users who can view all jobs
+			if ( $state !== 'frontend' || ! empty( $can_view_all ) ) {
+				$args['post_status'] = array( 'publish', 'pending', 'draft', 'private', 'future' );
+			}
+			
+			// For frontend users with limited view
+			if ( $state === 'frontend' && empty( $can_view_all ) ) {
+				$user_meta_query = wcrb_get_user_jobs_meta_query( $user_id, $user_roles );
+				
+				if ( $user_meta_query ) {
+					$args['meta_query'][] = $user_meta_query;
+					$args['meta_query']['relation'] = 'AND';
+				}
+			}
+
+			$query = new WP_Query( $args );
+			return $query->found_posts;
+		}
+	endif;
+
+	// Helper function to get user-specific meta query
+	if ( ! function_exists( 'wcrb_get_user_jobs_meta_query' ) ) :
+		function wcrb_get_user_jobs_meta_query( $user_id, $user_roles ) {
+			if ( in_array( 'customer', $user_roles ) ) {
+				return array(
+					'key'     => '_customer',
+					'value'   => (int) $user_id,
+					'compare' => '=',
+					'type'    => 'NUMERIC',
 				);
-			else :
-				$args = array(
-					'post_type'=> 'rep_jobs',
-					'meta_query' => array(
-									array(
-										'key'     => '_wc_order_status',
-										'value'   => esc_attr( $status_slug ),
-										'compare' => '=',
-									)
-								),
+			}
+			
+			if ( in_array( 'technician', $user_roles ) ) {
+				return array(
+					'relation' => 'OR',
+					// Exact numeric match (single technician)
+					array(
+						'key'     => '_technician',
+						'value'   => (int) $user_id,
+						'compare' => '=',
+						'type'    => 'NUMERIC',
+					),
+					// Serialized array with quotes (most common)
+					array(
+						'key'     => '_technician',
+						'value'   => '"' . (int) $user_id . '"',
+						'compare' => 'LIKE',
+					),
+					// Serialized array without quotes
+					array(
+						'key'     => '_technician',
+						'value'   => ':' . (int) $user_id . ';',
+						'compare' => 'LIKE',
+					),
+					// For comma-separated strings
+					array(
+						'key'     => '_technician',
+						'value'   => '^' . (int) $user_id . '$|^' . (int) $user_id . ',|,' . (int) $user_id . '$|,' . (int) $user_id . ',',
+						'compare' => 'REGEXP',
+					),
 				);
-			endif;
-			$Numquery = new WP_Query( $args );
-			return $Numquery->found_posts;
+			}
+			
+			return null;
 		}
 	endif;
 
@@ -5058,7 +5176,7 @@
 			$triggerId = ( empty( $triggerId ) ) ? 'customer' : $triggerId;
 			
 			$content .= wp_nonce_field( 'wcrb_nonce_adrepairbuddy', 'wcrb_nonce_adrepairbuddy_field', true, false );
-			$content .= '<select id="' . esc_attr( $triggerId ) . '" name="' . esc_attr( $name ) . '" class="wcrb_select_customers form-control">';
+			$content .= '<select id="' . esc_attr( $triggerId ) . '" name="' . esc_attr( $name ) . '" class="wcrb_select_customers form-control form-select">';
 			$content .= '<option value="">' . esc_html__( 'Select Customer', 'computer-repair-shop' ) . '</option>';
 
 			if ( ! empty( $selected_user ) ) :
@@ -5427,6 +5545,7 @@
 
 	if ( ! function_exists( 'wcrb_job_priority_options' ) ) :
 		function wcrb_job_priority_options( $return, $job_id, $default ) {
+			$selected = '';
 			if ( ! empty( $job_id ) ) {
 				$selected = get_post_meta( $job_id, '_wc_job_priority', true );
 			}
@@ -5446,7 +5565,7 @@
 				
 				$content .= ( $return == 'select' ) ? '<label><strong>'. esc_html__( 'Priority', 'computer-repair-shop' ) .'</strong>' : '';
 				
-				$content .= '<select name="wc_job_priority" class="wc_job_priority_select form-control" data-type="update_job_priority" data-security="'. esc_attr( $nonce ) .'" recordid="' . esc_attr( $job_id ) . '" data-value="selected_option">';
+				$content .= '<select name="wc_job_priority" class="form-select wc_job_priority_select form-control" data-type="update_job_priority" data-security="'. esc_attr( $nonce ) .'" recordid="' . esc_attr( $job_id ) . '" data-value="selected_option">';
 				$content .= '<option value="">' . esc_html__( 'Select Priority', 'computer-repair-shop' ) . '</option>';
 				foreach ( $priorities as $key => $value ) {
 					$selected_attr = ( ! empty( $selected ) && $selected == $key ) ? ' selected' : '';
@@ -5455,45 +5574,192 @@
 				$content .= '</select>';
 				$content .= ( $return == 'select' ) ? '</label>' : '';
 			} else {
+				$current_user = wp_get_current_user();
+			    $current_user = $current_user->roles[0] ?? 'guest';
+
 				// Enhanced Bootstrap dropdown
 				$current_priority = ! empty( $selected ) ? $selected : '';
 				$current_label = ! empty( $current_priority ) && isset( $priorities[$current_priority] ) ? $priorities[$current_priority] : esc_html__( 'Select Priority', 'computer-repair-shop' );
 				$current_style = ! empty( $current_priority ) && isset( $priority_styles[$current_priority] ) ? $priority_styles[$current_priority] : array( 'color' => 'secondary', 'icon' => 'bi-circle', 'class' => 'btn-outline-secondary' );
 				
-				$content .= '<div class="dropdown">';
-				$content .= '<button class="btn btn-sm dropdown-toggle d-flex align-items-center ' . esc_attr( $current_style['class'] ) . '" type="button" data-bs-toggle="dropdown" aria-expanded="false">';
-				$content .= '<i class="' . esc_attr( $current_style['icon'] ) . ' me-2"></i>';
-				$content .= '<span>' . esc_html( $current_label ) . '</span>';
-				$content .= '</button>';
-				
-				$content .= '<ul class="dropdown-menu shadow-sm">';
-				
-				foreach ( $priorities as $key => $value ) {
-					$is_active = ( $current_priority == $key ) ? ' active' : '';
-					$style = $priority_styles[$key];
+				if ( $current_user == 'technician' || $current_user == 'store_manager' || $current_user == 'administrator' ) :
+					$content .= '<div class="dropdown">';
+					$content .= '<button class="btn btn-sm dropdown-toggle d-flex align-items-center ' . esc_attr( $current_style['class'] ) . '" type="button" data-bs-toggle="dropdown" aria-expanded="false">';
+					$content .= '<i class="' . esc_attr( $current_style['icon'] ) . ' me-2"></i>';
+					$content .= '<span>' . esc_html( $current_label ) . '</span>';
+					$content .= '</button>';
 					
-					$content .= '<li>';
-					$content .= '<a class="dropdown-item d-flex justify-content-between align-items-center py-2' . esc_attr( $is_active ) . '" 
-								recordid="' . esc_attr( $job_id ) . '" 
-								data-type="update_job_priority" 
-								data-value="' . esc_attr( $key ) . '" 
-								data-security="' . esc_attr( $nonce ) . '" 
-								href="#">';
-					$content .= '<div class="d-flex align-items-center">';
-					$content .= '<i class="' . esc_attr( $style['icon'] ) . ' text-' . esc_attr( $style['color'] ) . ' me-2"></i>';
-					$content .= '<span>' . esc_html( $value ) . '</span>';
-					$content .= '</div>';
-					if ( $is_active ) {
-						$content .= '<i class="bi-check2 text-primary ms-2"></i>';
+					$content .= '<ul class="dropdown-menu shadow-sm">';
+					
+					foreach ( $priorities as $key => $value ) {
+						$is_active = ( $current_priority == $key ) ? ' active' : '';
+						$style = $priority_styles[$key];
+						
+						$content .= '<li>';
+						$content .= '<a class="dropdown-item d-flex justify-content-between align-items-center py-2' . esc_attr( $is_active ) . '" 
+									recordid="' . esc_attr( $job_id ) . '" 
+									data-type="update_job_priority" 
+									data-value="' . esc_attr( $key ) . '" 
+									data-security="' . esc_attr( $nonce ) . '" 
+									href="#">';
+						$content .= '<div class="d-flex align-items-center">';
+						$content .= '<i class="' . esc_attr( $style['icon'] ) . ' text-' . esc_attr( $style['color'] ) . ' me-2"></i>';
+						$content .= '<span>' . esc_html( $value ) . '</span>';
+						$content .= '</div>';
+						if ( $is_active ) {
+							$content .= '<i class="bi-check2 text-primary ms-2"></i>';
+						}
+						$content .= '</a>';
+						$content .= '</li>';
 					}
-					$content .= '</a>';
-					$content .= '</li>';
-				}
-				
-				$content .= '</ul>';
-				$content .= '</div>';
+					
+					$content .= '</ul>';
+					$content .= '</div>';
+				else: 
+					$content .= '<div class="btn btn-sm align-items-center ' . esc_attr( $current_style['class'] ) . '">';
+					$content .= '<i class="' . esc_attr( $current_style['icon'] ) . ' me-2"></i>';
+					$content .= '<span>' . esc_html( $current_label ) . '</span>';
+					$content .= '</div>';
+				endif;
+
 			}
 			
 			return $content;
 		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_dropdown_users_multiple_roles' ) ) :
+		function wcrb_dropdown_users_multiple_roles( $args = array() ) {
+			$defaults = array(
+				'role__in' => array(),
+				'show_option_all' => '',
+				'name' => 'user',
+				'selected' => 0,
+				'show_roles' => true,
+				'multiple' => false,
+				'placeholder' => '',
+				'class' => 'form-select'
+			);
+
+			$args = wp_parse_args( $args, $defaults );
+
+			// Define the role order you want
+			$role_order = array( 'technician', 'store_manager', 'administrator' );
+			
+			// Filter roles to only include those requested and in the correct order
+			$roles = array_intersect( $role_order, $args['role__in'] );
+			
+			// Build select attributes
+			$select_attrs = array(
+				'name' => $args['name'] . ($args['multiple'] ? '[]' : ''),
+				'id' => $args['name'],
+				'class' => $args['class']
+			);
+			
+			if ($args['multiple']) {
+				$select_attrs['multiple'] = 'multiple';
+			}
+			
+			if ($args['placeholder']) {
+				$select_attrs['data-placeholder'] = $args['placeholder'];
+			}
+			
+			// Build select opening tag
+			$output = '<select';
+			foreach ($select_attrs as $attr => $value) {
+				$output .= ' ' . $attr . '="' . esc_attr($value) . '"';
+			}
+			$output .= '>';
+			
+			// Show "All" option (only for single select)
+			if ( ! empty( $args['show_option_all'] ) && ! $args['multiple'] ) {
+				$output .= '<option value="">' . esc_html( $args['show_option_all'] ) . '</option>';
+			}
+
+			// For multiple select with placeholder, add empty option
+			if ($args['multiple'] && $args['placeholder']) {
+				$output .= '<option value=""></option>';
+			}
+
+			// Get WordPress roles for display names
+			$wp_roles = wp_roles();
+			
+			foreach ( $roles as $role ) {
+				// Get users for this specific role
+				$users = get_users( array(
+					'role' 		=> $role,
+					'orderby' 	=> 'display_name',
+					'order' 	=> 'ASC'
+				) );
+
+				if ( ! empty( $users ) ) {
+					// Add role label as an option group or disabled option
+					$role_name = isset( $wp_roles->roles[$role] ) ? $wp_roles->roles[$role]['name'] : $role;
+					if ( $args['show_roles'] ) {
+						$output .= '<optgroup label="' . esc_attr( $role_name ) . '">';
+					}
+					
+					foreach ( $users as $user ) {
+						$selected = '';
+						
+						// Handle both single value and array of selected values
+						if ($args['multiple'] && is_array($args['selected'])) {
+							$selected = in_array($user->ID, $args['selected']) ? 'selected="selected"' : '';
+						} else {
+							$selected = selected( $user->ID, $args['selected'], false );
+						}
+						
+						$output .= '<option value="' . esc_attr( $user->ID ) . '" ' . $selected . '>';
+						$output .= esc_html( $user->display_name );
+						if ( ! $args['show_roles'] ) {
+							$output .= ' (' . esc_html( $role_name ) . ')';
+						}
+						$output .= '</option>';
+					}
+					
+					if ( $args['show_roles'] ) {
+						$output .= '</optgroup>';
+					}
+				}
+			}
+
+			$output .= '</select>';
+
+			return $output;
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_update_job_status_consideration' ) ) :
+		function wcrb_update_job_status_consideration() {
+			$message = '';
+			$success = 'NO';
+
+			$form_type = ( isset( $_POST['form_type'] ) ) ? sanitize_text_field( $_POST['form_type'] ) : '';
+					
+			if ( 
+				isset( $_POST['wcrb_nonce_delivered_status_field'] ) 
+				&& wp_verify_nonce( $_POST['wcrb_nonce_delivered_status_field'], 'wcrb_nonce_delivered_status' ) 
+				&& $form_type == 'wcrb_update_job_status_consideration' ) {
+
+				$submit_arr = array( 
+								'wcrb_job_status_cancelled', 
+								'wcrb_job_status_delivered' 
+							);
+
+				foreach( $submit_arr as $field ) {
+					$_field_value = ( isset( $_POST[$field] ) && ! empty( $_POST[$field] ) ) ? sanitize_text_field( $_POST[$field] ) : '';
+					update_option( $field, $_field_value );
+				}
+				$message = esc_html__( 'Settings updated!', 'computer-repair-shop' );
+			} else {
+				$message = esc_html__( 'Invalid Form', 'computer-repair-shop' );	
+			}
+
+			$values['message'] = $message;
+			$values['success'] = $success;
+
+			wp_send_json( $values );
+			wp_die();
+		}
+		add_action( 'wp_ajax_wcrb_update_job_status_consideration', 'wcrb_update_job_status_consideration' );
 	endif;

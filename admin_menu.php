@@ -151,6 +151,21 @@ function wc_add_comp_rep_pages() {
 		__( 'Managers', 'computer-repair-shop' ), 'manage_options', 
 		'wc-computer-rep-shop-managers', 'wc_comp_rep_shop_store_manager', 1400 );
 
+	$wcrb_disable_timelog = get_option( 'wcrb_disable_timelog' );
+	if ( $wcrb_disable_timelog !== 'on' ) {
+		add_submenu_page( 'wc-computer-rep-shop-handle', __('Time Logs', 'computer-repair-shop'), 
+			__('Time Logs', 'computer-repair-shop'), 
+			'manage_options', 
+			'wc-computer-repshop-timelogs', 
+			'wcrb_view_time_logs', 
+			1405 
+		);
+
+		add_submenu_page( 
+			'wc-computer-rep-shop-handle', __( 'Hourly Rates', 'computer-repair-shop' ), 
+			__( 'Manage Hourly Rates', 'computer-repair-shop' ), 'manage_options', 
+			'wc-computer-repshop-hourlyrates', 'wcrb_manage_hourly_rates', 1400 );	
+	}
 
 	add_submenu_page( 
 		'edit.php?post_type=rep_jobs', __( 'Print Screen', 'computer-repair-shop' ), 

@@ -447,7 +447,7 @@
                 $order_date 	= get_the_date( 'd/m/Y', $job_id );
                 $payment_status = get_post_meta($job_id, "_wc_payment_status_label", true);
                 $job_status		= get_post_meta($job_id, "_wc_order_status_label", true);
-                $technician 	= get_post_meta($job_id, "_technician", true);
+                $technician 	= get_post_meta( $job_id, "_technician", true );
                 $customer 	    = get_post_meta($job_id, "_customer", true);
 
                 //Getting Totals
@@ -483,13 +483,15 @@
                 }
 
                 $tech_name = "";
-				if(!empty($technician)) : 
-					$tech_user 		= get_user_by('id', $technician);
-					$tech_name 		=  $tech_user->first_name . ' ' . $tech_user->last_name;
-				endif;
+                $WCRB_TIME_MANAGEMENT = WCRB_TIME_MANAGEMENT::getInstance();
+                $_technician = $WCRB_TIME_MANAGEMENT->return_technician_names( $job_id );
+
+                if ( ! empty( $_technician ) ) {
+                    $tech_name = esc_html( $_technician );
+                }
 
                 $content .= "<tr class='item-row wc_extra_row'>";
-                $content .= "<td>".esc_html($order_date)."</td>";
+                $content .= "<td>" . esc_html( $order_date ) . "</td>";
 
                 $content .= "<td>";
                 

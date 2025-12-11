@@ -35,7 +35,6 @@
 			'menu_icon'			 	=> 'dashicons-clipboard',
 			'menu_position'      	=> 30,
 			'supports'           	=> array(''), 	
-			'register_meta_box_cb' 	=> 'wc_job_features',
 		);
 
 		register_post_type( 'rep_jobs', $args );
@@ -43,40 +42,87 @@
 	add_action('init', 'wc_repair_shop_jobs_init');
 	//registeration of post type ends here.
 
-	function wc_job_features() { 
-		global $WCRB_REVIEWS_OBJ;
+	function wc_job_features( $post_type ) {
+		global $WCRB_REVIEWS_OBJ, $post;
+		
+		if ( 'rep_jobs' !== $post_type ) {
+			return;
+		}
+		
+		$post_id = get_the_ID();
+		
+		if ( empty( $post_id ) ) {
+			if ( ! current_user_can( 'edit_posts' ) ) {
+				return;
+			}
+		} else {
+			$dashboard = WCRB_MYACCOUNT_DASHBOARD::getInstance();
+			if ( ! $dashboard->have_job_access( $post_id ) ) {
+				return;
+			}
+		}
 
-		add_meta_box( 'wc_order_info_id', esc_html__('Order Information', 'computer-repair-shop' ), 'wc_jobs_features_c', 'rep_jobs', 'side', 'high' );
+		// Add meta boxes only if user has access
+		add_meta_box( 
+			'wc_order_info_id', 
+			esc_html__('Order Information', 'computer-repair-shop' ), 
+			'wc_jobs_features_c', 
+			'rep_jobs', 
+			'side', 
+			'high' 
+		);
 
-		//Second Metabox
-		add_meta_box( 'wc_job_details_box', esc_html__( 'Job Details', 'computer-repair-shop' ), 'wc_jobs_features_callback', 'rep_jobs', 'advanced', 'high' );
+		add_meta_box( 
+			'wc_job_details_box', 
+			esc_html__( 'Job Details', 'computer-repair-shop' ), 
+			'wc_jobs_details_callback', 
+			'rep_jobs', 
+			'advanced', 
+			'high' 
+		);
 
-		//Orer Status and Order Total
-		add_meta_box( 'wc_order_o_payments', esc_html__( 'Payments', 'computer-repair-shop' ), 'wc_jobs_drive_payments', 'rep_jobs', 'advanced', 'high' );
+		add_meta_box( 
+			'wcjobsitemsservices', 
+			esc_html__( 'Job Items & Services', 'computer-repair-shop' ), 
+			'wc_jobs_items_callback', 
+			'rep_jobs', 
+			'advanced', 
+			'high' 
+		);
 
-		//Second Metabox
-		add_meta_box( 'wc_job_hisotry_box', esc_html__( 'Job History', 'computer-repair-shop' ), 'wc_jobs_history_callback', 'rep_jobs', 'advanced', 'low' );
+		add_meta_box( 
+			'wc_order_o_payments', 
+			esc_html__( 'Payments', 'computer-repair-shop' ), 
+			'wc_jobs_drive_payments', 
+			'rep_jobs', 
+			'advanced', 
+			'high' 
+		);
 
-		//Second Metabox
-		add_meta_box( 'wc_job_feedback', esc_html__( 'Job Feedback', 'computer-repair-shop' ), array( $WCRB_REVIEWS_OBJ, 'wcrb_jobs_feedback_box' ), 'rep_jobs', 'advanced', 'low' );
-	} //Parts features post.
-	add_action( 'add_meta_boxes', 'wc_job_features', 15 );
+		add_meta_box( 
+			'wc_job_hisotry_box', 
+			esc_html__( 'Job History', 'computer-repair-shop' ), 
+			'wc_jobs_history_callback', 
+			'rep_jobs', 
+			'advanced', 
+			'low' 
+		);
+
+		add_meta_box( 
+			'wc_job_feedback', 
+			esc_html__( 'Job Feedback', 'computer-repair-shop' ), 
+			array( $WCRB_REVIEWS_OBJ, 'wcrb_jobs_feedback_box' ), 
+			'rep_jobs', 
+			'advanced', 
+			'low' 
+		);
+	}
+	add_action( 'add_meta_boxes', 'wc_job_features', 19 );
 
 	function wc_jobs_features_c( $post ) {
 
 		wp_nonce_field( 'wc_meta_box_nonce', 'wc_jobs_features_sub' );
 		settings_errors();
-		
-		$selected_user 	= get_post_meta($post->ID, "_technician", true);
-		$user_value 	= ($selected_user == '') ? '': $selected_user;
-		$current_user = wp_get_current_user();
-
-		if (in_array('technician', (array) $current_user->roles)) {
-			if($user_value != $current_user->ID) {
-				echo esc_html__("You have no access to this job!", "computer-repair-shop");
-				exit();
-			}
-		}
 
 		$wc_use_taxes 	= get_option("wc_use_taxes");
 		$parts_returned = wc_print_existing_parts( $post->ID );
@@ -175,18 +221,6 @@
 
 		$content .= '<div class="wc_order_status_wrap"><div class="theajaxreturned"></div>';
 
-		$content .= '<label class="have-addition"><strong>';
-		$content .= esc_html__( 'Select Technician', 'computer-repair-shop' ) . '</strong>';
-		$selected_user 	= get_post_meta( $post->ID, "_technician", true );
-		$user_value 	= ( $selected_user == '' ) ? '': $selected_user;
-		
-		$content .= wp_dropdown_users( array( 'show_option_all' => esc_html__('Select Technician', 'computer-repair-shop'), 'name' => 'technician', 'role' => 'technician', 'echo' => 0, 'selected' => $user_value ));
-
-		$content .= '<a class="button button-primary button-small" title="' . esc_html__( 'Add New Technician', 'computer-repair-shop' ) . '" data-open="technicianFormReveal"><span class="dashicons dashicons-plus"></span></a>';
-		$content .= '</label>';
-		//Add Reveal Form
-		add_filter( 'admin_footer','wc_add_technician_form' );
-
 		$content .= '<label><strong>';
 		$wc_order_status = get_post_meta( $post->ID, "_wc_order_status", true );
 		$selected 		 = " selected='selected'";
@@ -194,7 +228,7 @@
 		$content .= '<select name="wc_order_status">';
 
 		if ( empty ( $wc_order_status ) ) {
-			$wc_order_status = 'new';
+			$wc_order_status = 'neworder';
 		}
 		$content .= wc_generate_status_options( $wc_order_status );
 		$content .= '</select></label>';
@@ -260,37 +294,25 @@
 		echo wp_kses($content, $allowedHTML);
 	}
 
-	function wc_jobs_features_callback( $post ) {
+	function wc_jobs_details_callback( $post ) {
 		global $WCRB_MANAGE_DEVICES;
 		
 		wp_nonce_field( 'wc_meta_box_nonce', 'wc_jobs_features_call_sub' );
 		settings_errors();
 		
-		$selected_user 	= get_post_meta($post->ID, "_technician", true);
-		$user_value 	= ($selected_user == '') ? '': $selected_user;
-		$current_user = wp_get_current_user();
-
-		if (in_array('technician', (array) $current_user->roles)) {
-			if($user_value != $current_user->ID) {
-				echo esc_html__("You have no access to this job!", "computer-repair-shop");
-				exit();
-			}
-		}
-		
-		$system_currency 	= return_wc_rb_currency_symbol();
-
+		$system_currency     = return_wc_rb_currency_symbol();
 		$content = '';
 		
 		$content .= wc_cr_add_js_fields_for_currency_formating();
 
 		$content .= '<div class="grid-x grid-margin-x">';
 
-		$random_string 	     	  = wc_generate_random_case_num();
-		$case_number 	     	  = get_post_meta( $post->ID, "_case_number", true );
-		$pickup_date 	     	  = get_post_meta( $post->ID, '_pickup_date', true );
-		$delivery_date 	      	  = get_post_meta( $post->ID, '_delivery_date', true );
-		$next_service_date        = get_post_meta( $post->ID, '_next_service_date', true );
-		$wcrb_next_service_date   = get_option( 'wcrb_next_service_date' );
+		$random_string           = wc_generate_random_case_num();
+		$case_number             = get_post_meta( $post->ID, "_case_number", true );
+		$pickup_date             = get_post_meta( $post->ID, '_pickup_date', true );
+		$delivery_date           = get_post_meta( $post->ID, '_delivery_date', true );
+		$next_service_date       = get_post_meta( $post->ID, '_next_service_date', true );
+		$wcrb_next_service_date  = get_option( 'wcrb_next_service_date' );
 		
 		$case_number   = ( $case_number == '' ) ? $random_string: $case_number;
 		$pickup_date   = ( ! empty( $pickup_date ) ) ? $pickup_date : get_the_date( 'Y-m-d', $post->ID );
@@ -326,30 +348,29 @@
 		$content .= '<div class="cell small-12 medium-6 large-6 wcRbJob_background_wrap" id="customerSelectHolder">';
 		$content .= '<label id="reloadCustomerData" class="have-addition">';
 		
-		$selected_user 	= get_post_meta( $post->ID, "_customer", true );
-		$user_value 	= ($selected_user == '') ? '': $selected_user;
+		$selected_user   = get_post_meta( $post->ID, "_customer", true );
+		$user_value      = ($selected_user == '') ? '': $selected_user;
 		
-		//$content .= esc_html__('Select Customer', 'computer-repair-shop');
 		$content .= wcrb_return_customer_select_options( $user_value, 'customer', 'updatecustomer' );
 		
 		$content .= '<a class="button button-primary button-small" title="' . esc_html__( 'Add New Customer', 'computer-repair-shop' ) . '" data-open="customerFormReveal"><span class="dashicons dashicons-plus"></span></a>';
 		$content .= '</label>';
 		$content .= '<div class="wcrb_customer_info">';
 		if ( ! empty( $user_value ) ) :
-			$user 			= get_user_by( 'id', $user_value );
-			$phone_number 	= get_user_meta( $user_value, "billing_phone", true );
-			$company 		= get_user_meta( $user_value, "billing_company", true );
-			$tax 			= get_user_meta( $user_value, "billing_tax", true );
-			$first_name		= empty($user->first_name)? "" : $user->first_name;
-			$last_name 		= empty($user->last_name)? "" : $user->last_name;
-			$theFullName 	= $first_name. ' ' .$last_name;
-			$email 			= empty( $user->user_email ) ? "" : $user->user_email;
+			$user               = get_user_by( 'id', $user_value );
+			$phone_number       = get_user_meta( $user_value, "billing_phone", true );
+			$company            = get_user_meta( $user_value, "billing_company", true );
+			$tax                = get_user_meta( $user_value, "billing_tax", true );
+			$first_name         = empty($user->first_name)? "" : $user->first_name;
+			$last_name          = empty($user->last_name)? "" : $user->last_name;
+			$theFullName        = $first_name. ' ' .$last_name;
+			$email              = empty( $user->user_email ) ? "" : $user->user_email;
 
-			$customer_address 	= get_user_meta( $user_value, 'billing_address_1', true );
-			$customer_city 		= get_user_meta( $user_value, 'billing_city', true );
-			$customer_zip		= get_user_meta( $user_value, 'billing_postcode', true );
-			$state		        = get_user_meta( $user_value, 'billing_state', true );
-			$country		    = get_user_meta( $user_value, 'billing_country', true );
+			$customer_address   = get_user_meta( $user_value, 'billing_address_1', true );
+			$customer_city      = get_user_meta( $user_value, 'billing_city', true );
+			$customer_zip       = get_user_meta( $user_value, 'billing_postcode', true );
+			$state              = get_user_meta( $user_value, 'billing_state', true );
+			$country            = get_user_meta( $user_value, 'billing_country', true );
 
 			$content .= ( ! empty( $theFullName ) ) ? $theFullName . '<br>' : '';
 			
@@ -386,6 +407,12 @@
 		$content .= '</label>';
 
 		$content .= '</div></div>'; //End column and row
+
+		$WCRB_TIME_MANAGEMENT = WCRB_TIME_MANAGEMENT::getInstance();
+		$content .= $WCRB_TIME_MANAGEMENT->return_technician_box( $post->ID );
+
+		//Add Reveal Form
+		add_filter( 'admin_footer','wc_add_technician_form' );
 
 		/*
 			Device Integration
@@ -432,12 +459,12 @@
 		$content .= '</label>';
 		$content .= '</div>'; //Column Ends
 		
-		$wc_pin_code_field		= get_option("wc_pin_code_field");
+		$wc_pin_code_field      = get_option("wc_pin_code_field");
 
 		if($wc_pin_code_field == "on"):
 			$content .= '<div class="cell medium-2 small-6">';
 			$content .= '<label>';
-			$wc_pin_code_label	  = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
+			$wc_pin_code_label    = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
 			$content .= esc_html( $wc_pin_code_label );
 
 			$content .= '<input type="text" name="device_login_html" value="" />';
@@ -447,7 +474,7 @@
 
 		$content .= '<div class="cell medium-3 small-6">';
 		$content .= '<label>';
-		$wc_note_label 	  = ( empty( get_option( 'wc_note_label' ) ) ) ? esc_html__( 'Note', 'computer-repair-shop' ) : get_option( 'wc_note_label' );
+		$wc_note_label     = ( empty( get_option( 'wc_note_label' ) ) ) ? esc_html__( 'Note', 'computer-repair-shop' ) : get_option( 'wc_note_label' );
 		$content .= $wc_device_label . ' ' . $wc_note_label;
 		
 		$content .= '<input type="text" name="device_note_html" value="" />';
@@ -471,12 +498,22 @@
 		$content .= $WCRB_MANAGE_DEVICES->wc_return_job_devices( $post->ID, 'job_html');
 		$content .= '</div>';
 		$content .= '</div><!-- the-device-wrapper -->';
-		/*
-			Device Integration ends.
-		*/
+
+		$allowedHTML = wc_return_allowed_tags(); 
+		echo wp_kses( $content, $allowedHTML );
+	}
+
+	function wc_jobs_items_callback( $post ) {
+		global $WCRB_PARTS, $WCRB_SERVICES;
+		
+		// Same nonce as the first metabox - removed the duplicate nonce field
+		$system_currency     = return_wc_rb_currency_symbol();
+		$wc_device_label     = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
+		$wc_use_taxes        = get_option( 'wc_use_taxes' );
+		$content = '';
 
 		/**
-		 * Extra Items in Jobs
+		 * Extra Items in Jobs - Attach Fields & Files
 		 */
 		$wc_job_extra_items = get_post_meta( $post->ID, 'wc_job_extra_items', true );
 		$wc_job_extra_items = unserialize( $wc_job_extra_items );
@@ -529,17 +566,14 @@
 			$content .= '</tbody></table>';
 		}
 		$content .= '</div></div></div>'; //Row Ends
-		//Ends extra items
 
 		//Options for tax Inclusive Exclusive
-		$wc_use_taxes = get_option( 'wc_use_taxes' );
-
 		if ( $wc_use_taxes == 'on' ) :
 		$content .= '<div class="wcrbJob_tax_inclusive_exclusive">';
 		$content .= '<div class="grid-x grid-margin-x">';
 
 		$wc_prices_inclu_exclu  = get_option( 'wc_prices_inclu_exclu' );
-		$wc_prices_tax_type 	= get_post_meta( $post->ID, '_wc_prices_inclu_exclu', true );
+		$wc_prices_tax_type     = get_post_meta( $post->ID, '_wc_prices_inclu_exclu', true );
 
 		$wc_prices_inclu_exclu = ( $wc_prices_tax_type == 'inclusive' || $wc_prices_tax_type == 'exclusive' ) ? $wc_prices_tax_type : $wc_prices_inclu_exclu;
 
@@ -556,11 +590,8 @@
 
 		$content .= '</div></div>'; //Row Ends
 		endif;
-		//End of tax inclusive and exclusive
 
-		$parts_returned 		= wc_print_existing_parts( $post->ID );
-		$wc_use_taxes 			= get_option( 'wc_use_taxes' );
-		$wc_primary_tax			= get_option( 'wc_primary_tax' );
+		$parts_returned        = wc_print_existing_parts( $post->ID );
 
 		if ( is_parts_switch_woo() == true ) {
 			// Add Products by WooCommerce if on from Plugin options.
@@ -578,7 +609,7 @@
 			data-security="'.wp_create_nonce( 'search-products' ).'" class="' . esc_attr( $theSearchClass ) . '"></select>';
 			$content .= '</div>'; //Column Ends
 			$content .= '<div class="cell small-2">';
-			$theID 	  = ( ! empty( get_option('wcrb_special_ADDPRODUCT_ID') ) ) ? get_option('wcrb_special_ADDPRODUCT_ID') : 'addProduct';
+			$theID     = ( ! empty( get_option('wcrb_special_ADDPRODUCT_ID') ) ) ? get_option('wcrb_special_ADDPRODUCT_ID') : 'addProduct';
 			$content .= '<a class="button button-primary button-small" id="' . esc_attr( $theID ) . '">'.esc_html__("Add Product", "computer-repair-shop").'</a>';
 			$content .= '</div>'; //Column Ends
 			$content .= '</div>'; //Row Ends
@@ -608,7 +639,6 @@
 			$content .= '</div></div>'; //Row Ends
 		}
 
-		global $WCRB_PARTS;
 		if ( is_parts_switch_woo() == false || ! empty( $parts_returned ) ) :
 			// Add parts section if turned off Woo and its products
 			$content .= '<div class="wcRbJob_Nativeparts_wrap"><h3>';
@@ -677,7 +707,7 @@
 			
 			$content .= '</div></div>'; //Row Ends
 
-		endif; // Enable WooCommerce Taxes	
+		endif;
 		
 		$content .= '<div class="wcRbJob_services_wrap"><h3>';
 		$content .= esc_html__('Select Services', 'computer-repair-shop').'</h3>';
@@ -694,7 +724,6 @@
 		$content .= '</label>';
 		$content .= '</div>'; //Column Ends
 
-		global $WCRB_SERVICES;
 		add_filter( 'admin_footer', array( $WCRB_SERVICES, 'add_services_reveal_form' ) );
 
 		$content .= '<div class="cell small-2">';
@@ -721,7 +750,7 @@
 
 		$content .= '<th>'.esc_html__( 'Total', 'computer-repair-shop' ).'</th>';
 		$content .= '</tr></thead><tbody class="services_body">'; 
-	
+
 		$content .= wc_print_existing_services( $post->ID );
 		
 		$content .= '</tbody></table></div>'; //Column Ends
@@ -729,7 +758,7 @@
 		$content .= '</div></div>'; //Row Ends
 		
 		$content .= '<div class="wcRbJob_extras_wrap"><h3>';
-		$content .= esc_html__('Other Items ', 'computer-repair-shop').'<small>' . esc_html__( 'e.g Rent Or Used Cable Or Used Transistor etc', 'computer-repair-shop' ) . '</small> &nbsp;&nbsp;';
+		$content .= esc_html__('Other Items ', 'computer-repair-shop').'<small>' . esc_html__( 'e.g Rent Or Hours, Used Cable Or Used Transistor etc', 'computer-repair-shop' ) . '</small> &nbsp;&nbsp;';
 		$content .= '<a class="button button-primary button-small" id="addExtra">'.esc_html__("Add Inline Item", "computer-repair-shop").'</a></h3>';
 		$content .= '<div class="grid-x grid-margin-x">';
 		
@@ -757,7 +786,7 @@
 
 		$content .= '<th>'.esc_html__('Total', 'computer-repair-shop').'</th>';
 		$content .= '</tr></thead><tbody class="extra_body">'; 
-	
+
 		$content .= wc_print_existing_extras( $post->ID );
 		
 		$content .= '</tbody></table></div>'; //Column Ends
@@ -771,16 +800,6 @@
 		wp_nonce_field( 'wc_meta_history_box_nonce', 'wc_jobs_history_sub' );
 		settings_errors();
 
-		$selected_user 	= get_post_meta($post->ID, "_technician", true);
-		$user_value 	= ($selected_user == '') ? '': $selected_user;
-		$current_user = wp_get_current_user();
-
-		if (in_array('technician', (array) $current_user->roles)) {
-			if($user_value != $current_user->ID) {
-				echo esc_html__("You have no access to this job!", "computer-repair-shop");
-				exit();
-			}
-		}
 
 		$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
 		$content = '<div id="wc_order_notes"><ul class="order_notes">';
@@ -858,23 +877,24 @@
 				return;
 			}
 		}
-	
+		
 		global $wpdb;
 		
 		$old_job_status          = get_post_meta( $post_id, '_wc_order_status', true );
 		$new_job_status          = sanitize_text_field( $_POST['wc_order_status'] );
 
-		$_old_technician 		 = get_post_meta( $post_id, '_technician', true );
-		$_new_technician 		 = sanitize_text_field( $_POST['technician'] );
-
 		$wc_device_label         = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 		$wc_device_id_imei_label = ( empty( get_option( 'wc_device_id_imei_label' ) ) ) ? esc_html__( 'ID/IMEI', 'computer-repair-shop' ) : get_option( 'wc_device_id_imei_label' );
 
+		if ( isset( $_POST['technician'] ) ) {
+			$WCRB_TIME_MANAGEMENT = WCRB_TIME_MANAGEMENT::getInstance();
+			$WCRB_TIME_MANAGEMENT->wcrb_update_job_technicians( $post_id, $_POST['technician'] );
+		}
+		
 		//Form PRocessing
 		$submission_values = array (
 								'case_number',
 								'customer',
-								'technician',
 								'pickup_date',
 								'next_service_date',
 								'delivery_date',
@@ -909,18 +929,6 @@
 
 					if ( ! empty ( $my_value ) ) :
 						$new_user_info 		= get_userdata( $my_value );
-						$new_first_name 	= $new_user_info->first_name;
-						$new_last_name 		= $new_user_info->last_name;
-
-						$change_detail 	= $new_first_name.' '.$new_last_name;
-					endif;
-
-					$error = ($my_value == "0") ? 1 : 0;
-				} elseif($submit_value == "technician") {
-					$name 			= esc_html__("Technician Modified to", "computer-repair-shop");
-					$change_detail 	= '';
-					if(!empty($my_value)):
-						$new_user_info 		= get_userdata($my_value);
 						$new_first_name 	= $new_user_info->first_name;
 						$new_last_name 		= $new_user_info->last_name;
 
@@ -1269,11 +1277,6 @@
 		
 		$WCRB_WOO_FUNCTIONS_OBJ->wc_update_woo_stock_if_enabled( $post_id, $new_job_status );
 
-		if ( ( $_new_technician != $_old_technician ) || empty( $_old_technician ) ) {
-			//Let's inform new technician
-			wcrb_send_technician_update_email( $post_id );
-		}
-
 		if ( ( $old_job_status != $new_job_status ) || empty ( $old_job_status ) ) {
 			global $OBJ_SMS_SYSTEM;
 			$wc_send_cr_notice 	= get_option( 'wc_job_status_cr_notice' );
@@ -1392,13 +1395,12 @@
 				}
 			break;
 			case 'assigned_to' :
-				$technician = get_post_meta($post_id, '_technician', true);
-				if ( ! empty( $technician ) ) {
-					$tech_user 		= get_user_by('id', $technician);
+				$WCRB_TIME_MANAGEMENT = WCRB_TIME_MANAGEMENT::getInstance();
+				$technician = $WCRB_TIME_MANAGEMENT->return_technician_names( $post_id );
 
-					$techName = $tech_user->first_name . ' ' . $tech_user->last_name;
-					echo esc_html( $techName );
-				}	
+				if ( ! empty( $technician ) ) {
+					echo esc_html( $technician );
+				}
 			break;	
 			case 'delivery_date':
 				$delivery_date = get_post_meta( $post_id, '_delivery_date', true );
@@ -1441,9 +1443,9 @@
 				$order_statuses = '<select name="wc_update_order_status" style="max-width:100%;" class="update_status" data-post="'.$post_id.'">';
 
 				if ( empty( $wc_order_status ) ) {
-					$wc_order_status = "new";
+					$wc_order_status = "neworder";
 				}
-				$order_statuses .= wc_generate_status_options($wc_order_status);
+				$order_statuses .= wc_generate_status_options( $wc_order_status );
 				$order_statuses .= '</select>';
 
 				echo wp_kses( $order_statuses, $allowedHTML );
@@ -1505,6 +1507,52 @@
 			if ( $query->query_vars['post_type'] != $post_type && $query->query_vars['post_type'] != $estimate_type )
 				return;
 
+			// ===== NEW: Technician Access Filtering =====
+			$current_user = wp_get_current_user();
+			$user_roles = (array) $current_user->roles;
+			
+			// If user is technician or customer, apply access restrictions
+			$apply_access_filter = false;
+			$access_meta_query = array();
+			
+			// Technicians see only assigned jobs
+			if ( in_array( 'technician', $user_roles ) ) {
+				$apply_access_filter = true;
+				$user_id = $current_user->ID;
+				
+				$access_meta_query = array(
+					'relation' => 'OR',
+					array(
+						'key' => '_technician',
+						'value' => $user_id,
+						'compare' => '=',
+						'type' => 'NUMERIC',
+					),
+					array(
+						'key' => '_technician',
+						'value' => '"' . $user_id . '"',
+						'compare' => 'LIKE',
+						'type' => 'CHAR',
+					)
+				);
+			}
+			// Customers see only their own jobs
+			elseif ( in_array( 'customer', $user_roles ) ) {
+				$apply_access_filter = true;
+				$user_id = $current_user->ID;
+				
+				$access_meta_query = array(
+					array(
+						'key' => '_customer',
+						'value' => $user_id,
+						'compare' => '=',
+						'type' => 'NUMERIC',
+					)
+				);
+			}
+			// Administrators and managers see all jobs - no filter needed
+			// ===== END NEW =====
+
 			$search_term = $query->query_vars['s'];
 
 			// Check if search term is numeric (could be an ID) - handle formatted job IDs with leading zeros
@@ -1541,8 +1589,26 @@
 					}
 				}
 				
-				$query->set( 'meta_query', $meta_query );
-			};
+				// ===== MODIFIED: Combine search and access meta queries =====
+				if ( $apply_access_filter ) {
+					$combined_meta_query = array(
+						'relation' => 'AND',
+						$access_meta_query,
+						array(
+							'relation' => 'OR',
+							$meta_query
+						)
+					);
+					$query->set( 'meta_query', $combined_meta_query );
+				} else {
+					$query->set( 'meta_query', $meta_query );
+				}
+			} else {
+				// ===== NEW: If no search term, still apply access filter =====
+				if ( $apply_access_filter ) {
+					$query->set( 'meta_query', $access_meta_query );
+				}
+			}
 		}
 		add_action( 'pre_get_posts', 'wc_extend_jobs_admin_search', 6 );
 
@@ -1678,11 +1744,20 @@
 				if( isset( $_GET['job_technician'] ) ) {
 					$current_job_technician = sanitize_text_field( $_GET['job_technician'] ); // Check if option has been selected
 				} 
-
-				wp_dropdown_users( array( 'show_option_all' => esc_html__('Technician (All)', 'computer-repair-shop'), 'name' => 'job_technician', 'role' => 'technician', 'echo' => 1, 'selected' => $current_job_technician));
+			
+				$_techhtml = wcrb_dropdown_users_multiple_roles( array(
+					'show_option_all' => esc_html__('Select Technician', 'computer-repair-shop'),
+					'name' 		  => 'job_technician',
+					'role__in' 	  => array( 'technician', 'store_manager', 'administrator' ),
+					'selected' 	  => $current_job_technician,
+					'multiple' 	  => false,
+					'placeholder' => esc_html__( 'Select Technician', 'computer-repair-shop' ),
+					'show_roles'  => true) 
+				);
+				echo wp_kses( $_techhtml, $allowed_html );
 			}
 		}
-		add_action( 'restrict_manage_posts', 'wc_filter_jobs_by_status');
+		add_action( 'restrict_manage_posts', 'wc_filter_jobs_by_status' );
 	endif;
 
 	/**
@@ -1777,12 +1852,26 @@
 						'type'    	=> 'NUMERIC',  
 					);
 				}
-				if(isset($wc_job_technician)) {
-					$meta_query[] =	array(
-						'key' 		=> '_technician',
-						'value'    	=> $wc_job_technician,
-						'compare' 	=> '=',
-						'type'    	=> 'NUMERIC',  
+				if( isset( $wc_job_technician ) && ! empty( $wc_job_technician ) ) {
+					$technician_ids = is_array( $wc_job_technician ) ? $wc_job_technician : array( $wc_job_technician );
+					
+					// Check if _technician stores arrays or single values
+					$meta_query[] = array(
+						'relation' => 'OR',
+						// For single technician IDs
+						array(
+							'key' 		=> '_technician',
+							'value'    	=> $technician_ids,
+							'compare' 	=> 'IN',
+							'type'    	=> 'NUMERIC',  
+						),
+						// For serialized arrays
+						array(
+							'key' 		=> '_technician',
+							'value'    	=> $technician_ids,
+							'compare' 	=> 'REGEXP',  // More reliable than LIKE for arrays
+							'type'    	=> 'CHAR',  
+						)
 					);
 				}
 				$query->set( 'meta_query', $meta_query );

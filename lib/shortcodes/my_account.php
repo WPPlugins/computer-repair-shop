@@ -172,7 +172,7 @@ if ( ! function_exists( 'wc_cr_my_account' ) ) :
 
 		return $content;
 	}// End wc_list_services.
-	add_shortcode( 'wc_cr_my_account', 'wc_cr_my_account' );
+	add_shortcode( 'wc_cr_my_account_old', 'wc_cr_my_account' );
 endif;
 
 if ( ! function_exists( 'rb_return_my_account_dashboard' ) ) :

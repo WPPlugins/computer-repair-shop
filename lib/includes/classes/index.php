@@ -57,6 +57,7 @@
 
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-jobs-manager.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-wcrb_myaccount_jobs.php';
+	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-wcrb_time_management.php';
 
 	$WCRB_EMAILS 			  = new WCRB_EMAILS;
 	$PAYMENT_STATUS_OBJ 	  = new WCRB_PAYMENT_METHODS;

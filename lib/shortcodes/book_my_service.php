@@ -667,12 +667,20 @@ if( ! function_exists( 'wc_rb_submit_booking_form' ) ):
                 global $WCRB_MANAGE_DEVICES;
                 if ( post_exists( $case_number ) == 0 ) {
                     $post_id = wp_insert_post( $post_data );
+
+                    // Get the post's creation date from post_data or current time
+                    $pickup_date = isset($post_data['post_date']) ? $post_data['post_date'] : current_time('mysql');
+                    
+                    // Format it as Y-m-d (date only) or keep full datetime
+                    $pickup_date_formatted = date('Y-m-d', strtotime($pickup_date));
                     
                     update_post_meta( $post_id, '_wc_prices_inclu_exclu', $wc_prices_inclu_exclu );
                     update_post_meta( $post_id, '_case_number', $case_number );
                     update_post_meta( $post_id, '_customer', $customer_id );
                     update_post_meta( $post_id, '_case_detail', $job_details);
                     update_post_meta( $post_id, '_wc_order_status', $order_status );
+                    update_post_meta( $post_id, '_pickup_date', $pickup_date_formatted );
+                    
                     if ( isset( $wc_rb_ms_select_store ) && ! empty( $wc_rb_ms_select_store ) ) {
                         update_post_meta( $post_id, '_store_id', $wc_rb_ms_select_store );
                     }

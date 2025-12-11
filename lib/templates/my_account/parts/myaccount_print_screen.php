@@ -15,6 +15,7 @@
     }
 ?>
 <style type="text/css">
+/* Timeline Styling */
 .mb-twenty { margin-bottom: 20px !important; } 
 .invoice-box { max-width: 800px; margin: auto; padding: 30px; border: 1px solid #eee; box-shadow: 0 0 10px rgba(0, 0, 0, .15); font-size: 12px; line-height: 1.4; color: #555; background-color:#FFF; } 
 .invoice-box table { width: 100%; line-height: inherit; text-align: left; } 
@@ -70,5 +71,38 @@ div.title img, td.title img { height:55px; width:auto; }
         }
         echo wp_kses( $generatedHTML, $allowedHTML );
     }
+
+    if ( isset( $_GET['template'] ) && $_GET['template'] == 'customer_job' ) {
+        $the_order_id     = sanitize_text_field( $_GET["order_id"] );
+		$case_number      = get_post_meta( $the_order_id, '_case_number', true );
+		$curr_case_number = ( isset( $_GET["wc_case_number"] ) ) ? sanitize_text_field( $_GET["wc_case_number"] ) : "";
+
+        if($case_number != $curr_case_number) {
+            $generatedHTML = esc_html__("You do not have permission to view this record.", "computer-repair-shop");
+        } else {
+            $order_id = $the_order_id;
+            $_GET['my_account'] = 'yes';
+            $generatedHTML = "<div class='callout success'><div class='orderstatusholder'>";
+            $generatedHTML .= wcrb_return_job_history_bootstrap( $order_id, 'active' );
+            $generatedHTML .= '</div></div>';
+            $generatedHTML .= wc_computer_repair_print_functionality(TRUE);
+        }
+        $permalink = get_permalink(); // Gets current post's URL
+        $url_with_args = add_query_arg( array( 'screen' => 'jobs' ), $permalink );
+        $print_url     = add_query_arg( array(
+                                            'wc_case_number' => $case_number,
+                                            'screen'         => 'print-screen',
+                                            'job_id'         => $the_order_id,
+                                            'data-security'  => wp_create_nonce( 'wcrb_nonce_printscreen' ),
+                                            'template'       => 'print-invoice'
+                                        ), $permalink );
+        
+        $generatedHTML .= '<div class="aligncenter mt-25">
+                            <a class="hidden-print btn btn-primary" href="' . esc_url( $print_url ) . '">' . esc_html__( 'Print Job Invoice', 'computer-repair-shop' ) . '</a>
+                            <a class="hidden-print btn btn-primary" href="' . esc_url( $url_with_args ) . '">' . esc_html__( 'Go Back', 'computer-repair-shop' ) . '</a>
+                          </div>';
+
+        echo wp_kses( $generatedHTML, $allowedHTML );
+    } //End template customer job add msg and timeline
 ?>
 </main>

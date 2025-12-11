@@ -19,6 +19,14 @@
     $state         = get_user_meta( $user_id, 'billing_state', true );
     $country       = get_user_meta( $user_id, 'billing_country', true );
     $country       = ( empty( $country ) ) ? get_option( 'wc_primary_country' ) : $country;
+
+    //intl-tel-input
+    wp_register_script( 'intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/js/intlTelInputWithUtils.min.js', array( 'jquery' ), '23.1.0', true );
+    wp_register_style( 'intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/css/intlTelInput.min.css', array(),'23.1.0','all' );
+    wp_enqueue_script("intl-tel-input");
+    wp_enqueue_style("intl-tel-input");
+
+    add_action( 'wp_print_footer_scripts', 'wcrb_intl_tel_input_script' );
 ?>
 
 <!-- Dashboard Content -->
@@ -88,10 +96,10 @@
                             </div>
 
                             <div class="col-md-6">
-                                <label for="customer_phone_ol" class="form-label"><?php echo esc_html__("Phone Number", "computer-repair-shop"); ?></label>
+                                <label for="phoneNumber_ol" class="form-label"><?php echo esc_html__("Phone Number", "computer-repair-shop"); ?></label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-telephone"></i></span>
-                                    <input type="text" name="customer_phone_ol" class="form-control" id="customer_phone_ol" 
+                                    <input type="text" name="phoneNumber_ol" class="form-control" id="phoneNumber_ol" 
                                            value="<?php echo esc_attr($phone_number); ?>">
                                 </div>
                             </div>

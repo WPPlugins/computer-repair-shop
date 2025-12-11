@@ -3,7 +3,7 @@
 	Plugin Name: CRM WordPress Plugin - RepairBuddy
 	Plugin URI: https://www.webfulcreations.com/
 	Description: WordPress CRM Plugin which helps you manage your jobs, parts, services and extras better client and jobs management system.
-	Version: 3.8228
+	Version: 4.1111
 	Author: Webful Creations
 	Author URI: https://www.webfulcreations.com/
 	License: GPLv2 or later.
@@ -11,10 +11,10 @@
 	Text Domain: computer-repair-shop
 	Domain Path: languages
 	Requires at least: 5.0
-	Tested up to: 6.8.3
-	Requires PHP: 7.4
+	Tested up to: 6.9
+	Requires PHP: 8.1
 
-	@package : 3.8228
+	@package : 4.1111
  */
 if ( ! defined( 'ABSPATH' ) ) { 
 	exit;
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! defined( 'DS' ) ) {
 	define( 'DS', '/' ); // Defining Directory seprator, not using php default Directory seprator to avoide problem in windows.
 }
-define( 'WC_CR_SHOP_VERSION', '3.8228' );
+define( 'WC_CR_SHOP_VERSION', '4.1111' );
 
 if ( ! function_exists( 'wc_language_plugin_init' ) ) :
 	/**
@@ -121,7 +121,8 @@ if ( ! function_exists( 'wc_cmp_rep_ser_admin_scripts' ) ) :
 			if ( $wc_the_page == 'wc-computer-rep-shop-appointments' ) {
 				wp_enqueue_script( 'popper-js', plugins_url( 'assets/admin/js/fullcalendar/popper.min.js', __FILE__ ), array( 'jquery' ), '1.16.1', true );
 				wp_enqueue_script( 'tooltip-js', plugins_url( 'assets/admin/js/fullcalendar/tooltip.min.js', __FILE__ ), array( 'jquery' ), '1.3.3', true );
-				wp_enqueue_script( 'fullcalendar-js', plugins_url( 'assets/admin/js/fullcalendar/index.global.min.js', __FILE__ ), array( 'jquery' ), '6.1.15', true );
+				wp_enqueue_script( 'fullcalendar-core', WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/js/fullcalendar/index.global.min.js', ['jquery'], '6.1.19', true );
+		        wp_enqueue_script( 'fullcalendar-locales', WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/js/fullcalendar/locales-all.global.min.js', array('fullcalendar-core'), '6.1.19', true );
 			}
 			$wc_file_attachment_in_job = get_option( 'wc_file_attachment_in_job' );
 
@@ -222,15 +223,7 @@ if ( ! function_exists( 'wcrb_disable_admin_notices' ) ) :
 				}
 			}
 			//Disable after sale
-			add_action( 'admin_notices', 'wc_cyber_sale_notice' );
+			//add_action( 'admin_notices', 'wc_cyber_sale_notice' );
 	}
 	add_action( 'in_admin_header', 'wcrb_disable_admin_notices' );
 endif;
-
-/* 
-	if ( ! isset( $_POST['wcrb_nonce_adrepairbuddy_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_adrepairbuddy_field'], 'wcrb_nonce_adrepairbuddy' ) ) {
-		$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
-	} else {}
-
-	$setting_body .= wp_nonce_field( 'wcrb_nonce_adrepairbuddy', 'wcrb_nonce_adrepairbuddy_field', true, false );
-*/

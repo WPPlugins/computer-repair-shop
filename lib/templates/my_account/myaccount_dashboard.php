@@ -35,9 +35,12 @@
     $template_map = [
         'dashboard'      => 'myaccount_content_dashboard.php',
         'jobs'           => 'myaccount_content_jobs.php',
+        'jobs_card'      => 'myaccount_content_jobs.php',
         'estimates'      => 'myaccount_content_estimates.php',
+        'estimates_card' => 'myaccount_content_estimates.php',
+        'customer-devices' => 'myaccount_customer_devices.php',
+        'timelog'        => 'myaccount_time_log.php',
         'calendar'       => 'myaccount_content_calendar.php',
-        'my-devices'     => 'myaccount_content_my_devices.php',
         'reviews'        => 'myaccount_content_reviews.php',
         'book-my-device' => 'myaccount_content_book_my_device.php',
         'profile'        => 'myaccount_content_profile.php',

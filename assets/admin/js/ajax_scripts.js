@@ -757,7 +757,7 @@
 			ajaxData = formData + '&action=' + $perform_act;
 		}
 
-		//console.log(ajaxData); // Debug: check what data is being sent
+		console.log(ajaxData); // Debug: check what data is being sent
 
 		$.ajax({
 			type: $form.attr('method'),

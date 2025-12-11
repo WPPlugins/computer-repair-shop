@@ -110,13 +110,16 @@ class WCRB_JOBS_MANAGER {
     /**
      * Get post ID by job ID
      */
-    public function get_post_id_by_job_id($job_id) {
+    public function get_post_id_by_job_id( $job_id ) {
         global $wpdb;
+        
+        // Remove leading zeros from the input
+        $clean_job_id = ltrim($job_id, '0');
         
         return $wpdb->get_var(
             $wpdb->prepare(
                 "SELECT post_id FROM {$this->table_name} WHERE job_id = %d",
-                $job_id
+                $clean_job_id
             )
         );
     }

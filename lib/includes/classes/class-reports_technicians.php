@@ -46,13 +46,17 @@ class REPORT_TECHNICIANS {
 			if ( $type !== 'technicians_summary' ) {
 				$content .= '<div class="medium-12 cell">';
 				$content .= '<label>' . esc_html__( 'Select Technician', 'computer-repair-shop' );
-				$content .= wp_dropdown_users( array( 
-									'show_option_all' => esc_html__('Select Technician', 'computer-repair-shop'), 
-									'name' => 'technician',
-									'class' => 'is-visible is-block', 
-									'role' => 'technician', 
-									'echo' => 0, 'selected' => '' 
-								));
+
+				$content .= wcrb_dropdown_users_multiple_roles( array(
+								'show_option_all' => esc_html__('Select Technician', 'computer-repair-shop'),
+								'name' 		  => 'technician',
+								'role__in' 	  => array( 'technician', 'store_manager', 'administrator' ),
+								'selected' 	  => '',
+								'multiple' 	  => false,
+								'placeholder' => esc_html__( 'Select Technician', 'computer-repair-shop' ),
+								'show_roles'  => true) 
+				);
+
 				$content .= '</label>';
 				$content .= '</div>';
 			}
@@ -292,6 +296,7 @@ class REPORT_TECHNICIANS {
 			"payment_status_include" => $payment_status_include,
 			"date_include"           => $dateto_include,
 		);
+
 		$get_job_data = $this->wc_return_technicians_job_summary( $from_date, $to_date, $arguments );
 
 		$content .= ( isset( $get_job_data['the_content'] ) && ! empty( $get_job_data['the_content'] ) ) ? $get_job_data['the_content'] : '';
@@ -354,18 +359,16 @@ class REPORT_TECHNICIANS {
 		}
 		global $wpdb;
 
-		//Get Arguments here. Getting
-		//Start working here ATeeq
-		// Check Array if not then fix it and work on it.
+		// Get Arguments here
 		$modify_str = $start_date = ( ! empty( $from_date ) ) ? date('Y-m-d H:i:s', strtotime( str_replace( '-', '/', $from_date ) ) ) : "2020-01-01";
 		$modify_end = $end_date   = ( ! empty( $end_date ) ) ? date('Y-m-d H:i:s', strtotime( str_replace( '-', '/', $end_date ) ) ) : "2025-01-01";
 		$job_status     = (!empty($arges["job_status_include"])) ? $arges["job_status_include"] : array(); 
 		$payment_status = (!empty($arges["payment_status_include"])) ? $arges["payment_status_include"] : array();
 		$report_type    = (!empty($arges["report_type"])) ? $arges["report_type"] : "daily_sales_summary";
 
-		//Query posts.
+		// Query posts (your existing code remains the same)
 		if ( isset( $arges['date_include'] ) && $arges['date_include'] == 'creation' ) {
-			//Creation date only
+			// Creation date only
 			$sql_query = "SELECT 
 						`ID` 
 					FROM 
@@ -377,7 +380,7 @@ class REPORT_TECHNICIANS {
 					";
 			$query = $wpdb->prepare( $sql_query, $start_date, $end_date );
 		} elseif ( isset( $arges['date_include'] ) && $arges['date_include'] == 'modified' ) {
-			//Modified
+			// Modified
 			$sql_query = "SELECT 
 						`ID` 
 					FROM 
@@ -404,7 +407,7 @@ class REPORT_TECHNICIANS {
 			$query = $wpdb->prepare( $sql_query, $start_date, $end_date, $modify_str, $modify_end );
 		}
 
-		$results = $wpdb->get_results( $query, ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$results = $wpdb->get_results( $query, ARRAY_A );
 		$posts_discovered_in_date = array();
 
 		if ( ! empty( $results ) ) {
@@ -424,62 +427,57 @@ class REPORT_TECHNICIANS {
 		
 		if ( ! empty( $job_status ) ) {
 			$meta_query_arr[] = array(
-				'key'		=> "_wc_order_status",
-				'value'		=> wc_rb_sanitize_non_index_array( $job_status ),
-				'compare'	=> 'IN',
+				'key'       => "_wc_order_status",
+				'value'     => wc_rb_sanitize_non_index_array( $job_status ),
+				'compare'   => 'IN',
 			);
 		}
 		if ( ! empty( $payment_status ) ) {
 			$meta_query_arr[] = array(
-				'key'		=> "_wc_payment_status",
-				'value'		=> wc_rb_sanitize_non_index_array($payment_status),
-				'compare'	=> 'IN',
+				'key'       => "_wc_payment_status",
+				'value'     => wc_rb_sanitize_non_index_array($payment_status),
+				'compare'   => 'IN',
 			);
 		}
-		if ( isset( $technician ) && ! empty( $technician ) ) {
-			$meta_query_arr[] = array(
-				'key'   => '_technician',
-				'value' => sanitize_text_field( $technician ),
-				'compare' => '=',
-				'type'    => 'NUMERIC',
-			);
-		}
-		//WordPress Query for Rep Jobs
+		
+		// WordPress Query for Rep Jobs
 		$jobs_args = array(
-			'post_type' 		=> "rep_jobs",
-			'orderby'			=> 'id',
-			'order' 			=> 'DESC',
-			'posts_per_page' 	=> -1,
+			'post_type'         => "rep_jobs",
+			'orderby'           => 'id',
+			'order'             => 'DESC',
+			'posts_per_page'    => -1,
 			'post__in'          => wc_rb_sanitize_non_index_array( $posts_discovered_in_date ),
-			'post_status'		=> array( 'publish', 'pending', 'future', 'draft', 'private' ),
-			'meta_query' 		=> $meta_query_arr,
+			'post_status'       => array( 'publish', 'pending', 'future', 'draft', 'private' ),
+			'meta_query'        => $meta_query_arr,
 		);
 
-		$jobs_query         = new WP_Query( $jobs_args );
+		$jobs_query = new WP_Query( $jobs_args );
 		
 		$array_jobs = array();
 		if($jobs_query->have_posts()): while($jobs_query->have_posts()):
 			$jobs_query->the_post();
 
-			$job_id 		= $jobs_query->post->ID;
-			$case_number 	= get_post_meta( $job_id, "_case_number", true ); 
-			$order_date 	= get_the_date( 'd/m/Y', $job_id );
+			$job_id         = $jobs_query->post->ID;
+			$case_number    = get_post_meta( $job_id, "_case_number", true ); 
+			$order_date     = get_the_date( 'd/m/Y', $job_id );
 			$payment_status = get_post_meta($job_id, "_wc_payment_status_label", true);
-			$job_status		= get_post_meta($job_id, "_wc_order_status_label", true);
-			$technician 	= get_post_meta($job_id, "_technician", true);
-			$customer 	    = get_post_meta($job_id, "_customer", true);
+			$job_status     = get_post_meta($job_id, "_wc_order_status_label", true);
+			
+			// FIXED: Handle technician as array - SIMPLIFIED VERSION
+			$technicians_raw = get_post_meta($job_id, "_technician", false);
+			$customer    = get_post_meta($job_id, "_customer", true);
 
-			//Getting Totals
-			$order_total 	= filter_var(wc_order_grand_total($job_id, "grand_total"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
-			$parts_total 	= filter_var(wc_order_grand_total($job_id, "parts_total"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
-			$products_total	= filter_var(wc_order_grand_total($job_id, "products_total"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
-			$services_total	= filter_var(wc_order_grand_total($job_id, "services_total"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
-			$extras_total	= filter_var(wc_order_grand_total($job_id, "extras_total"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
+			// Getting Totals
+			$order_total    = filter_var(wc_order_grand_total($job_id, "grand_total"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
+			$parts_total    = filter_var(wc_order_grand_total($job_id, "parts_total"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
+			$products_total = filter_var(wc_order_grand_total($job_id, "products_total"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
+			$services_total = filter_var(wc_order_grand_total($job_id, "services_total"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
+			$extras_total   = filter_var(wc_order_grand_total($job_id, "extras_total"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
 
-			$parts_tax	    = filter_var(wc_order_grand_total($job_id, "parts_tax"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
-			$products_tax	= filter_var(wc_order_grand_total($job_id, "products_tax"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
-			$services_tax	= filter_var(wc_order_grand_total($job_id, "services_tax"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
-			$extras_tax	    = filter_var(wc_order_grand_total($job_id, "extras_tax"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
+			$parts_tax      = filter_var(wc_order_grand_total($job_id, "parts_tax"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
+			$products_tax   = filter_var(wc_order_grand_total($job_id, "products_tax"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
+			$services_tax   = filter_var(wc_order_grand_total($job_id, "services_tax"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
+			$extras_tax     = filter_var(wc_order_grand_total($job_id, "extras_tax"), FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
 
 			$parts_grand    = (float)$parts_total+(float)$products_total;
 			$parts_grand    = (float)$parts_grand-(float)$parts_tax-(float)$products_tax;
@@ -488,22 +486,54 @@ class REPORT_TECHNICIANS {
 			
 			$tax_total      = (float)$parts_tax+(float)$products_tax+(float)$services_tax+(float)$extras_tax;
 
-			$technician = ( ! empty( $technician ) ) ? $technician : 'empty';
-			$array_jobs[$technician][] = array(
-				'job_id' 		 => $job_id,
-				'$case_number' 	 => $case_number,
-				'order_date' 	 => $order_date,
+			// Create job data array
+			$job_data = array(
+				'job_id'         => $job_id,
+				'case_number'    => $case_number,
+				'order_date'     => $order_date,
 				'payment_status' => $payment_status,
-				'job_status' 	 => $job_status,
-				'customer' 		 => $customer,
-				'parts_grand' 	 => $parts_grand,
+				'job_status'     => $job_status,
+				'customer'       => $customer,
+				'parts_grand'    => $parts_grand,
 				'services_total' => $services_total,
-				'extras_total' 	 => $extras_total,
-				'tax_total' 	 => $tax_total,
-				'order_total' 	 => $order_total,
-			);			
+				'extras_total'   => $extras_total,
+				'tax_total'      => $tax_total,
+				'order_total'    => $order_total,
+			);
+			
+			// FIXED: SIMPLIFIED - Handle technicians properly
+			if (!empty($technicians_raw)) {
+				// Convert to array if it's not already
+				if (!is_array($technicians_raw)) {
+					$technicians_raw = array($technicians_raw);
+				}
+				
+				// Process each technician
+				foreach ($technicians_raw as $technician_value) {
+					// If the value itself is an array (serialized), get the first element
+					if (is_array($technician_value)) {
+						$technician_value = !empty($technician_value) ? $technician_value[0] : '';
+					}
+					
+					// Clean and validate
+					$technician_id = trim($technician_value);
+					
+					if (!empty($technician_id) && is_numeric($technician_id)) {
+						$array_jobs[$technician_id][] = $job_data;
+					}
+				}
+				
+				// If no valid technicians were found after processing
+				if (empty($array_jobs)) {
+					$array_jobs['empty'][] = $job_data;
+				}
+			} else {
+				// No technicians assigned
+				$array_jobs['empty'][] = $job_data;
+			}
+				
 		endwhile; endif;
-	
+
 		wp_reset_postdata();
 
 		$return_array = $array_jobs;
