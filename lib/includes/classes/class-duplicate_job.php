@@ -95,6 +95,10 @@ class WCRB_DUPLICATE_JOB {
 			$order_status =  wc_return_status_name( 'neworder' );
 			update_post_meta( $new_job_id, '_wc_order_status_label', $order_status );
 
+			//Signature request
+			$WCRB_SIGNATURE_WORKFLOW = WCRB_SIGNATURE_WORKFLOW::getInstance();
+			$WCRB_SIGNATURE_WORKFLOW->send_signature_request( 'neworder', $new_job_id );
+
 			update_post_meta( $new_job_id, '_order_id', $new_job_id );
 
 			$wc_prices_inclu_exclu = get_post_meta( $_old_job_id, '_wc_prices_inclu_exclu', true );
@@ -145,7 +149,8 @@ class WCRB_DUPLICATE_JOB {
 			$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $args );
 
 			if ( isset( $_POST['wcrb_redirect_to'] ) && ! empty( $_POST['wcrb_redirect_to'] ) ) {
-				$redirect_url = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $new_job_id ), sanitize_url( $_POST['wcrb_redirect_to'] ) );
+				//$redirect_url = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $new_job_id ), sanitize_url( $_POST['wcrb_redirect_to'] ) );
+				$redirect_url = admin_url( 'post.php?post=' . $new_job_id . '&action=edit' );
 			} else {
 				$redirect_url = admin_url( 'post.php?post=' . $new_job_id . '&action=edit' );
 			}

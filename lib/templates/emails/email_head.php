@@ -259,11 +259,7 @@ function wc_rs_get_email_head() {
     $wc_rb_business_name    = get_option( 'wc_rb_business_name' );
     $wc_rb_business_phone   = get_option( 'wc_rb_business_phone' );
     $wc_rb_business_name    = ( empty( $wc_rb_business_name ) ) ? get_bloginfo( 'name' ) : $wc_rb_business_name;
-    $computer_repair_email  = get_option( 'computer_repair_email' );
-
-    if ( empty( $computer_repair_email ) ) {
-        $computer_repair_email = get_option( "admin_email" );    
-    }
+    $computer_repair_email  = wcrb_admin_email( '' );
 
     $output .= '<div class="company_info large_invoice">';
     $output .= '<div class="address-side">';

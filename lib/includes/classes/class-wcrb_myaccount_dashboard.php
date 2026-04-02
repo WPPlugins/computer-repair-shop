@@ -45,7 +45,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         add_filter( 'theme_page_templates', [ $this, 'register_template' ] );
         add_filter( 'template_include', [ $this, 'load_combined_template' ] );
 
-        add_action( 'wp_enqueue_scripts', [ $this, 'clean_and_enqueue_dashboard_assets' ], 9999 );
+        add_action( 'wp_enqueue_scripts', [ $this, 'clean_and_enqueue_dashboard_assets' ], 99999 );
 
         // Add the new AJAX action for the form
         add_action( 'wp_ajax_wcrb_register_user', [ $this, 'wcrb_register_account' ] );
@@ -108,7 +108,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
     }
 
     public function clean_and_enqueue_dashboard_assets() {
-        if ( ! ( is_singular( 'page' ) && has_shortcode( get_post()->post_content, 'wc_cr_my_account' ) ) ) {
+        if ( ! is_singular( 'page' ) || ( ! has_shortcode( get_post()->post_content, 'wc_cr_my_account' )  ) ) {
             return;
         }
 
@@ -139,7 +139,8 @@ class WCRB_MYACCOUNT_DASHBOARD {
 
         // Enqueue your dashboard dependencies
         wp_enqueue_script( 'jquery' );
-        wp_enqueue_script( 'bootstrap', MYACCOUNT_FOLDER_URL . '/js/bootstrap.bundle.min.js', ['jquery'], '5.3.2', true );
+        // Use unique handle for Bootstrap JS
+        wp_enqueue_script( 'wcrb-bootstrap-js', MYACCOUNT_FOLDER_URL . '/js/bootstrap.bundle.min.js', ['jquery'], '5.3.2', true );
         wp_enqueue_script( 'chart-js', MYACCOUNT_FOLDER_URL . '/js/chart.js', [], '4.5.1', true );
         wp_enqueue_script( 'select2', WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/js/select2.min.js', ['jquery'], '4.0.13', true );
 
@@ -158,15 +159,15 @@ class WCRB_MYACCOUNT_DASHBOARD {
         $initial_data = $this->get_real_chart_data($initial_period);
 
         // ====== IMPORTANT: Load wcrb_ajax.js FIRST ======
-        wp_enqueue_script( 'wcrb-ajax-handler', MYACCOUNT_FOLDER_URL . '/js/wcrb_ajax.js', ['jquery', 'bootstrap'], WC_CR_SHOP_VERSION, true );
+        wp_enqueue_script( 'wcrb-ajax-handler', MYACCOUNT_FOLDER_URL . '/js/wcrb_ajax.js', ['jquery', 'wcrb-bootstrap-js'], WC_CR_SHOP_VERSION, true );
         wp_localize_script( 'wcrb-ajax-handler', 'wcrb_ajax', $ajax_data );
 
         // ====== Also register it as 'wcrb-ajax' for other scripts that depend on it ======
-        wp_register_script( 'wcrb-ajax', MYACCOUNT_FOLDER_URL . '/js/wcrb_ajax.js', ['jquery', 'bootstrap'], WC_CR_SHOP_VERSION, true );
+        wp_register_script( 'wcrb-ajax', MYACCOUNT_FOLDER_URL . '/js/wcrb_ajax.js', ['jquery', 'wcrb-bootstrap-js'], WC_CR_SHOP_VERSION, true );
         wp_localize_script( 'wcrb-ajax', 'wcrb_ajax', $ajax_data );
 
         // ====== Load chart script SECOND ======
-        wp_enqueue_script( 'wcrb-dashboard-charts', MYACCOUNT_FOLDER_URL . '/js/wcrbscript.js', ['jquery', 'bootstrap', 'chart-js', 'wcrb-ajax-handler'], WC_CR_SHOP_VERSION, true );
+        wp_enqueue_script( 'wcrb-dashboard-charts', MYACCOUNT_FOLDER_URL . '/js/wcrbscript.js', ['jquery', 'wcrb-bootstrap-js', 'chart-js', 'wcrb-ajax-handler'], WC_CR_SHOP_VERSION, true );
         
         // Localize chart data
         wp_localize_script( 'wcrb-dashboard-charts', 'wcrbChartData', $initial_data );
@@ -174,9 +175,9 @@ class WCRB_MYACCOUNT_DASHBOARD {
         // Also localize AJAX data for charts script (using camelCase)
         wp_localize_script( 'wcrb-dashboard-charts', 'wcrbAjax', $ajax_data );
 
-        //Register scripts for later usages
+        // Register scripts for later usages
         if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'timelog' ) {
-            wp_enqueue_script( 'wcrb_timelog_script',  MYACCOUNT_FOLDER_URL . '/js/wcrb_timelog.js', ['jquery', 'bootstrap', 'chart-js', 'wcrb-ajax-handler'], WC_CR_SHOP_VERSION, true );
+            wp_enqueue_script( 'wcrb_timelog_script',  MYACCOUNT_FOLDER_URL . '/js/wcrb_timelog.js', ['jquery', 'wcrb-bootstrap-js', 'chart-js', 'wcrb-ajax-handler'], WC_CR_SHOP_VERSION, true );
 
             $WCRB_TIME_MANAGEMENT = WCRB_TIME_MANAGEMENT::getInstance();
         
@@ -215,7 +216,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
             wp_enqueue_script( 'fullcalendar-locales', WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/js/fullcalendar/locales-all.global.min.js', array('fullcalendar-core'), '6.1.19', true );
             
             // Enqueue your custom calendar script
-            wp_enqueue_script( 'frontend-calendar', MYACCOUNT_FOLDER_URL . '/js/frontend-calendar.js', ['jquery', 'bootstrap', 'wcrb-ajax-handler'], WC_CR_SHOP_VERSION, true );
+            wp_enqueue_script( 'frontend-calendar', MYACCOUNT_FOLDER_URL . '/js/frontend-calendar.js', ['jquery', 'wcrb-bootstrap-js', 'wcrb-ajax-handler'], WC_CR_SHOP_VERSION, true );
             
             wp_localize_script( 'frontend-calendar', 'calendar_frontend_vars', array(
                 'ajax_url'               => admin_url('admin-ajax.php'),
@@ -232,16 +233,79 @@ class WCRB_MYACCOUNT_DASHBOARD {
                 'month'                  => esc_html__( 'Month', 'computer-repair-shop' ),
                 'week'                   => esc_html__( 'Week', 'computer-repair-shop' ),
                 'list'                   => esc_html__( 'List', 'computer-repair-shop' ),
-                'today'                  => esc_html__( 'Today', 'computer-repair-shop' )
+                'today'                  => esc_html__( 'Today', 'computer-repair-shop' ),
+                'has_appointments'       => class_exists('WC_CR_Appointments_Manager') ? 'yes' : 'no',
+                'is_customer'            => in_array('customer', wp_get_current_user()->roles),
+                'is_technician'          => in_array('technician', wp_get_current_user()->roles),
+                'is_admin'               => in_array('administrator', wp_get_current_user()->roles),
+                'is_store_manager'       => in_array('store_manager', wp_get_current_user()->roles),
+                'can_see_my_assignments' => $this->user_can_see_my_assignments(wp_get_current_user()->roles),
+                'available_filters'      => array(
+                    'all'            => true,
+                    'jobs'           => true,
+                    'estimates'      => true,
+                    'appointments'   => class_exists('WC_CR_Appointments_Manager') ? true : false,
+                    'my_assignments' => $this->user_can_see_my_assignments( wp_get_current_user()->roles )
+                )
             ));
         }
         
-        wp_enqueue_style( 'bootstrap',             MYACCOUNT_FOLDER_URL . '/css/bootstrap.min.css', [], '5.3.2', 'all' );
+        // Use unique handle for Bootstrap CSS
+        wp_enqueue_style( 'wcrb-bootstrap-css', MYACCOUNT_FOLDER_URL . '/css/bootstrap.min.css', [], '5.3.2', 'all' );
         wp_enqueue_style( 'bootstrap-icons',       MYACCOUNT_FOLDER_URL . '/css/bootstrap-icons.min.css', [], '1.13.1', 'all' );
         wp_enqueue_style( 'wcrb-dark-mode',        MYACCOUNT_FOLDER_URL . '/css/dark-mode.css', [], WC_CR_SHOP_VERSION, 'all' );
         wp_enqueue_style( 'wcrb-myaccount-styles', MYACCOUNT_FOLDER_URL . '/css/style.css', [], WC_CR_SHOP_VERSION, 'all' );
         wp_enqueue_style( 'select2',               WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/css/select2.min.css', [], '4.0.13', 'all' );
         wp_register_style( 'checkstatus-style',     MYACCOUNT_FOLDER_URL . '/css/statuscheck.css', [], WC_CR_SHOP_VERSION, 'all' );
+
+        // Conditionally enqueue expenses scripts
+        if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'expenses' ) {
+            wp_enqueue_script( 'wcrb-expenses-script', MYACCOUNT_FOLDER_URL . '/js/expenses.js', ['jquery', 'wcrb-bootstrap-js', 'wcrb-ajax'], WC_CR_SHOP_VERSION, true );
+            
+            // Localize script with necessary data
+            wp_localize_script( 'wcrb-expenses-script', 'expenses_data', array(
+                'ajax_url'        => admin_url('admin-ajax.php'),
+                'nonce'           => wp_create_nonce('wcrb_expense_nonce'),
+                'currency_symbol' => return_wc_rb_currency_symbol(),
+                'date_format'     => get_option('date_format'),
+                'i18n' => array(
+                    'confirm_delete' => __('Are you sure you want to delete this expense?', 'computer-repair-shop'),
+                    'loading'        => __('Loading...', 'computer-repair-shop'),
+                    'error'          => __('An error occurred', 'computer-repair-shop')
+                )
+            ));
+        }
+        
+        // Conditionally enqueue expense categories script
+        if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'expense_categories' ) {
+            wp_enqueue_script( 'wcrb-expense-categories-script', MYACCOUNT_FOLDER_URL . '/js/expense-categories.js', ['jquery', 'wcrb-bootstrap-js', 'wcrb-ajax'], WC_CR_SHOP_VERSION, true );
+            
+            wp_localize_script( 'wcrb-expense-categories-script', 'categories_data', array(
+                'ajax_url' => admin_url('admin-ajax.php'),
+                'nonce' => wp_create_nonce('wcrb_expense_category_nonce'),
+                'i18n' => array(
+                    'confirm_delete' => __('Are you sure you want to delete this category?', 'computer-repair-shop'),
+                    'loading' => __('Loading...', 'computer-repair-shop')
+                )
+            ));
+        }
+    }
+
+    private function user_can_see_my_assignments($user_roles) {
+        // Users who can see "My Assignments" filter:
+        // - Administrators
+        // - Store Managers  
+        // - Technicians (they only see their own assignments by default, but can use this filter)
+        
+        $allowed_roles = array('administrator', 'store_manager', 'technician');
+        
+        foreach ($user_roles as $role) {
+            if (in_array($role, $allowed_roles)) {
+                return true;
+            }
+        }
+        
+        return false;
     }
 
     function ajax_wcrb_get_chart_data() {
@@ -1493,8 +1557,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
     }
 
     public function generate_navigation() {
-         $_active_item = 'dashboard';
-
+        $_active_item = 'dashboard';
         $user_id = get_current_user_id();
 
         $nav_items = $this->navigation_items();
@@ -1506,18 +1569,85 @@ class WCRB_MYACCOUNT_DASHBOARD {
         $user = wp_get_current_user();
         $user_roles = (array) $user->roles;
 
-        foreach ( $nav_items as $item ) :
-            if ( in_array( 'all', $item['access'] ) || array_intersect( $user_roles, $item['access'] ) ) :
-                $is_active = ( $current_page === $item['id'] ) ? 'active text-white' : 'text-white-50';
+        // First, separate parent and child items
+        $parent_items = array();
+        $child_items = array();
+
+        foreach ($nav_items as $item) {
+            if (isset($item['parent'])) {
+                $child_items[$item['parent']][] = $item;
+            } else {
+                $parent_items[$item['id']] = $item;
+            }
+        }
+
+        // Now generate the navigation
+        foreach ($parent_items as $item) {
+            if (in_array('all', $item['access']) || array_intersect($user_roles, $item['access'])) {
+                $has_children = isset($child_items[$item['id']]);
                 
-                $output .= '<li class="wcrb-nav-item nav-item ' . ( isset( $item['extra_class'] ) ? esc_attr( $item['extra_class'] ) : '' ) . '">';
-                $output .= '<a href="'. esc_url( $item['url'] ) .'" class="wcrb-nav-link nav-link ' . $is_active . '" ' . ( isset( $item['target'] ) ? ' target="' . esc_attr( $item['target'] ) . '"' : '' ) . '>';
-                $output .= '<i class="' . esc_attr( $item['icon'] ) . ' me-2"></i>';
-                $output .= '<span>' . esc_html( $item['title'] ) . '</span>';
-                $output .= '</a>';
+                // Check if this item is active or has active child
+                $is_active = ($current_page === $item['id']) ? 'active text-white' : 'text-white-50';
+                $has_active_child = false;
+                
+                if ($has_children) {
+                    foreach ($child_items[$item['id']] as $child) {
+                        if ($current_page === $child['id']) {
+                            $has_active_child = true;
+                            break;
+                        }
+                    }
+                }
+                
+                $item_is_active = $is_active === 'active text-white' || $has_active_child;
+                
+                $output .= '<li class="wcrb-nav-item nav-item ' . (isset($item['extra_class']) ? esc_attr($item['extra_class']) : '') . '">';
+                
+                if ($has_children) {
+                    // Add toggle functionality for parent with children
+                    $output .= '<div class="wcrb-nav-parent">';
+                    // For parent with children, use $item_is_active to determine if it should be highlighted
+                    $parent_class = $item_is_active ? 'active text-white' : 'text-white-50';
+                    $output .= '<a href="' . esc_url($item['url']) . '" class="wcrb-nav-link nav-link d-flex justify-content-between align-items-center ' . $parent_class . '" data-bs-toggle="collapse" data-bs-target="#wcrb-submenu-' . esc_attr($item['id']) . '" ' . (isset($item['target']) ? ' target="' . esc_attr($item['target']) . '"' : '') . '>';
+                    $output .= '<span>';
+                    $output .= '<i class="' . esc_attr($item['icon']) . ' me-2"></i>';
+                    $output .= '<span>' . esc_html($item['title']) . '</span>';
+                    $output .= '</span>';
+                    // Add chevron icon for expand/collapse
+                    $chevron_class = $item_is_active ? 'bi bi-chevron-down' : 'bi bi-chevron-right';
+                    $output .= '<i class="' . $chevron_class . ' ms-2 wcrb-chevron"></i>';
+                    $output .= '</a>';
+                    $output .= '</div>';
+                    
+                    // Child items in a collapsible div
+                    $collapse_class = $item_is_active ? 'show' : '';
+                    $output .= '<div id="wcrb-submenu-' . esc_attr($item['id']) . '" class="collapse ' . $collapse_class . '">';
+                    $output .= '<ul class="nav flex-column ms-3">';
+                    foreach ($child_items[$item['id']] as $child) {
+                        if (in_array('all', $child['access']) || array_intersect($user_roles, $child['access'])) {
+                            $child_is_active = ($current_page === $child['id']) ? 'active text-white' : 'text-white-50';
+                            
+                            $output .= '<li class="wcrb-nav-item nav-item">';
+                            $output .= '<a href="' . esc_url($child['url']) . '" class="wcrb-nav-link nav-link ' . $child_is_active . '" ' . (isset($child['target']) ? ' target="' . esc_attr($child['target']) . '"' : '') . '>';
+                            $output .= '<i class="' . esc_attr($child['icon']) . ' me-2"></i>';
+                            $output .= '<span>' . esc_html($child['title']) . '</span>';
+                            $output .= '</a>';
+                            $output .= '</li>';
+                        }
+                    }
+                    $output .= '</ul>';
+                    $output .= '</div>';
+                } else {
+                    // Regular item without children - use $is_active directly
+                    $output .= '<a href="' . esc_url($item['url']) . '" class="wcrb-nav-link nav-link ' . $is_active . '" ' . (isset($item['target']) ? ' target="' . esc_attr($item['target']) . '"' : '') . '>';
+                    $output .= '<i class="' . esc_attr($item['icon']) . ' me-2"></i>';
+                    $output .= '<span>' . esc_html($item['title']) . '</span>';
+                    $output .= '</a>';
+                }
+                
                 $output .= '</li>';
-            endif;
-        endforeach;
+            }
+        }
 
         $output .= '</ul>';
 
@@ -1594,6 +1724,37 @@ class WCRB_MYACCOUNT_DASHBOARD {
             'url'    => add_query_arg( 'screen', 'book-my-device', get_permalink() ),
             'access' => array( 'customer' ),
         );
+        $_nav_array[] = array(
+            'id'     => 'expenses_parent',
+            'title'  => __( 'Expenses', 'computer-repair-shop' ),
+            'icon'   => 'bi bi-calculator',
+            'url'    => '#',
+            'access' => array( 'administrator', 'store_manager' ),
+            'extra_class' => 'mt-3',
+        );
+        $_nav_array[] = array(
+            'id'     => 'expenses',
+            'title'  => __( 'Expenses', 'computer-repair-shop' ),
+            'parent' => 'expenses_parent',
+            'icon'   => 'bi bi-calculator',
+            'url'    => add_query_arg( 'screen', 'expenses', get_permalink() ),
+            'access' => array( 'administrator', 'store_manager' ),
+        );
+        $_nav_array[] = array(
+            'id'     => 'expense_categories',
+            'title'  => __( 'Expense Categories', 'computer-repair-shop' ),
+            'parent' => 'expenses_parent',
+            'icon'   => 'bi bi-tags',
+            'url'    => add_query_arg( 'screen', 'expense_categories', get_permalink() ),
+            'access' => array( 'administrator', 'store_manager' ),
+        );
+        $_nav_array[] = array(
+            'id'     => 'appointments',
+            'title'  => __( 'Appointments', 'computer-repair-shop' ),
+            'icon'   => 'bi bi-bag-check',
+            'url'    => add_query_arg( 'screen', 'appointments', get_permalink() ),
+            'access' => array( 'administrator', 'store_manager', 'technician' ),
+        );
         //Profile, Settings, Support
         $_nav_array[] = array(
             'id'     => 'profile',
@@ -1630,15 +1791,21 @@ class WCRB_MYACCOUNT_DASHBOARD {
         $current_page = $this->get_current_page();
 
         $title_map = [
-                            'dashboard'        => esc_html__( 'Dashboard',                              'computer-repair-shop' ),
-                            'jobs'             => esc_html__( 'Manage jobs',                            'computer-repair-shop' ),
-                            'estimates'        => esc_html__( 'Manage estimates',                       'computer-repair-shop' ),
-                            'calendar'         => esc_html__( 'Jobs & estimates calendar appointments', 'computer-repair-shop' ),
-                            'customer-devices' => esc_html__( 'Customer',                               'computer-repair-shop' ) . ' ' . lcfirst( $this->_device_label_plural ),
-                            'my-devices'       => esc_html__( 'My',                                     'computer-repair-shop' ) . ' ' . lcfirst( $this->_device_label_plural ),
-                            'reviews'          => esc_html__( 'Job reviews',                            'computer-repair-shop' ),
-                            'book-my-device'   => esc_html__( 'Book your',                              'computer-repair-shop' ) . ' ' . lcfirst( $this->_device_label ),
-                            'profile'          => esc_html__( 'Manage your profile',                    'computer-repair-shop' ),
+                            'dashboard'          => esc_html__( 'Dashboard',                              'computer-repair-shop' ),
+                            'jobs'               => esc_html__( 'Manage jobs',                            'computer-repair-shop' ),
+                            'estimates'          => esc_html__( 'Manage estimates',                       'computer-repair-shop' ),
+                            'calendar'           => esc_html__( 'Jobs & estimates calendar appointments', 'computer-repair-shop' ),
+                            'customer-devices'   => esc_html__( 'Customer',                               'computer-repair-shop' ) . ' ' . lcfirst( $this->_device_label_plural ),
+                            'my-devices'         => esc_html__( 'My',                                     'computer-repair-shop' ) . ' ' . lcfirst( $this->_device_label_plural ),
+                            'reviews'            => esc_html__( 'Job reviews',                            'computer-repair-shop' ),
+                            'book-my-device'     => esc_html__( 'Book your',                              'computer-repair-shop' ) . ' ' . lcfirst( $this->_device_label ),
+                            'profile'            => esc_html__( 'Manage your profile',                    'computer-repair-shop' ),
+                            'jobs_card'          => esc_html__( 'Manage Job',                             'computer-repair-shop' ),
+                            'estimates_card'     => esc_html__( 'Manage Estimate',                        'computer-repair-shop' ),
+                            'timelog'            => esc_html__( 'Manage Timelog',                         'computer-repair-shop' ),
+                            'expenses'           => esc_html__( 'Manage Expenses',                        'computer-repair-shop' ),
+                            'expense_categories' => esc_html__( 'Manage Expense Categories',              'computer-repair-shop' ),
+                            'print-screen'       => esc_html__( 'Print, View & Downloads',                'computer-repair-shop' ),
                         ];
         return $title_map[ $current_page ] ?? esc_html__( 'Dashboard', 'computer-repair-shop' );
     }
@@ -2246,4 +2413,5 @@ class WCRB_MYACCOUNT_DASHBOARD {
         );
     }
 }
-WCRB_MYACCOUNT_DASHBOARD::getInstance();
+//WCRB_MYACCOUNT_DASHBOARD::getInstance();
+add_action( 'init', array( 'WCRB_MYACCOUNT_DASHBOARD', 'getInstance' ) );

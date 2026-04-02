@@ -1265,7 +1265,7 @@ Thank you again for your business!';
 								$body .= '<br><br><a href="' . esc_url( $page_link ) . '" target="_blank">' . esc_html__( 'View Review', 'computer-repair-shop' ) . '</a>';
 								$body .= '<br><br>' . esc_html__( 'Thank you!', 'computer-repair-shop' ); 
 
-								$admin_email = ( ! empty( get_option( 'admin_email' ) ) ) ? get_option( 'admin_email' ) : '';
+								$admin_email = wcrb_admin_email( '' );
 
 								if ( ! empty( $admin_email ) ) :
 									$WCRB_EMAILS->send_email( $admin_email, $subject, $body, '' );

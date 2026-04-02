@@ -78,13 +78,18 @@ $allowedHTML = wc_return_allowed_tags();
         
         if( $wc_service_booking_form == 'with_type' ) {
           $output .= WCRB_TYPE_GROUPED_SERVICE();
+          echo wp_kses( $output, $allowedHTML );
         } elseif ( $wc_service_booking_form == 'warranty_booking' ) {
           $output .= wc_book_my_warranty();
+          echo wp_kses( $output, $allowedHTML );
+        } elseif ( $wc_service_booking_form == 'newbooking_system' ) {
+          // Default shortcode attributes
+          echo wp_kses( $output, $allowedHTML );
+          echo do_shortcode( '[wcrb_booking_system hidetypes="no" hidebrands="YES" hidedevices="YES" selectedtype="" selectedbrand="" selecteddevice="'. $object_id .'" show_popular="YES" selectedservice="" hide_search="NO" groupedservices="yes" wcrb_book_warranty="NO" wcrb_warranty_label="Claim Warranty"]' );
         } else {
           $output .= wc_book_my_service();
+          echo wp_kses( $output, $allowedHTML );
         }
-       
-        echo wp_kses( $output, $allowedHTML );
       ?>
     </div>
   </div><!-- Booking Row /-->

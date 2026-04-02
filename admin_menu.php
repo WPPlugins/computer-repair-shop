@@ -32,7 +32,7 @@ function wc_add_comp_rep_pages() {
 		__( 'Appointments', 'computer-repair-shop' ), 
 		'delete_posts', 
 		'wc-computer-rep-shop-appointments', 
-		array( $WCRB_APPOINTMENTS,'appointments_page_output' ), 
+		array( $WCRB_APPOINTMENTS, 'appointments_page_output' ), 
 		200 );
 	add_submenu_page( 
 		'wc-computer-rep-shop-handle', 
@@ -166,6 +166,36 @@ function wc_add_comp_rep_pages() {
 			__( 'Manage Hourly Rates', 'computer-repair-shop' ), 'manage_options', 
 			'wc-computer-repshop-hourlyrates', 'wcrb_manage_hourly_rates', 1400 );	
 	}
+
+	$_myaccount_page = get_option('wc_rb_my_account_page_id');
+	if ( ! empty( $_myaccount_page ) ) : 
+		add_submenu_page(
+			'wc-computer-rep-shop-handle',
+			__('Expenses', 'computer-repair-shop'),
+			__('Expenses', 'computer-repair-shop'),
+			'delete_posts',
+			'wcrb-manage-expenses',
+			function() {
+				$_myaccount_page = get_option('wc_rb_my_account_page_id');
+				$theurl = get_permalink( $_myaccount_page );
+				$theurl = add_query_arg( array( 'screen' => 'expenses' ), $theurl );
+				?>
+				<div class="wrap">
+					<h1><?php _e('Expenses', 'computer-repair-shop'); ?></h1>
+					<div class="notice notice-info">
+						<p><?php _e('Go to expenses system.', 'computer-repair-shop'); ?></p>
+					</div>
+					<p>
+						<a href="<?php echo esc_url($theurl); ?>" class="button button-primary">
+							<?php _e('Go to Expenses', 'computer-repair-shop'); ?>
+						</a>
+					</p>
+				</div>
+				<?php
+			},
+			1400
+		);
+	endif;
 
 	add_submenu_page( 
 		'edit.php?post_type=rep_jobs', __( 'Print Screen', 'computer-repair-shop' ), 

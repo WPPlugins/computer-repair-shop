@@ -116,6 +116,7 @@ class WCRB_APPOINTMENTS {
                             <select id="calendarFilter" class="form-select form-select-sm" style="width: auto; min-width: 180px;">
                                 <option value="all"><?php esc_html_e( 'All Items', 'computer-repair-shop' ); ?></option>
                                 <option value="jobs"><?php esc_html_e( 'Jobs Only', 'computer-repair-shop' ); ?></option>
+                                <option value="appointments"><?php esc_html_e( 'Appointments Only', 'computer-repair-shop' ); ?></option>
                                 <option value="estimates"><?php esc_html_e( 'Estimates Only', 'computer-repair-shop' ); ?></option>
                                 <?php if ( $is_admin || $is_store_manager ) : ?>
                                 <option value="my_assignments"><?php esc_html_e( 'My Assignments', 'computer-repair-shop' ); ?></option>
@@ -185,7 +186,7 @@ class WCRB_APPOINTMENTS {
         $ajaxurl = admin_url('admin-ajax.php');
         ?>
         <style>
-            /* Your existing styles */
+            /* Add tooltip styling */
             .fc-event {
                 border-radius: 4px;
                 border: none;
@@ -204,10 +205,49 @@ class WCRB_APPOINTMENTS {
             .status-completed { background-color: #6f42c1 !important; }
             .status-delivered { background-color: #e83e8c !important; }
             .status-cancelled { background-color: #dc3545 !important; }
-            .tooltip-inner {
-                max-width: 300px;
-                text-align: left;
+            
+            /* Appointment styling */
+            .appointment-event {
+                border-radius: 4px !important;
+                padding: 2px 4px !important;
+                font-size: 0.85em !important;
+                border: 1px solid rgba(0,0,0,0.1) !important;
             }
+            
+            /* Appointment type colors */
+            .appointment-type-store-visit { 
+                background-color: #3498db !important; 
+                border-left: 4px solid #2980b9 !important;
+            }
+            .appointment-type-pickup { 
+                background-color: #2ecc71 !important; 
+                border-left: 4px solid #27ae60 !important;
+            }
+            .appointment-type-onsite { 
+                background-color: #e74c3c !important; 
+                border-left: 4px solid #c0392b !important;
+            }
+            .appointment-type-shipping { 
+                background-color: #f39c12 !important; 
+                border-left: 4px solid #d35400 !important;
+            }
+            
+            /* Tooltip styling */
+            .tooltip-inner {
+                max-width: 400px;
+                text-align: left;
+                background-color: #333;
+                color: #fff;
+                padding: 8px 12px;
+                border-radius: 4px;
+                font-size: 0.875rem;
+                line-height: 1.4;
+            }
+            
+            .tooltip-arrow {
+                display: none;
+            }
+            
             .legend-badge {
                 display: inline-block;
                 width: 12px;
@@ -294,8 +334,31 @@ class WCRB_APPOINTMENTS {
                             info.el.setAttribute('title', info.event.extendedProps.tooltip);
                             info.el.setAttribute('data-bs-toggle', 'tooltip');
                             info.el.setAttribute('data-bs-placement', 'top');
+                            info.el.setAttribute('data-bs-html', 'true');
+                            
                             // Initialize Bootstrap tooltip
-                            new bootstrap.Tooltip(info.el);
+                            if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+                                new bootstrap.Tooltip(info.el, {
+                                    html: true,
+                                    placement: 'top',
+                                    sanitize: false
+                                });
+                            }
+                        }
+                        
+                        // Add appointment styling classes
+                        if (info.event.extendedProps && info.event.extendedProps.type === 'appointment') {
+                            // Add appointment type class
+                            if (info.event.extendedProps.appointment_type) {
+                                const typeSlug = info.event.extendedProps.appointment_type.toLowerCase().replace(/\s+/g, '-');
+                                info.el.classList.add('appointment-type-' + typeSlug);
+                            }
+                            
+                            // Add appointment status class
+                            if (info.event.extendedProps.status) {
+                                const statusSlug = info.event.extendedProps.status.toLowerCase().replace(/\s+/g, '-');
+                                info.el.classList.add('appointment-' + statusSlug);
+                            }
                         }
                     },
                     eventClick: function(info) {
@@ -371,11 +434,32 @@ class WCRB_APPOINTMENTS {
         $user_id      = $current_user->ID;
         $user_roles   = (array) $current_user->roles;
         
-        // Build query args
+        $events = array();
+        
+        if ($filter !== 'appointments' || $filter === 'my_assignments') {
+            $job_events = $this->get_jobs_and_estimates_events_backend($date_field, $filter, $start_date, $end_date, $user_id, $user_roles);
+            $events = array_merge($events, $job_events);
+        }
+        
+        if ($filter === 'all' || $filter === 'appointments' || $filter === 'my_assignments') {
+            $appointment_events = $this->get_appointments_events_backend($date_field, $filter, $start_date, $end_date, $user_id, $user_roles);
+            $events = array_merge($events, $appointment_events);
+        }
+        
+        wp_send_json_success($events);
+    }
+
+    /**
+     * Get jobs and estimates events for BACKEND calendar
+     */
+    private function get_jobs_and_estimates_events_backend($date_field, $filter, $start_date, $end_date, $user_id, $user_roles) {
+        $events = array();
+        
+        // Build query args for jobs/estimates
         $args = array(
-            'post_type'      => array( 'rep_jobs', 'rep_estimates' ),
+            'post_type'      => array('rep_jobs', 'rep_estimates'),
             'posts_per_page' => 200,
-            'post_status'    => array( 'publish', 'pending', 'draft', 'private', 'future', 'auto-draft' ),
+            'post_status'    => array('publish', 'pending', 'draft', 'private', 'future', 'auto-draft'),
             'orderby'        => 'ID',
             'order'          => 'DESC',
         );
@@ -388,7 +472,6 @@ class WCRB_APPOINTMENTS {
         }
         
         $meta_query = array();
-        $date_query = array();
         
         // Handle meta field vs post_date differently
         if ( $date_field !== 'post_date' ) {
@@ -467,38 +550,18 @@ class WCRB_APPOINTMENTS {
             }
         }
         
-        // For technicians: filter by assignments
-        if ( in_array('technician', $user_roles) && $filter !== 'my_assignments' ) {
-            $meta_query[] = array(
-                'relation' => 'OR',
-                array(
-                    'key' => '_technician',
-                    'value' => $user_id,
-                    'compare' => '='
-                ),
-                array(
-                    'key' => '_technician',
-                    'value' => $user_id,
-                    'compare' => 'LIKE'
-                )
-            );
+        // CRITICAL FIX: Handle "my_assignments" filter for jobs/estimates in backend
+        if ($filter === 'my_assignments') {
+            // Show jobs/estimates where user is assigned as technician (handles multiple technicians)
+            $meta_query[] = $this->get_technician_meta_query($user_id);
         }
-        
-        // For "my_assignments" filter for admins/store managers
-        if ($filter === 'my_assignments' && (in_array('administrator', $user_roles) || in_array('store_manager', $user_roles))) {
-            $meta_query[] = array(
-                'relation' => 'OR',
-                array(
-                    'key' => '_technician',
-                    'value' => $user_id,
-                    'compare' => '='
-                ),
-                array(
-                    'key' => '_technician',
-                    'value' => $user_id,
-                    'compare' => 'LIKE'
-                )
-            );
+        // For technicians (when NOT using "my_assignments" filter)
+        elseif (in_array('technician', $user_roles) && $filter !== 'my_assignments') {
+            // Technicians should only see jobs/estimates assigned to them
+            // UNLESS they're viewing "All Items" or other filters
+            if ($filter === 'all' || $filter === 'jobs' || $filter === 'estimates') {
+                $meta_query[] = $this->get_technician_meta_query($user_id);
+            }
         }
         
         // Add meta query to args if we have any
@@ -512,10 +575,8 @@ class WCRB_APPOINTMENTS {
                 $args['meta_query'] = $meta_query[0];
             }
         }
-    
+        
         $query = new WP_Query($args);
-    
-        $events = array();
         
         if ($query->have_posts()) {
             while ($query->have_posts()) {
@@ -552,128 +613,252 @@ class WCRB_APPOINTMENTS {
                     $event_date = date('Y-m-d', $timestamp);
                 }
                 
-                // Get job/estimate number
-                $case_number = get_post_meta($post_id, '_case_number', true);
-                $customer_id = get_post_meta($post_id, '_customer', true);
-                
-                $customer_name = esc_html__( 'Unknown', 'computer-repair-shop' );
-                if ($customer_id) {
-                    $user = get_user_by('id', $customer_id);
-                    if ($user) {
-                        $customer_name = trim($user->first_name . ' ' . $user->last_name);
-                        if (empty($customer_name)) {
-                            $customer_name = $user->display_name;
-                        }
-                        $customer_name = esc_html($customer_name);
-                    }
+                // Use your existing prepare_calendar_event function (for backend)
+                $event = $this->prepare_calendar_event($post_id, $post_type, $post_status, $event_date, $date_field, false);
+                if ($event) {
+                    $events[] = $event;
                 }
-                
-                // Get status with proper mapping
-                $status = get_post_meta($post_id, '_wc_order_status_label', true);
-                if (empty($status)) {
-                    $status = ($post_type === 'rep_estimates') ? 
-                        esc_html__('Estimate', 'computer-repair-shop') : 
-                        esc_html__('Job', 'computer-repair-shop');
-                } else {
-                    // Map to your default statuses if needed
-                    $status_lower = strtolower($status);
-                    $status_mapping = array(
-                        'new order' => esc_html__('New Order', 'computer-repair-shop'),
-                        'quote' => esc_html__('Quote', 'computer-repair-shop'),
-                        'cancelled' => esc_html__('Cancelled', 'computer-repair-shop'),
-                        'in process' => esc_html__('In Process', 'computer-repair-shop'),
-                        'in service' => esc_html__('In Service', 'computer-repair-shop'),
-                        'ready/complete' => esc_html__('Ready/Complete', 'computer-repair-shop'),
-                        'delivered' => esc_html__('Delivered', 'computer-repair-shop')
-                    );
-                    
-                    // Use mapped status if exists, otherwise use original
-                    if (isset($status_mapping[$status_lower])) {
-                        $status = $status_mapping[$status_lower];
-                    } else {
-                        $status = esc_html($status);
-                    }
-                }
-                
-                // Build title with formatted job number for jobs
-                if ($post_type === 'rep_estimates') {
-                    // Keep estimate number as post ID
-                    $title = sprintf(
-                        esc_html__('Estimate #%d - %s', 'computer-repair-shop'),
-                        $post_id,
-                        $customer_name
-                    );
-                } else {
-                    // Use formatted job number for jobs
-                    $jobs_manager = WCRB_JOBS_MANAGER::getInstance();
-                    $job_data = $jobs_manager->get_job_display_data($post_id);
-                    $formatted_job_number = (!empty($job_data['formatted_job_number'])) ? 
-                        '#' . $job_data['formatted_job_number'] : 
-                        '#' . $post_id;
-                    
-                    $title = sprintf(
-                        esc_html__('Job %s - %s', 'computer-repair-shop'),
-                        $formatted_job_number,
-                        $customer_name
-                    );
-                }
-                
-                // Get color class
-                $color_class = $this->get_event_color_class($status, ($post_type === 'rep_estimates' ? 'estimate' : 'job'));
-                
-                // Build tooltip with translations
-                $tooltip_parts = [];
-                
-                // Add case number
-                if ($case_number) {
-                    $tooltip_parts[] = sprintf(
-                        esc_html__('Case: %s', 'computer-repair-shop'),
-                        esc_html($case_number)
-                    );
-                } else {
-                    $tooltip_parts[] = esc_html__('Case: N/A', 'computer-repair-shop');
-                }
-                
-                // Add customer
-                $tooltip_parts[] = sprintf(
-                    esc_html__('Customer: %s', 'computer-repair-shop'),
-                    $customer_name
-                );
-                
-                // Add status
-                $tooltip_parts[] = sprintf(
-                    esc_html__('Status: %s', 'computer-repair-shop'),
-                    $status
-                );
-                
-                // Join tooltip parts
-                $tooltip = implode(' | ', $tooltip_parts);
-                
-                $events[] = array(
-                    'id' => $post_id,
-                    'title' => $title,
-                    'start' => $event_date,
-                    'url' => admin_url( 'post.php?post=' . $post_id . '&action=edit' ),
-                    'classNames' => array($color_class, ($post_type === 'rep_estimates') ? 'estimate-event' : 'job-event'),
-                    'extendedProps' => array(
-                        'type' => ($post_type === 'rep_estimates') ? 'estimate' : 'job',
-                        'type_label' => ($post_type === 'rep_estimates') ? 
-                            esc_html__('Estimate', 'computer-repair-shop') : 
-                            esc_html__('Job', 'computer-repair-shop'),
-                        'status' => $status,
-                        'tooltip' => $tooltip,
-                        'case_number' => $case_number ? esc_html($case_number) : 'N/A',
-                        'customer' => $customer_name,
-                        'post_status' => $post_status,
-                        'formatted_id' => ($post_type === 'rep_estimates') ? 
-                            '#' . $post_id : 
-                            ($formatted_job_number ?? '#' . $post_id)
-                    )
-                );
             }
         }
         wp_reset_postdata();
-        wp_send_json_success($events);
+        
+        return $events;
+    }
+
+    /**
+     * Get appointments for BACKEND calendar
+     */
+    private function get_appointments_events_backend($date_field, $filter, $start_date, $end_date, $user_id, $user_roles) {
+        $events = array();
+        
+        // Only include appointments if appointment manager exists
+        if (!class_exists('WC_CR_Appointments_Manager')) {
+            return $events;
+        }
+        
+        $appointment_manager = WC_CR_APPOINTMENTS_MANAGEMENT();
+        
+        // Build query args for appointments
+        $args = array(
+            'limit' => 200,
+            'orderby' => 'appointment_datetime',
+            'order' => 'ASC'
+        );
+        
+        // Filter by date range if provided
+        if (!empty($start_date) && !empty($end_date)) {
+            $args['start_date'] = $start_date;
+            $args['end_date'] = $end_date;
+        }
+        
+        // Filter by appointment type if needed
+        if ($filter === 'appointments') {
+            // Get all appointment types
+            $args['appointment_type'] = '';
+        }
+        
+        // IMPORTANT: Appointments only support single technician
+        
+        // Handle "my_assignments" filter for appointments in backend
+        if ($filter === 'my_assignments') {
+            // For "my_assignments" filter, only show appointments where user is the technician
+            $args['technician_id'] = $user_id;
+        } 
+        // For technicians (when NOT using "my_assignments" filter)
+        elseif (in_array('technician', $user_roles) && $filter !== 'my_assignments') {
+            // Technicians should only see appointments assigned to them
+            if ($filter === 'all' || $filter === 'appointments') {
+                $args['technician_id'] = $user_id;
+            }
+        }
+        // For admins and store managers: when NOT using "my_assignments" filter, show all
+        // When using "my_assignments" filter, it's handled above
+        
+        // Get appointments
+        $appointments_data = $appointment_manager->get_appointments($args);
+        $appointments = $appointments_data['appointments'];
+        
+        foreach ($appointments as $appointment) {
+            $event = $this->prepare_appointment_event_backend($appointment);
+            if ($event) {
+                $events[] = $event;
+            }
+        }
+        
+        return $events;
+    }
+
+    /**
+     * Prepare appointment event for BACKEND calendar
+     */
+    private function prepare_appointment_event_backend($appointment) {
+        if (!class_exists('WC_CR_Appointments_Manager')) {
+            return null;
+        }
+        
+        $appointment_manager = WC_CR_APPOINTMENTS_MANAGEMENT();
+        $appointment_types = $appointment_manager->get_appointment_types();
+        $appointment_statuses = $appointment_manager->get_appointment_statuses();
+        $appointment_colors = $appointment_manager->get_appointment_type_colors();
+        
+        // Get appointment type color
+        $appointment_type = $appointment->appointment_type;
+        $color_hex = isset($appointment_colors[$appointment_type]) ? $appointment_colors[$appointment_type] : '#3498db';
+        
+        // Format date and time
+        $start_datetime = $appointment->appointment_datetime;
+        if (empty($start_datetime) && !empty($appointment->appointment_date) && !empty($appointment->appointment_time)) {
+            $time_start = explode(' - ', $appointment->appointment_time)[0];
+            $start_datetime = $appointment->appointment_date . ' ' . $time_start;
+        }
+        
+        if (empty($start_datetime)) {
+            return null;
+        }
+        
+        // Calculate end time
+        $duration = $appointment->duration_minutes ?: 60;
+        $end_datetime = date('Y-m-d H:i:s', strtotime($start_datetime) + ($duration * 60));
+        
+        // Build title (backend can show more info)
+        $title = sprintf(
+            esc_html__('Appointment #%s - %s', 'computer-repair-shop'),
+            $appointment->appointment_number,
+            $appointment->customer_name
+        );
+        
+        // Get status text
+        $status_text = isset($appointment_statuses[$appointment->status]) ? 
+            $appointment_statuses[$appointment->status] : 
+            ucfirst($appointment->status);
+        
+        // Get appointment type text
+        $type_text = isset($appointment_types[$appointment_type]) ? 
+            $appointment_types[$appointment_type] : 
+            ucfirst($appointment_type);
+        
+        // Build comprehensive tooltip for backend
+        $tooltip_parts = [];
+        
+        // Add appointment number
+        $tooltip_parts[] = sprintf(
+            esc_html__('Appointment: #%s', 'computer-repair-shop'),
+            $appointment->appointment_number
+        );
+        
+        // Add customer
+        if (!empty($appointment->customer_name)) {
+            $tooltip_parts[] = sprintf(
+                esc_html__('Customer: %s', 'computer-repair-shop'),
+                $appointment->customer_name
+            );
+        }
+        
+        // Add type
+        $tooltip_parts[] = sprintf(
+            esc_html__('Type: %s', 'computer-repair-shop'),
+            $type_text
+        );
+        
+        // Add status
+        $tooltip_parts[] = sprintf(
+            esc_html__('Status: %s', 'computer-repair-shop'),
+            $status_text
+        );
+        
+        // Add time if available
+        if ($appointment->appointment_time) {
+            $tooltip_parts[] = sprintf(
+                esc_html__('Time: %s', 'computer-repair-shop'),
+                $appointment->appointment_time
+            );
+        }
+        
+        // Add technician if available
+        if ($appointment->technician_name) {
+            $tooltip_parts[] = sprintf(
+                esc_html__('Technician: %s', 'computer-repair-shop'),
+                $appointment->technician_name
+            );
+        }
+        
+        // Add job if linked
+        if ($appointment->job_title) {
+            $tooltip_parts[] = sprintf(
+                esc_html__('Job: %s', 'computer-repair-shop'),
+                $appointment->job_title
+            );
+        }
+        
+        // Add notes if available (backend only)
+        if (!empty($appointment->notes)) {
+            $short_notes = substr($appointment->notes, 0, 50);
+            if (strlen($appointment->notes) > 50) {
+                $short_notes .= '...';
+            }
+            $tooltip_parts[] = sprintf(
+                esc_html__('Notes: %s', 'computer-repair-shop'),
+                $short_notes
+            );
+        }
+        
+        $tooltip = implode(' | ', $tooltip_parts);
+        
+        // Get status class for appointments
+        $status_class = $this->get_appointment_status_class($appointment->status);
+        
+        // URL for backend - link to appointment details page
+        $_myaccount_page = get_option('wc_rb_my_account_page_id');
+        $theurl = get_permalink($_myaccount_page);
+        $theurl = add_query_arg(array('screen' => 'appointments', 'appointment_id' => $appointment->appointment_id), $theurl);
+        $url = $theurl;
+        
+        return array(
+            'id' => 'appointment-' . $appointment->appointment_id,
+            'title' => $title,
+            'start' => $start_datetime,
+            'end' => $end_datetime,
+            'allDay' => false,
+            'url' => $url,
+            'backgroundColor' => $color_hex,
+            'borderColor' => $color_hex,
+            'textColor' => '#ffffff',
+            'classNames' => array(
+                'appointment-event', 
+                $status_class,
+                'appointment-type-' . sanitize_title($appointment_type)
+            ),
+            'extendedProps' => array(
+                'type' => 'appointment',
+                'type_label' => esc_html__('Appointment', 'computer-repair-shop'),
+                'status' => $status_text,
+                'appointment_type' => $type_text,
+                'tooltip' => $tooltip,
+                'customer' => $appointment->customer_name,
+                'technician' => $appointment->technician_name,
+                'appointment_id' => $appointment->appointment_id,
+                'appointment_number' => $appointment->appointment_number,
+                'job_id' => $appointment->job_id,
+                'date_field' => 'appointment_datetime'
+            )
+        );
+    }
+
+    /**
+     * Get appointment status CSS class
+     */
+    private function get_appointment_status_class($status) {
+        $status_classes = array(
+            'scheduled' => 'appointment-scheduled',
+            'confirmed' => 'appointment-confirmed',
+            'in_progress' => 'appointment-in-progress',
+            'completed' => 'appointment-completed',
+            'cancelled' => 'appointment-cancelled',
+            'no_show' => 'appointment-no-show',
+            'rescheduled' => 'appointment-rescheduled'
+        );
+        
+        return isset($status_classes[$status]) ? $status_classes[$status] : 'appointment-scheduled';
     }
     
     private function get_event_color_class($status, $type) {
@@ -844,8 +1029,6 @@ class WCRB_APPOINTMENTS {
                 $date_field_label
             );
         }
-        
-        // Join tooltip parts with line breaks for better display
         $tooltip = implode(' | ', $tooltip_parts);
         
         return array(
@@ -893,12 +1076,30 @@ class WCRB_APPOINTMENTS {
         $start_date = isset($_POST['start']) ? sanitize_text_field($_POST['start']) : '';
         $end_date   = isset($_POST['end']) ? sanitize_text_field($_POST['end']) : '';
         
-        // Get current user
         $current_user = wp_get_current_user();
         $user_id      = $current_user->ID;
         $user_roles   = (array) $current_user->roles;
         
-        // Build query args - same as backend but with appropriate restrictions
+        $events = array();
+        
+        if ($filter !== 'appointments' || $filter === 'my_assignments') {
+            $job_events = $this->get_jobs_and_estimates_events_frontend($date_field, $filter, $start_date, $end_date, $user_id, $user_roles);
+            $events = array_merge($events, $job_events);
+        }
+        
+        if ($filter === 'all' || $filter === 'appointments' || $filter === 'my_assignments') {
+            $appointment_events = $this->get_appointments_events_frontend($date_field, $filter, $start_date, $end_date, $user_id, $user_roles);
+            $events = array_merge($events, $appointment_events);
+        }
+        wp_send_json_success($events);
+    }
+
+    /**
+     * Get jobs and estimates events for frontend calendar - FIXED for multiple technicians
+     */
+    private function get_jobs_and_estimates_events_frontend($date_field, $filter, $start_date, $end_date, $user_id, $user_roles) {
+        $events = array();
+        
         $args = array(
             'post_type'      => array('rep_jobs', 'rep_estimates'),
             'posts_per_page' => 200,
@@ -914,7 +1115,7 @@ class WCRB_APPOINTMENTS {
         }
         
         if (in_array('customer', $user_roles)) {
-            $args['author'] = $current_user->ID;
+            $args['author'] = $user_id;
         }
         
         $meta_query = array();
@@ -946,10 +1147,11 @@ class WCRB_APPOINTMENTS {
                     )
                 )
             );
-
+            
+            // Add date range if provided
             if (!empty($start_date) && !empty($end_date)) {
                 $start_date_clean = date('Y-m-d', strtotime($start_date));
-                $end_date_clean = date('Y-m-d', strtotime($end_date));
+                $end_date_clean   = date('Y-m-d', strtotime($end_date));
                 
                 $meta_query[] = array(
                     'relation' => 'OR',
@@ -959,7 +1161,7 @@ class WCRB_APPOINTMENTS {
                             'post_status' => array('publish', 'pending', 'private', 'future')
                         ),
                         array(
-                            'key' => $meta_field, // Use $meta_field (with underscore)
+                            'key' => $meta_field,
                             'value' => array($start_date_clean, $end_date_clean),
                             'compare' => 'BETWEEN',
                             'type' => 'DATE'
@@ -977,49 +1179,25 @@ class WCRB_APPOINTMENTS {
             if (!empty($start_date) && !empty($end_date)) {
                 $args['date_query'] = array(
                     array(
-                        'column'    => 'post_date',
-                        'after'     => $start_date,
-                        'before'    => $end_date,
+                        'column' => 'post_date',
+                        'after' => $start_date,
+                        'before' => $end_date,
                         'inclusive' => true,
                     )
                 );
             }
         }
-        
-        if ( in_array( 'technician', $user_roles ) && $filter !== 'my_assignments' ) {
-            $meta_query[] = array(
-                'relation' => 'OR',
-                array(
-                    'key' => '_technician',
-                    'value' => $user_id,
-                    'compare' => '='
-                ),
-                array(
-                    'key' => '_technician',
-                    'value' => $user_id,
-                    'compare' => 'LIKE'
-                )
-            );
+        if ($filter === 'my_assignments') {
+            $meta_query[] = $this->get_technician_meta_query($user_id);
+        }
+        elseif (in_array('technician', $user_roles) && $filter !== 'my_assignments') {
+            if ($filter === 'all' || $filter === 'jobs' || $filter === 'estimates') {
+                $meta_query[] = $this->get_technician_meta_query($user_id);
+            }
         }
         
-        if ($filter === 'my_assignments' && (in_array('administrator', $user_roles) || in_array('store_manager', $user_roles))) {
-            $meta_query[] = array(
-                'relation' => 'OR',
-                array(
-                    'key' => '_technician',
-                    'value' => $user_id,
-                    'compare' => '='
-                ),
-                array(
-                    'key' => '_technician',
-                    'value' => $user_id,
-                    'compare' => 'LIKE'
-                )
-            );
-        }
-        
-        if ( ! empty( $meta_query ) ) {
-            if ( count( $meta_query ) > 1 ) {
+        if (!empty($meta_query)) {
+            if (count($meta_query) > 1) {
                 $args['meta_query'] = array(
                     'relation' => 'AND',
                     $meta_query
@@ -1029,52 +1207,324 @@ class WCRB_APPOINTMENTS {
             }
         }
         
-        $query = new WP_Query( $args );
-        $events = array();
-        if ( $query->have_posts() ) {
-            while ( $query->have_posts() ) {
+        $query = new WP_Query($args);
+        
+        if ($query->have_posts()) {
+            while ($query->have_posts()) {
                 $query->the_post();
-                $post_id     = get_the_ID();
-                $post_type   = get_post_type( $post_id );
-                $post_status = get_post_status( $post_id );
+                $post_id = get_the_ID();
+                $post_type = get_post_type($post_id);
+                $post_status = get_post_status($post_id);
                 
+                // Get the date
                 if ($date_field === 'post_date') {
-                    $event_date = get_the_date( 'Y-m-d' );
+                    $event_date = get_the_date('Y-m-d');
                 } else {
                     $meta_field = '_' . $date_field;
-                    $event_date = get_post_meta( $post_id, $meta_field, true );
+                    $event_date = get_post_meta($post_id, $meta_field, true);
                     
-                    if ( empty( $event_date ) ) {
-                        if ( $post_status === 'draft' ) {
-                            $event_date = get_the_modified_date( 'Y-m-d', $post_id );
-                            if ( empty( $event_date ) ) {
-                                $event_date = date( 'Y-m-d' );
+                    // Handle empty dates for draft posts
+                    if (empty($event_date)) {
+                        if ($post_status === 'draft') {
+                            // Use modified date or current date for drafts
+                            $event_date = get_the_modified_date('Y-m-d', $post_id);
+                            if (empty($event_date)) {
+                                $event_date = date('Y-m-d');
                             }
                         } else {
-                            continue;
+                            continue; // Skip non-draft posts without date
                         }
                     }
                     
-                    $timestamp = strtotime( $event_date );
-                    if ( $timestamp === false ) {
+                    // Format the date properly
+                    $timestamp = strtotime($event_date);
+                    if ($timestamp === false) {
                         continue;
                     }
                     $event_date = date('Y-m-d', $timestamp);
                 }
                 
+                // Use your existing prepare_calendar_event function with frontend flag
                 $event = $this->prepare_calendar_event(
                     $post_id, 
                     $post_type, 
                     $post_status, 
                     $event_date, 
                     $date_field,
-                    true
+                    true // is_frontend = true
                 );
-                $events[] = $event;
+                if ($event) {
+                    $events[] = $event;
+                }
             }
         }
         wp_reset_postdata();
-        wp_send_json_success( $events );
+        
+        return $events;
     }
-    
+
+    /**
+     * Get meta query for technician filtering (handles multiple technicians)
+     * This handles both single technician IDs and multiple technician IDs
+     */
+    private function get_technician_meta_query($user_id) {
+        return array(
+            'relation' => 'OR',
+            // Case 1: Exact match (single technician)
+            array(
+                'key' => '_technician',
+                'value' => $user_id,
+                'compare' => '=',
+                'type' => 'NUMERIC'
+            ),
+            // Case 2: Contains user ID in comma-separated string (multiple technicians)
+            array(
+                'key' => '_technician',
+                'value' => ',' . $user_id . ',',
+                'compare' => 'LIKE'
+            ),
+            // Case 3: Starts with user ID (e.g., "123,456")
+            array(
+                'key' => '_technician',
+                'value' => $user_id . ',',
+                'compare' => 'LIKE'
+            ),
+            // Case 4: Ends with user ID (e.g., "456,123")
+            array(
+                'key' => '_technician',
+                'value' => ',' . $user_id,
+                'compare' => 'LIKE'
+            ),
+            // Case 5: User ID alone as string
+            array(
+                'key' => '_technician',
+                'value' => '"' . $user_id . '"',
+                'compare' => 'LIKE'
+            ),
+            // Case 6: Serialized array (if stored as serialized array)
+            array(
+                'key' => '_technician',
+                'value' => 'i:' . $user_id . ';',
+                'compare' => 'LIKE'
+            )
+        );
+    }
+
+    /**
+     * Get appointments for frontend calendar - FIXED VERSION (single technician only)
+     */
+    private function get_appointments_events_frontend($date_field, $filter, $start_date, $end_date, $user_id, $user_roles) {
+        $events = array();
+        
+        // Only include appointments if appointment manager exists
+        if (!class_exists('WC_CR_Appointments_Manager')) {
+            return $events;
+        }
+        
+        $appointment_manager = WC_CR_APPOINTMENTS_MANAGEMENT();
+        
+        // Build query args for appointments
+        $args = array(
+            'limit' => 200,
+            'orderby' => 'appointment_datetime',
+            'order' => 'ASC'
+        );
+        
+        // Filter by date range if provided
+        if (!empty($start_date) && !empty($end_date)) {
+            $args['start_date'] = $start_date;
+            $args['end_date'] = $end_date;
+        }
+        
+        // Filter by appointment type if needed
+        if ($filter === 'appointments') {
+            // Get all appointment types
+            $args['appointment_type'] = '';
+        }
+        
+        // IMPORTANT: Appointments only support single technician
+        // So we use exact match for technician_id
+        
+        // Handle "my_assignments" filter for appointments
+        if ($filter === 'my_assignments') {
+            // For "my_assignments" filter, only show appointments where user is the technician
+            // Appointments only have single technician, so exact match
+            $args['technician_id'] = $user_id;
+        } 
+        // For technicians (when NOT using "my_assignments" filter)
+        elseif (in_array('technician', $user_roles) && $filter !== 'my_assignments') {
+            // Technicians should only see appointments assigned to them
+            // Appointments only have single technician, so exact match
+            if ($filter === 'all' || $filter === 'appointments') {
+                $args['technician_id'] = $user_id;
+            }
+        }
+        // For customers: only show their own appointments
+        elseif (in_array('customer', $user_roles)) {
+            $args['customer_id'] = $user_id;
+        }
+        // For admins and store managers: when NOT using "my_assignments" filter, show all
+        // When using "my_assignments" filter, it's handled above
+        
+        // Get appointments
+        $appointments_data = $appointment_manager->get_appointments($args);
+        $appointments = $appointments_data['appointments'];
+        
+        foreach ($appointments as $appointment) {
+            $event = $this->prepare_appointment_event_frontend($appointment);
+            if ($event) {
+                $events[] = $event;
+            }
+        }
+        
+        return $events;
+    }
+
+    /**
+     * Prepare appointment event for frontend calendar - FIXED VERSION
+     */
+    private function prepare_appointment_event_frontend($appointment) {
+        if (!class_exists('WC_CR_Appointments_Manager')) {
+            return null;
+        }
+        
+        $appointment_manager = WC_CR_APPOINTMENTS_MANAGEMENT();
+        $appointment_types = $appointment_manager->get_appointment_types();
+        $appointment_statuses = $appointment_manager->get_appointment_statuses();
+        $appointment_colors = $appointment_manager->get_appointment_type_colors();
+        
+        // Get appointment type color
+        $appointment_type = $appointment->appointment_type;
+        $color_hex = isset($appointment_colors[$appointment_type]) ? $appointment_colors[$appointment_type] : '#3498db';
+        
+        // Format date and time
+        $start_datetime = $appointment->appointment_datetime;
+        if (empty($start_datetime) && !empty($appointment->appointment_date) && !empty($appointment->appointment_time)) {
+            $time_start = explode(' - ', $appointment->appointment_time)[0];
+            $start_datetime = $appointment->appointment_date . ' ' . $time_start;
+        }
+        
+        if (empty($start_datetime)) {
+            return null;
+        }
+        
+        // Calculate end time
+        $duration = $appointment->duration_minutes ?: 60;
+        $end_datetime = date('Y-m-d H:i:s', strtotime($start_datetime) + ($duration * 60));
+        
+        // Build title
+        $title = sprintf(
+            esc_html__('Appointment #%s', 'computer-repair-shop'),
+            $appointment->appointment_number
+        );
+        
+        // Get status text
+        $status_text = isset($appointment_statuses[$appointment->status]) ? 
+            $appointment_statuses[$appointment->status] : 
+            ucfirst($appointment->status);
+        
+        // Get appointment type text
+        $type_text = isset($appointment_types[$appointment_type]) ? 
+            $appointment_types[$appointment_type] : 
+            ucfirst($appointment_type);
+        
+        // Build comprehensive tooltip (like jobs/estimates)
+        $tooltip_parts = [];
+        
+        // Add appointment number
+        $tooltip_parts[] = sprintf(
+            esc_html__('Appointment: #%s', 'computer-repair-shop'),
+            $appointment->appointment_number
+        );
+        
+        // Add customer
+        if (!empty($appointment->customer_name)) {
+            $tooltip_parts[] = sprintf(
+                esc_html__('Customer: %s', 'computer-repair-shop'),
+                $appointment->customer_name
+            );
+        }
+        
+        // Add type
+        $tooltip_parts[] = sprintf(
+            esc_html__('Type: %s', 'computer-repair-shop'),
+            $type_text
+        );
+        
+        // Add status
+        $tooltip_parts[] = sprintf(
+            esc_html__('Status: %s', 'computer-repair-shop'),
+            $status_text
+        );
+        
+        // Add time if available
+        if ($appointment->appointment_time) {
+            $tooltip_parts[] = sprintf(
+                esc_html__('Time: %s', 'computer-repair-shop'),
+                $appointment->appointment_time
+            );
+        }
+        
+        // Add technician if available
+        if ($appointment->technician_name) {
+            $tooltip_parts[] = sprintf(
+                esc_html__('Technician: %s', 'computer-repair-shop'),
+                $appointment->technician_name
+            );
+        }
+        
+        // Add job if linked
+        if ($appointment->job_title) {
+            $tooltip_parts[] = sprintf(
+                esc_html__('Job: %s', 'computer-repair-shop'),
+                $appointment->job_title
+            );
+        }
+        
+        $tooltip = implode(' | ', $tooltip_parts);
+        
+        // Get status class for appointments
+        $status_class = $this->get_appointment_status_class($appointment->status);
+        
+        // URL for frontend - link to my-account page with appointment details
+        $_myaccount_page = get_option('wc_rb_my_account_page_id');
+        $theurl = get_permalink($_myaccount_page);
+        $theurl = add_query_arg(array('screen' => 'appointments', 'appointment_id' => $appointment->appointment_id), $theurl);
+        $url = $theurl;
+        
+        // Format date for all-day events if needed
+        $event_date = date('Y-m-d', strtotime($start_datetime));
+        
+        // For appointments, we need both start and end times for proper calendar display
+        return array(
+            'id' => 'appointment-' . $appointment->appointment_id,
+            'title' => $title,
+            'start' => $start_datetime,
+            'end' => $end_datetime,
+            'allDay' => false, // Appointments have specific times
+            'url' => $url,
+            'backgroundColor' => $color_hex,
+            'borderColor' => $color_hex,
+            'textColor' => '#ffffff', // White text for better contrast
+            'classNames' => array(
+                'appointment-event', 
+                $status_class,
+                'appointment-type-' . sanitize_title($appointment_type)
+            ),
+            'extendedProps' => array(
+                'type' => 'appointment',
+                'type_label' => esc_html__('Appointment', 'computer-repair-shop'),
+                'status' => $status_text,
+                'appointment_type' => $type_text,
+                'tooltip' => $tooltip,
+                'customer' => $appointment->customer_name,
+                'technician' => $appointment->technician_name,
+                'appointment_id' => $appointment->appointment_id,
+                'appointment_number' => $appointment->appointment_number,
+                'job_id' => $appointment->job_id,
+                'date_field' => 'appointment_datetime' // For consistency
+            )
+        );
+    }
+   
 }

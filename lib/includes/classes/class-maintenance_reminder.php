@@ -122,6 +122,9 @@ class WCRB_MAINTENANCE_REMINDER {
 		$setting_body .= '<div class="send_test_reminder"></div>';
 
 		$setting_body .= '</div><!-- wc rb Devices /-->';
+
+		$WCRB_SUPPORT_DOCS = WCRB_SUPPORT_DOCS::getInstance();
+		$setting_body .= $WCRB_SUPPORT_DOCS->return_helpful_link_maintenanceremin_workflow();
 		$setting_body .= '</div><!-- Tabs Panel /-->';
 
 		$allowedHTML = ( function_exists( 'wc_return_allowed_tags' ) ) ? wc_return_allowed_tags() : '';
@@ -129,9 +132,11 @@ class WCRB_MAINTENANCE_REMINDER {
 	}
 
 	function wcrb_send_reminder_test_form() {
+		global $WCRB_EMAILS;
 
 		$values  = array();
 		$message = '';
+		$menu_name_p 	= get_option( 'menu_name_p' );
 
 		if ( ! isset( $_POST['testmailto'] ) || empty( $_POST['testmailto'] ) ) {
 			$message = esc_html__( 'To email is required', 'computer-repair-shop' );
@@ -146,7 +151,7 @@ class WCRB_MAINTENANCE_REMINDER {
 			$reminder_id = sanitize_text_field( $_POST['reminder_id'] );
 
 			$email_body = $this->get_field( $reminder_id, 'email_body' );
-			$email_body = html_entity_decode( $email_body );
+			$email_body = nl2br( $email_body );
 
 			if ( empty( $email_body ) ) {
 				$message = esc_html__( 'No message defined to email', 'computer-repair-shop' );
@@ -173,11 +178,7 @@ class WCRB_MAINTENANCE_REMINDER {
 
 				$body = '<div class="repair_box">' . $email_body . '</div>';
 
-				$body_output = wc_rs_get_email_head();
-				$body_output .= $body;
-				$body_output .= wc_rs_get_email_footer();
-
-				wp_mail( $to, $subject, $body_output, $headers );
+				$WCRB_EMAILS->send_email( $to, $subject, $body, '' );
 
 				$message = esc_html__( 'Test email have been sent', 'computer-repair-shop' );
 			}
@@ -198,7 +199,7 @@ class WCRB_MAINTENANCE_REMINDER {
 			return;
 		}
 
-		$admin_email = ( ! empty( get_option( 'admin_email' ) ) ) ? get_option( 'admin_email' ) : '';
+		$admin_email = wcrb_admin_email( '' );
 
 		$values  = array();
 
@@ -429,7 +430,7 @@ class WCRB_MAINTENANCE_REMINDER {
 				$formType = sanitize_text_field( $_POST['form_type_status_reminder'] );
 			}
 
-			$message_us = sanitize_text_field( htmlentities( $_POST['email_message'] ) );
+			$message_us = wp_kses_post( $_POST['email_message'] );
 			if ( $error == 0 ) {
 				//Let's make values here.
 				$reminder_name 			   = sanitize_text_field( $_POST['reminder_name'] );
@@ -689,8 +690,9 @@ class WCRB_MAINTENANCE_REMINDER {
 								<option value=""><?php echo esc_html__( 'Select Time Interval', 'computer-repair-shop' ); ?></option>
 								<option value="7"><?php echo esc_html__( '7 Days', 'computer-repair-shop' ); ?></option>
 								<option value="30"><?php echo esc_html__( '30 Days', 'computer-repair-shop' ); ?></option>
+								<option value="60"><?php echo esc_html__( '60 Days', 'computer-repair-shop' ); ?></option>
 								<option value="90"><?php echo esc_html__( '90 Days', 'computer-repair-shop' ); ?></option>
-								<option value="180"><?php echo esc_html__( '90 Days', 'computer-repair-shop' ); ?></option>
+								<option value="180"><?php echo esc_html__( '180 Days', 'computer-repair-shop' ); ?></option>
 								<option value="365"><?php echo esc_html__( '365 Days', 'computer-repair-shop' ); ?></option>
 							</select>
 						</label>
@@ -816,6 +818,8 @@ class WCRB_MAINTENANCE_REMINDER {
 	}
 
 	function wcrb_send_reminder_email( $job_id, $reminder_id ) {
+		global $WCRB_EMAILS;
+
 		$menu_name_p 	= get_option( 'menu_name_p' );
 
 		if ( empty( $reminder_id ) || empty( $job_id ) ) {
@@ -854,7 +858,7 @@ class WCRB_MAINTENANCE_REMINDER {
 		if ( empty( $email_body ) ) {
 			return esc_html__( 'No message defined to email', 'computer-repair-shop' );
 		}
-		$email_body = html_entity_decode( $email_body );
+		$email_body = nl2br( $email_body );
 		
 		$wc_device_label = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 
@@ -907,11 +911,7 @@ class WCRB_MAINTENANCE_REMINDER {
 	
 					$body = '<div class="repair_box">' . $email_body . '</div>';
 	
-					$body_output = wc_rs_get_email_head();
-					$body_output .= $body;
-					$body_output .= wc_rs_get_email_footer();
-	
-					wp_mail( $to, $subject, $body_output, $headers );
+					$WCRB_EMAILS->send_email( $to, $subject, $body, '' );
 	
 					//Let's log the email now
 					$arguments = array( 'customer_id' => $customer_id, 'job_id' => $job_id, 'reminder_id' => $reminder_id, 'email_to' => $to, 'sms_to' => '', 'status' => 'sent' );

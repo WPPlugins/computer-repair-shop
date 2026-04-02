@@ -29,7 +29,42 @@ class WCRB_JOB_HISTORY_LOGS {
     function wc_add_job_history_manually() {
         global $wpdb;
 
-        if(isset($_POST["recordID"])) {	
+        if ( ! isset( $_POST['theNonce'] ) || ! wp_verify_nonce( $_POST['theNonce'], 'wc_computer_repair_mb_nonce' ) ) :
+            $values['message'] = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" ) . 'ERR2';
+            $values['success'] = "NO";
+
+            wp_send_json( $values );
+            wp_die();
+        endif;
+
+        // Must be logged in
+        if ( ! is_user_logged_in() ) {
+            $values['message'] = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" ) . 'ERR3';
+            $values['success'] = "NO";
+
+            wp_send_json( $values );
+            wp_die();
+        }
+
+        $current_user = wp_get_current_user();
+        $user_roles = $current_user->roles;
+        
+        // Check specific roles
+        $is_administrator = in_array( 'administrator', $user_roles );
+        $is_store_manager = in_array( 'store_manager', $user_roles );
+        $is_technician = in_array( 'technician', $user_roles );
+        $is_customer = in_array( 'customer', $user_roles );
+        
+        // Deny customers completely
+        if ( $is_customer && ! $is_administrator && ! $is_store_manager && ! $is_technician ) {
+            $values['message'] = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" ) . 'ERR4';
+            $values['success'] = "NO";
+
+            wp_send_json( $values );
+            wp_die();
+        }
+
+        if ( isset( $_POST["recordID"] ) ) {	
             $args = array(
                 "job_id" 		=> sanitize_text_field( $_POST["recordID"] ), 
                 "name" 			=> sanitize_textarea_field( $_POST["recordName"] ), 

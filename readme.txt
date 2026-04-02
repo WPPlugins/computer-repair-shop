@@ -1,15 +1,16 @@
 === RepairBuddy – Repair Shop CRM & Booking Plugin for WordPress ===
 Contributors: sweetdaisy86
-Tags: repair shop crm, repair booking plugin, repair shop software, device repair management, booking calendar
+Tags: repair shop software, repair shop crm, booking system, appointment booking, device repair management
 Donate link: https://www.webfulcreations.com/repairbuddy-wordpress-plugin/
+Plugin URI: https://www.webfulcreations.com/repairbuddy-wordpress-plugin/
 Requires PHP: 8.1
 Requires at least: 5.0
 Tested up to: 6.9
-Stable tag: 4.1111
+Stable tag: 4.1134
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-All-in-one WordPress repair shop CRM. Manage bookings, invoices, payments, technicians & devices for any repair business.
+WordPress Repair Shop CRM: Manage online bookings, appointments, devices, invoices, and payments. The all-in-one plugin for repair service tracking.
 
 == Description ==
 
@@ -25,6 +26,7 @@ Whether you run a **cell phone repair shop, computer repair business, drone repa
 - Assign jobs to **technicians** and track progress.  
 - Provide **online status check** for customers.  
 - Collect **online and offline payments** (integrates with WooCommerce).  
+- Expenses **Manage your expenses** For your repair shop nicely.
 - Send **SMS and email notifications** automatically.  
 - Request **customer reviews and feedback** after jobs.  
 - Use **maintenance reminders** to bring customers back.  
@@ -33,6 +35,31 @@ Whether you run a **cell phone repair shop, computer repair business, drone repa
 
 RepairBuddy transforms your website into a **professional repair shop management system**, saving time and building customer trust.
 
+### 🚀 Advanced Online Repair Booking System (NEW)
+
+RepairBuddy now includes a **next-generation repair booking module** designed for modern repair businesses.
+
+Customers can:
+- Use the system for **any repair type** — devices can represent cars, watches, TVs, drones, jewelry, appliances, or any item you repair on-site or in-store.
+- Select **Device Type → Brand → Device Model** for accurate identification.
+- Enter **device details** such as IMEI, serial number, notes, and custom fields.
+- Choose **multiple repair services per device**.
+- Book **multiple devices in a single order**.
+- Select a preferred **appointment type**:
+  - In-Store Repair
+  - Pickup Service
+  - On-Site Repair / Repair at Customer Location
+  - Ship-In Repair
+- Choose from **available dates and time slots** based on your business schedule.
+
+Once the booking is completed:
+- A **draft estimate** is automatically created
+- An **appointment is scheduled** for the selected time
+- The customer receives **email & SMS confirmation**
+- Admins can review, edit, or convert the booking into a job instantly
+
+➡️ This turns your WordPress website into a **fully automated repair booking system**.
+
 ---
 
 [👉 Checkout RepairBuddy Premium](https://www.webfulcreations.com/repairbuddy-wordpress-plugin/) for even more features.
@@ -40,10 +67,30 @@ RepairBuddy transforms your website into a **professional repair shop management
 ---
 
 To see RepairBuddy in action, watch the demo video:  
-<iframe width="560" height="315" src="https://www.youtube.com/embed/ZhEL3a5rC3g?si=7RbB8BJMEQpCqHZZ" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+https://youtu.be/ZhEL3a5rC3g?si=MGq9IKwSqL-PJRG6
 ----
 
 ### 🔥 Key Features of RepairBuddy
+
+### 📅 Appointments & Scheduling Management (NEW)
+
+RepairBuddy includes a **powerful Appointments module** for complete scheduling control.
+
+Admins can:
+- Create appointments manually or from repair jobs
+- Add **direct appointments** without a booking
+- Schedule appointments from:
+  - Booking submissions
+  - Job pages
+  - Appointment management screen
+- Assign technicians to appointments
+- View all appointments in a **calendar view**
+
+Technicians:
+- See assigned appointments inside their **personal calendar**
+- Manage workload and availability efficiently
+
+➡️ Ideal for **repair shops, field service teams, on-site repairs, and pickup/delivery workflows**.
 
 #### Device Types, Brands, and Devices (Customizable for Your Business)
 - Fully customizable: rename Device Type, Brand, and Device to match your industry (e.g., Car Type → Manufacturer → Model).
@@ -56,10 +103,14 @@ To see RepairBuddy in action, watch the demo video:
 - Manage parts inventory directly or via WooCommerce products.  
 - Add extras on the fly during job creation.  
 
-#### Online Repair Booking
-- Customers can book single or multiple devices at once.  
-- Select services, upload files, and provide details.  
-- Customers receive case numbers + email confirmation.  
+#### Online Repair Booking & Appointment Scheduling
+- Multi-step booking with device type, brand, model & services
+- Book **multiple services per device**
+- Support for **multiple devices in one booking**
+- Appointment type selection: pickup, ship-in, on-site, or in-store
+- Date & time slot selection based on availability
+- Automatic estimate & appointment creation
+- Email & SMS confirmation for customers 
 
 #### Jobs Calendar
 - Manage jobs through a calendar 
@@ -113,6 +164,37 @@ To see RepairBuddy in action, watch the demo video:
 - Technicians only see their assigned jobs.  
 - Customers manage bookings and devices via their account.  
 
+####💰 Expenses Module (Job-Based & Business Expenses)
+- Track every cost related to a repair job or your overall business with precision.
+- Record job-specific expenses (parts purchases, technician costs, outsourcing, travel).
+- Support for general, operational, business, and personal expenses.
+- Categorize expenses with tax rules and payment methods.
+- Attach receipts and reference numbers for accounting clarity.
+- Filter expenses by job, technician, category, date, or payment status.
+- Automatically calculate job profitability by comparing revenue vs expenses.
+- Designed to work across industries: repair shops, IT services, automotive, field service, and electronics.
+
+➡️ Gives you true profit visibility, not just revenue.
+
+####⏱️ Time Log Module (Track Time. Automate Billing. Boost Profit.)
+
+A powerful time-tracking system built for service-based businesses.
+
+- Technicians can log time spent on each job or service.
+- Admins define billing rates and technician payout rates.
+- Convert logged time into billable job extras automatically.
+- Track actual labor cost vs charged amount for accurate profit analysis.
+- Ideal for diagnostics, consultations, on-site work, and hourly services.
+
+➡️ Perfect for repair shops, IT support, MSPs, and service technicians.
+
+####✍️ Digital Signatures (Pickup, Delivery & Approvals)
+- Eliminate paperwork and protect your business with legally-sound digital approvals.
+- Capture customer signatures during device intake, estimate approval, pickup, or delivery.
+- Works on desktop, tablet, and mobile devices.
+- Signatures are securely stored and linked to jobs and work orders.
+- Prevent disputes with time-stamped proof of authorization.
+- Ideal for high-value repairs, warranties, rentals, and B2B service workflows.
 ---
 
 ### Who Can Use RepairBuddy?
@@ -138,11 +220,13 @@ RepairBuddy is designed for **any repair or service-based business**, including:
 3. Use the available shortcodes on pages:  
 
 - `[wc_order_status_form]` → Case status form  
+- `[wcrb_booking_system hidetypes='no' hidebrands='YES' hidedevices='YES' selectedtype='' selectedbrand='' selecteddevice='' show_popular='YES' selectedservice='' hide_search='NO' groupedservices="yes" wcrb_book_warranty='NO' wcrb_warranty_label="Claim Warranty"]`  → Service/Device/Appointment/Booking
+- `[wcrb_booking_system hidetypes='no' hidebrands='YES' hidedevices='YES' selectedtype='' selectedbrand='' selecteddevice='' show_popular='YES' selectedservice='' hide_search='NO' groupedservices="yes" wcrb_book_warranty='YES' wcrb_warranty_label="Claim Warranty"]`  → Warranty Booking  
+- `[wc_cr_my_account]` → Customer account dashboard
 - `[wc_book_my_service]` → Book a service with brand/device/service  
 - `[wc_book_type_grouped_service]` → Grouped booking by device type  
 - `[wc_book_devices_and_services]` → Book multiple services for a device  
-- `[wc_book_my_warranty]` → Warranty claim form  
-- `[wc_cr_my_account]` → Customer account dashboard  
+- `[wc_book_my_warranty]` → Warranty claim form   
 - `[wc_list_services]` → List services on frontend  
 - `[wc_list_products]` → List parts on frontend  
 
@@ -155,6 +239,12 @@ Yes! RepairBuddy is ideal for mobile repair shops. You can manage IMEI numbers, 
 
 = Does this plugin support computer repair shops? =
 Absolutely. RepairBuddy is used by computer repair centers to manage estimates, invoices, jobs, and customer communication.
+
+= Does RepairBuddy support repair appointments and time slots? =
+Yes. RepairBuddy includes a full appointment scheduling system with date & time slot selection, technician assignments, and calendar management.
+
+= Can customers choose pickup, on-site, or ship-in repair options? =
+Yes. Customers can select their preferred repair method during booking, including pickup, on-site repair, in-store visits, or ship-in repairs.
 
 = Can my customers track repair status online? =
 Yes. Customers receive a case number or ticket and can check repair status anytime on your website.
@@ -195,38 +285,73 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 
 == Screenshots ==
 
-1. Booking Form  
-2. Send Estimate for customer approval  
-3. Work order – a signed mini contract  
-4. Provide Repair Ticket for job status tracking  
-5. Job status email to customer with PDF attached  
-6. Send SMS notifications to customers  
-7. Customer job status page with message posting  
-8. Customer portal with jobs, estimates, reviews, and devices  
-9. Collect and display customer reviews  
-10. Professional payment receipt for all payment methods  
-11. Itemized job invoice  
-12. Device-based invoice format  
-13. Admin dashboard with job control panel  
-14. Job calendar for daily workflow  
-15. Job management interface  
-16. Detailed reporting dashboard  
-17. Accept both online and offline payments  
-18. Job history log for transparency  
-19. Automated maintenance reminders  
-20. Customers can attach files and messages to jobs  
-21. Repair labels for warranty tracking  
-22. Repair parts management with variations  
-23. Filter reports by multiple options  
-24. Group or ungroup services for bookings  
-25. Show reviews on front-end via shortcode  
-26. Quick job status updates and payment collection  
-27. Inclusive & exclusive tax support  
-28. Multilingual support and translation ready  
-29. Simple quote request form  
-30. Works for any repair business  
+1. Online Repair Booking System – Book by Type, Brand, Device & Multiple Repair Services
+2. Flexible Repair Booking Options – In-Store, Mail-In, Pickup & On-Site Repair Services
+3. Repair Appointment Scheduling – Setup Store, Pickup & On-Location Service Appointments
+4. Automated Email & SMS Notifications for Customers and Repair Shop Staff
+5. Repair Shop Management Dashboard – Manage Jobs, Estimates, Appointments, Payments, Expenses & Reports
+6. Appointment Management System for Repair Shops
+7. Online Estimate Approval System – Get Customer Approval Before Starting Repairs
+8. Digital Signature System – Automated & Manual Signatures for Repair Jobs
+9. Online Repair Ticket Status Tracking & Customer-to-Technician Messaging Portal
+10. Repair Shop Calendar – Manage Assignments, Appointments, Estimates & Jobs
+11. Advanced Job Management with Filters – Track Repair Status, Priority & Technicians
+12. Technician Time Tracking System – Manual & Automatic Time Logs
+13. Repair Business Expense Management – Track Job & Operational Expenses
+14. Online & Offline Payment Management for Repair Shops
+15. Multiple Repair Invoice Templates – Professional Repair Billing Software
+16. Complete Repair Job History Logs & Activity Tracking
+17. Universal Repair Tag Printing – Argox, Zebra, Brother & Dymo Label Support
+18. Repair Business Reports & Analytics – Improve Performance & Profitability
+19. Automated Review & Reputation Management for Repair Shops
+20. Customer & Technician Portal – Powerful Repair CRM Access
+21. Device-Based Parts Inventory with Quality & Variation Management
+22. Automated Maintenance Reminders to Bring Customers Back
+23. Classic Repair Booking Form for Quick Service Requests
+24. Unlimited Tax Management System for Repair Businesses
+25. Multi-Language Support – Easily Translate RepairBuddy Repair Software
+26. Simple Online Quote Request Form for Repair Services
+27. All-in-One Repair Shop Software for Phone, Computer, Jewelry, Watch, Drone, TV, Appliance & Auto Repair Businesses
 
 == Changelog ==
+= 4.1134 =
+* Estimate rejection and approve email notification, admin recipient fix
+* Signature and Reviews email notification to administrator recipient fix
+* Booking form Currency Fix and Display of price if disabled
+
+= 4.1133 =
+* Classic Booking Form scroll to devices once device selected
+* Reports selection dates filter issue fixed, more options to build reports
+* Classic booking form options to change the customer fields with ability to add more fields or disable existing fields
+* Security issues fixed
+
+= 4.1132 =
+* Added Stock Code and Manufacturing code with parts selection dropdown
+* Fix Appointment time slots in booking form
+* Warranty Claim label if booking type is warranty claim
+
+= 4.1131 =
+* New advanced repair booking system with device, services & appointment selection
+* New appointments & scheduling module with technician calendar
+* Security Issues Fixed
+* Payment through WooCommerce improved
+
+= 4.1122 =
+* Fixed Download PDF to match new job number
+* Changeable email body for online payment link with QR code also subject
+* Send payment link through SMS
+* Receiving issue fixed for WooCommerce Orders until paid
+
+= 4.1116 =
+* Expenses Module
+
+= 4.1115 =
+* Fix cache issue with submissions
+
+= 4.1114 =
+* Digital Signature Workflow
+* Fixed some bugs
+
 = 4.1111 =
 * Timelog feature
 * Multiple technicians in single job
@@ -577,37 +702,11 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 * Status change email if status changed from job list page
 * Fixed capability issues for Technicians and Managers
 
-= 3.53 =
-* Fix Translation issues
-* New Feature Repair Label
-* New Manager user role
-* Fixed technician access
-* Change Tax status active/inactive
-* Change Job Status Status active/inactive
-* Inventory management with WooCommerce
-* Create a new job from front end.
-* Status change through Job list page
-
-= 3.51 =
-* Fix problem of missing files and Fatal error.
-
-= 3.5 =
-* Add Button to Disable Parts and Enable WooCommerce Products
-* Device Post Type
-* Ability to Switch Parts with WooCommerce Products
-* Repair Order feature
-* Pint on Invoice
-* Print button on Repair Order
-* Improved Style of Invoice
-* Add Device ID / IMEI in job
-* Select Device in Job
-* File Attachment Option
-
 = 1.0 =
 * Initial Release.
 
 == Upgrade Notice ==
-= 4.1111 =
-* Timelog feature
-* Multiple technicians in single job
-* New dashboard for technicians, customers, managers and administrators
+= 4.1134 =
+* Estimate rejection and approve email notification, admin recipient fix
+* Signature and Reviews email notification to administrator recipient fix
+* Booking form Currency Fix and Display of price if disabled

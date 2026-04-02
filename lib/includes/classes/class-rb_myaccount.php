@@ -944,7 +944,7 @@ class WCRB_MY_ACCOUNT {
 							<img src="'. WC_COMPUTER_REPAIR_DIR_URL .'/assets/images/search.png" />
 						</a>
 					</div><div class="clearfix"></div><div class="estimatessearch_message"></div>
-					<input type="hidden" name="message_keyword" id="message_keyword" value="'. esc_html__( 'Something is not right', 'computer-repair-shop' ) .'" />
+					<input type="hidden" name="message_keyword" id="message_keyword" value="'. esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ) .'" />
 					<input type="hidden" name="pageslug" id="pageslug" value="'. esc_html( $page_slug ) .'" />
 					<input type="hidden" name="estimate_status" id="estimate_status" value="'. esc_html( $estimateStatus ) .'" />
 					<input type="hidden" name="page_id" id="page_id" value="'. esc_html( $page_id ) .'" />';
@@ -1103,7 +1103,7 @@ class WCRB_MY_ACCOUNT {
 							<img src="'. WC_COMPUTER_REPAIR_DIR_URL .'/assets/images/search.png" />
 						</a>
 					</div><div class="clearfix"></div><div class="jobssearch_message"></div>
-					<input type="hidden" name="message_keyword" id="message_keyword" value="'. esc_html__( 'Something is not right', 'computer-repair-shop' ) .'" />
+					<input type="hidden" name="message_keyword" id="message_keyword" value="'. esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ) .'" />
 					<input type="hidden" name="pageslug" id="pageslug" value="'. esc_html( $page_slug ) .'" />
 					<input type="hidden" name="job_status" id="job_status" value="'. esc_html( $jobStatus ) .'" />
 					<input type="hidden" name="page_id" id="page_id" value="'. esc_html( $page_id ) .'" />';

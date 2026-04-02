@@ -260,104 +260,228 @@ class WCRB_PARTS {
 		return $wpdb->get_var( $query );
 	}
 
+	/**
+ * Get part codes with hierarchical fallback for a specific device
+ * 
+ * Hierarchy: 
+ * 1. Device-specific codes (from WCRB_DEVICE_PARTS)
+ * 2. Brand term codes
+ * 3. Type term codes
+ * 4. Part/Sub-part's own codes
+ * 5. Empty string
+ */
+function get_part_codes_for_device( $part_id, $device_id, $sub_part_key = 'default' ) {
+    $codes = array(
+        'manufacturing_code' => '',
+        'stock_code' => ''
+    );
+    
+    $WCRB_DEVICE_PARTS = WCRB_DEVICE_PARTS::getInstance();
+    
+    // 1. Get device-specific data for this part from WCRB_DEVICE_PARTS
+    // This is the SAME method used in wc_add_part_product_data()
+    $device_part_data = $WCRB_DEVICE_PARTS->get_price_by_device_for_part( $device_id, $part_id, $sub_part_key );
+    
+    if ( ! empty( $device_part_data ) && is_array( $device_part_data ) ) {
+        // Get manufacturing code if it exists in the returned array
+        if ( isset( $device_part_data['manufacturing_code'] ) && ! empty( $device_part_data['manufacturing_code'] ) ) {
+            $codes['manufacturing_code'] = $device_part_data['manufacturing_code'];
+        }
+        
+        // Get stock code if it exists in the returned array
+        if ( isset( $device_part_data['stock_code'] ) && ! empty( $device_part_data['stock_code'] ) ) {
+            $codes['stock_code'] = $device_part_data['stock_code'];
+        }
+    }
+    
+    // 2. If no device-specific codes, check brand terms
+    if ( empty( $codes['manufacturing_code'] ) || empty( $codes['stock_code'] ) ) {
+        $brand_terms = wp_get_post_terms( $part_id, 'brand_type' );
+        if ( ! empty( $brand_terms ) && ! is_wp_error( $brand_terms ) ) {
+            foreach ( $brand_terms as $brand ) {
+                $brand_mfg = get_term_meta( $brand->term_id, 'manufacturing_code', true );
+                $brand_stock = get_term_meta( $brand->term_id, 'stock_code', true );
+                
+                if ( empty( $codes['manufacturing_code'] ) && ! empty( $brand_mfg ) ) {
+                    $codes['manufacturing_code'] = $brand_mfg;
+                }
+                if ( empty( $codes['stock_code'] ) && ! empty( $brand_stock ) ) {
+                    $codes['stock_code'] = $brand_stock;
+                }
+            }
+        }
+    }
+    
+    // 3. If still no codes, check part type terms
+    if ( empty( $codes['manufacturing_code'] ) || empty( $codes['stock_code'] ) ) {
+        $type_terms = wp_get_post_terms( $part_id, 'part_type' );
+        if ( ! empty( $type_terms ) && ! is_wp_error( $type_terms ) ) {
+            foreach ( $type_terms as $type ) {
+                $type_mfg = get_term_meta( $type->term_id, 'manufacturing_code', true );
+                $type_stock = get_term_meta( $type->term_id, 'stock_code', true );
+                
+                if ( empty( $codes['manufacturing_code'] ) && ! empty( $type_mfg ) ) {
+                    $codes['manufacturing_code'] = $type_mfg;
+                }
+                if ( empty( $codes['stock_code'] ) && ! empty( $type_stock ) ) {
+                    $codes['stock_code'] = $type_stock;
+                }
+            }
+        }
+    }
+    
+    // 4. If still no codes, get from part/sub-part meta
+    if ( empty( $codes['manufacturing_code'] ) || empty( $codes['stock_code'] ) ) {
+        if ( $sub_part_key == 'default' ) {
+            // Main part codes
+            if ( empty( $codes['manufacturing_code'] ) ) {
+                $codes['manufacturing_code'] = get_post_meta( $part_id, '_manufacturing_code', true );
+            }
+            if ( empty( $codes['stock_code'] ) ) {
+                $codes['stock_code'] = get_post_meta( $part_id, '_stock_code', true );
+            }
+        } else {
+            // Sub-part codes
+            if ( empty( $codes['manufacturing_code'] ) ) {
+                $codes['manufacturing_code'] = get_post_meta( $part_id, $sub_part_key . '_manufacturing_code', true );
+            }
+            if ( empty( $codes['stock_code'] ) ) {
+                $codes['stock_code'] = get_post_meta( $part_id, $sub_part_key . '_stock_code', true );
+            }
+        }
+    }
+    
+    return $codes;
+}
 
-	function add_parts_dropdown_by_device( $_device_id ) {
-		$_parts_array = array();
-		
-		// First get all terms without empty filtering
-		$_groups = get_terms( array(
-			'taxonomy'   => 'part_type',
-			'orderby'    => 'name',
-			'order'      => 'ASC',
-			'hide_empty' => false,
-		) );
+function add_parts_dropdown_by_device( $_device_id ) {
+    $_parts_array = array();
+    
+    // First get all terms without empty filtering
+    $_groups = get_terms( array(
+        'taxonomy'   => 'part_type',
+        'orderby'    => 'name',
+        'order'      => 'ASC',
+        'hide_empty' => false,
+    ) );
 
-		// Then filter out truly empty terms
-		if ( ! empty( $_groups ) && ! is_wp_error( $_groups ) ) {
-			foreach ( $_groups as $key => $term ) {
-				$count = $this->get_term_count_including_private( $term->term_id, 'part_type' );
-				if ( $count === 0 ) {
-					unset( $_groups[$key] );
-				}
-			}
-			// Re-index array
-			$_groups = array_values( $_groups );
-		}
+    // Then filter out truly empty terms
+    if ( ! empty( $_groups ) && ! is_wp_error( $_groups ) ) {
+        foreach ( $_groups as $key => $term ) {
+            $count = $this->get_term_count_including_private( $term->term_id, 'part_type' );
+            if ( $count === 0 ) {
+                unset( $_groups[$key] );
+            }
+        }
+        $_groups = array_values( $_groups );
+    }
 
-		$counter = 1; //counter init
+    if ( ! empty( $_groups ) ) {
+        foreach( $_groups as $group ) {
+            $group_slug = $group->slug;
+            $group_name = $group->name;
+            $group_id   = $group->term_id;
 
-		$options = '';
+            $_posts_ids = $this->return_parts_post_array_for_device_and_group( $_device_id, $group_id );
 
-		if ( ! empty( $_groups ) ) {
-			foreach( $_groups as $group ) {
-				$group_slug = $group->slug;
-				$group_name = $group->name;
-				$group_id   = $group->term_id;
+            if ( ! empty( $_posts_ids ) ) {
+                $_parts_array['types'][] = array(
+                    'type_id' => $group_id,
+                    'type_name' => $group_name,
+                    'type_slug' => $group_slug,
+                    'type_posts' => $_posts_ids
+                );
+            }
+        }
+    }
+    
+    // Other posts
+    $_posts_ids = $this->return_parts_post_array_for_device_and_group( $_device_id, '_no_term' );
 
-				$_posts_ids = $this->return_parts_post_array_for_device_and_group( $_device_id, $group_id );
+    if ( ! empty( $_posts_ids ) ) {
+        $_parts_array['types'][] = array(
+            'type_id' => 'other',
+            'type_name' => esc_html__( 'Other', 'computer-repair-shop' ),
+            'type_slug' => 'other',
+            'type_posts' => $_posts_ids
+        );
+    }
 
-				if ( ! empty( $_posts_ids ) ) {
-					$_parts_array['types'][] = array(
-						'type_id' => $group_id,
-						'type_name' => $group_name,
-						'type_slug' => $group_slug,
-						'type_posts' => $_posts_ids
-					);
-				}
-			}
-		}//Terms array completed.
-		
-		//Other posts
-		$_posts_ids = $this->return_parts_post_array_for_device_and_group( $_device_id, '_no_term' );
+    $_name_id = ( ! empty( $_device_id ) ) ? 'part_device_' . $_device_id : 'part_device';
+    $_select_label = ( ! empty( $_device_id ) ) ? esc_html__( 'Select Part For', 'computer-repair-shop' ) . ' ' . get_the_title( $_device_id ) : esc_html__( 'Select Part', 'computer-repair-shop' );
 
-		if ( ! empty( $_posts_ids ) ) {
-			$_parts_array['types'][] = array(
-				'type_id' => 'other',
-				'type_name' => esc_html__( 'Other', 'computer-repair-shop' ),
-				'type_slug' => 'other',
-				'type_posts' => $_posts_ids
-			);
-		}
+    $select_option = '<select class="select-repair-products part_device_select addrepairproducttolist" name="' . esc_attr( $_name_id ) . '" id="' . esc_attr( $_name_id ) . '" data-device-id="' . esc_attr( $_device_id ) . '" data-security="' . wp_create_nonce( 'add-products' ) . '">';
+    $select_option .= '<option value="">' . $_select_label . '</option>';
 
-		$_name_id = ( ! empty( $_device_id ) ) ? 'part_device_' . $_device_id : 'part_device';
-		//$_name_tw = ( ! empty( $_device_id ) ) ? 'part_device_' . $_device_id : 'part_device_default';
-		$_name_tw = '';
-		$_select_label = ( ! empty( $_device_id ) ) ? esc_html__( 'Select Part For', 'computer-repair-shop' ) . ' ' . get_the_title( $_device_id ) : esc_html__( 'Select Part', 'computer-repair-shop' );
+    if ( ! empty( $_parts_array ) ) {
+        foreach( $_parts_array['types'] as $type ) {
+            $select_option .= '<optgroup label="' . $type['type_name'] . '">';
+            
+            foreach( $type['type_posts'] as $post ) {
+                $_parent_id = $post['parent_id'];
+                $_sub_ids = $post['sub_ids'];
 
-		$select_option = '<select class="select-repair-products part_device_select addrepairproducttolist" name="' . esc_attr( $_name_id ) . '" id="' . esc_attr( $_name_id ) . '" data-device-id="' . esc_attr( $_device_id ) . '" data-security="' . wp_create_nonce( 'add-products' ) . '">';
-		$select_option .= '<option value="">' . $_select_label . '</option>';
+                $_post = get_post( $_parent_id );
+                $_post_name = $_post->post_title;
 
-		if ( ! empty( $_parts_array ) ) {
-			foreach( $_parts_array['types'] as $type ) {
-				$select_option .= '<optgroup label="' . $type['type_name'] . '">';
-				foreach( $type['type_posts'] as $post ) {
-					$_parent_id = $post['parent_id'];
-					$_sub_ids = $post['sub_ids'];
+                $part_title = get_post_meta( $_parent_id, '_part_title', true );
+                $_post_name = ( ! empty( $part_title ) ) ? $part_title : $_post_name;
+                
+                // Get codes for main part using the SAME method as wc_add_part_product_data()
+                $main_codes = $this->get_part_codes_for_device( $_parent_id, $_device_id, 'default' );
+                
+                // Build the option text with codes for main part
+                $option_text = $_post_name;
+                $code_parts = array();
+                
+                if ( ! empty( $main_codes['manufacturing_code'] ) ) {
+                    $code_parts[] = 'MFG: ' . $main_codes['manufacturing_code'];
+                }
+                if ( ! empty( $main_codes['stock_code'] ) ) {
+                    $code_parts[] = 'STK: ' . $main_codes['stock_code'];
+                }
+                
+                if ( ! empty( $code_parts ) ) {
+                    $option_text .= ' (' . implode( ' | ', $code_parts ) . ')';
+                }
 
-					$_post = get_post( $_parent_id );
-					$_post_name = $_post->post_title;
+                $select_option .= '<option value="' . $_parent_id .'">' . $option_text . '</option>';
 
-					$part_title = get_post_meta( $_parent_id, '_part_title', true );
-					$_post_name = ( ! empty( $part_title ) ) ? $part_title : $_post_name;
+                // Handle sub-parts
+                if ( ! empty( $_sub_ids ) ) {
+                    foreach( $_sub_ids as $sub_id ) {
+                        $_sub_post_title = get_post_meta( $_parent_id, $sub_id . '_part_title', true );
+                        
+                        // Get codes for sub-part using the SAME method as wc_add_part_product_data()
+                        $sub_codes = $this->get_part_codes_for_device( $_parent_id, $_device_id, $sub_id );
+                        
+                        // Build the option text with codes for sub-part
+                        $sub_option_text = '— ' . $_sub_post_title;
+                        $sub_code_parts = array();
+                        
+                        if ( ! empty( $sub_codes['manufacturing_code'] ) ) {
+                            $sub_code_parts[] = 'MFG: ' . $sub_codes['manufacturing_code'];
+                        }
+                        if ( ! empty( $sub_codes['stock_code'] ) ) {
+                            $sub_code_parts[] = 'STK: ' . $sub_codes['stock_code'];
+                        }
+                        
+                        if ( ! empty( $sub_code_parts ) ) {
+                            $sub_option_text .= ' (' . implode( ' | ', $sub_code_parts ) . ')';
+                        }
 
-					$select_option .= '<option value="' . $_parent_id .'">' . $_post_name . '</option>';
+                        $select_option .= '<option value="parentid_'. $_parent_id .'__' . $sub_id . '">' . $sub_option_text . '</option>';
+                    }
+                }
+            }
+            $select_option .= '</optgroup>';
+        }
+    }
 
-					if ( ! empty( $_sub_ids ) ) {
-						foreach( $_sub_ids as $sub_id ) {
-							$_sub_post = get_post_meta( $_parent_id, $sub_id . '_part_title', true );
+    $select_option .= '</select>';
 
-							$select_option .= '<option value="parentid_'. $_parent_id .'__' . $sub_id . '">' . $_sub_post . '</option>';
-						}
-					}
-				}
-				$select_option .= '</optgroup>';
-			}
-		}
-
-		$select_option .= '</select>';
-
-		return $select_option;
-	} // End of function
+    return $select_option;
+}
 
 	function return_parts_post_array_for_device_and_group( $MtheDeviceId, $term_id ) {
 		if ( empty( $term_id ) ) {

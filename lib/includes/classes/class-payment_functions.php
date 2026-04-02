@@ -16,7 +16,29 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// Always instantiate the class
+add_action( 'plugins_loaded', function() {
+	if ( class_exists( 'WooCommerce' ) ) {
+		$_objpayment = WCRB_PAYMENT_METHODS::getInstance();
+		add_action( 'woocommerce_order_status_changed', array( $_objpayment, 'on_woocommerce_order_status_change' ), 10, 3 );
+		add_action( 'woocommerce_payment_complete', array( $_objpayment, 'on_woocommerce_payment_complete' ), 10, 1 );
+		add_action( 'wp_ajax_wc_rb_generate_woocommerce_order', array( $_objpayment, 'wc_rb_generate_woocommerce_order' ) );
+
+		add_filter( 'woocommerce_order_email_verification_required', '__return_false' );
+		add_filter( 'woocommerce_order_pay_guest_checkout', '__return_true' );
+		add_action( 'template_redirect', array( $_objpayment, 'remove_order_pay_verification' ) );
+	}
+});
+
 class WCRB_PAYMENT_METHODS {
+	private static $instance = null;
+    
+    public static function getInstance() {
+        if ( self::$instance === null ) {
+            self::$instance = new self();
+        }
+        return self::$instance;
+    }
     
     function __construct() {
         add_action( 'wc_rb_settings_tab_menu_item', array( $this, 'add_payment_status_tab_in_settings_menu' ), 10, 2 );
@@ -29,8 +51,16 @@ class WCRB_PAYMENT_METHODS {
 		add_action( 'wp_ajax_wc_rb_generate_woocommerce_order', array( $this, 'wc_rb_generate_woocommerce_order' ) );
 		add_action( 'wp_ajax_wc_add_joblist_payment_form_output', array( $this, 'wc_add_joblist_payment_form_output' ) );
 
+		// Add WooCommerce hooks for order status changes
 		$this->load_jobs_list_admin_footer();
     }
+
+	function remove_order_pay_verification() {
+		if ( is_wc_endpoint_url( 'order-pay' ) ) {
+			remove_action( 'woocommerce_before_pay', 'woocommerce_output_pay_order_verification' );
+			remove_action( 'woocommerce_before_pay', array( 'WC_Shortcode_Checkout', 'pay_order_verification' ) );
+		}
+	}
 
 	function load_jobs_list_admin_footer() {
 		global $pagenow;
@@ -198,12 +228,9 @@ class WCRB_PAYMENT_METHODS {
 		add_filter( 'admin_footer', array( $this, 'wc_add_receive_payment_modal'), 10 );
 
 		//For online Payment button first check the system.
-		if ( wcrb_is_method_woocommerce() == TRUE ) {
-			$the_html .= '<br><a class="button expanded button-primary button-small" style="width:100%;margin-top:10px;" recordid="' . $job_id . '" target="wc_rb_generate_woo_order">' . esc_html__( 'Generate Online Payment Link', 'computer-repair-shop' ) . '</a>';
-
-			add_action( 'wp_ajax_wc_rb_generate_woocommerce_order', array( $this, 'wc_rb_generate_woocommerce_order' ) );
+		if ( class_exists( 'WooCommerce' ) ) {
+			$the_html .= '<a class="button expanded button-primary button-small" style="width:100%;margin-top:10px;" recordid="' . $job_id . '" target="wc_rb_generate_woo_order">' . esc_html__( 'Generate Online Payment Link', 'computer-repair-shop' ) . '</a>';
 		}
-
 		$the_html .= '</div>';
 
 		return $the_html;
@@ -393,7 +420,6 @@ class WCRB_PAYMENT_METHODS {
 
 		$setting_body .= '<div class="wc-rb-payment-methods">';
 		$setting_body .= '<h2>' . esc_html__( 'Payment Methods', 'computer-repair-shop' ) . '</h2>';
-		$setting_body .= '<div class="methods_success_msg"></div>';
 		
 		$setting_body .= '<form data-async data-abide class="needs-validation" novalidate method="post" data-success-class=".methods_success_msg">';
 		$setting_body .= '<fieldset class="fieldset">';
@@ -402,7 +428,20 @@ class WCRB_PAYMENT_METHODS {
 		$receive_array = $this->wc_return_payment_methods_array();
 		$defaultMethods = get_option( 'wc_rb_payment_methods_active' );
 		
-		$defaultMethodsC = unserialize( $defaultMethods );
+		// Should be replaced with:
+		if ( is_string( $defaultMethods ) ) {
+			$defaultMethodsC = @unserialize( $defaultMethods );
+			if ( $defaultMethodsC === false && $defaultMethods !== serialize(false) ) {
+				$defaultMethodsC = array();
+			}
+		} else {
+			$defaultMethodsC = $defaultMethods;
+		}
+
+		// Ensure it's an array
+		if ( ! is_array( $defaultMethodsC ) ) {
+			$defaultMethodsC = array();
+		}
 
 		foreach ( $receive_array as $the_array ) {
 			$theName   		= ( isset ( $the_array['name'] ) && ! empty ( $the_array['name'] ) ) ? $the_array['name'] : '';
@@ -423,13 +462,91 @@ class WCRB_PAYMENT_METHODS {
 			}
 		}
 		$setting_body .= '</fieldset>';
+		
+		$setting_body .= '<br><fieldset class="fieldset">';
+		// Disable Email Setting
+		$disable_email = get_option( 'wcrb_disable_email_for_payment_link', 'no' );
+		$checked = ( $disable_email == 'yes' ) ? ' checked' : '';
+		
+		$setting_body .= '<label for="wcrb_disable_email_for_payment_link">';
+		$setting_body .= '<input' . $checked . ' id="wcrb_disable_email_for_payment_link" name="wcrb_disable_email_for_payment_link" value="yes" type="checkbox">';
+		$setting_body .= esc_html__( 'Disable email notification when onlien payment link is generated', 'computer-repair-shop' );
+		$setting_body .= '</label><br>';
+		
+		// Email Subject Setting
+		$email_subject = get_option( 'wcrb_payment_link_email_subject', esc_html__( 'Online Payment Link for Your Job', 'computer-repair-shop' ) . ' | ' . get_bloginfo( 'name' ) );
+
+		$setting_body .= '<label>' . esc_html__( 'Email Subject', 'computer-repair-shop' );
+		$setting_body .= '<input type="text" name="wcrb_payment_link_email_subject" value="' . esc_html( $email_subject ) . '" class="form-control">';
+		$setting_body .= '</label><br>';
+		
+		// Email Body Setting
+$message = 'Hello {{customer_full_name}},
+
+Online Payment Link for Your Job.
+
+Your job {{case_number}} is ready for payment.
+
+<strong>Amount to Pay:</strong> {{payment_amount}}
+
+<strong>Please pay online by clicking the link below:</strong> <a href="{{payment_url}}" style="background-color: #0073aa; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; display: inline-block; font-weight: bold;">Pay Now</a>
+
+Or copy this URL: {{payment_url}}
+
+Or scan the QR code below to make the payment:
+
+{{payment_qr_code}}
+
+You can also check your job status here: <a href="{{status_check_link}}">{{status_check_link}}</a>
+
+Thank you again for your business!';
+
+		$email_body = get_option( 'wcrb_payment_link_email_body', $message );
+
+		$setting_body .= '<label>' . esc_html__( 'Email body', 'computer-repair-shop' ) .'<br>
+							'. esc_html__( 'Available Keywords', 'computer-repair-shop' ) .' {{customer_full_name}} {{customer_device_label}} {{order_invoice_details}} {{job_id}} {{case_number}} <br> {{payment_amount}} {{payment_url}} {{status_check_link}} {{payment_qr_code}}';
+
+		$setting_body .= '<textarea name="wcrb_payment_link_email_body" rows="8" class="form-control">' . wp_kses_post( $email_body ) . '</textarea>';
+		$setting_body .= '</label>';
+		
+		$setting_body .= '</fieldset>';
+
+		// Add SMS Settings section
+		$setting_body .= '<br><fieldset class="fieldset">';
+		$setting_body .= '<legend>' . esc_html__( 'SMS Notification Settings', 'computer-repair-shop' ) . '</legend>';
+
+		// SMS Enabled Setting
+		$sms_enabled = get_option( 'wcrb_payment_link_sms_enabled', 'no' );
+		$checked = ( $sms_enabled == 'yes' ) ? ' checked' : '';
+
+		$setting_body .= '<label for="wcrb_payment_link_sms_enabled">';
+		$setting_body .= '<input' . $checked . ' id="wcrb_payment_link_sms_enabled" name="wcrb_payment_link_sms_enabled" value="yes" type="checkbox">';
+		$setting_body .= esc_html__( 'Enable SMS notification when online payment link is generated', 'computer-repair-shop' );
+		$setting_body .= '</label><br>';
+
+		// SMS Text Template
+		$default_sms_template = 'Hello {{customer_full_name}}, your job {{case_number}} is ready for payment. Amount: {{payment_amount}}. Pay online: {{payment_url}} Or scan QR: {{payment_qr_code}}';
+
+		$sms_template = get_option( 'wcrb_payment_link_sms_text', $default_sms_template );
+
+		$setting_body .= '<label>' . esc_html__( 'SMS Text Template', 'computer-repair-shop' ) . '<br>';
+		$setting_body .= esc_html__( 'Available Keywords:', 'computer-repair-shop' ) . ' {{customer_full_name}} {{customer_device_label}} {{case_number}} {{payment_amount}} {{payment_url}} {{payment_qr_code}}';
+		$setting_body .= '<textarea name="wcrb_payment_link_sms_text" rows="4" class="form-control">' . esc_textarea( $sms_template ) . '</textarea>';
+		$setting_body .= '<small>' . esc_html__( 'Maximum 160 characters recommended for SMS', 'computer-repair-shop' ) . '</small>';
+		$setting_body .= '</label>';
+
+		$setting_body .= '</fieldset>';
 
 		$setting_body .= '<input type="hidden" name="form_type" value="wc_rb_update_methods_ac" />';
 		$setting_body .= wp_nonce_field( 'wcrb_nonce_adrepairbuddy', 'wcrb_nonce_adrepairbuddy_field', true, false );
 
 		$setting_body .= '<button type="submit" class="button button-primary" data-type="rbsubmitmethods">' . esc_html__( 'Update Methods', 'computer-repair-shop' ) . '</button></form>';
 
+		$setting_body .= '<div class="methods_success_msg"></div>';
 		$setting_body .= '</div><!-- wc rb payment methods /-->';
+
+		$WCRB_SUPPORT_DOCS = WCRB_SUPPORT_DOCS::getInstance();
+		$setting_body .= $WCRB_SUPPORT_DOCS->return_helpful_link_payments();
 
 		$setting_body .= '</div><!-- Tabs Panel /-->';
 
@@ -610,6 +727,8 @@ class WCRB_PAYMENT_METHODS {
 								$order_obj->save();
 								
 								$payment_url = $order_obj->get_checkout_payment_url();
+								$theCaseNumber = get_post_meta( $theJobId, '_case_number', true );
+								$payment_url = ( ! empty( $payment_url ) ) ? wcrb_create_short_url( $payment_url, 'payment_' . $theCaseNumber . '_' . $order_id ) : $payment_url;
 
 								$user_id                = get_current_user_id();
 								$wcrb_payment_datetime  = wp_date( 'Y-m-d H:i:s' );
@@ -633,9 +752,9 @@ class WCRB_PAYMENT_METHODS {
 								$this->record_a_payment( $args );
 
 								// Send email about payment link to Customer
-								$this->wc_send_payment_link_to_customer_email( $theJobId, $order_id, $payment_url );
+								$message = $this->wc_send_payment_link_to_customer_email( $theJobId, $order_id, $payment_url, $order_total );
+								$sms_message = $this->wc_send_payment_link_sms( $theJobId, $order_id, $payment_url, $order_total );
 
-								$message = esc_html__( 'Order generated and sent to customer.', 'computer-repair-shop' );
 							}
 						}
 					}
@@ -649,55 +768,188 @@ class WCRB_PAYMENT_METHODS {
 		wp_die();
 	}
 
-	function wc_send_payment_link_to_customer_email( $job_id, $order_id, $payment_url ) {
+	/**
+	 * Send SMS notification for payment link
+	 * 
+	 * @param int $job_id Job ID
+	 * @param int $order_id WooCommerce order ID
+	 * @param string $payment_url Already-shortened payment URL
+	 * @param float $order_total Order total amount
+	 * @return string Status message
+	 */
+	function wc_send_payment_link_sms( $job_id, $order_id, $payment_url, $order_total ) {
+		global $WCRB_EMAILS, $OBJ_SMS_SYSTEM;
+		
+		if ( empty( $job_id ) || empty( $payment_url ) ) {
+			return '';
+		}
+		
+		// Check if SMS is enabled globally
+		$is_sms_active = get_option( 'wc_rb_sms_active' );
+		if ( $is_sms_active != 'YES' ) {
+			return '';
+		}
+		
+		// Check if payment link SMS is enabled
+		$sms_enabled = get_option( 'wcrb_payment_link_sms_enabled', 'no' );
+		if ( $sms_enabled != 'yes' ) {
+			return '';
+		}
+		
+		// Get customer information
+		$customer_id = get_post_meta( $job_id, '_customer', true );
+		if ( empty( $customer_id ) ) {
+			return '';
+		}
+		
+		$customer_phone = get_user_meta( $customer_id, 'billing_phone', true );
+		if ( empty( $customer_phone ) ) {
+			return '';
+		}
+		
+		// Get SMS template
+		$default_sms_template = 'Hello {{customer_full_name}}, your job {{case_number}} is ready for payment. Amount: {{payment_amount}}. Pay online: {{payment_url}}';
+		$sms_template = get_option( 'wcrb_payment_link_sms_text', $default_sms_template );
+		
+		if ( empty( $sms_template ) ) {
+			return '';
+		}
+		
+		// Replace keywords in SMS template
+		$args = array( 'job_id' => $job_id, 'email_message' => $sms_template );
+		$sms_message = $WCRB_EMAILS->return_body_replacing_keywords( $args );
+		
+		// Replace additional payment-specific keywords
+		$payment_amount = wc_cr_currency_format( $order_total );
+		$case_number = get_post_meta( $job_id, '_case_number', true );
+		
+		// Use the already-shortened payment URL passed to the function
+		$sms_payment_url = $payment_url;
+		
+		// Create QR code URL for SMS (optional)
+		$qr_code_url = 'https://quickchart.io/qr?text=' . rawurlencode( $sms_payment_url ) . '&size=150';
+		$qr_code_url = ( ! empty( $qr_code_url ) ) ? wcrb_create_short_url( $qr_code_url, 'payment_qr_' . $case_number . '_' . $order_id ) : $qr_code_url;
+		
+		// Replace all placeholders
+		$sms_message = str_replace( '{{payment_amount}}', $payment_amount, $sms_message );
+		$sms_message = str_replace( '{{payment_url}}', $sms_payment_url, $sms_message );
+		$sms_message = str_replace( '{{payment_qr_code}}', $qr_code_url, $sms_message );
+		
+		// Remove HTML tags for SMS
+		$sms_message = strip_tags( $sms_message );
+		
+		// Limit SMS length (recommended 160 characters for standard SMS)
+		if ( strlen( $sms_message ) > 160 ) {
+			$sms_message = substr( $sms_message, 0, 157 ) . '...';
+		}
+		
+		// Send SMS
+		$sms_result = $OBJ_SMS_SYSTEM->send_sms( $customer_phone, $sms_message, $job_id );
+		
+		// Record in job history
+		if ( $sms_result ) {
+			$argums = array(
+				'job_id' => $job_id,
+				'name' => esc_html__( 'Payment link SMS sent', 'computer-repair-shop' ),
+				'type' => 'public',
+				"field" => 'payment_link_sms_sent',
+				"change_detail" => esc_html__( 'SMS sent to', 'computer-repair-shop' ) . ': ' . $customer_phone
+			);
+			
+			$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+			$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $argums );
+			
+			return esc_html__( 'SMS notification sent to customer.', 'computer-repair-shop' );
+		}
+		
+		return '';
+	}
+
+	function wc_send_payment_link_to_customer_email( $job_id, $order_id, $payment_url, $order_total ) {
+		global $WCRB_EMAILS;
+
 		if ( empty( $job_id ) || empty( $order_id )  || empty( $payment_url ) ) {
 			return;
 		}
 
-		$selected_user 	= get_post_meta( $job_id, '_customer', true );
+		$_disableemail = get_option( 'wcrb_disable_email_for_payment_link', 'no' );
+		
+		$qrcode = '<div class="wcrb_job_qrcode_wrap text-center">';
+		$qrcode .= '<img src="https://quickchart.io/qr?text=' . esc_html( rawurlencode( $payment_url ) ) . '&size=200" />';
+		$qrcode .= '</div>';
 
-		if ( empty( $selected_user ) ) {
-			return '';
+		if ( $_disableemail == 'yes' ) {
+			$message = esc_html__( 'Order generated copy link or send invoice to customer for payment.', 'computer-repair-shop' ) . ' <a href="' . esc_url( $payment_url ) . '" target="_blank">' . esc_html__( 'View/Copy Order URL', 'computer-repair-shop' ) . '</a>';
+			$message .= $qrcode;
+
+			return $message;
 		}
-		$user       	= get_user_by( 'id', $selected_user );
-        $customer_email =  !empty( $user ) ? $user->user_email : '';
+		$email_subject = get_option( 'wcrb_payment_link_email_subject', esc_html__( 'Online Payment Link for Your Job', 'computer-repair-shop' ) . ' | ' . get_bloginfo( 'name' ) );
 
-		$menu_name_p    = get_option( 'menu_name_p' );
-		$customerLabel  = get_post_meta( $job_id, "_customer_label", true );
+		// Email Body Setting
+$message = 'Hello {{customer_full_name}},
 
-		if ( empty( $customer_email ) ) {
-			return;
+Online Payment Link for Your Job.
+
+Your job {{case_number}} is ready for payment.
+
+<strong>Amount to Pay:</strong> {{payment_amount}}
+
+<strong>Please pay online by clicking the link below:</strong> <a href="{{payment_url}}" style="background-color: #0073aa; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; display: inline-block; font-weight: bold;">Pay Now</a>
+
+Or copy this URL: {{payment_url}}
+
+Or scan the QR code below to make the payment:
+
+{{payment_qr_code}}
+
+You can also check your job status here: <a href="{{status_check_link}}">{{status_check_link}}</a>
+
+Thank you again for your business!';
+
+		$email_body  = get_option( 'wcrb_payment_link_email_body', $message );
+
+		$args = array( 'job_id' => $job_id, 'email_message' => $email_body );
+		$email_body = $WCRB_EMAILS->return_body_replacing_keywords( $args );
+		
+		//Let's replace > additional keywords payment_url and payment_amount
+		$email_body = str_replace( '{{payment_url}}', esc_url( $payment_url ), $email_body );
+		$email_body = str_replace( '{{payment_amount}}', wc_cr_currency_format( $order_total ), $email_body );
+		$email_body = str_replace( '{{payment_qr_code}}', $qrcode, $email_body );
+		
+		//convert encoded html back to html
+		$email_body = wp_kses_post( html_entity_decode( $email_body, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+		
+		error_log( $email_body );
+
+		$customer_id = get_post_meta( $job_id, '_customer', true );
+		
+		$argums = array( 'job_id' => $job_id, 'name' => esc_html__( 'Payment link sending failed', 'computer-repair-shop' ), 'type' => 'public', "field" => 'payment_link_sent', "change_detail" => esc_html__( 'Customer or customer email is not set.', 'computer-repair-shop' ) );
+
+		if ( ! empty( $customer_id ) ) {
+			$user_info 	= get_userdata( $customer_id );
+			$user_email = $user_info->user_email;
+
+			if ( ! empty( $user_email ) ) {
+				if ( ! empty( $email_body ) ) {
+					$to = $user_email;
+					$subject = $email_subject;
+					
+					$_arguments = array( 'attach_pdf_invoice' => $job_id );
+
+					$WCRB_EMAILS->send_email( $to, $subject, $email_body, $_arguments );
+				}
+				$argums = array( 'job_id' => $job_id, 'name' => esc_html__( 'Payment link sent', 'computer-repair-shop' ), 'type' => 'public', "field" => 'payment_link_sent', "change_detail" => $payment_url );
+			}
 		}
-
-		$to 		= $customer_email;
-		$subject 	= esc_html__( 'Online Payment Link for Your Job', 'computer-repair-shop' ). ' | ' . esc_html( $menu_name_p );
-		$headers 	= array('Content-Type: text/html; charset=UTF-8');
-
-		$body = ( ! empty( $customerLabel ) ) ? '<p>' . esc_html( 'Hi', 'computer-repair-shop' ) . ' ' . $customerLabel . '</p>' : '';
-		$body .= '<h2>' . esc_html__( 'Please find your online payment link below.', 'computer-repair-shop' ) . '</h2>';
-
-		$the_site_url 	 = get_option( 'siteurl' );
-
-		$body .= '<p>' . esc_html__( 'Please pay online by ', 'computer-repair-shop' ) . '<a href="'. esc_url( $payment_url ) .'" target="_blank">' . esc_html__( 'Clicking Here', 'computer-repair-shop' ) . '</a></p>';
-
-		$body .= '<p>' . esc_html__( 'Copy the url : ', 'computer-repair-shop' ) . esc_url( $payment_url ) . '</p>';
-
-		$status_check_link = wc_rb_return_status_check_link( $job_id );
-
-		if ( ! empty ( $status_check_link ) ) {
-			$body .= '<h3>' . esc_html__( 'Check details about your job online', 'computer-repair-shop' ) . '</h3>';
-			$body .= '<p><a href="' . $status_check_link . '">' . esc_html__( 'Click to open in browser' ) . '</a></p>'; 
-		}
-
-		$body_output  = wc_rs_get_email_head();
-		$body_output .= $body;
-		$body_output .= wc_rs_get_email_footer();
-
-		wp_mail( $to, $subject, $body_output, $headers );
-
-		$argums = array( 'job_id' => $job_id, 'name' => esc_html__( 'Payment link sent', 'computer-repair-shop' ), 'type' => 'public', "field" => 'payment_link_sent', "change_detail" => $payment_url );
+		// Record in job history log
 		$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
 		$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $argums );
+
+		$message = esc_html__( 'Order generated and sent to customer.', 'computer-repair-shop' ) . ' <a href="' . esc_url( $payment_url ) . '" target="_blank">' . esc_html__( 'View/Copy Order URL', 'computer-repair-shop' ) . '</a>';
+		$message .= $qrcode;
+
+		return $message;
 	}
 
 	function wc_add_items_from_job_to_woo( $job_id, $item_type, $woo_order_id ) {
@@ -817,19 +1069,59 @@ class WCRB_PAYMENT_METHODS {
 		} else {
 			if ( isset ( $_POST['form_type'] ) && $_POST['form_type'] == 'wc_rb_update_methods_ac' ) {
 				
-				if ( isset ( $_POST['wc_rb_payment_method'] ) ) {
-					$_POST['wc_rb_payment_method'] = ( is_array( $_POST['wc_rb_payment_method'] ) ) ? $_POST['wc_rb_payment_method'] : unserialize( $_POST['wc_rb_payment_method'] );
-
+				$payment_methods = array();
+				
+				if ( isset( $_POST['wc_rb_payment_method'] ) ) {
 					if ( is_array( $_POST['wc_rb_payment_method'] ) ) {
-						$received_data = sanitize_text_field( serialize( $_POST['wc_rb_payment_method'] ) );
-
-						update_option( 'wc_rb_payment_methods_active', $received_data );
-
-						$message = esc_html__( 'Payment methods updated!', 'computer-repair-shop' );
-					} else {
-						$received_data = sanitize_text_field( serialize( $_POST['wc_rb_payment_method'] ) );
-						$message = esc_html__( 'Invalid format', 'computer-repair-shop' );
+						// It's already an array, use it directly
+						$payment_methods = $_POST['wc_rb_payment_method'];
+					} elseif ( is_string( $_POST['wc_rb_payment_method'] ) ) {
+						// It's a string, try to unserialize it
+						$payment_methods = @unserialize( $_POST['wc_rb_payment_method'] );
+						
+						// If unserialize failed or returned false, check if it's JSON
+						if ( $payment_methods === false && $_POST['wc_rb_payment_method'] !== serialize(false) ) {
+							$payment_methods = json_decode( $_POST['wc_rb_payment_method'], true );
+							if ( json_last_error() !== JSON_ERROR_NONE ) {
+								// If it's neither serialized nor JSON, treat it as a single value array
+								$payment_methods = array( $_POST['wc_rb_payment_method'] );
+							}
+						}
+						
+						// Ensure it's an array
+						if ( ! is_array( $payment_methods ) ) {
+							$payment_methods = array();
+						}
 					}
+					
+					// Sanitize the array values
+					$payment_methods = array_map( 'sanitize_text_field', $payment_methods );
+				}
+				
+				if ( is_array( $payment_methods ) && ! empty( $payment_methods ) ) {
+					$received_data = serialize( $payment_methods );
+
+					$wcrb_disable_email_for_payment_link = ( isset( $_POST['wcrb_disable_email_for_payment_link'] ) && $_POST['wcrb_disable_email_for_payment_link'] == 'yes' ) ? 'yes' : 'no';
+					$wcrb_payment_link_email_subject     = sanitize_text_field( $_POST['wcrb_payment_link_email_subject'] );
+					$wcrb_payment_link_email_body        = wp_kses_post( wp_unslash( $_POST['wcrb_payment_link_email_body'] ) );
+					
+					// Save SMS settings
+					$wcrb_payment_link_sms_enabled = ( isset( $_POST['wcrb_payment_link_sms_enabled'] ) && $_POST['wcrb_payment_link_sms_enabled'] == 'yes' ) ? 'yes' : 'no';
+					$wcrb_payment_link_sms_text    = sanitize_textarea_field( $_POST['wcrb_payment_link_sms_text'] );
+
+					update_option( 'wc_rb_payment_methods_active', $received_data );
+
+					update_option( 'wcrb_disable_email_for_payment_link', $wcrb_disable_email_for_payment_link );
+					update_option( 'wcrb_payment_link_email_subject', $wcrb_payment_link_email_subject );
+					update_option( 'wcrb_payment_link_email_body', $wcrb_payment_link_email_body );
+					
+					// Save SMS options
+					update_option( 'wcrb_payment_link_sms_enabled', $wcrb_payment_link_sms_enabled );
+					update_option( 'wcrb_payment_link_sms_text', $wcrb_payment_link_sms_text );
+
+					$message = esc_html__( 'Settings updated!', 'computer-repair-shop' );
+				} else {
+					$message = esc_html__( 'No payment methods selected', 'computer-repair-shop' );
 				}
 			} else {
 				$message = esc_html__( 'Invalid format', 'computer-repair-shop' );
@@ -912,6 +1204,10 @@ class WCRB_PAYMENT_METHODS {
 							
 							wc_cr_send_customer_update_email( $wcrb_job_id );
 						}
+
+						//Signature request
+						$WCRB_SIGNATURE_WORKFLOW = WCRB_SIGNATURE_WORKFLOW::getInstance();
+						$WCRB_SIGNATURE_WORKFLOW->send_signature_request( $new_job_status, $wcrb_job_id );
 					}
 				}
 
@@ -1156,14 +1452,15 @@ class WCRB_PAYMENT_METHODS {
 				$label 	  = ( ( $method == 'woocommerce' ) ) ? ' { ' . esc_html__( 'Order', 'computer-repair-shop' ) . ' # ' . $woo_orders . ' } ' : '';
 				$content .= '<td>' . $this->wc_payment_method_label( $method ) . '</td>';
 				$content .= '<td>' . esc_html( $transaction_id ) . '</td>';
-				$content .= '<td>' . wc_return_payment_status( $payment_status ) . '</td>';
+				$_payment_status = ( $payment_status == 'pending' ) ? esc_html__( 'Pending', 'computer-repair-shop' ) : wc_return_payment_status( $payment_status );
+				$content .= '<td>' . $_payment_status . '</td>';
 				$content .= '<td>' . $note . '</td>';
 				
 				$url_title = ( $status == 'active' ) ? esc_html__( 'Deactivate', 'computer-repair-shop' ) : esc_html__( 'Activate', 'computer-repair-shop' );
 
 				$content .= '<td><a href="#" title="' . esc_html( $url_title ) . '" class="change_tax_status"  data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" data-type="thePayment" data-value="' . esc_html( $payment_id ) . '">' . ucfirst( $status ) . '</a></td>';
 
-				$returnField = ( $status == 'active' ) ? '<input type="hidden" name="wcrb_payment_field[]" value="' . $amount . '" />' : '';
+				$returnField = ( $status == 'active' && $payment_status != 'pending' ) ? '<input type="hidden" name="wcrb_payment_field[]" value="' . $amount . '" />' : '';
 				$content .= '<td>' . $returnField . wc_cr_currency_format( $amount, TRUE, TRUE ) . '</td>';
 
 				$content .= '<td>
@@ -1192,6 +1489,156 @@ class WCRB_PAYMENT_METHODS {
 		if ( $wpdb->num_rows > 0 ) {
 			return $content;
 		}
+	}
+
+	/**
+	 * Update payment status from WooCommerce order
+	 * 
+	 * @param int $woo_order_id WooCommerce order ID
+	 * @param string $woo_status WooCommerce order status
+	 * @return bool|int False on failure, payment ID on success
+	 */
+	function update_payment_status_from_woocommerce_order( $woo_order_id, $woo_status ) {
+		global $wpdb;
+		$table_wc_cr_payments = $wpdb->prefix.'wc_cr_payments';
+		
+		if ( empty( $woo_order_id ) || empty( $woo_status ) ) {
+			return false;
+		}
+		
+		// Define which WooCommerce statuses should update to 'paid'
+		$paid_statuses = array( 'processing', 'completed', 'paid' );
+		
+		if ( ! in_array( $woo_status, $paid_statuses ) ) {
+			return false;
+		}
+		
+		// Find the payment record for this WooCommerce order
+		$payment = $wpdb->get_row( $wpdb->prepare(
+			"SELECT * FROM {$table_wc_cr_payments} 
+			WHERE woo_orders = %d 
+			AND method = 'woocommerce' 
+			AND payment_status = 'pending' 
+			AND status = 'active'
+			ORDER BY payment_id DESC 
+			LIMIT 1",
+			$woo_order_id
+		) );
+		
+		if ( ! $payment ) {
+			// Try to find by transaction ID as well
+			$woo_order = wc_get_order( $woo_order_id );
+			if ( $woo_order ) {
+				$transaction_id = $woo_order->get_transaction_id();
+				if ( $transaction_id ) {
+					$payment = $wpdb->get_row( $wpdb->prepare(
+						"SELECT * FROM {$table_wc_cr_payments} 
+						WHERE transaction_id = %s 
+						AND method = 'woocommerce' 
+						AND payment_status = 'pending' 
+						AND status = 'active'
+						ORDER BY payment_id DESC 
+						LIMIT 1",
+						$transaction_id
+					) );
+				}
+			}
+		}
+		
+		if ( ! $payment ) {
+			return false;
+		}
+		
+		// Get WooCommerce order for transaction ID
+		$woo_order = wc_get_order( $woo_order_id );
+		$transaction_id = $woo_order ? $woo_order->get_transaction_id() : '';
+		
+		// Update payment status to paid
+		$updated = $wpdb->update(
+			$table_wc_cr_payments,
+			array( 
+				'payment_status' => 'paid',
+				'transaction_id' => $transaction_id ?: $payment->transaction_id,
+				'woo_orders'     => $woo_order_id // Ensure WooCommerce order ID is set
+			),
+			array( 'payment_id' => $payment->payment_id ),
+			array( '%s', '%s', '%s' ),
+			array( '%d' )
+		);
+		
+		if ( $updated ) {
+			// Update the post meta for the job
+			update_post_meta( $payment->order_id, '_wc_payment_status', 'paid' );
+			update_post_meta( $payment->order_id, '_wc_payment_status_label', wc_return_payment_status( 'paid' ) );
+			
+			// Record in history
+			$argums = array( 
+				'job_id' => $payment->order_id, 
+				'name' => esc_html__( 'Payment status updated', 'computer-repair-shop' ), 
+				'type' => 'system', 
+				"field" => 'payment_status_update', 
+				"change_detail" => sprintf( 
+					esc_html__( 'Payment status updated from pending to paid (WooCommerce Order: %1$s, Status: %2$s)', 'computer-repair-shop' ),
+					$woo_order_id,
+					$woo_status
+				)
+			);
+			
+			$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+			$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $argums );
+			
+			// Also update the note with payment completion info
+			if ( $woo_order ) {
+				$payment_date = $woo_order->get_date_paid();
+				$payment_method = $woo_order->get_payment_method_title();
+				
+				$new_note = $payment->note;
+				$new_note .= "\n" . sprintf(
+					esc_html__( 'Payment completed on %s via %s', 'computer-repair-shop' ),
+					$payment_date ? $payment_date->date_i18n( 'Y-m-d H:i:s' ) : current_time( 'mysql' ),
+					$payment_method
+				);
+				
+				$wpdb->update(
+					$table_wc_cr_payments,
+					array( 'note' => $new_note ),
+					array( 'payment_id' => $payment->payment_id ),
+					array( '%s' ),
+					array( '%d' )
+				);
+			}
+			
+			return $payment->payment_id;
+		}
+		
+		return false;
+	}
+
+	/**
+	 * Handle WooCommerce order status changes
+	 * 
+	 * @param int $order_id WooCommerce order ID
+	 * @param string $old_status Old order status
+	 * @param string $new_status New order status
+	 */
+	function on_woocommerce_order_status_change( $order_id, $old_status, $new_status ) {
+		// Only proceed if order is moving to a paid status
+		$paid_statuses = array( 'processing', 'completed', 'paid' );
+		
+		if ( ! in_array( $new_status, $paid_statuses ) ) {
+			return;
+		}
+		
+		$this->update_payment_status_from_woocommerce_order( $order_id, $new_status );
+	}
+
+	/**
+	 * Handle WooCommerce payment completion
+	 * 
+	 * @param int $order_id WooCommerce order ID
+	 */
+	function on_woocommerce_payment_complete( $order_id ) {
+		$this->update_payment_status_from_woocommerce_order( $order_id, 'paid' );
 	}
 
 	function wc_return_order_id_by_woo_order_num($woo_order_id) {
@@ -1251,7 +1698,8 @@ class WCRB_PAYMENT_METHODS {
 		$query = "SELECT SUM(amount) as total 
 				FROM `{$table}` 
 				WHERE order_id = %d 
-					AND status = 'active'";
+					AND status = 'active' 
+					AND NOT (method = 'woocommerce' AND payment_status = 'pending')";
 		
 		$total = $wpdb->get_var(
 			$wpdb->prepare($query, $job_id)
@@ -1557,7 +2005,6 @@ class WCRB_PAYMENT_METHODS {
 				// FIX: Validate the order object before calling methods
 				if ( ! $order || ! is_a( $order, 'WC_Order' ) ) {
 					// Log error for debugging
-					error_log( 'Invalid order object for order ID: ' . $orderID );
 					continue; // Skip to next iteration
 				}
 				
@@ -1571,7 +2018,6 @@ class WCRB_PAYMENT_METHODS {
 						}
 					} catch ( Exception $e ) {
 						// Log any exceptions that might occur
-						error_log( 'Error getting payment URL for order ' . $orderID . ': ' . $e->getMessage() );
 						continue;
 					}
 				}
@@ -1624,6 +2070,13 @@ class WCRB_PAYMENT_METHODS {
 		$array_return[] = array(
 			'label'  => esc_html__( 'Mobile Payments', 'computer-repair-shop' ),
 			'name' 	 => 'mobile-payment',
+			'type'	 => 'onsite',
+			'status' => 'enable',
+		);
+
+		$array_return[] = array(
+			'label'  => esc_html__( 'POS Payment', 'computer-repair-shop' ),
+			'name' 	 => 'pos-payment',
 			'type'	 => 'onsite',
 			'status' => 'enable',
 		);
@@ -1687,7 +2140,7 @@ class WCRB_PAYMENT_METHODS {
 		$wc_rb_business_phone	= get_option( 'wc_rb_business_phone' );
 		$wc_rb_business_address	= get_option( 'wc_rb_business_address' );
 		$wc_rb_business_name	= ( empty( $wc_rb_business_name ) ) ? get_bloginfo( 'name' ) : $wc_rb_business_name;
-		$computer_repair_email = get_option( 'computer_repair_email' );
+		$computer_repair_email = wcrb_admin_email( '' );
 
 		$_store_id = get_post_meta( $order_id, '_store_id', true );
 		if ( ! empty( $_store_id ) ) {
@@ -1696,10 +2149,6 @@ class WCRB_PAYMENT_METHODS {
 
 			$wc_rb_business_address = ( ! empty( $store_address ) ) ? $store_address : $wc_rb_business_address;
 			$computer_repair_email = ( ! empty( $store_email ) ) ? $store_email : $computer_repair_email;
-		}
-
-		if(empty($computer_repair_email)) {
-			$computer_repair_email	= get_option("admin_email");	
 		}
 
 		$content .= '<div class="company_info large_invoice">';

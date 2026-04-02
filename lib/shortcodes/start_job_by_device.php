@@ -158,7 +158,7 @@
 				$content .= '<div class="medium-12 cell">';
 		
 				$content .= '<label>'.esc_html__("Job Details", "computer-repair-shop")." (*)";
-				$content .= '<textarea name="jobDetails" required class="form-control login-field" placeholder=""></textarea>';
+				$content .= '<textarea name="jobDetails" required class="form-control login-field" placeholder="'. esc_html__( 'Describe the problem, symptoms, or any special instructions.', 'computer-repair-shop' ) .'"></textarea>';
 				$content .= '</label>';
 
 				$content .= '<input name="form_type" type="hidden" value="wc_create_new_job_form" />';
@@ -334,7 +334,6 @@
 					$delivery_date  = empty($_POST["delivery_date"])? "" : sanitize_text_field($_POST["delivery_date"]);
 					$device_post_id	= empty($_POST["device_post_id"])? "" : sanitize_text_field($_POST["device_post_id"]);
 					$device_id 		= empty($_POST["devideID"])? "" : sanitize_text_field($_POST["devideID"]);
-					
 
 					$order_status 	= "new";
 					$customer_id	= $user_id;
@@ -355,6 +354,7 @@
 						update_post_meta($post_id, '_delivery_date', $delivery_date);
 						update_post_meta($post_id, '_device_post_id', $device_post_id);
 						update_post_meta($post_id, '_device_id', $device_id);
+						update_post_meta( $post_id, '_wcrb_order_type_select', 'job' );
 
 						if ( isset( $case_number ) ) {
 							wp_update_post(  array(

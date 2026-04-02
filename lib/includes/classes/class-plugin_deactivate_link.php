@@ -119,7 +119,6 @@ class PLUGIN_DEACTIVATE_LINK {
            
             <script type="text/javascript">
                 jQuery(document).ready(function($){
-                    //console.log('Popup loaded');
                     var wcrbfree_deactivateURL = $("#wcrb-deactivate-link-<?php echo esc_attr('RepairBuddyFree'); ?>")
                         wcrbfree_formContainer = $('#wcrb-deactivate-form-<?php echo esc_attr('RepairBuddyFree'); ?>'),
                         wcrbfree_deactivated = true,
@@ -225,7 +224,7 @@ class PLUGIN_DEACTIVATE_LINK {
             $args['wcrbfree_site_url']        = REPAIRBUDDY_HOME_URL;
             $args['wcrbfree_site_ip_address'] = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field($_SERVER['REMOTE_ADDR']) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash
             if (! $wcrbfree_anonymous ) {
-                $args['wcrb_lite_site_email'] = get_option( 'admin_email' );
+                $args['wcrb_lite_site_email'] = wcrb_admin_email( '' );
             }
 
             $url = 'https://www.webfulcreations.com/members/plugin_deactivation.php';

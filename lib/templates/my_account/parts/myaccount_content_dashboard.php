@@ -874,7 +874,7 @@
                 </div>
 
                 <!-- Upcoming Appointments -->
-                <style type="text/css">
+                <style type="css">
                     /* Add this to your stylesheet */
                     .appointment-item .badge {
                         white-space: nowrap;
@@ -906,161 +906,352 @@
                 <div class="col-12">
                     <div class="card">
                         <div class="card-header">
-                            <h5 class="card-title mb-0"><?php echo esc_html__( 'Upcoming Visits', 'computer-repair-shop' ); ?></h5>
+                            <h5 class="card-title mb-0"><?php echo esc_html__( 'Upcoming Appointments', 'computer-repair-shop' ); ?></h5>
                         </div>
                         <div class="card-body p-0">
                             <div class="appointment-list" style="height:350px; overflow-y:scroll;">
+                                <?php
+                                // Get current user and their role
+                                $current_user = wp_get_current_user();
+                                $user_id = $current_user->ID;
+                                $user_roles = $current_user->roles;
                                 
-                                <!-- Appointment Item 1 -->
-                                <div class="appointment-item p-3 border-bottom">
-                                    <div class="row">
-                                        <!-- Left Column: Appointment Details -->
-                                        <div class="col-lg-8 col-md-7">
-                                            <div class="d-flex justify-content-between align-items-start mb-1">
-                                                <div>
-                                                    <h6 class="mb-1" style="font-size: 0.9rem;">Laptop Diagnostic</h6>
-                                                    <small class="text-muted" style="font-size: 0.8rem;">Dell Inspiron 15</small>
-                                                </div>
-                                                <span class="badge bg-primary d-lg-none d-md-none d-block mb-2" style="font-size: 0.7rem;">Tomorrow</span>
-                                                <span class="badge bg-primary d-none d-lg-block d-md-block" style="font-size: 0.7rem;">Tomorrow</span>
-                                            </div>
-                                            <small class="text-muted d-block mb-2" style="font-size: 0.8rem;">10:00 AM - 11:30 AM</small>
-                                            
-                                            <!-- Customer Address -->
-                                            <div class="customer-address mb-2">
-                                                <small class="text-muted d-flex align-items-center" style="font-size: 0.8rem;">
-                                                    <i class="fas fa-map-marker-alt me-1" style="font-size: 0.8rem;"></i>
-                                                    123 Main Street, San Francisco, CA 94105
-                                                </small>
-                                            </div>
-                                            
-                                            <!-- Customer Info -->
-                                            <div class="customer-info">
-                                                <small class="text-muted d-flex align-items-center" style="font-size: 0.8rem;">
-                                                    <i class="fas fa-user me-1" style="font-size: 0.8rem;"></i>
-                                                    John Smith • (555) 123-4567
-                                                </small>
-                                            </div>
-                                        </div>
-                                        
-                                        <!-- Right Column: Map -->
-                                        <div class="col-lg-4 col-md-5 mt-2 mt-md-0">
-                                            <div class="appointment-map" style="height: 150px; border-radius: 4px; overflow: hidden;">
-                                                <!-- Google Maps Embed -->
-                                                <iframe 
-                                                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3153.681434336427!2d-122.41941548468158!3d37.77492977975915!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x8085808c3d6b3f3f%3A0x8d7c5b9a7b5b5b5b!2s123%20Main%20St%2C%20San%20Francisco%2C%20CA%2094105!5e0!3m2!1sen!2sus!4v1234567890123!5m2!1sen!2sus" 
-                                                    width="100%" 
-                                                    height="150" 
-                                                    style="border:0;" 
-                                                    allowfullscreen="" 
-                                                    loading="lazy" 
-                                                    referrerpolicy="no-referrer-when-downgrade">
-                                                </iframe>
-                                            </div>
-                                        </div>
+                                // Initialize appointments manager
+                                $appointments_manager = WC_CR_APPOINTMENTS_MANAGEMENT();
+                                
+                                // Set up query arguments based on user role
+                                $args = array(
+                                    'limit' => 15,
+                                    'orderby' => 'appointment_datetime',
+                                    'order' => 'ASC',
+                                    'start_date' => $appointments_manager->current_date('Y-m-d')
+                                );
+                                
+                                // Filter appointments based on user role
+                                if (in_array('technician', $user_roles)) {
+                                    $args['technician_id'] = $user_id;
+                                } elseif (in_array('customer', $user_roles) || in_array('subscriber', $user_roles)) {
+                                    $args['customer_id'] = $user_id;
+                                }
+                                
+                                // Get appointments
+                                $appointments_data = $appointments_manager->get_appointments($args);
+                                $appointments      = $appointments_data['appointments'];
+                                
+                                // Get appointment statuses for badge colors
+                                $status_classes = array(
+                                    'scheduled' => 'bg-primary',
+                                    'confirmed' => 'bg-info',
+                                    'in_progress' => 'bg-warning',
+                                    'completed' => 'bg-success',
+                                    'cancelled' => 'bg-danger',
+                                    'no_show' => 'bg-secondary',
+                                    'rescheduled' => 'bg-info'
+                                );
+                                
+                                // Get appointment types
+                                $appointment_types = $appointments_manager->get_appointment_types();
+                                
+                                if ( empty( $appointments ) ) : ?>
+                                    <div class="text-center p-5">
+                                        <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                                        <p class="text-muted"><?php echo esc_html__('No upcoming appointments found.', 'computer-repair-shop'); ?></p>
                                     </div>
-                                </div>
-
-                                <!-- Appointment Item 2 -->
-                                <div class="appointment-item p-3 border-bottom">
-                                    <div class="row">
-                                        <!-- Left Column: Appointment Details -->
-                                        <div class="col-lg-8 col-md-7">
-                                            <div class="d-flex justify-content-between align-items-start mb-1">
-                                                <div>
-                                                    <h6 class="mb-1" style="font-size: 0.9rem;">Screen Replacement</h6>
-                                                    <small class="text-muted" style="font-size: 0.8rem;">MacBook Pro 14"</small>
-                                                </div>
-                                                <span class="badge bg-warning d-lg-none d-md-none d-block mb-2" style="font-size: 0.7rem;">Today</span>
-                                                <span class="badge bg-warning d-none d-lg-block d-md-block" style="font-size: 0.7rem;">Today</span>
-                                            </div>
-                                            <small class="text-muted d-block mb-2" style="font-size: 0.8rem;">2:00 PM - 3:30 PM</small>
-                                            
-                                            <!-- Customer Address -->
-                                            <div class="customer-address mb-2">
-                                                <small class="text-muted d-flex align-items-center" style="font-size: 0.8rem;">
-                                                    <i class="fas fa-map-marker-alt me-1" style="font-size: 0.8rem;"></i>
-                                                    456 Tech Avenue, San Jose, CA 95113
-                                                </small>
-                                            </div>
-                                            
-                                            <!-- Customer Info -->
-                                            <div class="customer-info">
-                                                <small class="text-muted d-flex align-items-center" style="font-size: 0.8rem;">
-                                                    <i class="fas fa-user me-1" style="font-size: 0.8rem;"></i>
-                                                    Sarah Johnson • (555) 987-6543
-                                                </small>
-                                            </div>
-                                        </div>
+                                <?php else : 
+                                    foreach ($appointments as $appointment) : 
+                                        // Get appointment date and time
+                                        $appointment_date = isset($appointment->appointment_date) ? $appointment->appointment_date : '';
+                                        $appointment_time = isset($appointment->appointment_time) ? $appointment->appointment_time : '';
                                         
-                                        <!-- Right Column: Map -->
-                                        <div class="col-lg-4 col-md-5 mt-2 mt-md-0">
-                                            <div class="appointment-map" style="height: 150px; border-radius: 4px; overflow: hidden;">
-                                                <!-- Google Maps Embed -->
-                                                <iframe 
-                                                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3172.3323495308524!2d-121.88699468472234!3d37.3388475798426!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x808fcc5b8b6b6b6b%3A0x8b7c5b9a7b5b5b5b!2s456%20Tech%20Ave%2C%20San%20Jose%2C%20CA%2095113!5e0!3m2!1sen!2sus!4v1234567890123!5m2!1sen!2sus" 
-                                                    width="100%" 
-                                                    height="150" 
-                                                    style="border:0;" 
-                                                    allowfullscreen="" 
-                                                    loading="lazy" 
-                                                    referrerpolicy="no-referrer-when-downgrade">
-                                                </iframe>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Appointment Item 3 -->
-                                <div class="appointment-item p-3">
-                                    <div class="row">
-                                        <!-- Left Column: Appointment Details -->
-                                        <div class="col-lg-8 col-md-7">
-                                            <div class="d-flex justify-content-between align-items-start mb-1">
-                                                <div>
-                                                    <h6 class="mb-1" style="font-size: 0.9rem;">Virus Removal</h6>
-                                                    <small class="text-muted" style="font-size: 0.8rem;">HP Pavilion</small>
-                                                </div>
-                                                <span class="badge bg-success d-lg-none d-md-none d-block mb-2" style="font-size: 0.7rem;">Tomorrow</span>
-                                                <span class="badge bg-success d-none d-lg-block d-md-block" style="font-size: 0.7rem;">Tomorrow</span>
-                                            </div>
-                                            <small class="text-muted d-block mb-2" style="font-size: 0.8rem;">11:00 AM - 12:00 PM</small>
-                                            
-                                            <!-- Customer Address -->
-                                            <div class="customer-address mb-2">
-                                                <small class="text-muted d-flex align-items-center" style="font-size: 0.8rem;">
-                                                    <i class="fas fa-map-marker-alt me-1" style="font-size: 0.8rem;"></i>
-                                                    789 Innovation Way, Palo Alto, CA 94301
-                                                </small>
-                                            </div>
-                                            
-                                            <!-- Customer Info -->
-                                            <div class="customer-info">
-                                                <small class="text-muted d-flex align-items-center" style="font-size: 0.8rem;">
-                                                    <i class="fas fa-user me-1" style="font-size: 0.8rem;"></i>
-                                                    Michael Chen • (555) 456-7890
-                                                </small>
-                                            </div>
-                                        </div>
+                                        // Get WordPress timezone for date comparison only
+                                        $timezone_string = get_option('timezone_string');
+                                        $gmt_offset = get_option('gmt_offset');
                                         
-                                        <!-- Right Column: Map -->
-                                        <div class="col-lg-4 col-md-5 mt-2 mt-md-0">
-                                            <div class="appointment-map" style="height: 150px; border-radius: 4px; overflow: hidden;">
-                                                <!-- Google Maps Embed -->
-                                                <iframe 
-                                                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3168.635259966661!2d-122.16071918471973!3d37.44188337983366!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x808fbb5b8b6b6b6b%3A0x8b7c5b9a7b5b5b5b!2s789%20Innovation%20Way%2C%20Palo%20Alto%2C%20CA%2094301!5e0!3m2!1sen!2sus!4v1234567890123!5m2!1sen!2sus" 
-                                                    width="100%" 
-                                                    height="150" 
-                                                    style="border:0;" 
-                                                    allowfullscreen="" 
-                                                    loading="lazy" 
-                                                    referrerpolicy="no-referrer-when-downgrade">
-                                                </iframe>
+                                        // Get today's date in WordPress timezone for comparison
+                                        $today_timestamp = $appointments_manager->current_timestamp();
+                                        $today_formatted = date_i18n('Y-m-d', $today_timestamp);
+                                        
+                                        // Parse appointment date for comparison
+                                        $appointment_timestamp = strtotime($appointment_date . ' 00:00:00');
+                                        
+                                        // Apply timezone offset for date comparison only
+                                        $appointment_date_for_comparison = $appointment_date;
+                                        if ($timezone_string) {
+                                            $timezone = new DateTimeZone($timezone_string);
+                                            $datetime = new DateTime($appointment_date, $timezone);
+                                            $appointment_timestamp = $datetime->getTimestamp();
+                                            $appointment_date_for_comparison = $datetime->format('Y-m-d');
+                                        } elseif ($gmt_offset) {
+                                            $appointment_timestamp += ($gmt_offset * HOUR_IN_SECONDS);
+                                            $appointment_date_for_comparison = date('Y-m-d', $appointment_timestamp);
+                                        }
+                                        
+                                        // Determine date badge
+                                        if ($appointment_date_for_comparison == $today_formatted) {
+                                            $date_badge = __('Today', 'computer-repair-shop');
+                                            $badge_class = 'bg-warning';
+                                        } else {
+                                            $tomorrow_timestamp = $today_timestamp + (24 * HOUR_IN_SECONDS);
+                                            $tomorrow_formatted = date_i18n('Y-m-d', $tomorrow_timestamp);
+                                            
+                                            if ($appointment_date_for_comparison == $tomorrow_formatted) {
+                                                $date_badge = __('Tomorrow', 'computer-repair-shop');
+                                                $badge_class = 'bg-primary';
+                                            } else {
+                                                // Format future dates
+                                                $days_diff = ($appointment_timestamp - $today_timestamp) / (24 * HOUR_IN_SECONDS);
+                                                
+                                                if ($days_diff <= 7) {
+                                                    // Within next week, show day name
+                                                    $date_badge = date_i18n('l', $appointment_timestamp);
+                                                    $badge_class = 'bg-info';
+                                                } else {
+                                                    // Show formatted date
+                                                    $date_badge = date_i18n(get_option('date_format', 'F j, Y'), $appointment_timestamp);
+                                                    $badge_class = 'bg-secondary';
+                                                }
+                                            }
+                                        }
+                                        
+                                        // Get customer details from the appointment object
+                                        $customer_name = isset($appointment->customer_name) ? $appointment->customer_name : '';
+                                        $customer_id = isset($appointment->customer_id) ? $appointment->customer_id : 0;
+                                        
+                                        // Get customer phone and address from user meta
+                                        $customer_phone = '';
+                                        $customer_address = '';
+                                        if ($customer_id) {
+                                            // Get customer phone
+                                            $customer_phone = get_user_meta($customer_id, 'billing_phone', true);
+                                            
+                                            // Build customer address
+                                            $address_1 = get_user_meta($customer_id, 'billing_address_1', true);
+                                            $city = get_user_meta($customer_id, 'billing_city', true);
+                                            $state = get_user_meta($customer_id, 'billing_state', true);
+                                            $postcode = get_user_meta($customer_id, 'billing_postcode', true);
+                                            $country = get_user_meta($customer_id, 'billing_country', true);
+                                            
+                                            $address_parts = array();
+                                            if (!empty($address_1)) $address_parts[] = $address_1;
+                                            if (!empty($city)) $address_parts[] = $city;
+                                            if (!empty($state)) $address_parts[] = $state;
+                                            if (!empty($postcode)) $address_parts[] = $postcode;
+                                            if (!empty($country)) $address_parts[] = $country;
+                                            
+                                            $customer_address = implode(', ', $address_parts);
+                                        }
+                                        
+                                        // Get job number and title
+                                        $job_number = '';
+                                        $service_title = __('Service Appointment', 'computer-repair-shop');
+                                        
+                                        if (isset($appointment->job_id) && $appointment->job_id) {
+                                            // Get job manager instance
+                                            $jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+                                            $job_data = $jobs_manager->get_job_display_data($appointment->job_id);
+                                            
+                                            // Get formatted job number
+                                            $job_number = !empty($job_data['formatted_job_number']) ? $job_data['formatted_job_number'] : '#' . $appointment->job_id;
+                                            
+                                            // Get job title
+                                            $job_title = isset($appointment->job_title) ? $appointment->job_title : '';
+                                            $service_title = !empty($job_title) ? wp_trim_words($job_title, 3) : __('Service Appointment', 'computer-repair-shop');
+                                        }
+                                        
+                                        // Build address - Priority: location_details > customer address
+                                        $display_address = '';
+                                        $maps_address = '';
+                                        
+                                        // First, check if there's location details in the appointment
+                                        if (isset($appointment->location_details) && !empty($appointment->location_details)) {
+                                            $display_address = nl2br(esc_html($appointment->location_details));
+                                            $maps_address = $appointment->location_details;
+                                        } 
+                                        // If no location details, use customer address
+                                        elseif (!empty($customer_address)) {
+                                            $display_address = esc_html($customer_address);
+                                            $maps_address = $customer_address;
+                                        }
+                                        
+                                        // Determine if we need a map (only for pickup and onsite appointments)
+                                        $show_map = false;
+                                        $maps_url = '';
+                                        
+                                        if (isset($appointment->appointment_type) && in_array($appointment->appointment_type, array('pickup', 'onsite')) && !empty($maps_address)) {
+                                            $show_map = true;
+                                            $encoded_address = urlencode($maps_address);
+                                            $maps_url = "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3024.2219901290355!2d-74.00369368400567!3d40.71312937933185!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zNDDCsDQyJzQ3LjMiTiA3NMKwMDAnMTMyJX!5e0!3m2!1sen!2sus!4v1616459198448!5m2!1sen!2sus&q=" . $encoded_address;
+                                        }
+                                        
+                                        // Status badge
+                                        $appointment_status = isset($appointment->status) ? $appointment->status : 'scheduled';
+                                        $status_badge = isset($status_classes[$appointment_status]) ? $status_classes[$appointment_status] : 'bg-secondary';
+                                        $status_display = $appointment_status;
+                                        if (function_exists('wcrb_get_appointment_status_text')) {
+                                            $status_display = wcrb_get_appointment_status_text($appointment_status);
+                                        }
+                                        
+                                        // Format appointment time for display - DO NOT apply timezone offset to time
+                                        $appointment_time_display = '';
+                                        if (!empty($appointment_time)) {
+                                            // Simply use the stored time as-is (it's already in the correct timezone)
+                                            $appointment_time_display = $appointment_time;
+                                        }
+                                        
+                                        // Get appointment link
+                                        $appointment_link = '';
+                                        if (isset($appointment->appointment_id) && $appointment->appointment_id) {
+                                            $_myaccount_page = get_option('wc_rb_my_account_page_id');
+                                            if ($_myaccount_page) {
+                                                $theurl = get_permalink($_myaccount_page);
+                                                $appointment_link = add_query_arg(
+                                                    array(
+                                                        'screen' => 'appointments',
+                                                        'appointment_id' => $appointment->appointment_id
+                                                    ), 
+                                                    $theurl
+                                                );
+                                            }
+                                        }
+                                        ?>
+                                        
+                                        <!-- Appointment Item -->
+                                        <div class="appointment-item p-3 border-bottom">
+                                            <div class="row">
+                                                <!-- Left Column: Appointment Details -->
+                                                <div class="col-lg-8 <?php echo $show_map ? 'col-md-7' : 'col-12'; ?>">
+                                                    <div class="d-flex justify-content-between align-items-start mb-1">
+                                                        <div>
+                                                            <?php if (!empty($appointment_link) && isset($appointment->appointment_number)) : ?>
+                                                                <h6 class="mb-1" style="font-size: 0.9rem;">
+                                                                    <a href="<?php echo esc_url($appointment_link); ?>" class="text-decoration-none">
+                                                                        <?php echo esc_html($service_title); ?>
+                                                                    </a>
+                                                                </h6>
+                                                            <?php else : ?>
+                                                                <h6 class="mb-1" style="font-size: 0.9rem;"><?php echo esc_html($service_title); ?></h6>
+                                                            <?php endif; ?>
+                                                            <div class="d-flex align-items-center flex-wrap">
+                                                                <?php if (!empty($job_number)) : ?>
+                                                                    <small class="text-muted me-2" style="font-size: 0.75rem;">
+                                                                        <i class="fas fa-briefcase me-1"></i>
+                                                                        <?php echo esc_html__('Job', 'computer-repair-shop') . ' #' . esc_html($job_number); ?>
+                                                                    </small>
+                                                                <?php endif; ?>
+                                                                <?php if (isset($appointment->appointment_type) && isset($appointment_types[$appointment->appointment_type])) : ?>
+                                                                    <small class="text-muted me-2" style="font-size: 0.75rem;">
+                                                                        <i class="fas fa-calendar-check me-1"></i>
+                                                                        <?php echo esc_html($appointment_types[$appointment->appointment_type]); ?>
+                                                                    </small>
+                                                                <?php endif; ?>
+                                                                <?php if (isset($appointment->appointment_number) && !empty($appointment->appointment_number)) : ?>
+                                                                    <small class="text-muted" style="font-size: 0.75rem;">
+                                                                        <i class="fas fa-hashtag me-1"></i>
+                                                                        <?php 
+                                                                        if (!empty($appointment_link)) {
+                                                                            echo '<a href="' . esc_url($appointment_link) . '" class="text-decoration-none">' . esc_html($appointment->appointment_number) . '</a>';
+                                                                        } else {
+                                                                            echo esc_html($appointment->appointment_number);
+                                                                        }
+                                                                        ?>
+                                                                    </small>
+                                                                <?php endif; ?>
+                                                            </div>
+                                                        </div>
+                                                        <div class="d-flex flex-column align-items-end">
+                                                            <span class="badge <?php echo esc_attr($badge_class); ?> d-lg-none d-md-none d-block mb-1" style="font-size: 0.7rem;">
+                                                                <?php echo esc_html($date_badge); ?>
+                                                            </span>
+                                                            <span class="badge <?php echo esc_attr($badge_class); ?> d-none d-lg-block d-md-block mb-1" style="font-size: 0.7rem;">
+                                                                <?php echo esc_html($date_badge); ?>
+                                                            </span>
+                                                            <span class="badge <?php echo esc_attr($status_badge); ?>" style="font-size: 0.6rem;">
+                                                                <?php echo esc_html($status_display); ?>
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <!-- Full formatted date -->
+                                                    <small class="text-muted d-block mb-1" style="font-size: 0.8rem;">
+                                                        <i class="fas fa-calendar-alt me-1"></i>
+                                                        <?php echo date_i18n(get_option('date_format', 'F j, Y'), $appointment_timestamp); ?>
+                                                    </small>
+                                                    
+                                                    <?php if (!empty($appointment_time_display)) : ?>
+                                                        <small class="text-muted d-block mb-2" style="font-size: 0.8rem;">
+                                                            <i class="fas fa-clock me-1"></i>
+                                                            <?php echo esc_html($appointment_time_display); ?>
+                                                        </small>
+                                                    <?php endif; ?>
+                                                    
+                                                    <!-- Customer Address -->
+                                                    <?php if (!empty($display_address)) : ?>
+                                                        <div class="customer-address mb-2">
+                                                            <small class="text-muted d-flex align-items-start" style="font-size: 0.8rem;">
+                                                                <i class="fas fa-map-marker-alt me-1 mt-1"></i>
+                                                                <span><?php echo $display_address; ?></span>
+                                                            </small>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                    
+                                                    <!-- Customer Info -->
+                                                    <?php if (!empty($customer_name)) : ?>
+                                                        <div class="customer-info">
+                                                            <small class="text-muted d-flex align-items-center flex-wrap" style="font-size: 0.8rem;">
+                                                                <i class="fas fa-user me-1"></i>
+                                                                <?php echo esc_html($customer_name); ?>
+                                                                <?php if (!empty($customer_phone)) : ?>
+                                                                    <span class="mx-1">•</span>
+                                                                    <i class="fas fa-phone me-1"></i>
+                                                                    <?php echo esc_html($customer_phone); ?>
+                                                                <?php endif; ?>
+                                                            </small>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                    
+                                                    <!-- Technician Info (for admin/manager views) -->
+                                                    <?php if ((in_array('administrator', $user_roles) || in_array('store_manager', $user_roles)) && isset($appointment->technician_name) && !empty($appointment->technician_name)) : ?>
+                                                        <div class="technician-info mt-1">
+                                                            <small class="text-muted d-flex align-items-center" style="font-size: 0.8rem;">
+                                                                <i class="fas fa-user-cog me-1"></i>
+                                                                <?php echo esc_html__('Tech:', 'computer-repair-shop'); ?> 
+                                                                <?php echo esc_html($appointment->technician_name); ?>
+                                                            </small>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                    
+                                                    <!-- Notes -->
+                                                    <?php if (isset($appointment->notes) && !empty($appointment->notes)) : ?>
+                                                        <div class="appointment-notes mt-2">
+                                                            <small class="text-muted d-flex align-items-start" style="font-size: 0.75rem;">
+                                                                <i class="fas fa-sticky-note me-1 mt-1"></i>
+                                                                <span><?php echo nl2br(esc_html($appointment->notes)); ?></span>
+                                                            </small>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                </div>
+                                                
+                                                <!-- Right Column: Map (only for pickup and onsite appointments) -->
+                                                <?php if ($show_map) : ?>
+                                                    <div class="col-lg-4 col-md-5 mt-2 mt-md-0">
+                                                        <div class="appointment-map" style="height: 150px; border-radius: 4px; overflow: hidden;">
+                                                            <!-- Google Maps Embed -->
+                                                            <iframe 
+                                                                src="<?php echo esc_url($maps_url); ?>" 
+                                                                width="100%" 
+                                                                height="150" 
+                                                                style="border:0;" 
+                                                                allowfullscreen="" 
+                                                                loading="lazy" 
+                                                                referrerpolicy="no-referrer-when-downgrade">
+                                                            </iframe>
+                                                        </div>
+                                                    </div>
+                                                <?php endif; ?>
                                             </div>
                                         </div>
-                                    </div>
-                                </div>
-
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>
@@ -1081,7 +1272,7 @@
                                     <i class="bi bi-plus-circle me-2"></i>
                                     <?php echo esc_html__( 'New Job', 'computer-repair-shop' ); ?>
                                 </a>
-                                <a class="btn btn-outline-primary btn-sm">
+                                <a class="btn btn-outline-primary btn-sm" href="<?php echo esc_url( add_query_arg( array( 'screen' => 'appointments' ), get_the_permalink( $_mainpage ) ) ); ?>">
                                     <i class="bi bi-calendar-plus me-2"></i>
                                     <?php echo esc_html__( 'Schedule Appointment', 'computer-repair-shop' ); ?>
                                 </a>

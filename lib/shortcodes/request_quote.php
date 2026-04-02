@@ -98,14 +98,16 @@
 		$content .= '<div class="medium-12 cell">';
 
 		$content .= '<label>'.esc_html__("Job Details", "computer-repair-shop")." (*)";
-		$content .= '<textarea name="jobDetails" required class="form-control login-field" placeholder=""></textarea>';
+		$content .= '<textarea name="jobDetails" required class="form-control login-field" placeholder="'. esc_html__( 'Describe the problem, symptoms, or any special instructions.', 'computer-repair-shop' ) .'"></textarea>';
 		$content .= '</label>';
 	 
 	  	$content .= '</div><!-- column Ends /-->';  
 		$content .= '</div><!-- grid-x ends /-->';
 
 		$content .= wc_rb_gdpr_acceptance_link_generate();
-		$content .= repairbuddy_booking_captcha_field();
+
+		$wcrb_turn_off_captcha = get_option( 'wcrb_turn_off_captcha' );
+        $content .= ( $wcrb_turn_off_captcha != 'on' ) ? repairbuddy_booking_captcha_field() : '';
 		$content .= '<input name="form_type" type="hidden" 
 		value="wc_request_quote_form" />';
 
@@ -127,9 +129,14 @@
 	if(!function_exists("wc_cr_submit_quote_form")):
 		function wc_cr_submit_quote_form() { 
 			global $wpdb;
+			
+			$wcrb_turn_off_captcha = get_option( 'wcrb_turn_off_captcha' );
+			$using_captcha = ( $wcrb_turn_off_captcha != 'on' ) ? true : false;
 
-			if (!isset( $_POST['wc_request_quote_nonce'] ) 
-				|| ! wp_verify_nonce( $_POST['wc_request_quote_nonce'], 'wc_computer_repair_nonce' )  || ! repairbuddy_verify_captcha_on_submit() ) :
+			if ( $using_captcha && ! repairbuddy_verify_captcha_on_submit() ) : 
+				$values['message'] = esc_html__("Something is wrong with your submission!", "computer-repair-shop") . 'ERR1';
+				$values['success'] = "YES";
+			elseif (!isset( $_POST['wc_request_quote_nonce'] ) || ! wp_verify_nonce( $_POST['wc_request_quote_nonce'], 'wc_computer_repair_nonce' ) ) :
 					$values['message'] = esc_html__("Something is wrong with your submission!", "computer-repair-shop");
 					$values['success'] = "YES";
 			else:
@@ -286,13 +293,9 @@
 						$message = esc_html__("Your case is already registered with us.", "computer-repair-shop");
 					}
 					
-					$computer_repair_email 	= get_option("computer_repair_email");
+					$computer_repair_email 	= wcrb_admin_email( '' );
 					$menu_name_p 			= get_option("menu_name_p");
 					
-					if(empty($computer_repair_email)) {
-						$computer_repair_email	= get_option("admin_email");	
-					}
-
 					$to 			= $computer_repair_email;
 					$subject 		= esc_html__("New quote request", "computer-repair-shop")." | ".esc_html($menu_name_p);
 					$headers 		= array('Content-Type: text/html; charset=UTF-8');

@@ -171,11 +171,13 @@
                         } 
 
                         $tech_options = wcrb_dropdown_users_multiple_roles( array(
-                                                                'show_option_all' => esc_html__('Technician (All)', 'computer-repair-shop'),
-                                                                'name' => 'job_technician',
-                                                                'role__in' => array( 'technician', 'store_manager', 'administrator' ),
-                                                                'selected' => $current_job_technician,
-                                                                'show_roles' => false) 
+                                                                    'show_option_all' => esc_html__('Technician (All)', 'computer-repair-shop'),
+                                                                    'name' => 'job_technician',
+                                                                    'role__in' => array( 'technician', 'store_manager', 'administrator' ),
+                                                                    'selected' => $current_job_technician,
+                                                                    'show_roles' => false,
+                                                                    'class' => 'form-select'
+                                                                )
                                                             );
                         echo wp_kses( $tech_options, $allowedHTML );
                     ?>

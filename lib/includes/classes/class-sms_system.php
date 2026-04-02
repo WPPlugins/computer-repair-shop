@@ -106,6 +106,9 @@ class WCRB_SMS_SYSTEM {
 		$setting_body .= '<td>';
 
 		$selected_page = get_option( 'wc_rb_job_status_include' );
+		if ( is_string( $selected_page ) && ! empty( $selected_page ) ) {
+			$selected_page = unserialize( $selected_page );
+		}
 
 		$setting_body .= '<fieldset class="fieldset">
                             <legend>'.esc_html__("Select job status to include", "computer-repair-shop").'</legend>';
@@ -616,17 +619,19 @@ class WCRB_SMS_SYSTEM {
 	function wc_rb_generate_status_checkboxes( $selected_page ) {
 		global $wpdb;
 
-		$field_to_select 	= 'status_slug';
+		$field_to_select = 'status_slug';
 		
-		//Table
-		$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
+		// Table
+		$computer_repair_job_status = $wpdb->prefix.'wc_cr_job_status';
 
-		$select_query 	= "SELECT * FROM `" . $computer_repair_job_status . "` WHERE `status_status`='active'";
+		$select_query = "SELECT * FROM `" . $computer_repair_job_status . "` WHERE `status_status`='active'";
 		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
-		if ( ! empty ( $selected_page ) ) {
+		// FIX: Check if $selected_page is serialized and needs unserializing
+		if ( is_string( $selected_page ) && ! empty( $selected_page ) ) {
 			$selected_page = unserialize( $selected_page );
 		}
+		
 		if ( empty ( $selected_page ) || ! is_array ( $selected_page ) ) {
 			$selected_page = array();
 		}
@@ -722,9 +727,12 @@ class WCRB_SMS_SYSTEM {
 
 		$proceed = 'No';
 		if ( ! empty( $selected_page ) ) {
-			$selected_page = unserialize( $selected_page );
+			// FIX: Check if it's a string before unserializing
+			if ( is_string( $selected_page ) ) {
+				$selected_page = unserialize( $selected_page );
+			}
 			
-			// Check if unserialize was successful and resulted in an array
+			// Check if $selected_page is an array
 			if ( is_array( $selected_page ) && ! empty( $selected_page ) ) {
 				$proceed = ( in_array( $status, $selected_page ) ) ? 'Yes' : 'No';
 			} else {

@@ -53,12 +53,22 @@ class WCRB_MANAGE_BOOKING {
 
 		$setting_body .= '<div class="wc-rb-manage-devices">';
 		$setting_body .= '<h2>' . esc_html__( 'Booking Settings', 'computer-repair-shop' ) . '</h2>';
-		$setting_body .= '<div class="booking_success_msg"></div>';
 		
 		$setting_body .= '<form data-async data-abide class="needs-validation" novalidate method="post" data-success-class=".booking_success_msg">';
 
 		$setting_body .= '<div class="wc-rb-grey-bg-box">';
 		$setting_body .= '<h2>' . esc_html__( 'Booking Email To Customer', 'computer-repair-shop' ) . '</h2>';
+
+		$setting_body .= '<table><tr>
+							<th>
+								<label for="wcrb_turn_off_booking_attachment"><strong>
+									' . esc_html__( 'Disable PDF Attachment With Booking?', 'computer-repair-shop' ) . '
+								</strong></label>
+							</th>
+							<td>
+								<input type="checkbox" name="wcrb_turn_off_booking_attachment" id="wcrb_turn_off_booking_attachment" value="YES" ' . checked( get_option( 'wcrb_turn_off_booking_attachment' ), 'YES', false ) . ' />
+							</td></tr></table>';
+
 		$setting_body .= '<div class="grid-container"><div class="grid-x grid-padding-x">';
 
 		$menu_name_p 	= get_option( 'blogname' );
@@ -227,6 +237,24 @@ Job Details are listed below.
 		$setting_body .= '</label></td></tr>';
 		//END Hide device ID/IMEI field from booking
 
+		//Enable or disable the captcha
+		$setting_body .= '<tr>
+		<th scope="row">
+			<label for="wcrb_turn_off_captcha">
+				' . esc_html__( 'Disable Captcha', 'computer-repair-shop' ) . '
+			</label>
+		</th>';
+		$setting_body .= '<td>';
+
+		$wcrb_turn_off_captcha = get_option( 'wcrb_turn_off_captcha' );
+		$wcrb_turn_off_captcha = ( $wcrb_turn_off_captcha == 'on' ) ? 'checked="checked"' : '';
+
+		$setting_body .= '<input type="checkbox" ' . esc_html( $wcrb_turn_off_captcha ) . ' name="wcrb_turn_off_captcha" id="wcrb_turn_off_captcha" />';
+
+		$setting_body .= '<label for="wcrb_turn_off_captcha">';
+		$setting_body .= esc_html__( 'Turn off captcha from booking form', 'computer-repair-shop' );
+		$setting_body .= '</label></td></tr>';
+		//END Hide device ID/IMEI field from booking
 
 		$setting_body .= '<tr><th scope="row"><label for="wc_booking_default_type">' . esc_html__( 'Select default ', 'computer-repair-shop' ) . ' ' . $wc_device_type_label . '</label></th><td>';
 		$setting_body .= '<label>' . esc_html__( 'Keep selected on booking page', 'computer-repair-shop' ) . '</label>';
@@ -254,6 +282,7 @@ Job Details are listed below.
 		$setting_body .= '<input type="hidden" name="form_type" value="wc_rb_update_sett_bookings" />';
 		$setting_body .= wp_nonce_field( 'wcrb_nonce_setting_booking', 'wcrb_nonce_setting_booking_field', true, false );
 
+		$setting_body .= '<div class="booking_success_msg"></div>';
 		$setting_body .= '<button type="submit" class="button button-primary" data-type="rbssubmitdevices">' . esc_html__( 'Update Options', 'computer-repair-shop' ) . '</button></form>';
 
 		$setting_body .= '</div><!-- wc rb Devices /-->';
@@ -283,10 +312,14 @@ Job Details are listed below.
 			$wcrb_turn_off_other_service 	   = ( ! isset( $_POST['wcrb_turn_off_other_service'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_off_other_service'] );
 			$wcrb_turn_off_service_price 	   = ( ! isset( $_POST['wcrb_turn_off_service_price'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_off_service_price'] );
 			$wcrb_turn_off_idimei_booking 	   = ( ! isset( $_POST['wcrb_turn_off_idimei_booking'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_off_idimei_booking'] );
+			$wcrb_turn_off_captcha			   = ( ! isset( $_POST['wcrb_turn_off_captcha'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_off_captcha'] );
+			$wcrb_turn_off_booking_attachment  = ( ! isset( $_POST['wcrb_turn_off_booking_attachment'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_off_booking_attachment'] );
 
+			update_option( 'wcrb_turn_off_booking_attachment', $wcrb_turn_off_booking_attachment );
 			update_option( 'wcrb_turn_booking_forms_to_jobs', 	$wcrb_turn_booking_forms_to_jobs );
 			update_option( 'wcrb_turn_off_other_device_brands', $wcrb_turn_off_other_device_brands );
 			update_option( 'wcrb_turn_off_idimei_booking', 		$wcrb_turn_off_idimei_booking );
+			update_option( 'wcrb_turn_off_captcha', 			$wcrb_turn_off_captcha );
 			update_option( 'wcrb_turn_off_service_price', 		$wcrb_turn_off_service_price );
 			update_option( 'wcrb_turn_off_other_service', 		$wcrb_turn_off_other_service );
 			update_option( 'booking_email_body_to_admin', 		$booking_email_body_to_admin );

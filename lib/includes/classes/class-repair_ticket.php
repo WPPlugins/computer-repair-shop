@@ -154,11 +154,8 @@ class WCRB_REPAIR_TICKET {
                 $wc_rb_business_phone	= get_option( 'wc_rb_business_phone' );
                 $wc_rb_business_address	= get_option( 'wc_rb_business_address' );
 
-                $computer_repair_email = get_option( 'computer_repair_email' );
+                $computer_repair_email = wcrb_admin_email( '' );
 
-                if ( empty( $computer_repair_email ) ) {
-                    $computer_repair_email	= get_option( 'admin_email' );	
-                }
                 $_store_id = get_post_meta( $order_id, '_store_id', true );
                 if ( ! empty( $_store_id ) ) {
                     $store_address = get_post_meta( $_store_id, '_store_address', true );
@@ -195,7 +192,7 @@ class WCRB_REPAIR_TICKET {
 			$content .= '<tr>
 							<td class="centered" colspan="2">
 								<img src="https://quickchart.io/qr?text='. esc_html( rawurlencode( $status_check_link ) ) .'&size=177" title="'.esc_html__("Scan to read policy", "computer-repair-shop").'" />
-								<div class="qr_Code_label__"> ' . esc_html__( 'Scan to check status', 'computer-repair-shop' ) . '</div>
+								<div class="qr_Code_label__"> ' . esc_html__( 'Scan to check status', 'computer-repair-shop' )  . '</div>
 							</td>
 						</td>';
 			}

@@ -37,7 +37,7 @@ class WCRB_TIME_MANAGEMENT {
 		add_action( 'wp_ajax_wcrb_update_timelog_settings', array( $this, 'wcrb_update_timelog_settings' ) );
 
         add_action( 'wp_ajax_wcrb_save_time_entry', array( $this, 'wcrb_save_time_entry_handler' ) );
-        add_action( 'wp_ajax_wcrb_get_chart_data', array( $this, 'wcrb_get_chart_data_handler' ) );
+        add_action( 'wp_ajax_wcrb_get_chart_data_tl', array( $this, 'wcrb_get_chart_data_handler' ) );
     }
 
     /**
@@ -126,18 +126,18 @@ class WCRB_TIME_MANAGEMENT {
 		$setting_body .= '</td></tr>';
 
         //Setting activity
-        $selected_activity = get_option( 'wcrb_timelog_activities' );
+        $selected_activity = get_option( 'wcrb_timelog_activity_types' );
         $selected_activity = empty( $selected_activity ) ? "Repair\nDiagnostic\nTesting\nCleaning\nConsultation\nOther" : $selected_activity;
         $setting_body .= '<tr>
                             <th scope="row">
-                                <label for="wcrb_timelog_activities">
+                                <label for="wcrb_timelog_activity_types">
                                     ' . esc_html__( 'Time Log Activities', 'computer-repair-shop' ) . '
                                 </label>
                             </th>';
         $setting_body .= '<td>';
         $setting_body .= '<fieldset class="fieldset">
                             <legend>'.esc_html__( "Define activities for time log", "computer-repair-shop" ).'</legend>';
-        $setting_body .= '<textarea name="wcrb_timelog_activities" id="wcrb_timelog_activities" rows="5" cols="50" class="large-text code">' . esc_textarea( $selected_activity ) . '</textarea>';  
+        $setting_body .= '<textarea name="wcrb_timelog_activity_types" id="wcrb_timelog_activity_types" rows="5" cols="50" class="large-text code">' . esc_textarea( $selected_activity ) . '</textarea>';  
         $setting_body .= '<p>' . esc_html__( 'Define activities for time log, one per line.', 'computer-repair-shop' ) . '</p>';
         $setting_body .= '</fieldset>';
         $setting_body .= '</td></tr>';
@@ -152,6 +152,9 @@ class WCRB_TIME_MANAGEMENT {
 		$setting_body .= '<button type="submit" class="button button-primary" data-type="rbssubmitdevices">' . esc_html__( 'Update Options', 'computer-repair-shop' ) . '</button></form>';
 
 		$setting_body .= '</div><!-- wc rb Devices /-->';
+
+        $WCRB_SUPPORT_DOCS = WCRB_SUPPORT_DOCS::getInstance();
+		$setting_body .= $WCRB_SUPPORT_DOCS->return_helpful_link_timemanagement_workflow();
 		$setting_body .= '</div><!-- Tabs Panel /-->';
 
 		$allowedHTML = ( function_exists( 'wc_return_allowed_tags' ) ) ? wc_return_allowed_tags() : '';
@@ -172,8 +175,8 @@ class WCRB_TIME_MANAGEMENT {
             
             $wc_rb_job_status_include = ( empty( $wc_rb_job_status_include ) ) ? array( 'new' ) : $wc_rb_job_status_include;
             update_option( 'wcrb_timelog_job_status', $wc_rb_job_status_include );
-            $wcrb_timelog_activities = ( isset( $_POST['wcrb_timelog_activities'] ) && ! empty( $_POST['wcrb_timelog_activities'] ) ) ? sanitize_textarea_field( wp_unslash( $_POST['wcrb_timelog_activities'] ) ) : '';
-            update_option( 'wcrb_timelog_activities', $wcrb_timelog_activities );
+            $wcrb_timelog_activity_types = ( isset( $_POST['wcrb_timelog_activity_types'] ) && ! empty( $_POST['wcrb_timelog_activity_types'] ) ) ? sanitize_textarea_field( wp_unslash( $_POST['wcrb_timelog_activity_types'] ) ) : '';
+            update_option( 'wcrb_timelog_activity_types', $wcrb_timelog_activity_types );
 
             $submit_arr = array( 
                             'wcrb_timelog_tax', 
@@ -930,8 +933,8 @@ class WCRB_TIME_MANAGEMENT {
         global $wpdb;
 
         $table_name = $wpdb->prefix . 'wc_cr_time_logs';
-        $computer_repair_items 		= $wpdb->prefix.'wc_cr_order_items';
-        $computer_repair_items_meta = $wpdb->prefix.'wc_cr_order_itemmeta';
+        $computer_repair_items       = $wpdb->prefix.'wc_cr_order_items';
+        $computer_repair_items_meta  = $wpdb->prefix.'wc_cr_order_itemmeta';
 
         $wc_use_taxes = get_option( 'wc_use_taxes' );
         $time_log_tax = ( ! empty( get_option( 'wcrb_timelog_tax' ) ) ) ? get_option( 'wcrb_timelog_tax' ) : get_option( 'wc_primary_tax' );
@@ -946,11 +949,30 @@ class WCRB_TIME_MANAGEMENT {
         if ( ! $entry ) {
             return false;
         }
-        if ( ! $entry['is_billable'] == '1' || $entry['log_state'] === 'billed' ) {
-            return false; //Not billable or already billed
+        
+        if ( $entry['is_billable'] != '1' || $entry['log_state'] === 'billed' ) {
+            return false; // Not billable or already billed
         }
 
-        // Decode device_data if it exists
+        // Initialize expense manager
+        $expense_manager = WC_CR_EXPENSE_MANAGEMENT();
+        
+        // Create expense for labor cost if technician has hourly cost
+        $hourly_cost = floatval($entry['hourly_cost'] ?? 0);
+        $total_minutes = intval($entry['total_minutes'] ?? 0);
+        $total_cost = $hourly_cost * ($total_minutes / 60);
+        
+        $expense_created = false;
+        $expense_id = null;
+        
+        // Create expense only if there's a cost to record
+        if ($hourly_cost > 0 && $total_cost > 0) {
+            // Check if expense already exists for this time log
+            $expense_id = $expense_manager->create_expense_from_time_log($entry, $entry['technician_id']);
+            $expense_created = ($expense_id !== false);
+        }
+
+        // Decode device data if it exists
         $device_data = [];
         if (!empty($entry['device_data'])) {
             $device_data = json_decode($entry['device_data'], true);
@@ -970,12 +992,12 @@ class WCRB_TIME_MANAGEMENT {
         
         // Prepare the data array for insertion
         $process_extra_array = array(
-            "wc_extra_code"		        => $wc_extra_code, 
-            "wc_extra_qty"		        => $wc_extra_qty, 
-            "wc_extra_cost"	            => $wc_extra_cost,
-            "wc_extra_price"	        => $wc_extra_price,
-            "wc_extra_name"		        => $wc_extra_name,
-            "wc_extra_device"	        => $wc_extra_device,
+            "wc_extra_code"             => $wc_extra_code, 
+            "wc_extra_qty"              => $wc_extra_qty, 
+            "wc_extra_cost"             => $wc_extra_cost,
+            "wc_extra_price"            => $wc_extra_price,
+            "wc_extra_name"             => $wc_extra_name,
+            "wc_extra_device"           => $wc_extra_device,
             "wc_extra_device_name"      => $wc_extra_device_name,
             "wc_extra_device_serial"    => $wc_extra_device_serial,
             "timelog_entry_id"          => $entry_id
@@ -997,7 +1019,6 @@ class WCRB_TIME_MANAGEMENT {
         $order_item_id = $wpdb->insert_id;
         
         if (!$order_item_id) {
-            error_log('Failed to insert order item for time log entry ID: ' . $entry_id);
             return false;
         }
         
@@ -1018,20 +1039,54 @@ class WCRB_TIME_MANAGEMENT {
             array('%d')
         );
         
-        // Add job history log
-        $WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
-        $WCRB_JOB_HISTORY_LOGS->wc_record_job_history( array(
-            'job_id'        => $entry['job_id'],
-            'name'          => esc_html__( 'Time Charges Added', 'computer-repair-shop' ),
-            'type'          => 'public',
-            'field'         => 'time_log_billing',
+        // Get technician information for history log
+        $technician_info = get_userdata($entry['technician_id']);
+        $technician_name = $technician_info ? $technician_info->display_name : __('Technician', 'computer-repair-shop');
+        
+        // Prepare history log messages
+        $history_messages = array();
+        
+        // Add billing history
+        $history_messages[] = array(
+            'name' => esc_html__( 'Time Charges Added', 'computer-repair-shop' ),
+            'type' => 'public',
+            'field' => 'time_log_billing',
             'change_detail' => sprintf(
                 esc_html__( 'Time charges added: %s hours of %s. (Time Log Entry #%d)', 'computer-repair-shop' ),
                 number_format($wc_extra_qty, 2),
                 $entry['activity'],
                 $entry_id
             )
-        ) );
+        );
+        
+        // Add expense history if expense was created
+        if ($expense_created && $expense_id) {
+            $history_messages[] = array(
+                'name' => esc_html__( 'Labor Cost Recorded', 'computer-repair-shop' ),
+                'type' => 'private',
+                'field' => 'expense_creation',
+                'change_detail' => sprintf(
+                    esc_html__( 'Labor expense recorded: %s hours at %s/hour = %s (Expense #%s)', 'computer-repair-shop' ),
+                    number_format($wc_extra_qty, 2),
+                    wc_cr_currency_format($hourly_cost),
+                    wc_cr_currency_format($total_cost),
+                    $expense_manager->get_expense($expense_id)->expense_number ?? $expense_id
+                )
+            );
+        }
+        
+        // Add all history logs
+        $WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+        foreach ($history_messages as $history_data) {
+            $full_history_data = array_merge(array('job_id' => $entry['job_id']), $history_data);
+            $WCRB_JOB_HISTORY_LOGS->wc_record_job_history($full_history_data);
+        }
+        
+        return array(
+            'order_item_id' => $order_item_id,
+            'expense_created' => $expense_created,
+            'expense_id' => $expense_id
+        );
     }
 
     function get_timelog_activity_types_dropdown( $selected_value = '', $_id = '' ) {

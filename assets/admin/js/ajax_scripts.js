@@ -14,6 +14,7 @@
 		var service_tax_total 		= 0;
 		var extra_tax_total			= 0;
 		var payment_grand_total 	= 0;
+		var expense_grand_total 	= 0;
 
 		var $prices_inclu_exclu = $("#wc_prices_inclu_exclu").val();
 
@@ -223,6 +224,22 @@
 			});
 		}
 
+		//Expense Calculations List.
+		if ($('body [name="expense_for_job[]"]').length) {
+			var i = 1;
+			$('body [name="expense_for_job[]"]').each(function(i) {
+				var expense = $('body [name="expense_for_job[]"]').get(i).value;
+				
+				if(isNaN(expense)) { 
+					return false;
+				}
+				expense = parseFloat(expense);
+				if(!isNaN(expense)) {
+					expense_grand_total = parseFloat(expense+expense_grand_total);
+				}
+			});
+		}
+
 		if ( $tax_exc_type == 'inclusive' ) {
 			var grand_total = parseFloat(products_grand_total)+parseFloat(service_grand_total)+parseFloat(parts_grand_total)+parseFloat(extra_grand_total);
 		} else {
@@ -255,6 +272,8 @@
 			wc_update_payment_mode( $theBalance );
 		}
 		$(".wc_grandtotal .amount").html(wc_rb_format_currency( grand_total, "YES" ));
+
+		$(".wc_job_expense_total .amount").html(wc_rb_format_currency( expense_grand_total, "YES" ));
 	}
 
 	function wc_update_payment_mode( grand_total ) {
@@ -756,9 +775,6 @@
 		} else {
 			ajaxData = formData + '&action=' + $perform_act;
 		}
-
-		console.log(ajaxData); // Debug: check what data is being sent
-
 		$.ajax({
 			type: $form.attr('method'),
 			data: ajaxData, // Use the correct data variable here
@@ -852,7 +868,6 @@
 				$('#jobAttachments').append(message);
 				$("#jobAttachments").removeClass('displayNone');
 				$('.attachmentserror').html(error);
-				//console.log( response );
 			}
 		});
 	});
@@ -880,7 +895,6 @@
 				$('.extrafield-form-message').html("<div class='loader'></div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				var message = response.message;
 				var success = response.success;
 				
@@ -913,7 +927,6 @@
 					$('.form-message').html("<div class='spinner is-active'></div>");
 				},
 				success: function(response) {
-					//console.log(response);
 					$('.form-message').html("");
 					
 					var row  = response.html;
@@ -946,7 +959,6 @@
 				$('.parts_body_message').html("<div class='spinner is-active'></div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				$('.parts_body_message').html("");
 				
 				var row  = response.row;
@@ -998,7 +1010,6 @@
 					$('.products_body_message').html("<div class='spinner is-active'></div>");
 				},
 				success: function(response) {
-					//console.log(response);
 					$('.products_body_message').html("");
 					
 					var row  = response.row;
@@ -1038,7 +1049,6 @@
 					$('.services_body_message').html("<div class='spinner is-active'></div>");
 				},
 				success: function(response) {
-					//console.log(response);
 					$('.services_body_message').html("");
 					
 					var row  = response.row;
@@ -1071,7 +1081,6 @@
 				$('.extra_body_message').html("<div class='spinner is-active'></div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				$('.extra_body_message').html("");
 
 				var row  = response.row;
@@ -1124,7 +1133,6 @@
 				$('.device_body_message').html("<div class='spinner is-active'></div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				$('.device_body_message').html("");
 
 				if ( $device_post_id_html == 'All' || $device_post_id_html == null ) {
@@ -1168,7 +1176,6 @@
 					url: ajax_obj.ajax_url,
 					dataType: 'json',
 					success: function(response) {
-						//console.log(response);
 						var row  = response.partsdropdown;
 						$('#selectpartscontainer').append(row);
 						//[data-device-id="'+deviceID+'"]
@@ -1289,7 +1296,6 @@
 				$('#maintenancereminderReveal #replacement_part_reminder').html("<div class='spinner is-active'>Loading...</div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				var message 	= response.message;
 				var success 	= response.success;
 				
@@ -1319,7 +1325,6 @@
 				$('.request_feedback_message').html("<div class='spinner is-active'>Loading...</div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				var message 	= response.message;
 				var success 	= response.success;
 				
@@ -1351,7 +1356,6 @@
 				$('#addjoblistpaymentreveal #replacementpart_joblist_formfields').html("<div class='spinner is-active'>Loading...</div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				var message 	= response.message;
 				var success 	= response.success;
 				
@@ -1381,7 +1385,6 @@
 				$('#wcrbduplicatejob #replacementpart_dp_page_formfields').html("<div class='spinner is-active'>Loading...</div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				var message 	= response.message;
 				var success 	= response.success;
 				
@@ -1422,7 +1425,6 @@
 					}
 				},
 				success: function(response) {
-					//console.log(response);
 					var message 	= response.message;
 					var success 	= response.success;
 					
@@ -1476,7 +1478,6 @@
 					$('.purchase_verification_alert').html("<div class='spinner is-active'></div>");
 				},
 				success: function(response) {
-					//console.log(response);
 					var message 	= response.message;
 					var success 	= response.success;
 					
@@ -1514,7 +1515,6 @@
 					$( "table.wp-list-table" ).prepend( "<div class='spinner is-active'></div>" );
 				},
 				success: function(response) {
-					//console.log(response);
 					var message 	= response.data;
 					
 					$( "table.wp-list-table" ).prepend( message );
@@ -1551,7 +1551,6 @@
 					$( "table.wp-list-table, .theajaxreturned" ).html( "<div class='priority_returnms spinner is-active'></div>" );
 				},
 				success: function(response) {
-					//console.log(response);
 					var message = response.data;
 					
 					$( "table.wp-list-table, .theajaxreturned" ).html('<div class="priority_returnms ">'+ message + '</div>' );
@@ -1579,6 +1578,7 @@
 		var recordName		= $('[name="add_history_note"]').val();
 		var recordType	  	= $('[name="wc_history_type"]').val();
 		var emailCustomer	= $('[name="wc_email_customer_manual_msg"]:checked').val();
+		var theNonce 		= $('#theNonce').val();
 		
 		if(recordID == "") {
 			alert("Please select correct value");
@@ -1591,7 +1591,8 @@
 					'recordID': recordID,
 					'recordName': recordName,
 					'emailCustomer': emailCustomer,
-					'recordType': recordType
+					'recordType': recordType,
+					'theNonce': theNonce
 				},
 				url: ajax_obj.ajax_url,
 				dataType: 'json',
@@ -1600,7 +1601,6 @@
 					$( ".add_history_log" ).html( "<div class='spinner is-active'></div>" );
 				},
 				success: function(response) {
-					//console.log(response);
 					var message 	= response.message;
 				
 					$( ".add_history_log" ).html( message );
@@ -1748,11 +1748,9 @@
 				$( ".order_action_messages" ).html( "<div class='spinner is-active'></div>" );
 			},
 			success: function(response) {
-				//console.log(response);
 				var message = response.message;
 				var success = response.success;
 				
-				//console.log(message);
 
 				$('.order_action_messages').html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
 				
@@ -1826,7 +1824,6 @@
 				$('#wc_booking_default_device').html("<option>Loading ...</option>");
 			},
 			success: function(response) {
-				//console.log(response);
 				var message 		= response.message;
 
 				$('#wc_booking_default_device').html(message);
@@ -1836,6 +1833,8 @@
 
 	$(document).on("change", '#updatecustomer', function(e) {
 		var $value = $(this).val();
+		// Retrieve the nonce from the hidden input inside the customer container
+		var nonce = $('#customerSelectHolder input[name="wcrb_nonce_adrepairbuddy_field"]').val();
 
 		$.ajax({
 			type: 'POST',
@@ -1843,13 +1842,12 @@
 				'action': 'wcrb_reload_customer_data',
 				'wcrb_load_reminder_form': 'yes',
 				'post_user_id': $value,
+				'wcrb_nonce_adrepairbuddy_field': nonce   // <-- Added nonce
 			},
 			url: ajax_obj.ajax_url,
 			dataType: 'json',
 			success: function(response) {
-				//console.log(response);
 				var message = response.message;
-
 				$('.wcrb_customer_info').html(message);
 			}
 		});
@@ -1875,11 +1873,9 @@
 				$( ".order_action_messages" ).html( "<div class='spinner is-active'></div>" );
 			},
 			success: function(response) {
-				//console.log(response);
 				var message = response.message;
 				var success = response.success;
 				
-				//console.log(message);
 				$('.order_action_messages').html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
 
 				if (success == 'YES') {
@@ -1908,11 +1904,9 @@
 				$( ".order_action_messages" ).html( "<div class='spinner is-active'></div>" );
 			},
 			success: function(response) {
-				//console.log(response);
 				var message = response.message;
 				var success = response.success;
 				
-				//console.log(message);
 				$('.order_action_messages').html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
 
 				if (success == 'YES') {
@@ -1941,7 +1935,6 @@
 				$( ".send_test_reminder" ).html( "<div class='spinner is-active'></div>" );
 			},
 			success: function(response) {
-				//console.log(response);
 				var message = response.message;
 
 				$('.send_test_reminder').html(message);
@@ -1974,13 +1967,12 @@
 				$( ".submittheremindertest" ).html( "<div class='spinner is-active'></div>" );
 			},
 			success: function(response) {
-				//console.log(response);
 				var message = response.message;
 
 				$('.submittheremindertest').html(message);
 				
 				if (success == 'YES') {
-					//Something on Success
+
 				}
 			}
 		});
@@ -2018,7 +2010,6 @@
 				$( ".wcrb_payment_status_msg" ).html( "<div class='spinner is-active'></div>" );
 			},
 			success: function(response) {
-				//console.log(response);
 				var message = response.message;
 				var success = response.success;
 				
@@ -2071,7 +2062,6 @@
 				$( ".set_addpayment_joblist_message" ).html( "<div class='spinner is-active'></div>" );
 			},
 			success: function(response) {
-				//console.log(response);
 				var message = response.message;
 				var success = response.success;
 				
@@ -2105,14 +2095,12 @@
 				$($success_class).html( "<div class='spinner is-active'></div>" );
 			},
 			success: function(response) {
-				//console.log(response);
 				var message = response.message;
 				var redirect_url = response.redirect_url;
 				
 				$($success_class).html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
 
 				if (redirect_url != 'NO') {
-					console.log(redirect_url);
 					window.location.href = redirect_url;
 				}
 			}
@@ -2138,7 +2126,6 @@
 				$($success_class).html( "<div class='spinner is-active'></div>" );
 			},
 			success: function(response) {
-				//console.log(response);
 				var message = response.message;
 				
 				$($success_class).html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
@@ -2206,7 +2193,6 @@
 					$('.wcRbJob_services_wrap #reloadTheExtraFields .attachment_body_message').html("<div class='spinner is-active'>Loading...</div>");
 				},
 				success: function(response) {
-					//console.log(response);
 					var message 	= response.message;
 					var success 	= response.success;
 					
@@ -2238,12 +2224,10 @@
 					$(".msgabovevar").html( "<div class='spinner is-active'></div>" );
 				},
 				success: function(response) {
-					//console.log(response);
 					var message = response.message;
 					var success = response.success;
 					var partdata = response.partdata;
 
-					//console.log(message);
 					$(".msgabovevar").html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
 
 					$('#parentofpartvariations').foundation('destroy');
@@ -2293,10 +2277,8 @@
 					$( ".prices_message_"+$_part ).html( "<div class='spinner is-active'></div>" );
 				},
 				success: function(response) {
-					//console.log(response);
 					var message = response.message;
 					var success = response.success;
-					//console.log(message);
 					$(".prices_message_"+$_part).html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
 				}
 			});
@@ -2334,10 +2316,8 @@
 					$( ".prices_message_"+$_part ).html( "<div class='spinner is-active'></div>" );
 				},
 				success: function(response) {
-					//console.log(response);
 					var message = response.message;
 					var success = response.success;
-					//console.log(message);
 					$(".prices_message_"+$_part).html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
 				}
 			});
@@ -2375,10 +2355,8 @@
 					$( ".prices_message_"+$_part ).html( "<div class='spinner is-active'></div>" );
 				},
 				success: function(response) {
-					//console.log(response);
 					var message = response.message;
 					var success = response.success;
-					//console.log(message);
 					$(".prices_message_"+$_part).html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
 				}
 			});
@@ -2430,10 +2408,8 @@
 					$( ".updatepricing_"+$_part ).html( "<div class='spinner is-active'></div>" );
 				},
 				success: function(response) {
-					//console.log(response);
 					var message = response.message;
 					var success = response.success;
-					//console.log(message);
 					$(".updatepricing_"+$_part).html('<div class="callout success" data-closable="slide-out-right">'+message+'<button class="close-button" aria-label="Dismiss alert" type="button" data-close><span aria-hidden="true">&times;</span></button></div>');
 
 					if (success == 'YES') {
@@ -2444,9 +2420,64 @@
 		});
     });//document ready
 
+    $(document).on('submit', '#addExpenseForm', function (e) {
+        e.preventDefault();
+
+        var $form = $(this);
+        var $messageBox = $('.addexpense-form-message');
+
+        $.ajax({
+            url: ajax_obj.ajax_url,
+            type: 'POST',
+            dataType: 'json',
+            data: $form.serialize(),
+            beforeSend: function () {
+                $messageBox.html('<div class="callout warning"><span class="spinner is-active"></span> Processing...</div>');
+            },
+            success: function (response) {
+
+                if (response.success) {
+                    $messageBox.html(
+                        '<div class="callout success" data-closable>' +
+                        response.data.message +
+                        '<button class="close-button" aria-label="Dismiss alert" type="button" data-close>' +
+                        '<span aria-hidden="true">&times;</span>' +
+                        '</button></div>'
+                    );
+                    // Reset form
+                    $form[0].reset();
+
+                    $("#reloadExpensesTable").load(window.location + " #reloadExpensesTable");
+					$("#wc_order_notes").load(window.location + " #wc_order_notes");
+					
+                    // Close modal after short delay
+                    setTimeout(function () {
+                        $('#addExpenseModal').foundation('close');
+						wc_grand_total_calculations();
+                    }, 1200);
+
+                } else {
+                    $messageBox.html(
+                        '<div class="callout alert" data-closable>' +
+                        response.data.message +
+                        '<button class="close-button" aria-label="Dismiss alert" type="button" data-close>' +
+                        '<span aria-hidden="true">&times;</span>' +
+                        '</button></div>'
+                    );
+                }
+            },
+            error: function () {
+                $messageBox.html(
+                    '<div class="callout alert">' +
+                    'Something went wrong. Please try again.' +
+                    '</div>'
+                );
+            }
+        });
+    });
+
 	$(document).on('click', '.delmedeviceextrafield', function(e) {
 		e.preventDefault();
-		console.log('Delete functional');
 		$(this).closest('tr.wcrb_repater_field').remove();
 	});
 
@@ -2469,6 +2500,65 @@
 			$('.wcrb_additional_device_fields_wrap table tbody tr:last-child > td input[name="rb_device_field_id[]"]').val('');
 	   });
 	}
+
+	jQuery(document).ready(function($) {
+		// Delete customer field row
+		$(document).on('click', '.delmecustomerextrafield', function(e) {
+			e.preventDefault();
+			$(this).closest('tr.wcrb_repater_field').remove();
+			updateCustomerFieldOrders();
+		});
+		
+		// Add new customer field
+		$(document).on('click', '.addcustomerextrafield', function(e){
+			e.preventDefault();
+			
+			var $wrapper = $('.wcrb_additional_customer_fields_wrap');
+			var $originalRow = $wrapper.find('tr.wcrb_original_customer_field');
+			
+			if ($originalRow.length === 0) {
+				$originalRow = $wrapper.find('tbody tr:first');
+			}
+			
+			var $newRow = $originalRow.clone();
+			$newRow.removeClass('wcrb_original_customer_field');
+			
+			// Clear input values
+			$newRow.find('input[type="text"], input[type="number"]').val('');
+			
+			// Reset selects to default
+			$newRow.find('select[name="field_visibility[]"]').val('customer');
+			$newRow.find('select[name="field_required[]"]').val('required');
+			$newRow.find('select[name="field_type[]"]').val('text');
+			
+			// Generate unique ID
+			var uniqueId = 'customer_field_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+			$newRow.find('input[name="customer_additional_field_id[]"]').val(uniqueId);
+			
+			// Set order to last
+			var lastOrder = getLastCustomerFieldOrder();
+			$newRow.find('input[name="field_order[]"]').val(lastOrder + 1);
+			
+			// Add delete button
+			var $deleteButton = $('<a class="delme delmecustomerextrafield" href="#" title="Remove row"><span class="dashicons dashicons-trash"></span></a>');
+			$newRow.find('td.field_label').prepend($deleteButton);
+			
+			// Append to table
+			$wrapper.find('tbody').append($newRow);
+		});
+		
+		function getLastCustomerFieldOrder() {
+			var maxOrder = 0;
+			$('.wcrb_additional_customer_fields_wrap input[name="field_order[]"]').each(function() {
+				var order = parseInt($(this).val()) || 0;
+				if (order > maxOrder) maxOrder = order;
+			});
+			return maxOrder;
+		}
+	
+		// Initialize
+		$('.wcrb_additional_customer_fields_wrap tr.wcrb_original_customer_field .delmecustomerextrafield').remove();
+	});
 
 	jQuery( document ).ready( function( $ ) {
 		$( '#post' ).submit( function( e ) {

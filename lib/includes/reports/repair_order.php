@@ -46,11 +46,8 @@ defined( 'ABSPATH' ) || exit;
 
                 $wc_rb_business_name	= ( empty( $wc_rb_business_name ) ) ? get_bloginfo( 'name' ) : $wc_rb_business_name;
 
-                $computer_repair_email = get_option( 'computer_repair_email' );
-
-                if ( empty( $computer_repair_email ) ) {
-                    $computer_repair_email	= get_option( 'admin_email' );	
-                }
+                $computer_repair_email = wcrb_admin_email( '' );
+                
                 $_store_id = get_post_meta( $order_id, '_store_id', true );
                 if ( ! empty( $_store_id ) ) {
                     $store_address = get_post_meta( $_store_id, '_store_address', true );

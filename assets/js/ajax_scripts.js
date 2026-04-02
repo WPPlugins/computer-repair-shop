@@ -99,7 +99,6 @@
 						}, 1000);
 						
 						$('.device-message').html('');
-						//console.log('Loaded ' + response.data.count + ' brands for device type ' + deviceTypeId);
 					}
 				}
 			});
@@ -115,6 +114,7 @@
 				var $typeID = $('[dt_device_id="load_other_device"]').attr('dt_device_type_id');
 				var $brandID = $('[dt_device_id="load_other_device"]').attr('dt_device_brand_id');
 			}
+			var $nonce = $('#wc_rb_mb_device_submit').val();
 			var $warrantySt = $('#wcrb_booking_type').val();
 			// Get current URL's query parameters
 			const urlParams = new URLSearchParams(window.location.search);
@@ -124,7 +124,8 @@
 				action: 'rb_add_booking_device_row',
 				theDeviceId: $theDeviceId,
 				type_id: $typeID,
-				brand_id: $brandID
+				brand_id: $brandID,
+				theNonce: $nonce
 			};
 			// Add URL parameters to AJAX data (if they exist)
 			const allowedParams = [
@@ -147,7 +148,6 @@
 				},
 				success: function(response) {
 					$('.wc_rb_mb_body.selected_devices .wcrb-btn-grp-services').remove();
-					//console.log(response);
 					var message = response.message;
 					identifier	= response.identifier;
 
@@ -157,6 +157,12 @@
 
 					var $select_service_label  = $('input[name="select_service_label"]').val();
 					var $add_more_device_label = $('input[name="add_more_device_label"]').val();
+
+					// Scroll to the selected_devices section smoothly
+					document.querySelector('.selected_devices').scrollIntoView({
+						behavior: 'smooth',
+						block: 'start'
+					});
 
 					if ( $warrantySt == 'YES' ) {
 						$('.wc_rb_mb_customer').removeClass('displayNone');
@@ -256,7 +262,6 @@
 				$('.wcrb_services_holder_message').html("<div class='loader'></div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				var message 		= response.message;
 				$('#wcrb_thedevice_id').val($theDeviceId);
 
@@ -307,7 +312,6 @@
 				$('.client_msg_post_reply').html("<div class='loader'></div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				var message = response.message;
 				var redirect_url = response.redirect_url;
 
@@ -406,7 +410,6 @@
 				$('.device-message').html("<div class='loader'></div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				var message 		= response.message;
 
 				if ( message == 'load_other_device' ) {
@@ -457,7 +460,6 @@
 				$('.device-message').html("<div class='loader'></div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				var message = response.message;
 
 				if ( message == 'load_other_device' ) {
@@ -519,7 +521,6 @@
 					$('.jobssearch_message').html("<div class='loader'></div>");
 				},
 				success: function(response) {
-					//console.log(response);
 					var message = response.message;
 					$('.jobssearch_message').html('');
 					$('#listcustomerjobsinner').html(message);
@@ -562,7 +563,6 @@
 					$('.estimatessearch_message').html("<div class='loader'></div>");
 				},
 				success: function(response) {
-					//console.log(response);
 					var message = response.message;
 					$('.estimatessearch_message').html('');
 					$('#listcustomerestimatesinner').html(message);
@@ -602,7 +602,6 @@
 				$('#jobAttachments').append(message);
 				$("#jobAttachments").removeClass('displayNone');
 				$('.attachmentserror').html(error);
-				//console.log( response );
 			}
 		});
 	});
@@ -624,12 +623,12 @@
 				$('.booking_message').html("<div class='loader'></div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				var message = response.message;
 				var success = response.success;
 				
 				if(success == "YES" ) {
-					$('.final_customer_message').html('<div class="callout success" data-closable="slide-out-right">'+message+'</div>');
+					$('.final_customer_message').html('');
+					$('.booking_message').html('<div class="callout success" data-closable="slide-out-right">'+message+'</div>');
 				} else {
 					$('.booking_message').html('<div class="callout success" data-closable="slide-out-right">'+message+'</div>');
 				}
@@ -680,7 +679,6 @@
 				$($success_class).html("<div class='loader'></div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				var message 		= response.message;
 				var success 		= response.success;
 				var reset_select2 	= response.reset_select2;
@@ -689,7 +687,6 @@
 				if ($reload_location !== undefined ) {
 					$reload_location = '.'+$reload_location;
 					$($reload_location).load(window.location + " "+$reload_location);
-					//console.log($reload_location);
 				}
 				
 				if(success == "YES") {
@@ -724,7 +721,6 @@
 			  $($success_class).html("<div class='loader'></div>");
 		  },
 		  success: function(response) {
-			//console.log(response);
 			var message 		= response.message;
 			var redirect_link = response.redirect_url;
 
@@ -759,7 +755,6 @@
 				$('.adddevicecustomermessage').html("<div class='loader'></div>");
 			},
 			success: function(response) {
-				//console.log(response);
 				var message 		= response.message;
 				$('.adddevicecustomermessage').html('');
 				$('datalist#device_name_list').html(message);
@@ -767,5 +762,88 @@
 		});
 	});
 
+	// Function to load captcha via AJAX
+	function loadCaptcha() {
+		var $placeholder = $('#repairbuddy-captcha-placeholder');
+		
+		if ($placeholder.length === 0) {
+			return;
+		}
+		
+		$.ajax({
+			url: ajax_obj.ajax_url,
+			type: 'POST',
+			data: {
+				action: 'repairbuddy_get_captcha'
+			},
+			beforeSend: function() {
+				$placeholder.html('<div class="captcha-loader">' + ajax_obj.loading_text + '</div>');
+			},
+			success: function(response) {
+				if (response.success && response.data.html) {
+					$placeholder.html(response.data.html);
+					
+					// Add refresh functionality
+					$placeholder.on('click', '.refresh-captcha', function(e) {
+						e.preventDefault();
+						refreshCaptcha();
+					});
+				} else {
+					$placeholder.html('<div class="captcha-error">' + ajax_obj.error_text + '</div>');
+				}
+			},
+			error: function(xhr, status, error) {
+				console.error('Failed to load captcha:', error);
+				$placeholder.html('<div class="captcha-error">' + ajax_obj.error_text + '</div>');
+			}
+		});
+	}
+
+	// Function to refresh captcha
+	function refreshCaptcha() {
+		var $placeholder = $('#repairbuddy-captcha-placeholder');
+		
+		if ($placeholder.length === 0) return;
+		
+		$.ajax({
+			url: ajax_obj.ajax_url,
+			type: 'POST',
+			data: {
+				action: 'repairbuddy_refresh_captcha'
+			},
+			beforeSend: function() {
+				$placeholder.find('.repairbuddy-captcha-content').fadeOut(200);
+			},
+			success: function(response) {
+				if (response.success && response.data.html) {
+					$placeholder.html(response.data.html).hide().fadeIn(300);
+					
+					// Re-attach refresh handler
+					$placeholder.on('click', '.refresh-captcha', function(e) {
+						e.preventDefault();
+						refreshCaptcha();
+					});
+				}
+			}
+		});
+	}
+
+	// Load captcha on page load
+	jQuery(document).ready(function($) {
+		// Check if captcha placeholder exists
+		if ($('#repairbuddy-captcha-placeholder').length > 0) {
+			// Load captcha after a short delay
+			setTimeout(function() {
+				loadCaptcha();
+			}, 300);
+		}
+		
+		// Optional: Reload captcha on form reset or page interactions
+		$(document).on('click', '#reset-form, .reset-form-btn', function() {
+			setTimeout(function() {
+				loadCaptcha();
+			}, 500);
+		});
+	});
 
 })(jQuery); //jQuery main function ends strict Mode on

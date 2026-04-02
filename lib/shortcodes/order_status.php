@@ -352,7 +352,7 @@
 						$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $args );
 
 						//Now needs to send mail to admin.
-						$admin_email = ( ! empty( get_option( 'admin_email' ) ) ) ? get_option( 'admin_email' ) : '';
+						$admin_email = wcrb_admin_email( '' );
 
 						if ( ! empty( $admin_email ) ) {
 							$subject = esc_html__( 'Customer posted message: ', 'computer-repair-shop' ) . esc_html__( 'Job ID', 'computer-repair-shop' ) . ' | ' . esc_html( $job_id );

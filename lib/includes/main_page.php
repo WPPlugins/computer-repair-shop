@@ -897,6 +897,8 @@ function wc_comp_repair_shop_main() {
 								<div class="documentation-section">
 									<h2><?php esc_html_e( 'Book Device / Book Service', 'computer-repair-shop'); ?></h2>
 									<p><?php echo esc_html__("Book the service with brand, device, and service selection.", "computer-repair-shop"); ?></p>
+									<p><?php echo esc_html__( 'New Booking Form', 'computer-repair-shop' ); ?></p>
+									<pre>[wcrb_booking_system hidetypes="no" hidebrands="YES" hidedevices="YES" selectedtype="" selectedbrand="" selecteddevice="" show_popular="YES" selectedservice="" hide_search="NO" groupedservices="yes" wcrb_book_warranty="NO" wcrb_warranty_label="Claim Warranty" search_input_label="" search_section_heading="" search_section_description="" enter_device_details_label=""]</pre>
 									<p><?php echo esc_html__("Doesn't include device type or grouped services.", "computer-repair-shop"); ?></p>
 									<pre>[wc_book_my_service]</pre>
 
@@ -924,8 +926,13 @@ function wc_comp_repair_shop_main() {
 
 								<div class="documentation-section">
 									<h2><?php esc_html_e( 'For Warranty Claim', 'computer-repair-shop'); ?></h2>
+
 									<p><?php echo esc_html__( "Warranty claim can be done for WooCommerce products or Devices.", "computer-repair-shop"); ?></p>
+
 									<p><?php echo esc_html__("Following Shortcode let customers book their device for warranty claim. Doesn't require services to be included.", "computer-repair-shop"); ?></p>
+									<pre>[wcrb_booking_system hidetypes="no" hidebrands="YES" hidedevices="YES" selectedtype="" selectedbrand="" selecteddevice="" show_popular="YES" selectedservice="" hide_search="NO" groupedservices="yes" wcrb_book_warranty="YES" wcrb_warranty_label="Claim Warranty" search_input_label="" search_section_heading="" search_section_description="" enter_device_details_label=""]</pre>
+
+									<p><?php echo esc_html__("Classic Warranty Booking Form", "computer-repair-shop"); ?></p>
 									<pre>[wc_book_my_warranty]</pre>
 								</div>	
 								
@@ -990,6 +997,11 @@ function wc_comp_repair_shop_main() {
 		function wc_cr_submit_currency_options() {
 			global $wpdb;
 			$values = array();
+
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_send_json_error( array( 'message' => 'Unauthorized' ) );
+				wp_die();
+			}
 
 			if ( ! isset( $_POST['wcrb_currency_setting_nonce_field'] ) || ! wp_verify_nonce( $_POST['wcrb_currency_setting_nonce_field'], 'wcrb_currency_setting_nonce' ) ) {
 				$message = esc_html__("Something is wrong with your submission!", "computer-repair-shop");
@@ -1073,6 +1085,12 @@ function wc_comp_repair_shop_main() {
 		function wc_rep_shop_settings_submission() { 
 			global $wpdb; //to use database functions inside function.
 			$values = array();
+
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_send_json_error( array( 'message' => 'Unauthorized' ) );
+				wp_die();
+			}
+
 
 			if ( ! isset( $_POST['wcrb_main_setting_nonce_field'] ) || ! wp_verify_nonce( $_POST['wcrb_main_setting_nonce_field'], 'wcrb_main_setting_nonce' ) ) {
 					$message = esc_html__("Something is wrong with your submission!", "computer-repair-shop");

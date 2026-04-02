@@ -71,7 +71,6 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
             
             <tr class="information">
                 <td colspan="2">
-                    '. $PAYMENT_STATUS_OBJ->wc_return_online_payment_link( $order_id ) .'
                     <table class="invoice_headers">
                         <tr>
                             <td>';
@@ -81,7 +80,7 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
 
                                 $wc_rb_business_name	= ( empty( $wc_rb_business_name ) ) ? get_bloginfo( 'name' ) : $wc_rb_business_name;
 
-                                $computer_repair_email = get_option( 'computer_repair_email' );
+                                $computer_repair_email = wcrb_admin_email( '' );
 
                                 $_store_id = get_post_meta( $order_id, '_store_id', true );
                                 if ( ! empty( $_store_id ) ) {
@@ -90,10 +89,6 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
 
                                     $wc_rb_business_address = ( ! empty( $store_address ) ) ? $store_address : $wc_rb_business_address;
                                     $computer_repair_email = ( ! empty( $store_email ) ) ? $store_email : $computer_repair_email;
-                                }
-
-                                if(empty($computer_repair_email)) {
-                                    $computer_repair_email	= get_option("admin_email");	
                                 }
 
                                 $content .= '<div class="company_info large_invoice">';
@@ -249,12 +244,12 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
             $content .= '<td>' . $wc_device_label . '</td>';
             $content .= '<td>' . $wc_device_id_imei_label . '</td>';
             $wc_note_label 	  = ( empty( get_option( 'wc_note_label' ) ) ) ? esc_html__( 'Note', 'computer-repair-shop' ) : get_option( 'wc_note_label' );
-            $content .= '<td>' . esc_html( $wc_note_label ) . '</td>';
 
             if ( $wc_pin_code_show_inv == 'on' ) {
                 $wc_pin_code_label = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
                 $content .= '<td>' . esc_html( $wc_pin_code_label ) . '</td>';
             }
+            $content .= '<td>' . esc_html( $wc_note_label ) . '</td>';
 
             $content .= $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'heads', 'YES', 'YES' );
             $content .= '</tr>';
@@ -267,11 +262,12 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                 $content .= '<tr class="item-row">';
                 $content .= '<td>' . return_device_label( $device_post_id ) . '</td>';
                 $content .= '<td>' . $device_id . '</td>';
-                $content .= '<td class="text-left">' . $deive_note . '</td>';
+                
                 if ( $wc_pin_code_show_inv == 'on' ) {
                     $device_login = ( isset( $device_data['device_login'] ) ) ? $device_data['device_login'] : '';
                     $content .= '<td>' . esc_html( $device_login ) . '</td>';
                 }
+                $content .= '<td class="text-left">' . $deive_note . '</td>';
 
                 $body_arr = $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'body', 'YES', 'YES' );
 
@@ -322,6 +318,10 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
             $content .= '<tr><th>'.esc_html__("Balance", "computer-repair-shop").'</th><td>' . wc_cr_currency_format( $theBalance ) . '</td></tr>';
         }
 
+        $paymentBtn = $PAYMENT_STATUS_OBJ->wc_return_online_payment_link( $order_id );
+        if ( ! empty( $paymentBtn ) ) {
+            $content .= '<tr class="paymentbttn"><td colspan="2">' . $paymentBtn . '</td></tr>';
+        }
         $content .= '</table></div>';
 
         if ( get_option( 'wcrb_add_invoice_qr_code' ) == 'on' ) {
@@ -351,9 +351,20 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
         if ( isset( $post_type ) && $post_type == "print" && $my_account_page != 'YES' ){
             $content .= '<button id="btnPrint" class="hidden-print button btn btn-primary m-2 btn-sm button-primary wcrb_ml-5">' . esc_html__( 'Print', 'computer-repair-shop' ) . '</button>';
 
-            //echo ;
             if ( isset( $_GET['screen'] ) && $_GET['screen'] == 'print-screen' ) {
-                $_dllink = add_query_arg( array( 'dl_pdf' => 'yes' ), home_url( $_SERVER['REQUEST_URI'] ) );
+                $_mainpage = get_option( 'wc_rb_my_account_page_id', 0 );
+                
+                $_dllink = add_query_arg( 
+                                        array( 
+                                                'dl_pdf' => 'yes', 
+                                                'wc_case_number' => sanitize_text_field( $_GET['wc_case_number'] ), 
+                                                'screen' => 'print-screen', 
+                                                'job_id' => sanitize_text_field( $_GET['job_id'] ), 
+                                                'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 
+                                                'template' => 'print-invoice' 
+                                            ), 
+                                        get_the_permalink( $_mainpage ) 
+                                    );
             } else {
                 $_dllink = 'admin.php?page=wc_computer_repair_print&order_id=' . esc_attr( $order_id ) . '&dl_pdf=yes';
             }
@@ -491,8 +502,19 @@ function rb_return_order_items_by_device( $order_id ) {
         $deviceLabel = ( empty( $thedeviceid ) ) ? esc_html__( 'Other', 'computer-repair-shop' ) : return_device_label( $thedeviceid );
         $deviceLabel .= ( ! empty( $thedeviceserial ) ) ? ' (' . $thedeviceserial . ') ' : '';
 
+        //
         $content .= '<table class="invoice-items">';
-        $content .= ( count( $_devices ) > 1 ) ? '<tr class="heading special_head device_head"><td>' . esc_html__( $deviceLabel ) . '</td><td class="emptyhead" colspan="' . esc_attr( $colspan ) . '">&nbsp;</td></tr>' : '';
+
+        if ( empty( $thedeviceserial ) ) : 
+            $content .= ( count( $_devices ) > 1 ) ? '<tr class="heading special_head device_head">
+                        <td>' . esc_html__( $deviceLabel ) . '</td>
+                        <td class="emptyhead" colspan="' . esc_attr( $colspan ) . '">&nbsp;</td>
+                        </tr>' : '';
+        else :
+            $content .= '<tr class="heading device_head">
+                        <td colspan="' . esc_attr( $colspan+1 ) . '">'. wcrb_get_device_head( $order_id, $thedeviceserial ) .'</td>
+                    </tr>';
+        endif;
 
         //Process Parts
         if ( isset( $thedevice['parts'] ) && ! empty( $thedevice['parts'] ) ) :
@@ -951,7 +973,7 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
 
         $postType = get_post_type( $order_id ) ;
         $invoice_html = '';
-        $invoice_html = '<h2 class="wcrb_invoice_label">' . esc_html( 'Work Order', 'computer-repair-shop' ) . '</h2>';
+        $invoice_html = '<h2 class="wcrb_invoice_label">' . esc_html__( 'Work Order', 'computer-repair-shop' ) . '</h2>';
 
         $jobs_manager = WCRB_JOBS_MANAGER::getInstance();
 		$job_data 	  = $jobs_manager->get_job_display_data( $order_id );
@@ -982,7 +1004,7 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
 
                                 $wc_rb_business_name	= ( empty( $wc_rb_business_name ) ) ? get_bloginfo( 'name' ) : $wc_rb_business_name;
 
-                                $computer_repair_email = get_option( 'computer_repair_email' );
+                                $computer_repair_email = wcrb_admin_email( '' );
 
                                 $_store_id = get_post_meta( $order_id, '_store_id', true );
                                 if ( ! empty( $_store_id ) ) {
@@ -991,10 +1013,6 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
 
                                     $wc_rb_business_address = ( ! empty( $store_address ) ) ? $store_address : $wc_rb_business_address;
                                     $computer_repair_email = ( ! empty( $store_email ) ) ? $store_email : $computer_repair_email;
-                                }
-
-                                if(empty($computer_repair_email)) {
-                                    $computer_repair_email	= get_option("admin_email");	
                                 }
 
                                 $content .= '<div class="company_info large_invoice">';
@@ -1116,19 +1134,19 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
 
         if ( ! empty( $current_devices )  && is_array( $current_devices ) ) {
             $wc_pin_code_show_inv = get_option( 'wc_pin_code_show_inv' );
+            $wc_note_label 	      = ( empty( get_option( 'wc_note_label' ) ) ) ? esc_html__( 'Note', 'computer-repair-shop' ) : get_option( 'wc_note_label' );
 
             $content .= '<table class="mb-twenty">';
             
             $content .= '<tr class="heading special_head">';
             $content .= '<td>' . $wc_device_label . '</td>';
             $content .= '<td>' . $wc_device_id_imei_label . '</td>';
-            $wc_note_label 	  = ( empty( get_option( 'wc_note_label' ) ) ) ? esc_html__( 'Note', 'computer-repair-shop' ) : get_option( 'wc_note_label' );
-            $content .= '<td>' . esc_html( $wc_note_label ) . '</td>';
 
             if ( $wc_pin_code_show_inv == 'on' ) {
                 $wc_pin_code_label = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
                 $content .= '<td>' . esc_html( $wc_pin_code_label ) . '</td>';
             }
+            $content .= '<td>' . esc_html( $wc_note_label ) . '</td>';
 
             $content .= $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'heads', 'YES', 'YES' );
             $content .= '</tr>';
@@ -1141,11 +1159,12 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
                 $content .= '<tr class="item-row">';
                 $content .= '<td>' . return_device_label( $device_post_id ) . '</td>';
                 $content .= '<td>' . $device_id . '</td>';
-                $content .= '<td class="text-left">' . $deive_note . '</td>';
+                
                 if ( $wc_pin_code_show_inv == 'on' ) {
                     $device_login = ( isset( $device_data['device_login'] ) ) ? $device_data['device_login'] : '';
                     $content .= '<td>' . esc_html( $device_login ) . '</td>';
                 }
+                $content .= '<td class="text-left">' . $deive_note . '</td>';
 
                 $body_arr = $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'body', 'YES', 'YES' );
 
@@ -1272,4 +1291,55 @@ if ( ! function_exists( 'wcrb_return_work_order_items' ) ) :
     
         return $content;
     }
-    endif;
+endif;
+
+if ( ! function_exists( 'wcrb_get_device_head' ) ) : 
+    function wcrb_get_device_head( $order_id, $_serial_number ) {
+        global $WCRB_MANAGE_DEVICES;
+
+        if ( empty( $order_id ) || empty( $_serial_number ) ) {
+            return;
+        }
+
+        $current_devices = get_post_meta( $order_id, '_wc_device_data', true );
+
+        if ( ! empty( $current_devices )  && is_array( $current_devices ) ) {
+            $wc_pin_code_show_inv = get_option( 'wc_pin_code_show_inv' );
+
+            $content = '<table class="">';
+
+            foreach( $current_devices as $device_data ) {
+                $device_id      = ( isset( $device_data['device_id'] ) ) ? $device_data['device_id'] : '';
+                if ( $_serial_number != $device_id ) {
+                    continue;
+                }
+                $deive_note     = ( isset( $device_data['device_note'] ) ) ? $device_data['device_note'] : '';
+                $device_post_id = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
+
+                $content .= '<tr class="item-row">';
+                $content .= '<td>' . return_device_label( $device_post_id ) . '</td>';
+                $content .= '<td>' . $device_id . '</td>';
+                if ( $wc_pin_code_show_inv == 'on' ) {
+                    $device_login = ( isset( $device_data['device_login'] ) ) ? $device_data['device_login'] : '';
+                    $content .= '<td>' . esc_html( $device_login ) . '</td>';
+                }
+                $content .= '<td class="text-left">' . $deive_note . '</td>';
+
+                $body_arr = $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'body', 'YES', 'YES' );
+
+                if ( is_array( $body_arr ) ) {
+                    foreach( $body_arr as $body_item ) {
+                        $content .= '<td>';
+                        $item_data = ( isset( $device_data[$body_item] ) ) ? $device_data[$body_item] : '';
+                        $content .= esc_html( $item_data );
+                        $content .= '</td>';
+                    }
+                }
+                $content .= '</tr>';
+            }
+            $content .= '</table>';
+
+            return $content;
+        }
+    }
+endif;

@@ -84,7 +84,7 @@ class WCRB_MANAGE_DEVICES {
 
 		$setting_body .= '<table class="form-table border"><tbody>';
 
-		$setting_body .= '<tr><th scope="row"><label for="wc_pin_code_field">' . esc_html__( 'Enable Pin Code Field in Jobs page', 'computer-repair-shop' ) . '</label></th>';
+		$setting_body .= '<tr><th scope="row"><label for="wc_pin_code_field">' . esc_html__( 'Enable Pin Code Field in jobs, estimates, bookings', 'computer-repair-shop' ) . '</label></th>';
 		$setting_body .= '<td><input type="checkbox"  ' . esc_html( $wcpincodefield ) . ' name="wc_pin_code_field" id="wc_pin_code_field" /></td></tr>';
 
 		$setting_body .= '<tr><th scope="row"><label for="wc_pin_code_show_inv">' . esc_html__( 'Show Pin Code in Invoices/Emails/Status Check', 'computer-repair-shop' ) . '</label></th>';

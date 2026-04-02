@@ -210,6 +210,10 @@
                 <div class="widget-body">
                     <div class="alert alert-info mb-0">
                         <?php echo sprintf( esc_html__( 'Please select a job or device to start logging time.', 'computer-repair-shop' ), $dashboard->_device_label ); ?>
+                        <a href="https://youtu.be/6AwbX7fbFPA" target="_blank" id="wcrbtop" class="btn btn-primary btn-sm">
+                            <i class="bi bi-play-circle me-1"></i>
+                            <span><?php echo esc_html__( "Tutorial", "computer-repair-shop" ); ?></span>
+                        </a>
                     </div>
                 </div>
             <?php endif; ?>
@@ -269,6 +273,10 @@
                 <div class="widget-body">
                     <div class="alert alert-info mb-0">
                         <?php echo sprintf( esc_html__( 'Please select a job or device to start logging time.', 'computer-repair-shop' ), $dashboard->_device_label ); ?>
+                        <a href="https://youtu.be/6AwbX7fbFPA" target="_blank" id="wcrbtop" class="btn btn-primary btn-sm">
+                            <i class="bi bi-play-circle me-1"></i>
+                            <span><?php echo esc_html__( "Tutorial", "computer-repair-shop" ); ?></span>
+                        </a>
                     </div>
                 </div>
             <?php endif; ?>

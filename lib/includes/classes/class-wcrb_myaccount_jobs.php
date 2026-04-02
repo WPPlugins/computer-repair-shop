@@ -1055,13 +1055,17 @@ class WCRB_DASHBOARD_JOBS {
 
         if ( 'customer' === $this->_user_role ) {
             $user_role_string = '_customer';
+            $_jobstatuses = array( 'publish', 'pending', 'future' );
         } elseif ( 'technician' === $this->_user_role ) {
             $user_role_string = '_technician';
+            $_jobstatuses = array( 'publish', 'pending', 'draft', 'private', 'future' );
         } elseif ( 'administrator' === $this->_user_role || 'store_manager' === $this->_user_role ) {
             $user_role_string = '_technician';
             $loadAllJobs = 'YES';
+            $_jobstatuses = array( 'publish', 'pending', 'draft', 'private', 'future' );
         } else {
             $user_role_string = '_customer';
+            $_jobstatuses = array( 'publish', 'pending', 'future' );
         }
 
         if ( $user_role_string == '_technician' ) {
@@ -1269,7 +1273,7 @@ class WCRB_DASHBOARD_JOBS {
             'order'          => 'DESC',
             'posts_per_page' => $jobs_per_page,
             'offset'         => $offset,
-            'post_status'    => array( 'publish', 'pending', 'draft', 'private', 'future' ),
+            'post_status'    => $_jobstatuses,
         );
 
         // Add meta query only if we have meta queries
@@ -1564,13 +1568,17 @@ class WCRB_DASHBOARD_JOBS {
         // Determine user role
         if ( 'customer' === $this->_user_role ) {
             $user_role_string = '_customer';
+            $_jobstatuses = array( 'publish', 'pending', 'future' );
         } elseif ( 'technician' === $this->_user_role ) {
             $user_role_string = '_technician';
+            $_jobstatuses = array( 'publish', 'pending', 'draft', 'private', 'future' );
         } elseif ( 'administrator' === $this->_user_role || 'store_manager' === $this->_user_role ) {
             $user_role_string = '_technician';
             $loadAllEstimates = 'YES';
+            $_jobstatuses = array( 'publish', 'pending', 'draft', 'private', 'future' );
         } else {
             $user_role_string = '_customer';
+            $_jobstatuses = array( 'publish', 'pending', 'future' );
         }
 
         // Build user-specific meta query
@@ -1752,7 +1760,7 @@ class WCRB_DASHBOARD_JOBS {
             'order'          => 'DESC',
             'posts_per_page' => $estimates_per_page,
             'offset'         => $offset,
-            'post_status'    => array( 'publish', 'pending', 'draft', 'private', 'future' ),
+            'post_status'    => $_jobstatuses,
         );
 
         // Add meta query only if we have meta queries
@@ -2418,9 +2426,6 @@ class WCRB_DASHBOARD_JOBS {
         if ( ! empty( $meta_query_arr ) ) {
             $jobs_args['meta_query'] = $meta_query_arr;
         }
-
-        // Debug: Uncomment to see the query args
-        // error_log( print_r( $jobs_args, true ) );
 
         $jobs_query = new WP_Query( $jobs_args );
         $export_data = array();

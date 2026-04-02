@@ -1,6 +1,11 @@
 <?php
     defined( 'ABSPATH' ) || exit;
 
+    if ( isset( $_GET['template'] ) && $_GET['template'] == 'print_label' ) {
+        require_once MYACCOUNT_TEMP_DIR . 'parts/label_generator.php';
+        exit;
+    }
+
     // Get current user data
     $user_id = $current_user->ID;
 

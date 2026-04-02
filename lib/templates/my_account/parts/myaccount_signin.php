@@ -43,7 +43,7 @@
                     <!-- Top Bar -->
                     <div class="d-flex justify-content-end mb-4">
                         <div class="dropdown">
-                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" title="<?php echo esc_html__( 'Theme Settings', 'computer-repair-shop' ); ?>">
+                            <button class="btn btn-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" title="<?php echo esc_html__( 'Theme Settings', 'computer-repair-shop' ); ?>">
                                 <i class="bi bi-palette"></i>
                             </button>
                             <ul class="dropdown-menu rounded-md rounded-3 p-0">
@@ -98,7 +98,12 @@
                                 <!-- Login Tab -->
                                 <div class="tab-pane fade show active" id="login" role="tabpanel" tabindex="0">
                                     <div class="text-center mb-4">
-                                        <h4 class="fw-bold"><?php echo esc_html__( 'Welcome to RepairBuddy', 'computer-repair-shop' ); ?>!</h4>
+                                        <?php $business_name = get_bloginfo('name');
+                                                if (empty($business_name)) {
+                                                    $business_name = 'RepairBuddy';
+                                                } 
+                                        ?>
+                                        <h4 class="fw-bold"><?php echo sprintf( esc_html__( 'Welcome to %s', 'computer-repair-shop' ), $business_name ); ?>!</h4>
                                         <p class="text-muted"><?php echo esc_html__( "Let's sign you in to your account", "computer-repair-shop" ); ?></p>
                                     </div>
 

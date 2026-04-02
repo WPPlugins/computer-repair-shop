@@ -30,7 +30,6 @@ jQuery(function($){
                 i = 0;
             attachments.each(function(attachment) {
                 attachment_ids[i] = attachment['id'];
-                console.log( attachment );
                 i++;
             });*/
 

@@ -95,7 +95,7 @@ if ( ! function_exists( 'wc_rb_create_default_pages' ) ) {
 			$theReturnId = $page_args = '';
 			$page_args = array(
 				'post_title'    => esc_html__( 'Book Device', 'computer-repair-shop' ),
-				'post_content'  => '[wc_book_my_service]',
+				'post_content'  => '[wcrb_booking_system hidetypes="no" hidebrands="YES" hidedevices="YES" selectedtype="" selectedbrand="" selecteddevice="" show_popular="YES" selectedservice="" hide_search="NO" groupedservices="yes" wcrb_book_warranty="NO" wcrb_warranty_label="Claim Warranty"]',
 				'post_status'   => 'publish',
 				'post_author'   => 1,
 				'post_type'     => 'page',
@@ -202,7 +202,205 @@ if ( ! function_exists( 'wc_computer_repair_shop_default_payment_data' ) ):
 	}
 endif;
 
+if ( ! function_exists( 'repairbuddy_create_expense_tables' ) ) : 
+	function repairbuddy_create_expense_tables() {
+		global $wpdb;
+		$charset_collate = $wpdb->get_charset_collate();
+		
+		require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
+		
+		// Create expense categories table
+		$expense_categories = $wpdb->prefix . 'wc_cr_expense_categories';
+		$sql = 'CREATE TABLE IF NOT EXISTS ' . $expense_categories . '(
+			`category_id` bigint(20) NOT NULL AUTO_INCREMENT,
+			`category_name` varchar(100) NOT NULL,
+			`category_description` text NULL,
+			`category_type` varchar(50) NOT NULL DEFAULT "expense", -- expense/income
+			`parent_category_id` bigint(20) DEFAULT 0,
+			`color_code` varchar(7) DEFAULT "#3498db",
+			`icon_class` varchar(50) NULL,
+			`is_active` tinyint(1) DEFAULT 1,
+			`is_default` tinyint(1) DEFAULT 0,
+			`taxable` tinyint(1) DEFAULT 1,
+			`tax_rate` decimal(5,2) DEFAULT 0.00,
+			`sort_order` int(11) DEFAULT 0,
+			`created_by` bigint(20) NULL,
+			`created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+			`updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+			PRIMARY KEY (`category_id`),
+			KEY `idx_category_type` (`category_type`),
+			KEY `idx_parent_category` (`parent_category_id`),
+			KEY `idx_is_active` (`is_active`),
+			KEY `idx_sort_order` (`sort_order`)
+		) ' . $charset_collate . ';';
+		dbDelta($sql);
+		
+		// Create expenses table
+		$expenses = $wpdb->prefix . 'wc_cr_expenses';
+		$sql = 'CREATE TABLE IF NOT EXISTS ' . $expenses . '(
+			`expense_id` bigint(20) NOT NULL AUTO_INCREMENT,
+			`expense_number` varchar(50) NOT NULL, -- Unique identifier: EXP-2024-001
+			`expense_date` date NOT NULL,
+			`category_id` bigint(20) NOT NULL,
+			`description` text NOT NULL,
+			`amount` decimal(10,2) NOT NULL,
+			`tax_amount` decimal(10,2) DEFAULT 0.00,
+			`total_amount` decimal(10,2) NOT NULL,
+			`payment_method` varchar(50) NULL, -- cash/credit/debit/bank_transfer/check/online
+			`payment_status` varchar(20) DEFAULT "paid", -- paid/pending/partial/overdue
+			`payment_date` date NULL,
+			`receipt_number` varchar(100) NULL,
+			`currency` varchar(3) DEFAULT "' . get_option('woocommerce_currency', 'USD') . '",
+			`expense_type` varchar(50) DEFAULT "general", -- general/business/personal/operational
+			`job_id` bigint(20) NULL, -- Link to repair job if expense is job-specific
+			`technician_id` bigint(20) NULL, -- If expense is related to a technician
+			`status` varchar(20) DEFAULT "active", -- active/void/refunded
+			`approved_by` bigint(20) NULL,
+			`approved_at` datetime NULL,
+			`created_by` bigint(20) NULL,
+			`created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+			`updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+			PRIMARY KEY (`expense_id`),
+			UNIQUE KEY `uniq_expense_number` (`expense_number`),
+			KEY `idx_expense_date` (`expense_date`),
+			KEY `idx_category_id` (`category_id`),
+			KEY `idx_job_id` (`job_id`),
+			KEY `idx_technician_id` (`technician_id`),
+			KEY `idx_payment_status` (`payment_status`),
+			KEY `idx_status` (`status`),
+			KEY `idx_created_by` (`created_by`)
+		) ' . $charset_collate . ';';
+		dbDelta($sql);
+		
+		// Insert default categories if table is empty
+		$count = $wpdb->get_var("SELECT COUNT(*) FROM $expense_categories");
+		if ($count == 0) {
+			repairbuddy_insert_default_expense_categories();
+		}
+		
+		// Update database version
+		update_option( 'wc_cr_expense_db_version', '2.0.0' );
+	}
+	
+	function repairbuddy_insert_default_expense_categories() {
+		global $wpdb;
+		$table_name = $wpdb->prefix . 'wc_cr_expense_categories';
 
+		$dbver = get_option( 'wc_cr_expense_db_version' );
+		if ( $dbver && version_compare( $dbver, '2.0.0', '>=' ) ) {
+			return;
+		}
+		
+		$default_categories = array(
+			array(
+				'category_name' => esc_html__('Parts & Components', 'computer-repair-shop'),
+				'category_description' => esc_html__('Replacement parts and components', 'computer-repair-shop'),
+				'color_code' => '#3498db',
+				'sort_order' => 1,
+				'is_default' => 0
+			),
+			array(
+				'category_name' => esc_html__('Labor', 'computer-repair-shop'),
+				'category_description' => esc_html__('Technician labor costs', 'computer-repair-shop'),
+				'color_code' => '#2ecc71',
+				'sort_order' => 2,
+				'is_default' => 0
+			),
+			array(
+				'category_name' => esc_html__('Shipping', 'computer-repair-shop'),
+				'category_description' => esc_html__('Shipping and delivery costs', 'computer-repair-shop'),
+				'color_code' => '#e74c3c',
+				'sort_order' => 3,
+				'is_default' => 0
+			),
+			array(
+				'category_name' => esc_html__('Tools & Equipment', 'computer-repair-shop'),
+				'category_description' => esc_html__('Tools and equipment purchases/rentals', 'computer-repair-shop'),
+				'color_code' => '#9b59b6',
+				'sort_order' => 4,
+				'is_default' => 0
+			),
+			array(
+				'category_name' => esc_html__('Software', 'computer-repair-shop'),
+				'category_description' => esc_html__('Software licenses and subscriptions', 'computer-repair-shop'),
+				'color_code' => '#1abc9c',
+				'sort_order' => 5,
+				'is_default' => 0
+			),
+			array(
+				'category_name' => esc_html__('Rent & Utilities', 'computer-repair-shop'),
+				'category_description' => esc_html__('Shop rent and utility bills', 'computer-repair-shop'),
+				'color_code' => '#f39c12',
+				'sort_order' => 6,
+				'is_default' => 0
+			),
+			array(
+				'category_name' => esc_html__('Marketing', 'computer-repair-shop'),
+				'category_description' => esc_html__('Marketing and advertising expenses', 'computer-repair-shop'),
+				'color_code' => '#d35400',
+				'sort_order' => 7,
+				'is_default' => 0
+			),
+			array(
+				'category_name' => esc_html__('Office Supplies', 'computer-repair-shop'),
+				'category_description' => esc_html__('Office supplies and stationery', 'computer-repair-shop'),
+				'color_code' => '#7f8c8d',
+				'sort_order' => 8,
+				'is_default' => 0
+			),
+			array(
+				'category_name' => esc_html__('Vehicle Expenses', 'computer-repair-shop'),
+				'category_description' => esc_html__('Vehicle maintenance and fuel', 'computer-repair-shop'),
+				'color_code' => '#34495e',
+				'sort_order' => 9,
+				'is_default' => 0
+			),
+			array(
+				'category_name' => esc_html__('Miscellaneous', 'computer-repair-shop'),
+				'category_description' => esc_html__('Other miscellaneous expenses', 'computer-repair-shop'),
+				'color_code' => '#95a5a6',
+				'sort_order' => 10,
+				'is_default' => 1
+			)
+		);
+		
+		foreach ($default_categories as $category) {
+			$wpdb->insert(
+				$table_name,
+				array(
+					'category_name' => $category['category_name'],
+					'category_description' => $category['category_description'],
+					'category_type' => 'expense',  // Explicitly set as string
+					'parent_category_id' => 0,
+					'color_code' => $category['color_code'],
+					'icon_class' => NULL,
+					'is_active' => 1,
+					'is_default' => $category['is_default'],
+					'taxable' => 1,
+					'tax_rate' => 0.00,
+					'sort_order' => $category['sort_order'],
+					'created_by' => NULL,
+					'created_at' => current_time('mysql')
+				),
+				array(
+					'%s', // category_name
+					'%s', // category_description
+					'%s', // category_type
+					'%d', // parent_category_id
+					'%s', // color_code
+					'%s', // icon_class (NULL)
+					'%d', // is_active
+					'%d', // is_default
+					'%d', // taxable
+					'%f', // tax_rate
+					'%d', // sort_order
+					'%d', // created_by (NULL)
+					'%s'  // created_at
+				)
+			);
+		}
+	}
+endif;
 
 	//Installation of plugin starts here.
 	function wc_computer_repair_shop_install() {
@@ -277,6 +475,33 @@ endif;
 		$computer_repair_customer_devices = $wpdb->prefix.'wc_cr_customer_devices';
 		$computer_repair_feedback_log 	  = $wpdb->prefix.'wc_cr_feedback_log';
 		$computer_repair_time_logs 		  = $wpdb->prefix . 'wc_cr_time_logs';
+		$computer_repair_appointments 	  = $wpdb->prefix . 'wc_cr_appointments';
+
+		$sql = 'CREATE TABLE IF NOT EXISTS ' . $computer_repair_appointments . ' (
+			`appointment_id` BIGINT(20) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+			`appointment_number` VARCHAR(50) UNIQUE,
+			`job_id` BIGINT(20) UNSIGNED DEFAULT NULL,
+			`customer_id` BIGINT(20) UNSIGNED NOT NULL,
+			`technician_id` BIGINT(20) UNSIGNED DEFAULT NULL,
+			`appointment_type` ENUM("store", "pickup", "onsite", "ship") DEFAULT "store",
+			`appointment_date` DATE NOT NULL,
+			`appointment_time` VARCHAR(50) NOT NULL,
+			`appointment_datetime` DATETIME,
+			`duration_minutes` INT DEFAULT 60,
+			`status` ENUM("scheduled", "confirmed", "in_progress", "completed", "cancelled", "no_show", "rescheduled", "trashed") DEFAULT "scheduled",
+			`location_type` ENUM("store", "customer_address", "onsite", "shipping") DEFAULT "store",
+			`location_details` TEXT,
+			`notes` TEXT,
+			`reminder_sent` BOOLEAN DEFAULT FALSE,
+			`created_by` BIGINT(20) UNSIGNED NOT NULL,
+			`created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+			`updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+			KEY `job_id` (`job_id`),
+			KEY `customer_id` (`customer_id`),
+			KEY `technician_id` (`technician_id`),
+			KEY `created_by` (`created_by`)
+		) ' . $charset_collate . ';';
+		dbDelta($sql);
 		
 		$sql = 'CREATE TABLE IF NOT EXISTS '.$computer_repair_customer_devices.'(
 			`device_id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -485,6 +710,7 @@ endif;
 		wc_capability_store_manager();
 		wc_computer_repair_shop_default_status_data();
 		wc_computer_repair_shop_default_payment_data();
+		repairbuddy_create_expense_tables();
 
 		update_option( 'wcrb_first_installation', 'YES' );
 	}//end of function wc_restaurant_install()

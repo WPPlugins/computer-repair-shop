@@ -1,8 +1,6 @@
 <?php
     defined( 'ABSPATH' ) || exit;
-
 ?>
-
 <main class="dashboard-content container-fluid py-4">
     <?php
         add_action( 'wp_enqueue_scripts', 'wc_comp_rep_register_foundation' );

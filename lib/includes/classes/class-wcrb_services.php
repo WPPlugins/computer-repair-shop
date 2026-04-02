@@ -73,6 +73,7 @@ class WCRB_MANAGE_SERVICES {
 		$with_type 				 = ( $wc_service_booking_form == 'with_type' ) ? ' selected' : '';
 		$without_type 			 = ( $wc_service_booking_form == 'without_type' || $wc_service_booking_form == '' ) ? ' selected' : '';
 		$warranty_booking 		 = ( $wc_service_booking_form == 'warranty_booking' ) ? ' selected' : '';
+		$newbooking_system 		 = ( $wc_service_booking_form == 'newbooking_system' ) ? ' selected' : '';	
 
 		$setting_body .= '<tr><th scope="row"><label for="wc_service_booking_form">' . esc_html__( 'Booking Form', 'computer-repair-shop' ) . '</label></th><td>';
 		$setting_body .= '<select class="form-control" name="wc_service_booking_form" id="wc_service_booking_form">';
@@ -80,6 +81,7 @@ class WCRB_MANAGE_SERVICES {
 		$setting_body .= '<option '. esc_attr( $with_type ) .' value="with_type">' . esc_html__( 'Booking with type, manufacture, device and grouped services', 'computer-repair-shop' ) . '</option>';
 		$setting_body .= '<option '. esc_attr( $without_type ) .' value="without_type">' . esc_html__( 'Booking with manufacture, device and services no types', 'computer-repair-shop' ) . '</option>';
 		$setting_body .= '<option '. esc_attr( $warranty_booking ) .' value="warranty_booking">' . esc_html__( 'Booking without service selection', 'computer-repair-shop' ) . '</option>';
+		$setting_body .= '<option '. esc_attr( $newbooking_system ) .' value="newbooking_system">' . esc_html__( 'New Booking System', 'computer-repair-shop' ) . '</option>';
 		$setting_body .= '</select>';
 
 		//wc_service_booking_form

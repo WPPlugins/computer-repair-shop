@@ -4,7 +4,7 @@
 .wcrb_order_ID {
 	background-color:#063e70;
 	padding:10px 15px;
-	margin-bottom:15px;
+	margin-bottom:7.5px;
 	border-radius:5px;
 	color:#FFF;
 	font-size:14px;
@@ -125,13 +125,17 @@ td.title img {
 	border: 1px solid; 
 	font-size: 12px; 
 }
+.wcrb_repater_field input,
+.wcrb_repater_field select,
 .wcrb_additional_device_fields_wrap input,
 .wcrb_additional_device_fields_wrap select {
 	margin-bottom:0px !important;
 }
+.wcrb_repater_field td.field_label,
 .wcrb_additional_device_fields_wrap table tr td.wc_device_name {
 	position:relative;
 }
+.wcrb_repater_field .delme,
 .wcrb_additional_device_fields_wrap .delme {
 	position: absolute;
 	left: -13px;
@@ -375,6 +379,16 @@ input.wc_special_input {
 .two-equal-buttons .button { 
 	width:calc(50% - 3px);
 }
+.paymentsh3 .two-equal-buttons {
+	text-align:right !important;
+}
+.paymentsh3 .two-equal-buttons .button {
+	width:auto !important;
+	display:inline-block !important;
+	margin-top:0px !important;
+	margin-left:5px !important;
+	margin-right:5px !important;
+}
 .wcrb_payment_table td span {
 	float:right;
 }
@@ -411,7 +425,7 @@ input.wc_special_input {
 }
 .computer-repair li.external-title a,
 .computer-repair li.tabs-title a {
-	padding:0.875rem 1rem;
+	padding:10px 10px;
 	display:block;
 	text-decoration: none;
 }
@@ -1230,6 +1244,8 @@ th.price_head {
 }
 .documentation-section pre {
 	background-color:#FFF;
+	text-wrap: auto;
+	width: 100%;
 }
 .documentation-section p:last-child,
 .documentation-section pre:last-child {
@@ -1267,12 +1283,67 @@ th.price_head {
     padding: 3px;
     border-radius: 100%;
     position: absolute;
-    top: 0px;
+    top: -7px;
     right: 0px;
 }
 .wcrbhelpfulvideo-job img {
 	height:28px;
 	width:auto;
+}
+.small-label {
+	font-size: 0.85rem;
+	font-weight: bold;
+	color: #333;
+	margin-bottom: 0.25rem;
+	display: block;
+}
+
+.help-text {
+	font-size: 0.75rem;
+	color: #666;
+	font-style: italic;
+	margin-top: 0.25rem;
+	margin-bottom: 0;
+}
+
+.appointment-option-section {
+	padding: 1rem;
+	border: 1px solid #ddd;
+	border-radius: 4px;
+	background: #f9f9f9;
+}
+
+.appointment-option-section:not(:last-child) {
+	margin-bottom: 1rem;
+}
+
+.working-day-row {
+	padding-bottom: 0.5rem;
+	border-bottom: 1px solid #eee;
+}
+
+.working-day-row:last-child {
+	border-bottom: none;
+}
+
+.day-label {
+	font-weight: bold;
+	margin-left: 0.5rem;
+}
+
+.time-select {
+	width: 100%;
+	padding: 0.25rem;
+}
+
+@media screen and (max-width: 639px) {
+	.appointment-option-section {
+		padding: 0.75rem;
+	}
+	
+	.working-day-row .cell {
+		margin-bottom: 0.5rem;
+	}
 }
 @media only screen and (max-width: 400px) {
 	#wcrb_service_price_device .button.button-primary,

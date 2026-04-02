@@ -7,13 +7,38 @@
 	
 	jQuery.fn.exists = function(){ return this.length > 0; }
 
+	jQuery(document).ready(function($) {
+		// Enable/disable time selects based on day toggle
+		$(".day-toggle").on("change", function() {
+			var dayRow = $(this).closest(".working-day-row");
+			var isEnabled = $(this).is(":checked");
+			
+			dayRow.find(".time-select").prop("disabled", !isEnabled);
+			
+			if (isEnabled) {
+				dayRow.find(".day-label").css("opacity", "1");
+			} else {
+				dayRow.find(".day-label").css("opacity", "0.5");
+			}
+		});
+		
+		// Initialize day toggles
+		$(".day-toggle").each(function() {
+			var dayRow = $(this).closest(".working-day-row");
+			var isEnabled = $(this).is(":checked");
+			
+			if (!isEnabled) {
+				dayRow.find(".day-label").css("opacity", "0.5");
+			}
+		});
+	});
+
 	jQuery(document).on("keyup", "#wc_price, #wc_cost, .wc_validate_number", function(){
 		var valid = /^-?[0-9]\d*(\.\d+)?$/.test(this.value),
 		//var valid = /^\d{0,8}(\.\d{0,2})?$/.test(this.value),
 		val = this.value;
 
 		if(!valid){
-			console.log("Invalid input!");
 			this.value = val.substring(0, val.length - 1);
 		}
 	});
@@ -72,6 +97,5 @@
 			//change class to unselect
 			$(this).toggleClass("select unselect");
 		}
-		console.log($toToggle);
 	});
 })(jQuery); //jQuery main function ends strict Mode on

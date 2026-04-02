@@ -41,7 +41,9 @@ class WCRB_EMAILS {
 		$message .= sprintf( esc_html__( 'Username: %s', 'computer-repair-shop' ), $user_login ) . "<br>";
 		$message .= sprintf( esc_html__( 'Email: %s', 'computer-repair-shop' ), $user_email ) . "<br>";
 		$message .= $passMessage . '<br><br>';
-		$message .= sprintf( esc_html__( 'If you have any problems, please contact us at %s.', 'computer-repair-shop' ), get_option('admin_email') ) . "<br><br>";
+
+        $computer_repair_email = wcrb_admin_email( '' );
+		$message .= sprintf( esc_html__( 'If you have any problems, please contact us at %s.', 'computer-repair-shop' ), $computer_repair_email ) . "<br><br>";
 		$message .= esc_html__( 'Thank You!', 'computer-repair-shop' ) . '<br>';
 
 		$subject = sprintf( esc_html__( '[%s] Your credentials.', 'computer-repair-shop' ), $blogname );
@@ -89,8 +91,16 @@ Thank you again for your business!';
         $menu_name_p = get_option( 'blogname' );
 		$subject 	 = ( ! empty ( get_option( 'booking_email_subject_to_customer' ) ) ) ? get_option( 'booking_email_subject_to_customer' ) : 'We have received your booking order! | ' . $menu_name_p;
 
-        $_arguments = array( 'attach_pdf_invoice' => $job_id );
+        //If Warranty Claim
+        $_claim = get_post_meta( $job_id, '_wcrb_order_type_select', true );
+        $subject = ( $_claim == 'claim' ) ? esc_html__( 'Warranty Claim', 'computer-repair-shop' ) . ' | ' . $subject : $subject;
 
+        $_attachpdf = get_option( 'wcrb_turn_off_booking_attachment' );
+
+        $_arguments = '';
+        if ( $_attachpdf != 'YES' ) {
+            $_arguments = array( 'attach_pdf_invoice' => $job_id );
+        }
         $this->send_email( $mailto, $subject, $body_message, $_arguments );
 
         //Add Job history
@@ -134,6 +144,10 @@ Job Details are listed below.
         $menu_name_p = get_option( 'blogname' );
 		$subject 	 = ( ! empty ( get_option( 'booking_email_subject_to_admin' ) ) ) ? get_option( 'booking_email_subject_to_admin' ) : 'You have new booking order | ' . $menu_name_p;
 
+        //If Warranty Claim
+        $_claim = get_post_meta( $job_id, '_wcrb_order_type_select', true );
+        $subject = ( $_claim == 'claim' ) ? esc_html__( 'Warranty Claim', 'computer-repair-shop' ) . ' | ' . $subject : $subject;
+
         $this->send_email( $mailto, $subject, $body_message, '' );
 
         //Add Job history
@@ -153,6 +167,7 @@ Job Details are listed below.
     //{{st_feedback_anch}} {{end_feedback_anch}} {{feedback_link}}
     //{{estimate_id}} 
     //{{start_approve_estimate_link}}Approve Estimate{{end_approve_estimate_link}} {{start_reject_estimate_link}}Reject Estimate {{end_reject_estimate_link}}
+    //{{pickup_signature_url}} {{delivery_signature_url}}
     //Arguments array( 'job_id' => '', 'email_message' => '', 'record_feed_type' => 'YES/NO' )
     //order_invoice_details
     function return_body_replacing_keywords( $args ) {
@@ -232,6 +247,11 @@ Job Details are listed below.
 
         $order_invoice_details = '<div class="repair_box">' . wc_print_order_invoice( $job_id, 'email' ) . '</div>';
 
+        //Signature url's modified. 
+        $signature_urls          = $this->wcrb_get_signature_urls( $job_id );
+        $_pickup_signature_url   = ( ! empty( $signature_urls['pickup'] ) ) ? '<a href="'. $signature_urls['pickup'] .'">' . $signature_urls['pickup'] . '</a>' : '';
+        $_delivery_signature_url = ( ! empty( $signature_urls['delivery'] ) ) ? '<a href="'. $signature_urls['delivery'] .'">' . $signature_urls['delivery'] . '</a>' : '';
+
 		//Available Keywords 
         $email_message = ( ! empty( $customer_full_name ) ) ? str_replace( '{{customer_full_name}}', $customer_full_name, $email_message ) : $email_message;
         $email_message = ( ! empty( $customer_device_label ) ) ? str_replace( '{{customer_device_label}}', $customer_device_label, $email_message ) : $email_message;
@@ -249,11 +269,57 @@ Job Details are listed below.
         $email_message = ( ! empty( $job_id ) ) ? str_replace( '{{job_id}}', $job_id, $email_message ) : $email_message;
         $email_message = ( ! empty( $case_number ) ) ? str_replace( '{{case_number}}', $case_number, $email_message ) : $email_message;
 
-        $email_message = nl2br( $email_message );
+        $email_message = ( ! empty( $case_number ) ) ? str_replace( '{{pickup_signature_url}}', $_pickup_signature_url, $email_message ) : $email_message;
+        $email_message = ( ! empty( $case_number ) ) ? str_replace( '{{delivery_signature_url}}', $_delivery_signature_url, $email_message ) : $email_message;
 
         $email_message = ( ! empty( $order_invoice_details ) ) ? str_replace( '{{order_invoice_details}}', $order_invoice_details, $email_message ) : $email_message;
 
+        $email_message = nl2br( $email_message );
+
 		return $email_message;
+    }
+
+    function wcrb_get_signature_urls( $order_id ) {
+        $urls = array(
+            'pickup' => '',
+            'delivery' => ''
+        );
+        if ( empty( $order_id ) ) {
+            return $urls;
+        }
+        
+        $myaccountpage = get_option('wc_rb_my_account_page_id');
+        if ( empty( $myaccountpage ) ) {
+            return $urls;
+        }
+        
+        $base_url = get_the_permalink( $myaccountpage );
+        if ( empty( $base_url ) ) {
+            return $urls;
+        }
+        
+        $job_case_number = get_the_title( $order_id );
+        if ( empty( $job_case_number ) ) {
+            return $urls;
+        }
+        
+        $WCRB_SIGNATURE_WORKFLOW = WCRB_SIGNATURE_WORKFLOW::getInstance();
+
+        // Build URLs
+        $signature_label = esc_html__( 'Pickup Signature', 'computer-repair-shop' );
+        $signature_type  = 'pickup';
+        $signature_url = $WCRB_SIGNATURE_WORKFLOW->wcrb_generate_signature_url_with_verification( $signature_label, $signature_type, $order_id, $base_url );
+        
+        $urls['pickup'] = $signature_url;
+
+        //Delivery url
+        $signature_label = esc_html__( 'Delivery Signature', 'computer-repair-shop' );
+        $signature_type  = 'delivery';
+        $signature_url = $WCRB_SIGNATURE_WORKFLOW->wcrb_generate_signature_url_with_verification( $signature_label, $signature_type, $order_id, $base_url );
+        
+        $urls['delivery'] = $signature_url;
+
+        return $urls;
     }
 
     function send_email( $to, $subject, $body, $arguments = array() ) {
@@ -264,7 +330,6 @@ Job Details are listed below.
 
         // Validate email addresses
         if ( ! is_email( $to ) ) {
-            error_log( 'Email not sent: Invalid recipient email address: ' . $to );
             return false;
         }
 

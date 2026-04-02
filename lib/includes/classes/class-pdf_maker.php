@@ -305,9 +305,32 @@ class WCRB_PDF_MAKER {
             .lang-he {
                 font-family: 'Noto Sans Hebrew', 'Noto Sans', sans-serif;
             }
-            
+            /* For PDF generation (like with dompdf, TCPDF, etc.) */
+            .button.btn.btn-primary.btn-sm.button-primary.expanded.wcrb {
+                background: #2271b1 !important;
+                color: white !important;
+                width:100%;
+                border: 1px solid #2271b1 !important;
+                padding: 8px 0px !important;
+                border-radius: 4px !important;
+                font-size: 14px !important;
+                font-weight: 500 !important;
+                text-decoration: none !important;
+                display: block !important;
+                text-align: center !important;
+            }
+
             /* Print styles */
             @media print {
+                * {
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                }
+                .button.btn.btn-primary.btn-sm.button-primary.expanded.wcrb {
+                    background: #2271b1 !important;
+                    color: white !important;
+                    border-color: #2271b1 !important;
+                }
                 .invoice-box {
                     box-shadow: none;
                     border: none;
@@ -366,7 +389,11 @@ class WCRB_PDF_MAKER {
                 ob_end_clean();
             }
 
-            $dompdf->stream('invoice-' . $job_id . '.pdf', array('Attachment' => false));
+            $jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+            $job_data 	  = $jobs_manager->get_job_display_data( $job_id );
+            $_job_id  	  = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $job_id;
+
+            $dompdf->stream('invoice-' . $_job_id . '.pdf', array('Attachment' => false));
             exit;
 
         } catch ( Exception $e ) {
@@ -377,7 +404,6 @@ class WCRB_PDF_MAKER {
     //Function $thetype can be 'invoice' or 'work_order' for now
     function return_repair_estimate_invoice( $job_id, $thetype = 'invoice' ) {
         if ( empty( $job_id ) ) {
-            error_log( 'PDF generation failed: Empty job ID' );
             return false;
         }
 
@@ -419,7 +445,6 @@ class WCRB_PDF_MAKER {
 
             if ( ! $wp_filesystem->is_dir( $directory ) ) {
                 if ( ! $wp_filesystem->mkdir( $directory, 0755 ) ) {
-                    error_log( 'Failed to create directory: ' . $directory );
                     return false;
                 }
             }
@@ -432,12 +457,9 @@ class WCRB_PDF_MAKER {
             if ( $wp_filesystem->put_contents( $fileName, $dompdf->output(), 0644 ) ) {
                 return $fileName;
             } else {
-                error_log( 'Failed to save PDF file: ' . $fileName );
                 return false;
             }
-
         } catch ( Exception $e ) {
-            error_log( 'PDF generation error: ' . $e->getMessage() );
             return false;
         }
     }
@@ -451,10 +473,6 @@ class WCRB_PDF_MAKER {
         $locale = get_locale();
         $language = get_bloginfo('language');
         
-        // Debug output
-        error_log("Current locale: " . $locale);
-        error_log("Current language: " . $language);
-        error_log("Is RTL: " . (is_rtl() ? 'yes' : 'no'));
         
         $lang_class = 'lang-' . strtok($language, '-');
         $classes[] = $lang_class;
@@ -469,8 +487,31 @@ class WCRB_PDF_MAKER {
         $direction_class = is_rtl() ? 'dir-rtl' : 'dir-ltr';
         $classes[] = $direction_class;
         
-        error_log("Final classes: " . implode(' ', $classes));
-        
         return implode(' ', $classes);
+    }
+
+    /**
+     * Generate PDF from HTML content
+     */
+    public function generate_pdf_from_html($html_content, $filename = 'document') {
+        try {
+            $options = new Options();
+            $options->set('isRemoteEnabled', true);
+            $options->set('isHtml5ParserEnabled', true);
+            $options->set('isPhpEnabled', false);
+            $options->set('defaultFont', 'dejavusans');
+            $options->set('isFontSubsettingEnabled', true);
+            $options->set('chroot', get_template_directory());
+
+            $dompdf = new Dompdf($options);
+            $dompdf->loadHtml($html_content, 'UTF-8');
+            $dompdf->setPaper('A4', 'portrait');
+            $dompdf->render();
+
+            return $dompdf->output();
+            
+        } catch (Exception $e) {
+            return false;
+        }
     }
 }

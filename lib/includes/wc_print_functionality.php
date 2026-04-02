@@ -142,7 +142,6 @@ function wc_computer_repair_print_functionality( $return = false ) {
 		if ( isset( $_GET["report_type"] ) && $_GET["report_type"] == "technicians_summary" ) {
 			$REPORTS_TECHNICIANS = new REPORT_TECHNICIANS;
 			if ( ! isset( $_GET["start_date"] ) && ! isset( $_GET["end_date"] ) ) {
-				echo 'yes';
 				$REPORTS_TECHNICIANS->generate_form_output_jobs_by_technician( "technicians_summary", "selected_today" );
 			} else {
 				$argus = array_map( 'sanitize_text_field', $_GET );

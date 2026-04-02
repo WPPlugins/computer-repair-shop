@@ -10,7 +10,7 @@
 		
 		@since 1.0.0
 	*/
-	if(!function_exists('wc_get_role')):
+	if ( ! function_exists( 'wc_get_role' ) ) :
 		function wc_get_role( $role ) {
 			return wp_roles()->get_role( $role );
 		}
@@ -339,10 +339,10 @@
 
 			try {
 				$wc_send_cr_notice = get_option('wc_job_status_cr_notice');
-				$old_job_status = get_post_meta($record_id, "_wc_order_status", true);
+				$old_job_status    = get_post_meta($record_id, "_wc_order_status", true);
 
-				if ($old_job_status === $new_job_status) {
-					wp_send_json_success(esc_html__('No change!', 'computer-repair-shop'));
+				if ( $old_job_status === $new_job_status ) {
+					wp_send_json_success(esc_html__('Record updated!', 'computer-repair-shop'));
 					wp_die();
 				}
 
@@ -350,7 +350,7 @@
 				update_post_meta( $record_id, "_wc_order_status", $new_job_status );
 
 				// Record history
-				$name = esc_html__("Order status modified to", "computer-repair-shop");
+				$name = esc_html__( "Order status modified to", "computer-repair-shop" );
 				$order_status = $change_detail = wc_return_status_name($new_job_status);
 				
 				$args = array(
@@ -368,25 +368,29 @@
 
 				// Send SMS if enabled
 				$is_sms_active = get_option('wc_rb_sms_active');
-				if ($is_sms_active === 'YES' && isset($OBJ_SMS_SYSTEM)) {
-					$OBJ_SMS_SYSTEM->wc_rb_status_send_the_sms($record_id, $new_job_status);
+				if ($is_sms_active === 'YES' && isset( $OBJ_SMS_SYSTEM )) {
+					$OBJ_SMS_SYSTEM->wc_rb_status_send_the_sms( $record_id, $new_job_status );
 				}
 
 				// Send customer email if enabled
 				if ($wc_send_cr_notice === "on") {
-					$_GET["wc_case_number"] = get_post_meta($record_id, '_case_number', true);
-					wc_cr_send_customer_update_email($record_id);
+					$_GET["wc_case_number"] = get_post_meta( $record_id, '_case_number', true );
+					wc_cr_send_customer_update_email( $record_id );
 				}
 
 				// Update WooCommerce stock
 				if (isset($WCRB_WOO_FUNCTIONS_OBJ)) {
-					$WCRB_WOO_FUNCTIONS_OBJ->wc_update_woo_stock_if_enabled($record_id, $new_job_status);
+					$WCRB_WOO_FUNCTIONS_OBJ->wc_update_woo_stock_if_enabled( $record_id, $new_job_status );
 				}
+
+				//Signature request
+				$WCRB_SIGNATURE_WORKFLOW = WCRB_SIGNATURE_WORKFLOW::getInstance();
+				$WCRB_SIGNATURE_WORKFLOW->send_signature_request( $new_job_status, $record_id );
 
 				wp_send_json_success(esc_html__('Record updated!', 'computer-repair-shop'));
 				
 			} catch (Exception $e) {
-				wp_send_json_error(esc_html__('An error occurred while updating the record.', 'computer-repair-shop'));
+				wp_send_json_error(esc_html__('Something is wrong with your submission!', 'computer-repair-shop'));
 			}
 			
 			wp_die();
@@ -425,7 +429,7 @@
 				$_old_priority = get_post_meta( $record_id, "_wc_job_priority", true );
 
 				if ( $_old_priority === $_new_priority ) {
-					wp_send_json_success( esc_html__( 'No change!', 'computer-repair-shop' ) );
+					wp_send_json_success( esc_html__('Record updated!', 'computer-repair-shop'));
 					wp_die();
 				}
 
@@ -447,10 +451,10 @@
 				$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
 				$WCRB_JOB_HISTORY_LOGS->wc_record_job_history($args);
 
-				wp_send_json_success(esc_html__('Record updated!', 'computer-repair-shop'));
+				wp_send_json_success( esc_html__('Record updated!', 'computer-repair-shop'));
 				
 			} catch (Exception $e) {
-				wp_send_json_error(esc_html__('An error occurred while updating the record.', 'computer-repair-shop'));
+				wp_send_json_error( esc_html__('Something is wrong with your submission!', 'computer-repair-shop'));
 			}
 			
 			wp_die();
@@ -1850,7 +1854,7 @@
 								update_user_meta( $user_id, 'shipping_country', $country );
 								update_user_meta( $user_id, 'shipping_phone', $customer_phone );
 				
-								$message = esc_html__("User Updated!", "computer-repair-shop");
+								$message = ( $update_type == 'technician' ) ? esc_html__("Technician Updated!", "computer-repair-shop") : esc_html__("Customer Updated!", "computer-repair-shop");
 							}
 						}
 					}
@@ -1929,7 +1933,7 @@
 
 			<!-- Modal for Post Entry /-->
 			<div class="small reveal" id="updateUserFormReveal" data-reveal="active">
-				<h2><?php echo esc_html__("Update", "computer-repair-shop")." ".esc_html($update_label); ?></h2>
+				<h2><?php echo wp_sprintf( esc_html__( 'Update %s', 'computer-repair-shop' ), esc_html( $update_label ) ); ?></h2>
 				<div class="form-message"></div>
 		
 				<form data-async data-abide class="needs-validation" novalidate method="post">
@@ -2051,13 +2055,15 @@
 					</div>
 					<!-- Login Form Ends /-->
 
-					<?php wp_nonce_field( 'wcrb_updateuser_nonce', 'wcrb_updateuser_nonce_post', true, true ); ?>
+					<?php 
+						wp_nonce_field( 'wcrb_updateuser_nonce', 'wcrb_updateuser_nonce_post', true, true ); 
+					?>
 					<input type="hidden" name="form_type" value="update_user" />
 					<input type="hidden" name="update_type" value="<?php echo esc_html($update_role); ?>" />
 					<input type="hidden" name="update_user" value="<?php echo esc_html($user_id); ?>" />
 					<div class="grid-x grid-margin-x">
 						<fieldset class="cell medium-6">
-							<button class="button" type="submit" value="Submit"><?php echo esc_html__("Update ", "computer-repair-shop").esc_html($update_role); ?></button>
+							<button class="button" type="submit" value="Submit"><?php echo wp_sprintf( esc_html__( 'Update %s', 'computer-repair-shop' ), esc_html( $update_label ) ); ?></button>
 						</fieldset>
 						<small>
 							<?php echo esc_html__("(*) fields are required", "computer-repair-shop"); ?>
@@ -2262,149 +2268,150 @@
 		}
 	endif;
 
-		/***
-		 * @since 3.2
-		 * 
-		 * Adds Post Status form in footer.
-		*/
-		function wc_add_status_form() {
-			$status_name = $status_slug = $status_description = $invoice_label = $status_status = $status_email_message = "";
-			$button_label = $modal_label = esc_html__("Add new", "computer-repair-shop");
+	/***
+	 * @since 3.2
+	 * 
+	 * Adds Post Status form in footer.
+	*/
+	function wc_add_status_form() {
+		$status_name = $status_slug = $status_description = $invoice_label = $status_status = $status_email_message = "";
+		$button_label = $modal_label = esc_html__("Add new", "computer-repair-shop");
 
-			if(isset($_GET["update_status"]) && !empty($_GET["update_status"])):
-				global $wpdb;
+		if(isset($_GET["update_status"]) && !empty($_GET["update_status"])):
+			global $wpdb;
 
-				$update_status = sanitize_text_field($_GET["update_status"]);
-				$button_label = $modal_label = esc_html__("Update", "computer-repair-shop");
+			$update_status = sanitize_text_field($_GET["update_status"]);
+			$button_label = $modal_label = esc_html__("Update", "computer-repair-shop");
 
-				$status_id = sanitize_text_field($_GET["update_status"]);
+			$status_id = sanitize_text_field($_GET["update_status"]);
 
-				$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
-				$wc_status_row					= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_job_status} WHERE `status_id` = %d", $status_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				
-				$status_name 			= $wc_status_row->status_name;
-				$status_slug 			= $wc_status_row->status_slug;
-				$status_description		= $wc_status_row->status_description;
-				$invoice_label			= $wc_status_row->invoice_label;
-				$status_status			= $wc_status_row->status_status;
-				$status_email_message 	= stripslashes( $wc_status_row->status_email_message );
-			endif;
+			$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
+			$wc_status_row					= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_job_status} WHERE `status_id` = %d", $status_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			
+			$status_name 			= $wc_status_row->status_name ?? '';
+			$status_slug 			= $wc_status_row->status_slug ?? '';
+			$status_description		= $wc_status_row->status_description ?? '';
+			$invoice_label			= $wc_status_row->invoice_label ?? '';      // Safe default
+			$status_status			= $wc_status_row->status_status ?? 'active';
+			$status_email_message 	= stripslashes( $wc_status_row->status_email_message ?? '' ); // Pass empty string if missing
+		endif;
 
-			$invoice_label = ( empty( $invoice_label ) ) ? 'Invoice' : $invoice_label;
-			?>
-			<!-- Modal for Post Entry /-->
-			<div class="small reveal" id="statusFormReveal" data-reveal>
-				<h2><?php echo esc_html($modal_label)." ".esc_html__("Status", "computer-repair-shop"); ?></h2>
-		
-				<div class="form-message"></div>
-		
-				<form data-async data-abide class="needs-validation" name="status_form_sync" novalidate method="post">
-					<div class="grid-x grid-margin-x">
-						<div class="cell">
-							<div data-abide-error class="alert callout" style="display: none;">
-								<p><i class="fi-alert"></i> <?php echo esc_html__("There are some errors in your form.", "computer-repair-shop"); ?></p>
-							</div>
-						</div>
-					</div>
-		
-					<!-- Login Form Starts /-->
-					<div class="grid-x grid-margin-x">
-		
-						<div class="cell medium-6">
-							<label><?php echo esc_html__("Status Name", "computer-repair-shop"); ?>*
-								<input name="status_name" type="text" class="form-control login-field"
-									   value="<?php echo esc_html($status_name); ?>" required id="status_name"/>
-								<span class="form-error">
-									<?php echo esc_html__("Name the status to recognize.", "computer-repair-shop"); ?>
-								</span>
-							</label>
-						</div>
-		
-						<div class="cell medium-6">
-							<label><?php echo esc_html__("Status Slug", "computer-repair-shop"); ?>*
-								<input name="status_slug" type="text" class="form-control login-field"
-									   value="<?php echo esc_html($status_slug); ?>" required id="status_slug"/>
-								<span class="form-error">
-									<?php echo esc_html__("Slug is required to recognize the status make sure to not change it.", "computer-repair-shop"); ?>
-								</span>	   
-							</label>
-						</div>
-		
-					</div>
-		
-					<div class="grid-x grid-margin-x">
-		
-						<div class="cell medium-6">
-							<label><?php echo esc_html__("Description", "computer-repair-shop"); ?>
-								<input name="status_description" type="text" class="form-control login-field"
-									   value="<?php echo esc_html( $status_description ); ?>" id="status_description" />
-							</label>
-						</div>
-
-						<div class="cell medium-6">
-							<label><?php echo esc_html__( "Invoice Label", "computer-repair-shop" ); ?>
-								<input name="invoice_label" type="text" class="form-control login-field"
-									   value="<?php echo esc_html( $invoice_label ); ?>" id="invoice_label" />
-							</label>
-						</div>
-		
-						<div class="cell medium-6">
-							<label><?php echo esc_html__("Status", "computer-repair-shop"); ?>
-								<select class="form-control" name="status_status">
-									<?php $theStatusAc = ( $status_status == 'active' ) ? "selected" : ""; ?>
-									<?php $theStatusIn = ( $status_status == 'inactive' ) ? "selected" : ""; ?>
-									<option <?php echo esc_html( $theStatusAc ); ?> value="active"><?php echo esc_html__("Active", "computer-repair-shop"); ?>
-									<option <?php echo esc_html( $theStatusIn ); ?> value="inactive"><?php echo esc_html__("Inactive", "computer-repair-shop"); ?>
-								</select>
-							</label>
-						</div>
-		
-					</div>
-
-					<div class="grid-x grid-margin-x">
-		
-						<div class="cell medium-12">
-							<label><?php echo esc_html__( 'Status Email Message', 'computer-repair-shop' ); ?> <small><?php echo esc_html__( 'Can be used in other mediums of notifications like SMS if used. Available keywords brackets required {{KEYWORDHERE}}', 'computer-repair-shop' ); ?><pre> {{device_name}} {{customer_name}} {{order_total}} {{order_balance}}</pre></small>
-								<textarea rows="5" placeholder="<?php echo esc_html__("This message would be sent when a job status is changed to this.", "computer-repair-shop"); ?>" name="statusEmailMessage"><?php echo esc_textarea( $status_email_message ); ?></textarea>
-							</label>
-						</div>
-		
-					</div>
-					<!-- Login Form Ends /-->
-		
-					<!-- Login Form Ends /-->
-					<input name="form_type" type="hidden" value="status_form" />
-
-					<?php 
-						wp_nonce_field( 'wcrb_nonce_jobstatus', 'wcrb_nonce_jobstatus_field', true, true );
-						if ( ! empty( $update_status ) ): 
-					?>
-						<input name="form_type_status" type="hidden" value="update" />
-						<input name="status_id" type="hidden" value="<?php echo esc_html($update_status); ?>" />
-					<?php else: ?>
-						<input name="form_type_status" type="hidden" value="add" />
-					<?php endif; ?>
-
-					<div class="grid-x grid-margin-x">
-						<fieldset class="cell medium-6">
-							<button class="button" type="submit"><?php echo esc_html($button_label); ?></button>
-						</fieldset>
-						<small>
-							<?php echo esc_html__("(*) fields are required", "computer-repair-shop"); ?>
-						</small>	
-					</div>
-				</form>
-		
-				<button class="close-button" data-close aria-label="Close modal" type="button">
-					<span aria-hidden="true">&times;</span>
-				</button>
-			</div>
-			<?php
-				if(!empty($update_status)) {
-					echo "<div id='updateStatus'></div>";
-				}
-			}
+		$invoice_label = ( empty( $invoice_label ) ) ? 'Invoice' : $invoice_label;
+		?>
+		<!-- Modal for Post Entry /-->
+		<div class="small reveal" id="statusFormReveal" data-reveal>
+			<h2><?php echo esc_html($modal_label)." ".esc_html__("Status", "computer-repair-shop"); ?></h2>
 	
+			<div class="form-message"></div>
+	
+			<form data-async data-abide class="needs-validation" name="status_form_sync" novalidate method="post">
+				<div class="grid-x grid-margin-x">
+					<div class="cell">
+						<div data-abide-error class="alert callout" style="display: none;">
+							<p><i class="fi-alert"></i> <?php echo esc_html__("There are some errors in your form.", "computer-repair-shop"); ?></p>
+						</div>
+					</div>
+				</div>
+	
+				<!-- Login Form Starts /-->
+				<div class="grid-x grid-margin-x">
+	
+					<div class="cell medium-6">
+						<label><?php echo esc_html__("Status Name", "computer-repair-shop"); ?>*
+							<input name="status_name" type="text" class="form-control login-field"
+									value="<?php echo esc_html($status_name); ?>" required id="status_name"/>
+							<span class="form-error">
+								<?php echo esc_html__("Name the status to recognize.", "computer-repair-shop"); ?>
+							</span>
+						</label>
+					</div>
+	
+					<div class="cell medium-6">
+						<label><?php echo esc_html__("Status Slug", "computer-repair-shop"); ?>*
+							<input name="status_slug" type="text" class="form-control login-field"
+									value="<?php echo esc_html($status_slug); ?>" required id="status_slug"/>
+							<span class="form-error">
+								<?php echo esc_html__("Slug is required to recognize the status make sure to not change it.", "computer-repair-shop"); ?>
+							</span>	   
+						</label>
+					</div>
+	
+				</div>
+	
+				<div class="grid-x grid-margin-x">
+	
+					<div class="cell medium-6">
+						<label><?php echo esc_html__("Description", "computer-repair-shop"); ?>
+							<input name="status_description" type="text" class="form-control login-field"
+									value="<?php echo esc_html( $status_description ); ?>" id="status_description" />
+						</label>
+					</div>
+
+					<div class="cell medium-6">
+						<label><?php echo esc_html__( "Invoice Label", "computer-repair-shop" ); ?>
+							<input name="invoice_label" type="text" class="form-control login-field"
+									value="<?php echo esc_html( $invoice_label ); ?>" id="invoice_label" />
+						</label>
+					</div>
+	
+					<div class="cell medium-6">
+						<label><?php echo esc_html__("Status", "computer-repair-shop"); ?>
+							<select class="form-control" name="status_status">
+								<?php $theStatusAc = ( $status_status == 'active' ) ? "selected" : ""; ?>
+								<?php $theStatusIn = ( $status_status == 'inactive' ) ? "selected" : ""; ?>
+								<option <?php echo esc_html( $theStatusAc ); ?> value="active"><?php echo esc_html__("Active", "computer-repair-shop"); ?>
+								<option <?php echo esc_html( $theStatusIn ); ?> value="inactive"><?php echo esc_html__("Inactive", "computer-repair-shop"); ?>
+							</select>
+						</label>
+					</div>
+	
+				</div>
+
+				<div class="grid-x grid-margin-x">
+	
+					<div class="cell medium-12">
+						<label><?php echo esc_html__( 'Status Email Message', 'computer-repair-shop' ); ?> <small><?php echo esc_html__( 'Can be used in other mediums of notifications like SMS if used. Available keywords brackets required {{KEYWORDHERE}}', 'computer-repair-shop' ); ?><pre> {{device_name}} {{customer_name}} {{order_total}} {{order_balance}}</pre></small>
+							<textarea rows="5" placeholder="<?php echo esc_html__("This message would be sent when a job status is changed to this.", "computer-repair-shop"); ?>" name="statusEmailMessage"><?php echo esc_textarea( $status_email_message ); ?></textarea>
+						</label>
+					</div>
+	
+				</div>
+				<!-- Login Form Ends /-->
+	
+				<!-- Login Form Ends /-->
+				<input name="form_type" type="hidden" value="status_form" />
+
+				<?php 
+					wp_nonce_field( 'wcrb_nonce_jobstatus', 'wcrb_nonce_jobstatus_field', true, true );
+					if ( ! empty( $update_status ) ): 
+				?>
+					<input name="form_type_status" type="hidden" value="update" />
+					<input name="status_id" type="hidden" value="<?php echo esc_html($update_status); ?>" />
+				<?php else: ?>
+					<input name="form_type_status" type="hidden" value="add" />
+				<?php endif; ?>
+
+				<div class="grid-x grid-margin-x">
+					<fieldset class="cell medium-6">
+						<button class="button" type="submit"><?php echo esc_html($button_label); ?></button>
+					</fieldset>
+					<small>
+						<?php echo esc_html__("(*) fields are required", "computer-repair-shop"); ?>
+					</small>	
+				</div>
+			</form>
+	
+			<button class="close-button" data-close aria-label="Close modal" type="button">
+				<span aria-hidden="true">&times;</span>
+			</button>
+		</div>
+	<?php
+		if ( ! empty( $update_status ) ) {
+			echo "<div id='updateStatus'></div>";
+		}
+	}
+
+
 	/*
 		Generate Select options
 		
@@ -2500,8 +2507,8 @@
 
 		return select field with options
 	*/	
-	if(!function_exists("wc_woo_select_options")):
-		function wc_woo_select_options($post_type) {
+	if ( ! function_exists( "wc_woo_select_options" ) ):
+		function wc_woo_select_options( $post_type ) {
 
 			if(rb_is_woocommerce_activated() == false) {
 				return;
@@ -3096,7 +3103,7 @@
 			global $PAYMENT_STATUS_OBJ;
 			$payment_status = $PAYMENT_STATUS_OBJ->wc_generate_payment_status_array( 'all' );
 
-			$return_name = (isset($payment_status[$wc_payment_slug]) && !empty($payment_status[$wc_payment_slug])) ? $payment_status[$wc_payment_slug] : "";
+			$return_name = (isset($payment_status[$wc_payment_slug]) && !empty($payment_status[$wc_payment_slug])) ? $payment_status[$wc_payment_slug] : "pending";
 
 			return $return_name;
 		}
@@ -3312,7 +3319,7 @@
 		*
 		* By User ID
 	*/
-	if(!function_exists("wc_get_user_roles_by_user_id")):
+	if ( ! function_exists( "wc_get_user_roles_by_user_id" ) ):
 		function wc_get_user_roles_by_user_id( $user_id ) {
 			$user = get_userdata( $user_id );
 			return empty( $user ) ? array() : $user->roles;
@@ -3987,40 +3994,117 @@
 				$slug = wp_generate_password(8, false, false); // 8-character random slug
 			}
 			
-			$short_url = home_url('/s/' . $slug);
-			
-			// Store mapping in options - URL is stored with full query strings
+			// Store mapping in options
 			$url_mappings = get_option('url_shortener_mappings', array());
-			$url_mappings[$slug] = $long_url; // Stores complete URL with query strings
+			$url_mappings[$slug] = $long_url;
 			update_option('url_shortener_mappings', $url_mappings);
 			
-			return $short_url;
+			// Generate URL based on permalink structure
+			if (get_option('permalink_structure') == '') {
+				// Plain permalinks: Use query parameter
+				return add_query_arg('wcrb_s', $slug, home_url('/'));
+			} else {
+				// Pretty permalinks: Use path
+				return home_url('/s/' . $slug);
+			}
 		}
 	endif;
 
-	// Redirect short URLs - handles query strings perfectly
-	if ( ! function_exists( 'wcrb_redirect_short_urls' ) ) : 
-		add_action( 'init', 'wcrb_redirect_short_urls' );
-		function wcrb_redirect_short_urls() {
-			if (preg_match('/\/s\/([a-zA-Z0-9_-]+)/', $_SERVER['REQUEST_URI'], $matches)) {
+	// Handle ALL short URL redirects (works with both plain and pretty permalinks)
+	if ( ! function_exists( 'wcrb_handle_short_url_redirect' ) ) : 
+		add_action( 'init', 'wcrb_handle_short_url_redirect' );
+		function wcrb_handle_short_url_redirect() {
+			global $wp;
+			
+			$slug = false;
+			
+			// Method 1: Check query parameter (works with plain permalinks)
+			if (isset($_GET['wcrb_s']) && !empty($_GET['wcrb_s'])) {
+				$slug = sanitize_text_field($_GET['wcrb_s']);
+			}
+			// Method 2: Check pretty URL structure
+			elseif (preg_match('#^/s/([a-zA-Z0-9_-]+)/?#', $_SERVER['REQUEST_URI'], $matches)) {
 				$slug = $matches[1];
+			}
+			// Method 3: Check if it's a direct s/ request
+			elseif (strpos($_SERVER['REQUEST_URI'], '/s/') === 0) {
+				$parts = explode('/', trim($_SERVER['REQUEST_URI'], '/'));
+				if (isset($parts[1]) && !empty($parts[1])) {
+					$slug = $parts[1];
+				}
+			}
+			
+			// If we have a slug, process it
+			if ($slug) {
 				$url_mappings = get_option('url_shortener_mappings', array());
 				
 				if (isset($url_mappings[$slug])) {
 					$long_url = $url_mappings[$slug];
 					
-					// Debug log (optional)
-					error_log("Short URL Redirect: {$slug} -> {$long_url}");
+					// Debug log
+					error_log('Short URL Redirect: Slug=' . $slug . ', Long URL=' . $long_url);
 					
-					// Permanent redirect to the long URL (with all query strings preserved)
+					// Permanent redirect
 					wp_redirect($long_url, 301);
 					exit;
 				} else {
-					// Slug not found - redirect to homepage or show 404
+					// Slug not found - redirect to homepage
 					wp_redirect(home_url(), 302);
 					exit;
 				}
 			}
+		}
+	endif;
+
+	// Add rewrite rules for pretty permalinks
+	if ( ! function_exists( 'wcrb_add_rewrite_rules' ) ) : 
+		add_action( 'init', 'wcrb_add_rewrite_rules' );
+		function wcrb_add_rewrite_rules() {
+			// Only add rewrite rules if using pretty permalinks
+			if (get_option('permalink_structure') != '') {
+				add_rewrite_rule(
+					'^s/([a-zA-Z0-9_-]+)/?$',
+					'index.php?wcrb_short_slug=$matches[1]',
+					'top'
+				);
+				
+				add_rewrite_tag('%wcrb_short_slug%', '([^&]+)');
+			}
+		}
+	endif;
+
+	// Optional: Handle rewrite-based short URLs
+	if ( ! function_exists( 'wcrb_template_redirect' ) ) : 
+		add_action( 'template_redirect', 'wcrb_template_redirect' );
+		function wcrb_template_redirect() {
+			global $wp_query;
+			
+			if (isset($wp_query->query_vars['wcrb_short_slug'])) {
+				$slug = $wp_query->query_vars['wcrb_short_slug'];
+				$url_mappings = get_option('url_shortener_mappings', array());
+				
+				if (isset($url_mappings[$slug])) {
+					wp_redirect($url_mappings[$slug], 301);
+					exit;
+				}
+			}
+		}
+	endif;
+
+	// Flush rewrite rules when activated
+	if ( ! function_exists( 'wcrb_activation' ) ) : 
+		register_activation_hook( __FILE__, 'wcrb_activation' );
+		function wcrb_activation() {
+			wcrb_add_rewrite_rules();
+			flush_rewrite_rules();
+		}
+	endif;
+
+	// Flush rewrite rules when deactivated
+	if ( ! function_exists( 'wcrb_deactivation' ) ) : 
+		register_deactivation_hook( __FILE__, 'wcrb_deactivation' );
+		function wcrb_deactivation() {
+			flush_rewrite_rules();
 		}
 	endif;
 
@@ -4136,6 +4220,256 @@
 		}
 	endif;
 
+	if ( ! function_exists( 'wcrb_countries_array' ) ) :
+		function wcrb_countries_array() {
+			$countries_arr = 
+			array(
+			""	=> esc_html__("Select Country", "computer-repair-shop"),
+			"AF" => esc_html__("Afghanistan", "computer-repair-shop"),
+			"AL" => esc_html__("Albania", "computer-repair-shop"),
+			"DZ" => esc_html__("Algeria", "computer-repair-shop"),
+			"AS" => esc_html__("American Samoa", "computer-repair-shop"),
+			"AD" => esc_html__("Andorra", "computer-repair-shop"),
+			"AO" => esc_html__("Angola", "computer-repair-shop"),
+			"AI" => esc_html__("Anguilla", "computer-repair-shop"),
+			"AQ" => esc_html__("Antarctica", "computer-repair-shop"),
+			"AG" => esc_html__("Antigua and Barbuda", "computer-repair-shop"),
+			"AR" => esc_html__("Argentina", "computer-repair-shop"),
+			"AM" => esc_html__("Armenia", "computer-repair-shop"),
+			"AW" => esc_html__("Aruba", "computer-repair-shop"),
+			"AU" => esc_html__("Australia", "computer-repair-shop"),
+			"AT" => esc_html__("Austria", "computer-repair-shop"),
+			"AZ" => esc_html__("Azerbaijan", "computer-repair-shop"),
+			"BS" => esc_html__("Bahamas", "computer-repair-shop"),
+			"BH" => esc_html__("Bahrain", "computer-repair-shop"),
+			"BD" => esc_html__("Bangladesh", "computer-repair-shop"),
+			"BB" => esc_html__("Barbados", "computer-repair-shop"),
+			"BY" => esc_html__("Belarus", "computer-repair-shop"),
+			"BE" => esc_html__("Belgium", "computer-repair-shop"),
+			"BZ" => esc_html__("Belize", "computer-repair-shop"),
+			"BJ" => esc_html__("Benin", "computer-repair-shop"),
+			"BM" => esc_html__("Bermuda", "computer-repair-shop"),
+			"BT" => esc_html__("Bhutan", "computer-repair-shop"),
+			"BO" => esc_html__("Bolivia", "computer-repair-shop"),
+			"BA" => esc_html__("Bosnia and Herzegovina", "computer-repair-shop"),
+			"BW" => esc_html__("Botswana", "computer-repair-shop"),
+			"BV" => esc_html__("Bouvet Island", "computer-repair-shop"),
+			"BR" => esc_html__("Brazil", "computer-repair-shop"),
+			"IO" => esc_html__("British Indian Ocean Territory", "computer-repair-shop"),
+			"BN" => esc_html__("Brunei Darussalam", "computer-repair-shop"),
+			"BG" => esc_html__("Bulgaria", "computer-repair-shop"),
+			"BF" => esc_html__("Burkina Faso", "computer-repair-shop"),
+			"BI" => esc_html__("Burundi", "computer-repair-shop"),
+			"KH" => esc_html__("Cambodia", "computer-repair-shop"),
+			"CM" => esc_html__("Cameroon", "computer-repair-shop"),
+			"CA" => esc_html__("Canada", "computer-repair-shop"),
+			"CV" => esc_html__("Cape Verde", "computer-repair-shop"),
+			"KY" => esc_html__("Cayman Islands", "computer-repair-shop"),
+			"CF" => esc_html__("Central African Republic", "computer-repair-shop"),
+			"TD" => esc_html__("Chad", "computer-repair-shop"),
+			"CL" => esc_html__("Chile", "computer-repair-shop"),
+			"CN" => esc_html__("China", "computer-repair-shop"),
+			"CX" => esc_html__("Christmas Island", "computer-repair-shop"),
+			"CC" => esc_html__("Cocos (Keeling) Islands", "computer-repair-shop"),
+			"CO" => esc_html__("Colombia", "computer-repair-shop"),
+			"KM" => esc_html__("Comoros", "computer-repair-shop"),
+			"CG" => esc_html__("Congo", "computer-repair-shop"),
+			"CD" => esc_html__("Congo, the Democratic Republic of the", "computer-repair-shop"),
+			"CK" => esc_html__("Cook Islands", "computer-repair-shop"),
+			"CR" => esc_html__("Costa Rica", "computer-repair-shop"),
+			"CI" => esc_html__("Cote D'Ivoire", "computer-repair-shop"),
+			"HR" => esc_html__("Croatia", "computer-repair-shop"),
+			"CU" => esc_html__("Cuba", "computer-repair-shop"),
+			"CY" => esc_html__("Cyprus", "computer-repair-shop"),
+			"CZ" => esc_html__("Czech Republic", "computer-repair-shop"),
+			"DK" => esc_html__("Denmark", "computer-repair-shop"),
+			"DJ" => esc_html__("Djibouti", "computer-repair-shop"),
+			"DM" => esc_html__("Dominica", "computer-repair-shop"),
+			"DO" => esc_html__("Dominican Republic", "computer-repair-shop"),
+			"EC" => esc_html__("Ecuador", "computer-repair-shop"),
+			"EG" => esc_html__("Egypt", "computer-repair-shop"),
+			"SV" => esc_html__("El Salvador", "computer-repair-shop"),
+			"GQ" => esc_html__("Equatorial Guinea", "computer-repair-shop"),
+			"ER" => esc_html__("Eritrea", "computer-repair-shop"),
+			"EE" => esc_html__("Estonia", "computer-repair-shop"),
+			"ET" => esc_html__("Ethiopia", "computer-repair-shop"),
+			"FK" => esc_html__("Falkland Islands (Malvinas)", "computer-repair-shop"),
+			"FO" => esc_html__("Faroe Islands", "computer-repair-shop"),
+			"FJ" => esc_html__("Fiji", "computer-repair-shop"),
+			"FI" => esc_html__("Finland", "computer-repair-shop"),
+			"FR" => esc_html__("France", "computer-repair-shop"),
+			"GF" => esc_html__("French Guiana", "computer-repair-shop"),
+			"PF" => esc_html__("French Polynesia", "computer-repair-shop"),
+			"TF" => esc_html__("French Southern Territories", "computer-repair-shop"),
+			"GA" => esc_html__("Gabon", "computer-repair-shop"),
+			"GM" => esc_html__("Gambia", "computer-repair-shop"),
+			"GE" => esc_html__("Georgia", "computer-repair-shop"),
+			"DE" => esc_html__("Germany", "computer-repair-shop"),
+			"GH" => esc_html__("Ghana", "computer-repair-shop"),
+			"GI" => esc_html__("Gibraltar", "computer-repair-shop"),
+			"GR" => esc_html__("Greece", "computer-repair-shop"),
+			"GL" => esc_html__("Greenland", "computer-repair-shop"),
+			"GD" => esc_html__("Grenada", "computer-repair-shop"),
+			"GP" => esc_html__("Guadeloupe", "computer-repair-shop"),
+			"GU" => esc_html__("Guam", "computer-repair-shop"),
+			"GT" => esc_html__("Guatemala", "computer-repair-shop"),
+			"GN" => esc_html__("Guinea", "computer-repair-shop"),
+			"GW" => esc_html__("Guinea-Bissau", "computer-repair-shop"),
+			"GY" => esc_html__("Guyana", "computer-repair-shop"),
+			"HT" => esc_html__("Haiti", "computer-repair-shop"),
+			"HM" => esc_html__("Heard Island and Mcdonald Islands", "computer-repair-shop"),
+			"VA" => esc_html__("Holy See (Vatican City State)", "computer-repair-shop"),
+			"HN" => esc_html__("Honduras", "computer-repair-shop"),
+			"HK" => esc_html__("Hong Kong", "computer-repair-shop"),
+			"HU" => esc_html__("Hungary", "computer-repair-shop"),
+			"IS" => esc_html__("Iceland", "computer-repair-shop"),
+			"IN" => esc_html__("India", "computer-repair-shop"),
+			"ID" => esc_html__("Indonesia", "computer-repair-shop"),
+			"IR" => esc_html__("Iran, Islamic Republic", "computer-repair-shop"),
+			"IQ" => esc_html__("Iraq", "computer-repair-shop"),
+			"IE" => esc_html__("Ireland", "computer-repair-shop"),
+			"IL" => esc_html__("Israel", "computer-repair-shop"),
+			"IT" => esc_html__("Italy", "computer-repair-shop"),
+			"JM" => esc_html__("Jamaica", "computer-repair-shop"),
+			"JP" => esc_html__("Japan", "computer-repair-shop"),
+			"JO" => esc_html__("Jordan", "computer-repair-shop"),
+			"KZ" => esc_html__("Kazakhstan", "computer-repair-shop"),
+			"KE" => esc_html__("Kenya", "computer-repair-shop"),
+			"KI" => esc_html__("Kiribati", "computer-repair-shop"),
+			"KP" => esc_html__("Korea, Democratic People's Republic", "computer-repair-shop"),
+			"KR" => esc_html__("Korea, Republic of", "computer-repair-shop"),
+			"KW" => esc_html__("Kuwait", "computer-repair-shop"),
+			"KG" => esc_html__("Kyrgyzstan", "computer-repair-shop"),
+			"LA" => esc_html__("Lao People's Democratic Republic", "computer-repair-shop"),
+			"LV" => esc_html__("Latvia", "computer-repair-shop"),
+			"LB" => esc_html__("Lebanon", "computer-repair-shop"),
+			"LS" => esc_html__("Lesotho", "computer-repair-shop"),
+			"LR" => esc_html__("Liberia", "computer-repair-shop"),
+			"LY" => esc_html__("Libyan Arab Jamahiriya", "computer-repair-shop"),
+			"LI" => esc_html__("Liechtenstein", "computer-repair-shop"),
+			"LT" => esc_html__("Lithuania", "computer-repair-shop"),
+			"LU" => esc_html__("Luxembourg", "computer-repair-shop"),
+			"MO" => esc_html__("Macao", "computer-repair-shop"),
+			"MK" => esc_html__("Macedonia, the Former Yugoslav Republic of", "computer-repair-shop"),
+			"MG" => esc_html__("Madagascar", "computer-repair-shop"),
+			"MW" => esc_html__("Malawi", "computer-repair-shop"),
+			"MY" => esc_html__("Malaysia", "computer-repair-shop"),
+			"MV" => esc_html__("Maldives", "computer-repair-shop"),
+			"ML" => esc_html__("Mali", "computer-repair-shop"),
+			"MT" => esc_html__("Malta", "computer-repair-shop"),
+			"MH" => esc_html__("Marshall Islands", "computer-repair-shop"),
+			"MQ" => esc_html__("Martinique", "computer-repair-shop"),
+			"MR" => esc_html__("Mauritania", "computer-repair-shop"),
+			"MU" => esc_html__("Mauritius", "computer-repair-shop"),
+			"YT" => esc_html__("Mayotte", "computer-repair-shop"),
+			"MX" => esc_html__("Mexico", "computer-repair-shop"),
+			"FM" => esc_html__("Micronesia, Federated States of", "computer-repair-shop"),
+			"MD" => esc_html__("Moldova, Republic of", "computer-repair-shop"),
+			"MC" => esc_html__("Monaco", "computer-repair-shop"),
+			"MN" => esc_html__("Mongolia", "computer-repair-shop"),
+			"MS" => esc_html__("Montserrat", "computer-repair-shop"),
+			"MA" => esc_html__("Morocco", "computer-repair-shop"),
+			"MZ" => esc_html__("Mozambique", "computer-repair-shop"),
+			"MM" => esc_html__("Myanmar", "computer-repair-shop"),
+			"NA" => esc_html__("Namibia", "computer-repair-shop"),
+			"NR" => esc_html__("Nauru", "computer-repair-shop"),
+			"NP" => esc_html__("Nepal", "computer-repair-shop"),
+			"NL" => esc_html__("Netherlands", "computer-repair-shop"),
+			"AN" => esc_html__("Netherlands Antilles", "computer-repair-shop"),
+			"NC" => esc_html__("New Caledonia", "computer-repair-shop"),
+			"NZ" => esc_html__("New Zealand", "computer-repair-shop"),
+			"NI" => esc_html__("Nicaragua", "computer-repair-shop"),
+			"NE" => esc_html__("Niger", "computer-repair-shop"),
+			"NG" => esc_html__("Nigeria", "computer-repair-shop"),
+			"NU" => esc_html__("Niue", "computer-repair-shop"),
+			"NF" => esc_html__("Norfolk Island", "computer-repair-shop"),
+			"MP" => esc_html__("Northern Mariana Islands", "computer-repair-shop"),
+			"NO" => esc_html__("Norway", "computer-repair-shop"),
+			"OM" => esc_html__("Oman", "computer-repair-shop"),
+			"PK" => esc_html__("Pakistan", "computer-repair-shop"),
+			"PW" => esc_html__("Palau", "computer-repair-shop"),
+			"PS" => esc_html__("Palestine", "computer-repair-shop"),
+			"PA" => esc_html__("Panama", "computer-repair-shop"),
+			"PG" => esc_html__("Papua New Guinea", "computer-repair-shop"),
+			"PY" => esc_html__("Paraguay", "computer-repair-shop"),
+			"PE" => esc_html__("Peru", "computer-repair-shop"),
+			"PH" => esc_html__("Philippines", "computer-repair-shop"),
+			"PN" => esc_html__("Pitcairn", "computer-repair-shop"),
+			"PL" => esc_html__("Poland", "computer-repair-shop"),
+			"PT" => esc_html__("Portugal", "computer-repair-shop"),
+			"PR" => esc_html__("Puerto Rico", "computer-repair-shop"),
+			"QA" => esc_html__("Qatar", "computer-repair-shop"),
+			"RE" => esc_html__("Reunion", "computer-repair-shop"),
+			"RO" => esc_html__("Romania", "computer-repair-shop"),
+			"RU" => esc_html__("Russian Federation", "computer-repair-shop"),
+			"RW" => esc_html__("Rwanda", "computer-repair-shop"),
+			"SH" => esc_html__("Saint Helena", "computer-repair-shop"),
+			"KN" => esc_html__("Saint Kitts and Nevis", "computer-repair-shop"),
+			"LC" => esc_html__("Saint Lucia", "computer-repair-shop"),
+			"PM" => esc_html__("Saint Pierre and Miquelon", "computer-repair-shop"),
+			"VC" => esc_html__("Saint Vincent and the Grenadines", "computer-repair-shop"),
+			"WS" => esc_html__("Samoa", "computer-repair-shop"),
+			"SM" => esc_html__("San Marino", "computer-repair-shop"),
+			"ST" => esc_html__("Sao Tome and Principe", "computer-repair-shop"),
+			"SA" => esc_html__("Saudi Arabia", "computer-repair-shop"),
+			"SN" => esc_html__("Senegal", "computer-repair-shop"),
+			"CS" => esc_html__("Serbia and Montenegro", "computer-repair-shop"),
+			"SC" => esc_html__("Seychelles", "computer-repair-shop"),
+			"SL" => esc_html__("Sierra Leone", "computer-repair-shop"),
+			"SG" => esc_html__("Singapore", "computer-repair-shop"),
+			"SK" => esc_html__("Slovakia", "computer-repair-shop"),
+			"SI" => esc_html__("Slovenia", "computer-repair-shop"),
+			"SB" => esc_html__("Solomon Islands", "computer-repair-shop"),
+			"SO" => esc_html__("Somalia", "computer-repair-shop"),
+			"ZA" => esc_html__("South Africa", "computer-repair-shop"),
+			"GS" => esc_html__("South Georgia and the South Sandwich Islands", "computer-repair-shop"),
+			"ES" => esc_html__("Spain", "computer-repair-shop"),
+			"LK" => esc_html__("Sri Lanka", "computer-repair-shop"),
+			"SD" => esc_html__("Sudan", "computer-repair-shop"),
+			"SR" => esc_html__("Suriname", "computer-repair-shop"),
+			"SJ" => esc_html__("Svalbard and Jan Mayen", "computer-repair-shop"),
+			"SZ" => esc_html__("Swaziland", "computer-repair-shop"),
+			"SE" => esc_html__("Sweden", "computer-repair-shop"),
+			"CH" => esc_html__("Switzerland", "computer-repair-shop"),
+			"SY" => esc_html__("Syrian Arab Republic", "computer-repair-shop"),
+			"TW" => esc_html__("Taiwan, Province of China", "computer-repair-shop"),
+			"TJ" => esc_html__("Tajikistan", "computer-repair-shop"),
+			"TZ" => esc_html__("Tanzania, United Republic of", "computer-repair-shop"),
+			"TH" => esc_html__("Thailand", "computer-repair-shop"),
+			"TL" => esc_html__("Timor-Leste", "computer-repair-shop"),
+			"TG" => esc_html__("Togo", "computer-repair-shop"),
+			"TK" => esc_html__("Tokelau", "computer-repair-shop"),
+			"TO" => esc_html__("Tonga", "computer-repair-shop"),
+			"TT" => esc_html__("Trinidad and Tobago", "computer-repair-shop"),
+			"TN" => esc_html__("Tunisia", "computer-repair-shop"),
+			"TR" => esc_html__("Turkey", "computer-repair-shop"),
+			"TM" => esc_html__("Turkmenistan", "computer-repair-shop"),
+			"TC" => esc_html__("Turks and Caicos Islands", "computer-repair-shop"),
+			"TV" => esc_html__("Tuvalu", "computer-repair-shop"),
+			"UG" => esc_html__("Uganda", "computer-repair-shop"),
+			"UA" => esc_html__("Ukraine", "computer-repair-shop"),
+			"AE" => esc_html__("United Arab Emirates", "computer-repair-shop"),
+			"GB" => esc_html__("United Kingdom", "computer-repair-shop"),
+			"US" => esc_html__("United States", "computer-repair-shop"),
+			"UM" => esc_html__("United States Minor Outlying Islands", "computer-repair-shop"),
+			"UY" => esc_html__("Uruguay", "computer-repair-shop"),
+			"UZ" => esc_html__("Uzbekistan", "computer-repair-shop"),
+			"VU" => esc_html__("Vanuatu", "computer-repair-shop"),
+			"VE" => esc_html__("Venezuela", "computer-repair-shop"),
+			"VN" => esc_html__("Viet Nam", "computer-repair-shop"),
+			"VG" => esc_html__("Virgin Islands, British", "computer-repair-shop"),
+			"VI" => esc_html__("Virgin Islands, U.s.", "computer-repair-shop"),
+			"WF" => esc_html__("Wallis and Futuna", "computer-repair-shop"),
+			"EH" => esc_html__("Western Sahara", "computer-repair-shop"),
+			"YE" => esc_html__("Yemen", "computer-repair-shop"),
+			"ZM" => esc_html__("Zambia", "computer-repair-shop"),
+			"ZW" => esc_html__("Zimbabwe", "computer-repair-shop")
+			);
+
+			return $countries_arr;
+		}
+	endif;
+
 	/**
 	 * Countries Dropdown
 	 * @Since 3.6
@@ -4143,267 +4477,24 @@
 	 * 
 	 * Added: 28, January, 2022
 	 */
-	if(!function_exists("wc_cr_countries_dropdown")):
-	function wc_cr_countries_dropdown( $selected, $return ) {
+	if( ! function_exists( "wc_cr_countries_dropdown" ) ) : 
+		function wc_cr_countries_dropdown( $selected, $return ) {
+			$countries_arr = wcrb_countries_array();
+			
+			$output = "";
 
-		$countries_arr = 
-		array(
-		""	=> esc_html__("Select Country", "computer-repair-shop"),
-		"AF" => esc_html__("Afghanistan", "computer-repair-shop"),
-		"AL" => esc_html__("Albania", "computer-repair-shop"),
-		"DZ" => esc_html__("Algeria", "computer-repair-shop"),
-		"AS" => esc_html__("American Samoa", "computer-repair-shop"),
-		"AD" => esc_html__("Andorra", "computer-repair-shop"),
-		"AO" => esc_html__("Angola", "computer-repair-shop"),
-		"AI" => esc_html__("Anguilla", "computer-repair-shop"),
-		"AQ" => esc_html__("Antarctica", "computer-repair-shop"),
-		"AG" => esc_html__("Antigua and Barbuda", "computer-repair-shop"),
-		"AR" => esc_html__("Argentina", "computer-repair-shop"),
-		"AM" => esc_html__("Armenia", "computer-repair-shop"),
-		"AW" => esc_html__("Aruba", "computer-repair-shop"),
-		"AU" => esc_html__("Australia", "computer-repair-shop"),
-		"AT" => esc_html__("Austria", "computer-repair-shop"),
-		"AZ" => esc_html__("Azerbaijan", "computer-repair-shop"),
-		"BS" => esc_html__("Bahamas", "computer-repair-shop"),
-		"BH" => esc_html__("Bahrain", "computer-repair-shop"),
-		"BD" => esc_html__("Bangladesh", "computer-repair-shop"),
-		"BB" => esc_html__("Barbados", "computer-repair-shop"),
-		"BY" => esc_html__("Belarus", "computer-repair-shop"),
-		"BE" => esc_html__("Belgium", "computer-repair-shop"),
-		"BZ" => esc_html__("Belize", "computer-repair-shop"),
-		"BJ" => esc_html__("Benin", "computer-repair-shop"),
-		"BM" => esc_html__("Bermuda", "computer-repair-shop"),
-		"BT" => esc_html__("Bhutan", "computer-repair-shop"),
-		"BO" => esc_html__("Bolivia", "computer-repair-shop"),
-		"BA" => esc_html__("Bosnia and Herzegovina", "computer-repair-shop"),
-		"BW" => esc_html__("Botswana", "computer-repair-shop"),
-		"BV" => esc_html__("Bouvet Island", "computer-repair-shop"),
-		"BR" => esc_html__("Brazil", "computer-repair-shop"),
-		"IO" => esc_html__("British Indian Ocean Territory", "computer-repair-shop"),
-		"BN" => esc_html__("Brunei Darussalam", "computer-repair-shop"),
-		"BG" => esc_html__("Bulgaria", "computer-repair-shop"),
-		"BF" => esc_html__("Burkina Faso", "computer-repair-shop"),
-		"BI" => esc_html__("Burundi", "computer-repair-shop"),
-		"KH" => esc_html__("Cambodia", "computer-repair-shop"),
-		"CM" => esc_html__("Cameroon", "computer-repair-shop"),
-		"CA" => esc_html__("Canada", "computer-repair-shop"),
-		"CV" => esc_html__("Cape Verde", "computer-repair-shop"),
-		"KY" => esc_html__("Cayman Islands", "computer-repair-shop"),
-		"CF" => esc_html__("Central African Republic", "computer-repair-shop"),
-		"TD" => esc_html__("Chad", "computer-repair-shop"),
-		"CL" => esc_html__("Chile", "computer-repair-shop"),
-		"CN" => esc_html__("China", "computer-repair-shop"),
-		"CX" => esc_html__("Christmas Island", "computer-repair-shop"),
-		"CC" => esc_html__("Cocos (Keeling) Islands", "computer-repair-shop"),
-		"CO" => esc_html__("Colombia", "computer-repair-shop"),
-		"KM" => esc_html__("Comoros", "computer-repair-shop"),
-		"CG" => esc_html__("Congo", "computer-repair-shop"),
-		"CD" => esc_html__("Congo, the Democratic Republic of the", "computer-repair-shop"),
-		"CK" => esc_html__("Cook Islands", "computer-repair-shop"),
-		"CR" => esc_html__("Costa Rica", "computer-repair-shop"),
-		"CI" => esc_html__("Cote D'Ivoire", "computer-repair-shop"),
-		"HR" => esc_html__("Croatia", "computer-repair-shop"),
-		"CU" => esc_html__("Cuba", "computer-repair-shop"),
-		"CY" => esc_html__("Cyprus", "computer-repair-shop"),
-		"CZ" => esc_html__("Czech Republic", "computer-repair-shop"),
-		"DK" => esc_html__("Denmark", "computer-repair-shop"),
-		"DJ" => esc_html__("Djibouti", "computer-repair-shop"),
-		"DM" => esc_html__("Dominica", "computer-repair-shop"),
-		"DO" => esc_html__("Dominican Republic", "computer-repair-shop"),
-		"EC" => esc_html__("Ecuador", "computer-repair-shop"),
-		"EG" => esc_html__("Egypt", "computer-repair-shop"),
-		"SV" => esc_html__("El Salvador", "computer-repair-shop"),
-		"GQ" => esc_html__("Equatorial Guinea", "computer-repair-shop"),
-		"ER" => esc_html__("Eritrea", "computer-repair-shop"),
-		"EE" => esc_html__("Estonia", "computer-repair-shop"),
-		"ET" => esc_html__("Ethiopia", "computer-repair-shop"),
-		"FK" => esc_html__("Falkland Islands (Malvinas)", "computer-repair-shop"),
-		"FO" => esc_html__("Faroe Islands", "computer-repair-shop"),
-		"FJ" => esc_html__("Fiji", "computer-repair-shop"),
-		"FI" => esc_html__("Finland", "computer-repair-shop"),
-		"FR" => esc_html__("France", "computer-repair-shop"),
-		"GF" => esc_html__("French Guiana", "computer-repair-shop"),
-		"PF" => esc_html__("French Polynesia", "computer-repair-shop"),
-		"TF" => esc_html__("French Southern Territories", "computer-repair-shop"),
-		"GA" => esc_html__("Gabon", "computer-repair-shop"),
-		"GM" => esc_html__("Gambia", "computer-repair-shop"),
-		"GE" => esc_html__("Georgia", "computer-repair-shop"),
-		"DE" => esc_html__("Germany", "computer-repair-shop"),
-		"GH" => esc_html__("Ghana", "computer-repair-shop"),
-		"GI" => esc_html__("Gibraltar", "computer-repair-shop"),
-		"GR" => esc_html__("Greece", "computer-repair-shop"),
-		"GL" => esc_html__("Greenland", "computer-repair-shop"),
-		"GD" => esc_html__("Grenada", "computer-repair-shop"),
-		"GP" => esc_html__("Guadeloupe", "computer-repair-shop"),
-		"GU" => esc_html__("Guam", "computer-repair-shop"),
-		"GT" => esc_html__("Guatemala", "computer-repair-shop"),
-		"GN" => esc_html__("Guinea", "computer-repair-shop"),
-		"GW" => esc_html__("Guinea-Bissau", "computer-repair-shop"),
-		"GY" => esc_html__("Guyana", "computer-repair-shop"),
-		"HT" => esc_html__("Haiti", "computer-repair-shop"),
-		"HM" => esc_html__("Heard Island and Mcdonald Islands", "computer-repair-shop"),
-		"VA" => esc_html__("Holy See (Vatican City State)", "computer-repair-shop"),
-		"HN" => esc_html__("Honduras", "computer-repair-shop"),
-		"HK" => esc_html__("Hong Kong", "computer-repair-shop"),
-		"HU" => esc_html__("Hungary", "computer-repair-shop"),
-		"IS" => esc_html__("Iceland", "computer-repair-shop"),
-		"IN" => esc_html__("India", "computer-repair-shop"),
-		"ID" => esc_html__("Indonesia", "computer-repair-shop"),
-		"IR" => esc_html__("Iran, Islamic Republic", "computer-repair-shop"),
-		"IQ" => esc_html__("Iraq", "computer-repair-shop"),
-		"IE" => esc_html__("Ireland", "computer-repair-shop"),
-		"IL" => esc_html__("Israel", "computer-repair-shop"),
-		"IT" => esc_html__("Italy", "computer-repair-shop"),
-		"JM" => esc_html__("Jamaica", "computer-repair-shop"),
-		"JP" => esc_html__("Japan", "computer-repair-shop"),
-		"JO" => esc_html__("Jordan", "computer-repair-shop"),
-		"KZ" => esc_html__("Kazakhstan", "computer-repair-shop"),
-		"KE" => esc_html__("Kenya", "computer-repair-shop"),
-		"KI" => esc_html__("Kiribati", "computer-repair-shop"),
-		"KP" => esc_html__("Korea, Democratic People's Republic", "computer-repair-shop"),
-		"KR" => esc_html__("Korea, Republic of", "computer-repair-shop"),
-		"KW" => esc_html__("Kuwait", "computer-repair-shop"),
-		"KG" => esc_html__("Kyrgyzstan", "computer-repair-shop"),
-		"LA" => esc_html__("Lao People's Democratic Republic", "computer-repair-shop"),
-		"LV" => esc_html__("Latvia", "computer-repair-shop"),
-		"LB" => esc_html__("Lebanon", "computer-repair-shop"),
-		"LS" => esc_html__("Lesotho", "computer-repair-shop"),
-		"LR" => esc_html__("Liberia", "computer-repair-shop"),
-		"LY" => esc_html__("Libyan Arab Jamahiriya", "computer-repair-shop"),
-		"LI" => esc_html__("Liechtenstein", "computer-repair-shop"),
-		"LT" => esc_html__("Lithuania", "computer-repair-shop"),
-		"LU" => esc_html__("Luxembourg", "computer-repair-shop"),
-		"MO" => esc_html__("Macao", "computer-repair-shop"),
-		"MK" => esc_html__("Macedonia, the Former Yugoslav Republic of", "computer-repair-shop"),
-		"MG" => esc_html__("Madagascar", "computer-repair-shop"),
-		"MW" => esc_html__("Malawi", "computer-repair-shop"),
-		"MY" => esc_html__("Malaysia", "computer-repair-shop"),
-		"MV" => esc_html__("Maldives", "computer-repair-shop"),
-		"ML" => esc_html__("Mali", "computer-repair-shop"),
-		"MT" => esc_html__("Malta", "computer-repair-shop"),
-		"MH" => esc_html__("Marshall Islands", "computer-repair-shop"),
-		"MQ" => esc_html__("Martinique", "computer-repair-shop"),
-		"MR" => esc_html__("Mauritania", "computer-repair-shop"),
-		"MU" => esc_html__("Mauritius", "computer-repair-shop"),
-		"YT" => esc_html__("Mayotte", "computer-repair-shop"),
-		"MX" => esc_html__("Mexico", "computer-repair-shop"),
-		"FM" => esc_html__("Micronesia, Federated States of", "computer-repair-shop"),
-		"MD" => esc_html__("Moldova, Republic of", "computer-repair-shop"),
-		"MC" => esc_html__("Monaco", "computer-repair-shop"),
-		"MN" => esc_html__("Mongolia", "computer-repair-shop"),
-		"MS" => esc_html__("Montserrat", "computer-repair-shop"),
-		"MA" => esc_html__("Morocco", "computer-repair-shop"),
-		"MZ" => esc_html__("Mozambique", "computer-repair-shop"),
-		"MM" => esc_html__("Myanmar", "computer-repair-shop"),
-		"NA" => esc_html__("Namibia", "computer-repair-shop"),
-		"NR" => esc_html__("Nauru", "computer-repair-shop"),
-		"NP" => esc_html__("Nepal", "computer-repair-shop"),
-		"NL" => esc_html__("Netherlands", "computer-repair-shop"),
-		"AN" => esc_html__("Netherlands Antilles", "computer-repair-shop"),
-		"NC" => esc_html__("New Caledonia", "computer-repair-shop"),
-		"NZ" => esc_html__("New Zealand", "computer-repair-shop"),
-		"NI" => esc_html__("Nicaragua", "computer-repair-shop"),
-		"NE" => esc_html__("Niger", "computer-repair-shop"),
-		"NG" => esc_html__("Nigeria", "computer-repair-shop"),
-		"NU" => esc_html__("Niue", "computer-repair-shop"),
-		"NF" => esc_html__("Norfolk Island", "computer-repair-shop"),
-		"MP" => esc_html__("Northern Mariana Islands", "computer-repair-shop"),
-		"NO" => esc_html__("Norway", "computer-repair-shop"),
-		"OM" => esc_html__("Oman", "computer-repair-shop"),
-		"PK" => esc_html__("Pakistan", "computer-repair-shop"),
-		"PW" => esc_html__("Palau", "computer-repair-shop"),
-		"PS" => esc_html__("Palestine", "computer-repair-shop"),
-		"PA" => esc_html__("Panama", "computer-repair-shop"),
-		"PG" => esc_html__("Papua New Guinea", "computer-repair-shop"),
-		"PY" => esc_html__("Paraguay", "computer-repair-shop"),
-		"PE" => esc_html__("Peru", "computer-repair-shop"),
-		"PH" => esc_html__("Philippines", "computer-repair-shop"),
-		"PN" => esc_html__("Pitcairn", "computer-repair-shop"),
-		"PL" => esc_html__("Poland", "computer-repair-shop"),
-		"PT" => esc_html__("Portugal", "computer-repair-shop"),
-		"PR" => esc_html__("Puerto Rico", "computer-repair-shop"),
-		"QA" => esc_html__("Qatar", "computer-repair-shop"),
-		"RE" => esc_html__("Reunion", "computer-repair-shop"),
-		"RO" => esc_html__("Romania", "computer-repair-shop"),
-		"RU" => esc_html__("Russian Federation", "computer-repair-shop"),
-		"RW" => esc_html__("Rwanda", "computer-repair-shop"),
-		"SH" => esc_html__("Saint Helena", "computer-repair-shop"),
-		"KN" => esc_html__("Saint Kitts and Nevis", "computer-repair-shop"),
-		"LC" => esc_html__("Saint Lucia", "computer-repair-shop"),
-		"PM" => esc_html__("Saint Pierre and Miquelon", "computer-repair-shop"),
-		"VC" => esc_html__("Saint Vincent and the Grenadines", "computer-repair-shop"),
-		"WS" => esc_html__("Samoa", "computer-repair-shop"),
-		"SM" => esc_html__("San Marino", "computer-repair-shop"),
-		"ST" => esc_html__("Sao Tome and Principe", "computer-repair-shop"),
-		"SA" => esc_html__("Saudi Arabia", "computer-repair-shop"),
-		"SN" => esc_html__("Senegal", "computer-repair-shop"),
-		"CS" => esc_html__("Serbia and Montenegro", "computer-repair-shop"),
-		"SC" => esc_html__("Seychelles", "computer-repair-shop"),
-		"SL" => esc_html__("Sierra Leone", "computer-repair-shop"),
-		"SG" => esc_html__("Singapore", "computer-repair-shop"),
-		"SK" => esc_html__("Slovakia", "computer-repair-shop"),
-		"SI" => esc_html__("Slovenia", "computer-repair-shop"),
-		"SB" => esc_html__("Solomon Islands", "computer-repair-shop"),
-		"SO" => esc_html__("Somalia", "computer-repair-shop"),
-		"ZA" => esc_html__("South Africa", "computer-repair-shop"),
-		"GS" => esc_html__("South Georgia and the South Sandwich Islands", "computer-repair-shop"),
-		"ES" => esc_html__("Spain", "computer-repair-shop"),
-		"LK" => esc_html__("Sri Lanka", "computer-repair-shop"),
-		"SD" => esc_html__("Sudan", "computer-repair-shop"),
-		"SR" => esc_html__("Suriname", "computer-repair-shop"),
-		"SJ" => esc_html__("Svalbard and Jan Mayen", "computer-repair-shop"),
-		"SZ" => esc_html__("Swaziland", "computer-repair-shop"),
-		"SE" => esc_html__("Sweden", "computer-repair-shop"),
-		"CH" => esc_html__("Switzerland", "computer-repair-shop"),
-		"SY" => esc_html__("Syrian Arab Republic", "computer-repair-shop"),
-		"TW" => esc_html__("Taiwan, Province of China", "computer-repair-shop"),
-		"TJ" => esc_html__("Tajikistan", "computer-repair-shop"),
-		"TZ" => esc_html__("Tanzania, United Republic of", "computer-repair-shop"),
-		"TH" => esc_html__("Thailand", "computer-repair-shop"),
-		"TL" => esc_html__("Timor-Leste", "computer-repair-shop"),
-		"TG" => esc_html__("Togo", "computer-repair-shop"),
-		"TK" => esc_html__("Tokelau", "computer-repair-shop"),
-		"TO" => esc_html__("Tonga", "computer-repair-shop"),
-		"TT" => esc_html__("Trinidad and Tobago", "computer-repair-shop"),
-		"TN" => esc_html__("Tunisia", "computer-repair-shop"),
-		"TR" => esc_html__("Turkey", "computer-repair-shop"),
-		"TM" => esc_html__("Turkmenistan", "computer-repair-shop"),
-		"TC" => esc_html__("Turks and Caicos Islands", "computer-repair-shop"),
-		"TV" => esc_html__("Tuvalu", "computer-repair-shop"),
-		"UG" => esc_html__("Uganda", "computer-repair-shop"),
-		"UA" => esc_html__("Ukraine", "computer-repair-shop"),
-		"AE" => esc_html__("United Arab Emirates", "computer-repair-shop"),
-		"GB" => esc_html__("United Kingdom", "computer-repair-shop"),
-		"US" => esc_html__("United States", "computer-repair-shop"),
-		"UM" => esc_html__("United States Minor Outlying Islands", "computer-repair-shop"),
-		"UY" => esc_html__("Uruguay", "computer-repair-shop"),
-		"UZ" => esc_html__("Uzbekistan", "computer-repair-shop"),
-		"VU" => esc_html__("Vanuatu", "computer-repair-shop"),
-		"VE" => esc_html__("Venezuela", "computer-repair-shop"),
-		"VN" => esc_html__("Viet Nam", "computer-repair-shop"),
-		"VG" => esc_html__("Virgin Islands, British", "computer-repair-shop"),
-		"VI" => esc_html__("Virgin Islands, U.s.", "computer-repair-shop"),
-		"WF" => esc_html__("Wallis and Futuna", "computer-repair-shop"),
-		"EH" => esc_html__("Western Sahara", "computer-repair-shop"),
-		"YE" => esc_html__("Yemen", "computer-repair-shop"),
-		"ZM" => esc_html__("Zambia", "computer-repair-shop"),
-		"ZW" => esc_html__("Zimbabwe", "computer-repair-shop")
-		);
-		
-		$output = "";
+			foreach($countries_arr as $code => $country) {
+				$slectfi = ($selected == $code) ? "selected='selected'" : "";
+				$output .= "<option {$slectfi} value='{$code}'>{$country}</option>";
+			}
 
-		foreach($countries_arr as $code => $country) {
-			$slectfi = ($selected == $code) ? "selected='selected'" : "";
-			$output .= "<option {$slectfi} value='{$code}'>{$country}</option>";
+			$allowedHTML = wc_return_allowed_tags(); 
+			if ( $return == 'echo' ) {
+				echo wp_kses( $output, $allowedHTML );
+			} else {
+				return wp_kses( $output, $allowedHTML );
+			}
 		}
-
-		$allowedHTML = wc_return_allowed_tags(); 
-		if ( $return == 'echo' ) {
-			echo wp_kses( $output, $allowedHTML );
-		} else {
-			return wp_kses( $output, $allowedHTML );
-		}
-	}
 	endif;
 
 	if(!function_exists("wc_cr_new_purchase_link")) {
@@ -4576,7 +4667,8 @@
 				'dt_brand_g_id' 		=> array(), 'data-identifier' 		=> array(),
 				'data-job-id' 			=> array(),	'target'				=> array(),
 				'data-alert-msg' 		=> array(), 'data-bs-toggle' 		=> array(),
-				'data-bs-target'		=> array()
+				'data-bs-target'		=> array(), 'wcrb_device_brand_id' => array(),
+				'wcrb_device_type_id'	=> array(), 'wcrb_device_id'		=> array(),
 			),
 			'table' => array( 'class' => array(), 'id' => array(), 'cellpadding' => array(), 'cellspacing' => array() ),
 			'thead' => array( 'class' => array(), 'id' => array() ),
@@ -5343,42 +5435,61 @@
 		function wcrb_reload_customer_data() {
 			$values = array();
 
-			if ( isset( $_POST['post_user_id'] ) && ! empty( $_POST['post_user_id'] ) ) {
-				$user_value 	= sanitize_text_field( $_POST['post_user_id'] );
+			// --- SECURITY FIX: Verify nonce ---
+			if ( ! isset( $_POST['wcrb_nonce_adrepairbuddy_field'] ) ||
+				! wp_verify_nonce( $_POST['wcrb_nonce_adrepairbuddy_field'], 'wcrb_nonce_adrepairbuddy' ) ) {
+				$values['message'] = 'Security check failed.';
+				$values['success'] = 'NO';
+				wp_send_json( $values );
+				wp_die();
+			}
 
-				$user 			= get_user_by( 'id', $user_value );
-				$phone_number 	= get_user_meta( $user_value, "billing_phone", true );
-				$company 		= get_user_meta( $user_value, "billing_company", true );
-				$tax 			= get_user_meta( $user_value, "billing_tax", true );
-				$first_name		= empty($user->first_name)? "" : $user->first_name;
-				$last_name 		= empty($user->last_name)? "" : $user->last_name;
-				$theFullName 	= $first_name. ' ' .$last_name;
-				$email 			= empty( $user->user_email ) ? "" : $user->user_email;
-		
-				$customer_address 	= get_user_meta( $user_value, 'billing_address_1', true );
-				$customer_city 		= get_user_meta( $user_value, 'billing_city', true );
-				$customer_zip		= get_user_meta( $user_value, 'billing_postcode', true );
-				$state		        = get_user_meta( $user_value, 'billing_state', true );
-				$country		    = get_user_meta( $user_value, 'billing_country', true );
-		
+			// --- SECURITY FIX: Check user role ---
+			$current_role = wcrb_current_user_role();
+			$allowed_roles = array( 'administrator', 'store_manager', 'technician' );
+
+			if ( ! in_array( $current_role, $allowed_roles, true ) ) {
+				$values['message'] = 'You do not have permission to view customer data.';
+				$values['success'] = 'NO';
+				wp_send_json( $values );
+				wp_die();
+			}
+
+			// Original logic
+			if ( isset( $_POST['post_user_id'] ) && ! empty( $_POST['post_user_id'] ) ) {
+				$user_value = sanitize_text_field( $_POST['post_user_id'] );
+				$user       = get_user_by( 'id', $user_value );
+				$phone_number = get_user_meta( $user_value, "billing_phone", true );
+				$company      = get_user_meta( $user_value, "billing_company", true );
+				$tax          = get_user_meta( $user_value, "billing_tax", true );
+				$first_name   = $user->first_name ?? '';
+				$last_name    = $user->last_name ?? '';
+				$theFullName  = trim( $first_name . ' ' . $last_name );
+				$email        = $user->user_email ?? '';
+
+				$customer_address = get_user_meta( $user_value, 'billing_address_1', true );
+				$customer_city    = get_user_meta( $user_value, 'billing_city', true );
+				$customer_zip     = get_user_meta( $user_value, 'billing_postcode', true );
+				$state            = get_user_meta( $user_value, 'billing_state', true );
+				$country          = get_user_meta( $user_value, 'billing_country', true );
+
 				$content = ( ! empty( $theFullName ) ) ? $theFullName . '<br>' : '';
-				
+
 				$eprow = ( ! empty( $email ) ) ? '<strong>E :</strong> ' . $email . ' ' : '';
 				$eprow .= ( ! empty( $phone_number ) ) ? '<strong>P :</strong> ' . $phone_number . '' : '';
 				$content .= ( ! empty( $eprow ) ) ? $eprow . '<br>' : '';
-		
+
 				$ctrow = ( ! empty( $company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' :</strong> ' . $company . ' ' : '';
 				$ctrow .= ( ! empty( $tax ) ) ? '<strong> ' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' :</strong> ' . $tax . '' : '';
 				$content .= ( ! empty( $ctrow ) ) ? $ctrow . '<br>' : '';
-		
-				if(!empty($customer_zip) || !empty($customer_city) || !empty($customer_address)) {
-					$content .= "<strong>".esc_html__("Address", "computer-repair-shop")." :</strong> ";
-		
-					$content .= ! empty( $customer_address ) ? $customer_address.", " : " ";
-					$content .= ! empty( $customer_city ) ? " ".$customer_city.", " : " ";
-					$content .= ! empty( $customer_zip ) ? $customer_zip.", " : " ";
-					$content .= ! empty( $state ) ? $state.", " : " ";
-					$content .= ! empty( $country ) ? $country : " ";
+
+				if ( ! empty( $customer_zip ) || ! empty( $customer_city ) || ! empty( $customer_address ) ) {
+					$content .= "<strong>" . esc_html__( "Address", "computer-repair-shop" ) . " :</strong> ";
+					$content .= ! empty( $customer_address ) ? $customer_address . ", " : "";
+					$content .= ! empty( $customer_city ) ? $customer_city . ", " : "";
+					$content .= ! empty( $customer_zip ) ? $customer_zip . ", " : "";
+					$content .= ! empty( $state ) ? $state . ", " : "";
+					$content .= ! empty( $country ) ? $country : "";
 				}
 
 				$values['message'] = $content;
@@ -5436,54 +5547,6 @@
 				$option_value = strtolower( $option_value );
 			}
 			return $option_value;
-		}
-	endif;
-
-	if ( ! function_exists( 'repairbuddy_booking_captcha_field' ) ) :
-		/**
-		 * Simple math captcha for booking form
-		 * Usage : repairbuddy_booking_captcha_field();
-		 */
-		function repairbuddy_booking_captcha_field() {
-			$num1 = rand(1, 9);
-			$num2 = rand(1, 9);
-			$answer = $num1 + $num2;
-
-			// Generate unique key for each form
-			$key = wp_generate_uuid4();
-			set_transient('repairbuddy_captcha_' . $key, $answer, 5 * MINUTE_IN_SECONDS);
-
-			$output = '<div class="repairbuddy-captcha-field">';
-			$output .= '<label for="repairbuddy_captcha_answer">'. esc_html__( 'Solve this to verify you are human', 'computer-repair-shop' ) .':</label>';
-			$output .= '<strong>' . esc_html($num1) . ' + ' . esc_html($num2) . ' = ?</strong><br>';
-			$output .= '<input type="text" name="repairbuddy_captcha_answer" id="repairbuddy_captcha_answer" required style="width:80px;background-color:#f1f1f1;padding:5px;border:1px solid #ddd;"> ';
-			$output .= '<input type="hidden" name="repairbuddy_captcha_key" value="' . esc_attr($key) . '">';
-			$output .= '</div>';
-
-			return $output;
-		}
-	endif;
-	
-	if ( ! function_exists( 'repairbuddy_verify_captcha_on_submit' ) ) :
-		/**
-		 * Verify captcha answer on form submission
-		 * Usage: Call this function on form submission handler
-		 * @return true|FALSE
-		 */ 
-		function repairbuddy_verify_captcha_on_submit() {
-			if ( empty( $_POST['repairbuddy_captcha_answer'] ) || empty( $_POST['repairbuddy_captcha_key'] ) ) {
-				return FALSE;
-			}
-
-			$key 		  = sanitize_text_field($_POST['repairbuddy_captcha_key']);
-			$saved_answer = get_transient('repairbuddy_captcha_' . $key);
-			// Delete the transient after checking
-			//delete_transient('repairbuddy_captcha_' . $key);
-
-			if ( ! $saved_answer || intval( $_POST['repairbuddy_captcha_answer'] ) !== intval( $saved_answer ) ) {
-				return FALSE;
-			}
-			return true;
 		}
 	endif;
 
@@ -5763,3 +5826,107 @@
 		}
 		add_action( 'wp_ajax_wcrb_update_job_status_consideration', 'wcrb_update_job_status_consideration' );
 	endif;
+
+	if ( ! function_exists( 'repairbuddy_booking_captcha_field' ) ) :
+		/**
+		 * Simple math captcha placeholder for booking form
+		 * Usage : repairbuddy_booking_captcha_field();
+		 */
+		function repairbuddy_booking_captcha_field() {
+			// Just output a placeholder div
+			$output = '<div id="repairbuddy-captcha-placeholder" class="repairbuddy-captcha-field">';
+			$output .= '<div class="captcha-loader">'. esc_html__( 'Loading security check...', 'computer-repair-shop' ) .'</div>';
+			$output .= '</div>';
+			
+			return $output;
+		}
+	endif;
+
+	if ( ! function_exists( 'repairbuddy_generate_captcha_ajax' ) ) :
+		/**
+		 * Generate captcha via AJAX
+		 */
+		function repairbuddy_generate_captcha_ajax() {
+			$num1 = rand(1, 9);
+			$num2 = rand(1, 9);
+			$answer = $num1 + $num2;
+
+			// Generate unique key for each form
+			$key = wp_generate_uuid4();
+			set_transient('repairbuddy_captcha_' . $key, $answer, 5 * MINUTE_IN_SECONDS);
+
+			$output = '<div class="repairbuddy-captcha-content">';
+			$output .= '<label for="repairbuddy_captcha_answer">'. esc_html__( 'Solve this to verify you are human', 'computer-repair-shop' ) .':</label>';
+			$output .= '<strong>' . esc_html($num1) . ' + ' . esc_html($num2) . ' = ?</strong><br>';
+			$output .= '<input type="text" name="repairbuddy_captcha_answer" id="repairbuddy_captcha_answer" required style="width:80px;background-color:#f1f1f1;padding:5px;border:1px solid #ddd;"> ';
+			$output .= '<input type="hidden" name="repairbuddy_captcha_key" value="' . esc_attr($key) . '">';
+			$output .= '<button type="button" class="refresh-captcha" style="margin-left:10px;padding:5px 10px;" title="'. esc_attr__('Refresh captcha', 'computer-repair-shop') .'">↻</button>';
+			$output .= '</div>';
+
+			wp_send_json_success(array(
+				'html' => $output,
+				'key' => $key
+			));
+		}
+	endif;
+
+	if ( ! function_exists( 'repairbuddy_verify_captcha_on_submit' ) ) :
+		/**
+		 * Verify captcha answer on form submission
+		 * Usage: Call this function on form submission handler
+		 * @return true|FALSE
+		 */ 
+		function repairbuddy_verify_captcha_on_submit() {
+			if ( empty( $_POST['repairbuddy_captcha_answer'] ) || empty( $_POST['repairbuddy_captcha_key'] ) ) {
+				return FALSE;
+			}
+
+			$key           = sanitize_text_field($_POST['repairbuddy_captcha_key']);
+			$saved_answer = get_transient('repairbuddy_captcha_' . $key);
+			
+			// Clean up old transient
+			delete_transient('repairbuddy_captcha_' . $key);
+
+			if ( ! $saved_answer || intval( $_POST['repairbuddy_captcha_answer'] ) !== intval( $saved_answer ) ) {
+				return FALSE;
+			}
+			return true;
+		}
+	endif;
+
+	// AJAX handlers
+	add_action('wp_ajax_repairbuddy_get_captcha', 'repairbuddy_generate_captcha_ajax');
+	add_action('wp_ajax_nopriv_repairbuddy_get_captcha', 'repairbuddy_generate_captcha_ajax');
+
+	// Optional: Add refresh captcha endpoint
+	add_action('wp_ajax_repairbuddy_refresh_captcha', 'repairbuddy_generate_captcha_ajax');
+	add_action('wp_ajax_nopriv_repairbuddy_refresh_captcha', 'repairbuddy_generate_captcha_ajax');
+
+	if ( ! function_exists( 'wcrb_current_user_role' ) ) :
+		function wcrb_current_user_role() {
+			$current_user = wp_get_current_user();
+			$roles = ( array ) $current_user->roles;
+			return ! empty( $roles ) ? $roles[0] : '';
+		}
+	endif;
+
+	if (!function_exists('wcrb_get_users_table')) {
+        function wcrb_get_users_table() {
+            global $wpdb;
+            
+            // In multisite, users table is shared (wp_users without blog prefix)
+            if (is_multisite()) {
+                return $wpdb->base_prefix . 'users';
+            }
+            
+            // In single site, it's the regular prefix + users
+            return $wpdb->prefix . 'users';
+        }
+    }
+
+	if ( ! function_exists( 'wcrb_admin_email' ) )
+	{
+		function wcrb_admin_email( $return = '' ) {
+			return ( empty( get_option( 'computer_repair_email' ) ) ) ? get_option( 'admin_email' ) : get_option( 'computer_repair_email' );
+		}
+	}

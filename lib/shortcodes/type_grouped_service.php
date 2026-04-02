@@ -145,127 +145,22 @@ if ( ! function_exists( 'WCRB_TYPE_GROUPED_SERVICE' ) ) {
 
         //The Customer Information.
         $content .= '<div class="wc_rb_mb_section wc_rb_mb_customer displayNone">';
+        if ( is_single() && 'rep_services' != get_post_type() ) {
+            $object_id = get_queried_object_id();
+            $content .= '<input type="hidden" id="loadDirectCustomer" name="wc_rb_select_service" value="' . $object_id . '">';
+        }
         $content .= '<div class="wc_rb_mb_head"><h2>' . esc_html__( 'Customer Information', 'computer-repair-shop' ) . '</h2></div>';
         
-        $content .= '<div class="wc_rb_mb_body final_customer_message grid-container fluid">';
+        $content .= '<div class="wcrb_container wc_rb_mb_body final_customer_message grid-container fluid">';
 
-        $user = '';
-        $customer_id = '';
-        if ( is_user_logged_in() ) {
-            $customer_id = get_current_user_id();
-            $customer_id = ( isset( $_GET['customer'] ) && ! empty( $_GET['customer'] ) ) ? sanitize_text_field( wp_unslash( $_GET['customer'] ) ) : $customer_id;
-            $user = get_user_by( 'id', $customer_id );
-        }
-        $user_email  =  ( ! empty( $user ) ) ? $user->user_email : '';
-        $first_name  =  ( ! empty( $user ) ) ? $user->first_name : '';
-        $last_name   =  ( ! empty( $user ) ) ? $user->last_name : '';
-
-        $customer_phone  	= ( ! empty( $customer_id )) ? get_user_meta( $customer_id, 'billing_phone', true) : '';
-        $customer_city 		= ( ! empty( $customer_id )) ? get_user_meta( $customer_id, 'billing_city', true) : '';
-        $customer_zip		= ( ! empty( $customer_id )) ? get_user_meta( $customer_id, 'billing_postcode', true) : '';
-        $customer_address 	= ( ! empty( $customer_id )) ? get_user_meta( $customer_id, 'billing_address_1', true) : '';
-        $customer_company	= ( ! empty( $customer_id )) ? get_user_meta( $customer_id, 'billing_company', true) : '';
-        $billing_tax    	= ( ! empty( $customer_id )) ? get_user_meta( $customer_id, 'billing_tax', true) : '';
-
-        $content .= '<div class="grid-x grid-margin-x">';
-        $content .= '<div class="medium-6 cell">';
-        
-        $content .= '<label>'.esc_html__("First Name", "computer-repair-shop")." (*)";
-        $content .= '<input type="text" name="firstName" value="' . esc_html( $first_name ) . '" id="firstName" required class="form-control login-field" value="" placeholder="">';
-        $content .= '</label>';
-         
-        $content .= '</div><!-- column Ends /-->';
-        $content .= '<div class="medium-6 cell">';
-    
-        $content .= '<label>'.esc_html__("Last Name", "computer-repair-shop")." (*)";
-        $content .= '<input type="text" name="lastName" value="' . esc_html( $last_name ) . '" id="lastName" required class="form-control login-field" placeholder="">';
-        $content .= '</label>';
-         
-        $content .= '</div><!-- column Ends /-->';  
-        $content .= '</div><!-- grid-x ends /-->';
-    
-        $content .= '<div class="grid-x grid-margin-x">';
-        $content .= '<div class="medium-6 cell">';
-    
-        $content .= '<label>'.esc_html__("Email", "computer-repair-shop")." (*)";
-        $content .= '<input type="email" name="userEmail" id="userEmail" value="' .esc_html( $user_email ). '" required class="form-control login-field" placeholder="">';
-        $content .= '</label>';
-         
-        $content .= '</div><!-- column Ends /-->';
-        $content .= '<div class="medium-6 cell">';
-    
-        $content .= '<label>'.esc_html__("Phone number", "computer-repair-shop");
-        $content .= '<input type="text" name="phoneNumber_ol" value="' . esc_html( $customer_phone ) . '" class="form-control login-field" placeholder="">';
-        $content .= '</label>';
-         
-        $content .= '</div><!-- column Ends /-->';  
-        $content .= '</div><!-- grid-x ends /-->';
-    
-        $content .= '<div class="grid-x grid-margin-x">';
-        $content .= '<div class="medium-6 cell">';
-    
-        $content .= '<label>'.esc_html__("City", "computer-repair-shop");
-        $content .= '<input type="text" name="userCity" value="' . esc_html( $customer_city ) . '" class="form-control login-field" placeholder="">';
-        $content .= '</label>';
-         
-        $content .= '</div><!-- column Ends /-->';
-        $content .= '<div class="medium-6 cell">';
-
-        $content .= '<label>'.esc_html__("Postal Code", "computer-repair-shop");
-        $content .= '<input type="text" name="postalCode" value="' . esc_html( $customer_zip ) . '" class="form-control login-field" placeholder="">';
-        $content .= '</label>';
-         
-        $content .= '</div><!-- column Ends /-->';  
-        $content .= '</div><!-- grid-x ends /-->';
-
-        $content .= '<div class="grid-x grid-margin-x">';
-        $content .= '<div class="medium-6 cell">';
-
-        $content .= '<label>'.esc_html__("Company", "computer-repair-shop");
-        $content .= '<input type="text" name="userCompany" value="' . esc_html( $customer_company ) . '" class="form-control login-field" placeholder="">';
-        $content .= '</label>';
-        
-        $content .= '</div><!-- column Ends /-->';
-
-        $content .= '<div class="medium-6 cell">';
-
-        $content .= '<label>'.esc_html__("Tax ID", "computer-repair-shop");
-        $content .= '<input type="text" name="billing_tax" value="' . esc_html( $billing_tax ) . '" class="form-control login-field" placeholder="">';
-        $content .= '</label>';
-        
-        $content .= '</div><!-- column Ends /-->';
-
-        $content .= '<div class="medium-12 cell">';
-
-        $content .= '<label>'.esc_html__("Address", "computer-repair-shop");
-        $content .= '<input type="text" name="userAddress" value="' . esc_html( $customer_address ) . '" class="form-control login-field" placeholder="">';
-        $content .= '</label>';
-        
-        $content .= '</div><!-- column Ends /-->';  
-        $content .= '</div><!-- grid-x ends /-->';
-    
-        $content .= '<div class="grid-x grid-margin-x">';
-        $content .= '<div class="medium-12 cell">';
-
-        $content .= '<label>'.esc_html__("Job Details", "computer-repair-shop")." (*)";
-        $content .= '<textarea name="jobDetails" required class="form-control login-field" placeholder=""></textarea>';
-        $content .= '</label>';
+        //New Customer Fields... 
+        $args = array();
+        $args['display'] = 'block';
+        $content .= wcrb_generate_customer_details_section( $args );
         $content .= '<input type="hidden" name="form_type" value="wc_rb_booking_form" />';
 
-        $content .= '</div><!-- column Ends /-->';  
-        $content .= '</div><!-- grid-x ends /-->';
-
-        $content .= apply_filters( 'rb_ms_store_booking_options', '' );
-
-        $content .= '<div class="attachmentserror"></div><div class="jobAttachments displayNone" id="jobAttachments"></div>';
-        $content .= '<label for="reciepetAttachment" class="button button-primary">' . esc_html__( 'Attach Files', 'computer-repair-shop' ) . '</label>
-                    <input type="file" id="reciepetAttachment" name="reciepetAttachment" data-security="'. esc_attr( wp_create_nonce( 'file_security' ) ) .'" class="show-for-sr">';
-
-        $content .= wc_rb_gdpr_acceptance_link_generate();
-        $content .= repairbuddy_booking_captcha_field();
-        $content .= '<input type="submit" class="button button-primary primary" value="' . esc_html__( 'Submit Request!', "computer-repair-shop").'" />';
-        $content .= '<div class="booking_message"></div>';
         $content .= '</div><!-- body ends /-->';
+        $content .= '<div class="booking_message"></div>';
 
         $content .= '</div>';
 

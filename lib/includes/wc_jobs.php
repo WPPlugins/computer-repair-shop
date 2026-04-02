@@ -99,6 +99,28 @@
 			'high' 
 		);
 
+		$current_role = wcrb_current_user_role();
+
+        if ( $current_role == 'administrator' || $current_role == 'store_manager' ) {
+			add_meta_box(
+				'wcrb_job_expenses',
+				esc_html__( 'Job Expenses', 'computer-repair-shop' ),
+				'wcrb_render_job_expenses_metabox',
+				'rep_jobs',
+				'advanced',
+				'high'
+			);
+		}
+		// Add Appointment metabox to Job post type
+		add_meta_box(
+			'wcrb_job_appointments',
+			esc_html__('Appointments', 'computer-repair-shop'),
+			'wcrb_render_job_appointments_metabox',
+			'rep_jobs',
+			'advanced',
+			'high'
+		);
+
 		add_meta_box( 
 			'wc_job_hisotry_box', 
 			esc_html__( 'Job History', 'computer-repair-shop' ), 
@@ -133,6 +155,14 @@
 
 		$content = '';
 		$content .= '<div class="wcrb_order_ID"><span class="wcrb_label">' . esc_html__( 'Order ID', 'computer-repair-shop' ) . '</span><span class="wcrb_id">' . esc_attr( $_job_id ) . '</span></div>';
+
+		$_warranty_claim = get_post_meta( $post->ID, '_wcrb_order_type_select', true );
+		$_warranty_label = get_post_meta( $post->ID, 'wcrb_warranty_claim_label', true );
+
+		if ( $_warranty_claim == 'claim' ) {
+			$_warranty_label = ( empty( $_warranty_label ) ) ? esc_html__( 'Warranty Claim', 'computer-repair-shop' ) : $_warranty_label;
+			$content .= '<div class="wcrb_order_ID warranty_label text-center">' . esc_html__( $_warranty_label, 'computer-repair-shop' ) . '</div>';
+		}
 
 		$_priority = get_post_meta( $post->ID, '_wc_job_priority', true );
 		if ( empty( $_priority ) ) {
@@ -204,14 +234,26 @@
 					</tr>';
 		
 		$content .= '<tr class="color-orange">
-					<th>' . esc_html__( 'Received', 'computer-repair-shop' ) . '</th>
-					<td class="wc_jobs_payments_total">(<span class="amount">0.00</span>)</td>
-				</tr>';	
+						<th>' . esc_html__( 'Received', 'computer-repair-shop' ) . '</th>
+						<td class="wc_jobs_payments_total">(<span class="amount">0.00</span>)</td>
+					</tr>';	
 		
 		$content .= '<tr class="balance_total_row color-orange">
-				<th>'.esc_html__("Balance", "computer-repair-shop").'</th>
-				<td class="wc_grandtotal_balance"><span class="amount">0.00</span></td>
-			</tr>';
+						<th>'.esc_html__("Balance", "computer-repair-shop").'</th>
+						<td class="wc_grandtotal_balance"><span class="amount">0.00</span></td>
+					</tr>';
+
+		$_therole = wcrb_current_user_role();
+		if ( $_therole == 'administrator' || $_therole == 'store_manager' ) :
+
+			$expense_manager = WC_CR_Expense_Manager::getInstance();
+			$expense_total   = $expense_manager->get_job_expense_total( $post->ID );
+			$content .= '<tr><td colspan="2"></tr></tr><tr class="expense_total_row color-orange">
+							<th>'.esc_html__("Job Expenses", "computer-repair-shop").'</th>
+							<td class="wc_job_expense_total"><span class="amount">'. wc_cr_currency_format( $expense_total ) .'</span></td>
+						</tr>';					
+		endif;
+					
 		$content .= '</table>';
 		
 		$content .= '<div class="two-equal-buttons">';
@@ -248,6 +290,14 @@
 		$content .= '</select></label>';
 
 		$content .= wcrb_job_priority_options( 'select', $post->ID, 'normal' );
+
+		//Claim or not claim
+		$content .= '<label for="wcrb_order_type_select"><strong>';
+		$content .= esc_html__( 'Order Type', 'computer-repair-shop' ) . '</strong>';
+		$content .= '<select name="wcrb_order_type_select" id="wcrb_order_type_select">';
+		$content .= '<option value="job" ' . ( $_warranty_claim == 'job' ? 'selected' : '' ) . '>' . esc_html__( 'Repair Job', 'computer-repair-shop' ) . '</option>';
+		$content .= '<option value="claim" ' . ( $_warranty_claim == 'claim' ? 'selected' : '' ) . '>' . esc_html__( 'Warranty Claim', 'computer-repair-shop' ) . '</option>';
+		$content .= '</select></label>';
 		$content .= '</div>';
 		
 		$wc_file_attachment_in_job = get_option( 'wc_file_attachment_in_job' );
@@ -286,8 +336,23 @@
 		$content .= '<a target="_blank" href="admin.php?page=wc_computer_repair_print&print_type=repair_ticket&order_id=' . esc_attr( $post->ID ) . '" class="button success button-primary button-large" style="color:#FFF;margin-left:6px;" id="printRepairOrder">' . esc_html__( 'Print Ticket', 'computer-repair-shop' ) . '</a>';
 		$content .= "</div>";
 
+		$signature_generator = get_option( 'wc_rb_my_account_page_id' );
+		$signature_gen_link = '';
+		if ( ! empty( $signature_generator ) ) {
+			$page_url = get_the_permalink( $signature_generator );
+
+			$array_ar = array(
+				'screen' => 'signature_request',
+				'signature_link_generator' => 'yes',
+				'job_id' => esc_attr( $post->ID ),
+				'case_number' => esc_html( get_post_meta( $post->ID, "_case_number", true ) )
+			);
+			$signature_gen_link = add_query_arg( $array_ar, $page_url );
+		}
+
 		$content .= ' <a id="emailcustomer" style="color:#FFF;width:100%;margin-bottom:15px;" class="button button-primary button-large" target="_blank" href="admin.php?page=wc_computer_repair_print&order_id=' . $post->ID . '&dl_pdf=yes">'.esc_html__("Download Invoice", "computer-repair-shop").'</a>';
-		$content .= ' <a id="emailcustomer" style="color:#FFF;width:100%;" class="button success button-primary button-large" target="_blank" href="admin.php?page=wc_computer_repair_print&order_id='.$post->ID.'&email_customer=yes">'.esc_html__("Email Customer", "computer-repair-shop").'</a>';
+		$content .= ' <a id="emailcustomer" style="color:#FFF;width:100%;margin-bottom:15px;" class="button success button-primary button-large" target="_blank" href="admin.php?page=wc_computer_repair_print&order_id='.$post->ID.'&email_customer=yes">'.esc_html__("Email Customer", "computer-repair-shop").'</a>';
+		$content .= ' <a style="color:#FFF;width:100%;" class="button success button-secondary button-large" target="_blank" href="'. esc_url( $signature_gen_link ) .'">'. esc_html__( 'Generate Signature Request', 'computer-repair-shop' ) .'</a>';
 		$content .= "</div>";
 
 		$allowedHTML = wc_return_allowed_tags(); 
@@ -399,11 +464,11 @@
 
 		$content .= '<div class="cell small-12 medium-6 large-6">'; //Column Ends
 		
-		$content .= '<label>' . esc_html__('Job Details', 'computer-repair-shop');
+		$content .= '<label>' . esc_html__( 'Job Details / Customer Notes', 'computer-repair-shop' );
 		
 		$job_details = get_post_meta($post->ID, "_case_detail", true);
 		
-		$content .= '<textarea name="case_detail" rows="4" placeholder="'.esc_html__("Enter details about job.", "computer-repair-shop").'">'.$job_details.'</textarea>';
+		$content .= '<textarea name="case_detail" rows="4" placeholder="'.esc_html__("Describe the problem, symptoms, or any special instructions.", "computer-repair-shop").'">'.$job_details.'</textarea>';
 		$content .= '</label>';
 
 		$content .= '</div></div>'; //End column and row
@@ -552,7 +617,7 @@
 							<a class="delme delmeextrafield" data-value="'. esc_attr( $post->ID ) .'" recordid="'. esc_attr( $counter ) .'" href="#" title="Remove row">
 							<span class="dashicons dashicons-trash"></span></a>' . $dateTime . '</td>';
 				$content .= '<td>' . $label . '</td>';
-				if ( $type == 'file' ) {
+				if ( $type == 'file' || $type == 'signature' ) {
 					$detail = '<a href="' . esc_url( $detail ) . '" target="_blank">' . $detail . '</a>';
 				}
 				$content .= '<td>' . $description . '</td>';
@@ -828,7 +893,10 @@
 						<button data-job-id="'.$post->ID.'" 
 						data-type="submit-wc-cr-history" type="button" 
 						class="button button-primary button-small">'.esc_html__("Add log", "computer-repair-shop").'</button>
-					</p></div></div>';
+					</p>
+					<!-- Add nonce field -->
+					'. wp_nonce_field( 'wc_computer_repair_mb_nonce', 'theNonce', true, false ) .'
+					</div></div>';
 		endif;
 
 		$allowedHTML = wc_return_allowed_tags(); 
@@ -842,7 +910,18 @@
 			'job_id' => $post->ID,
 			'print_head' => 'YES',
 		);
-		$return_payment_rows = '<div class="wrapperfor_payments table-scroll" id="payments_received_INjob"><div id="paymentstatusmessage"></div>' . $PAYMENT_STATUS_OBJ->list_the_payments( $args ) . '</div>';
+
+		$return_payment_rows = '<div class="wcRbJob_services_wrap"><a href="https://youtu.be/yr-QopDFY3o" target="_blank" class="wcrbhelpfulvideo-job" title="Payments tutorial">';
+		$return_payment_rows .= '<img src="'. esc_url( WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/icons/video-help.png' ) .'" />';
+		$return_payment_rows .= '</a>';
+
+		$return_payment_rows .= '<h3 class="paymentsh3">';
+		$return_payment_rows .= apply_filters( 'wc_rb_jobs_action_payments', $post->ID );
+		$return_payment_rows .= '</h3>';
+
+		$return_payment_rows .= '<div class="wrapperfor_payments table-scroll" id="payments_received_INjob">
+									<div id="paymentstatusmessage"></div>' . $PAYMENT_STATUS_OBJ->list_the_payments( $args ) . '</div>';
+		$return_payment_rows .= '</div>';
 
 		$allowedHTML = wc_return_allowed_tags(); 
 		echo wp_kses( $return_payment_rows, $allowedHTML );
@@ -885,11 +964,6 @@
 
 		$wc_device_label         = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 		$wc_device_id_imei_label = ( empty( get_option( 'wc_device_id_imei_label' ) ) ) ? esc_html__( 'ID/IMEI', 'computer-repair-shop' ) : get_option( 'wc_device_id_imei_label' );
-
-		if ( isset( $_POST['technician'] ) ) {
-			$WCRB_TIME_MANAGEMENT = WCRB_TIME_MANAGEMENT::getInstance();
-			$WCRB_TIME_MANAGEMENT->wcrb_update_job_technicians( $post_id, $_POST['technician'] );
-		}
 		
 		//Form PRocessing
 		$submission_values = array (
@@ -906,6 +980,7 @@
 								'wc_job_file',
 								'wc_payment_status',
 								'wc_job_priority',
+								'wcrb_order_type_select',
 								'can_review_it'
 							);
 
@@ -1295,6 +1370,15 @@
 				
 				wc_cr_send_customer_update_email( $post_id );
 			}
+
+			//Signature request
+			$WCRB_SIGNATURE_WORKFLOW = WCRB_SIGNATURE_WORKFLOW::getInstance();
+			$WCRB_SIGNATURE_WORKFLOW->send_signature_request( $new_job_status, $post_id );
+		}
+
+		if ( isset( $_POST['technician'] ) ) {
+			$WCRB_TIME_MANAGEMENT = WCRB_TIME_MANAGEMENT::getInstance();
+			$WCRB_TIME_MANAGEMENT->wcrb_update_job_technicians( $post_id, $_POST['technician'] );
 		}
 	}
 	add_action( 'save_post', 'wc_jobs_features_save_box' );
@@ -1765,7 +1849,7 @@
 	 * @since 3.0
 	 * @return void
 	 */
-	if(!function_exists("wc_filter_jobs_by_status_query")):
+	if ( ! function_exists( "wc_filter_jobs_by_status_query" ) ) :
 		function wc_filter_jobs_by_status_query( $query ) {
 			global $pagenow;
 			$type = 'rep_jobs';
@@ -1879,3 +1963,778 @@
 		}
 		add_filter( 'parse_query', 'wc_filter_jobs_by_status_query');
 	endif;
+
+	function wcrb_render_job_expenses_metabox( $post ) {
+		$current_role = wcrb_current_user_role();
+
+        if ( $current_role != 'administrator' && $current_role != 'store_manager' ) {
+            return;
+        }
+
+		$expense_manager = WC_CR_EXPENSE_MANAGEMENT();
+		// Get filters
+		$limit          = -1;
+		
+		$job_id = ( isset( $_GET['post'] ) && ! empty( $_GET['post'] ) ) ? sanitize_text_field( $_GET['post'] ) : '';
+		if ( empty( $job_id ) ) {
+			return;
+		}
+		// Get expenses
+		$args = array(
+			'limit'  => $limit,
+			'job_id' => $job_id
+		);
+		
+		$expenses_data  = $expense_manager->get_expenses( $args );
+		$expenses       = $expenses_data['expenses'];
+		$total_expenses = $expenses_data['total'];
+
+		$content = '';
+		add_filter( 'admin_footer', 'wcrb_add_expense_modal_backend' );
+		//Request History
+		$content .= '<div class="wcRbJob_services_wrap">';
+		
+		$content .= '<a href="https://youtu.be/P6DJeiANu1s" target="_blank" class="wcrbhelpfulvideo-job" title="Expense module tutorial">';
+		$content .= '<img src="'. esc_url( WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/icons/video-help.png' ) .'" />';
+		$content .= '</a>';
+		
+		$content .= '<h3>' . esc_html__( 'Job Expenses', 'computer-repair-shop' );
+		$content .= '<a class="button button-primary button-small float-right" 
+			data-open="addExpenseModal" 
+			aria-haspopup="true" tabindex="0">' . esc_html__( 'Add Expense', 'computer-repair-shop' ) . '</a>';
+		$content .= '</h3>';
+
+		$content .= '<div class="request_feedback_message"></div>';
+
+		$content .= '<div class="grid-x grid-margin-x">';
+		$content .= '<div class="cell small-12" id="reloadExpensesTable">';
+		
+		$content .= '<table class="grey-bg wc_table">
+						<thead>
+							<th class="ps-4">' . esc_html__('ID', 'computer-repair-shop') . '</th>
+							<th>' . esc_html__('Date', 'computer-repair-shop') . '</th>
+							<th>' . esc_html__('Category', 'computer-repair-shop') . '</th>
+							<th>' . esc_html__('Description', 'computer-repair-shop') . '</th>
+							<th>' . esc_html__('Amount', 'computer-repair-shop') . '</th>
+							<th>' . esc_html__('Tax', 'computer-repair-shop') . '</th>
+							<th>' . esc_html__('Total', 'computer-repair-shop') . '</th>
+							<th>' . esc_html__('Payment', 'computer-repair-shop') . '</th>
+							<th>' . esc_html__('Method', 'computer-repair-shop') . '</th>
+							<th>' . esc_html__('Status', 'computer-repair-shop') . '</th>
+							<th>' . esc_html__('By', 'computer-repair-shop') . '</th>
+							<th>' . esc_html__('Actions', 'computer-repair-shop') . '</th>
+						</thead>';
+						
+		$content .= '<tbody>';
+
+		if ( empty( $expenses ) ) {
+
+			$content .= '<tr>
+							<td colspan="11" class="text-center py-4">
+								<div class="text-muted">
+									<p>' . esc_html__( 'No expenses found', 'computer-repair-shop' ) . '</p>
+								</div>
+							</td>
+						</tr>';
+
+		} else {
+
+			foreach ( $expenses as $expense ) {
+
+				$user_info = get_userdata( $expense->created_by );
+				$created_by = $user_info ? trim( $user_info->first_name . ' ' . $user_info->last_name ) : '';
+
+				$payment_status_labels = $expense_manager->get_payment_statuses();
+				$status_class = array(
+					'paid'    => 'success',
+					'pending' => 'warning',
+					'partial' => 'info',
+					'overdue' => 'danger'
+				);
+
+				$content .= '<tr>';
+
+				$content .= '<td class="ps-4"><strong>#' . esc_html( $expense->expense_number ) . '</strong></td>';
+				$content .= '<td>' . esc_html( date_i18n( get_option( 'date_format' ), strtotime( $expense->expense_date ) ) ) . '</td>';
+
+				$content .= '<td><span class="badge" style="background-color:' . esc_attr( $expense->color_code ) . '">';
+				$content .= esc_html( $expense->category_name ) . '</span></td>';
+
+				$content .= '<td>' . esc_html( wp_trim_words( $expense->description, 30 ) );
+
+				if ( $expense->receipt_number ) {
+					$content .= '<br><small class="text-muted">' .
+						sprintf( esc_html__( 'Receipt: %s', 'computer-repair-shop' ), esc_html( $expense->receipt_number ) ) .
+					'</small>';
+				}
+
+				if ( $expense->job_id ) {
+					$jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+					$job_data = $jobs_manager->get_job_display_data( $expense->job_id );
+					$job_label = $job_data['formatted_job_number'] ?? $expense->job_id;
+
+					$content .= '<br><small class="text-muted">' .
+									sprintf( esc_html__( 'Job ID: %s', 'computer-repair-shop' ), esc_html( $job_label ) ) .
+								'</small>';
+				}
+
+				$content .= '</td>';
+
+				$content .= '<td><strong>' . wc_cr_currency_format( $expense->amount ) . '</strong></td>';
+				$content .= '<td>' . wc_cr_currency_format( $expense->tax_amount ) . '</td>';
+				$content .= '<td><input type="hidden" name="expense_for_job[]" value="'. esc_html( $expense->total_amount ) .'" /><strong class="text-primary">' . wc_cr_currency_format( $expense->total_amount ) . '</strong></td>';
+
+				$content .= '<td><span class="badge bg-' . esc_attr( $status_class[ $expense->payment_status ] ?? 'secondary' ) . '">';
+				$content .= esc_html( $payment_status_labels[ $expense->payment_status ] ?? $expense->payment_status ) . '</span></td>';
+
+				$content .= '<td>' . esc_html( $expense->payment_method ) . '</td>';
+
+				$content .= '<td><span class="badge bg-' . ( $expense->status === 'active' ? 'success' : 'secondary' ) . '">';
+				$content .= esc_html( $expense->status ) . '</span></td>';
+
+				$content .= '<td>' . esc_html( $created_by ) . '</td>';
+				$_myaccount_page = get_option('wc_rb_my_account_page_id');
+				$theurl = get_permalink( $_myaccount_page );
+				$theurl = add_query_arg( array( 'screen' => 'expenses' ), $theurl );
+
+				// Actions
+				$content .= '<td>
+								<div class="actionswrapperjobs">
+									<a title="'. esc_html__( 'Print Appointment' ) .'" target="_blank" href="'. esc_url( $theurl ) .'">
+										<span class="dashicons dashicons-printer"></span>
+									</a>
+									<a title="'. esc_html__( 'View Appointment' ) .'" target="_blank" href="'. esc_url( $theurl ) .'">
+										<span class="dashicons dashicons-visibility"></span>
+									</a>
+								</div>
+							</td>';
+
+				$content .= '</tr>';
+			} //Endforeach
+		}
+
+		$content .= '</tbody>';
+					 
+	 	$content .= '</table></div></div></div>';
+
+		$allowedHTML = wc_return_allowed_tags(); 
+		echo wp_kses( $content, $allowedHTML );
+	}
+
+	function wcrb_add_expense_modal_backend() {
+		// Get categories for dropdown
+		$expense_manager  = WC_CR_EXPENSE_MANAGEMENT();
+	    $categories 	  = $expense_manager->get_categories();
+		$payment_methods  = $expense_manager->get_payment_methods();
+	    $payment_statuses = $expense_manager->get_payment_statuses();
+
+		$job_id = ( isset( $_GET['post'] ) && ! empty( $_GET['post'] ) ) ? sanitize_text_field( $_GET['post'] ) : '';
+		if ( empty( $job_id ) ) {
+			return;
+		}
+		?>
+		<!-- Modal for Post Entry /-->
+		<div class="small reveal" id="addExpenseModal" data-reveal>
+			<h2><?php echo esc_html__( 'Add Expense', 'computer-repair-shop' ); ?></h2>
+			<div class="addexpense-form-message"></div>
+
+				<form id="addExpenseForm" method="post">
+					<input type="hidden" name="action" value="wcrb_add_expense">
+					<input type="hidden" name="job_id" value="<?php echo esc_attr( $job_id ); ?>" />
+					<input type="hidden" name="nonce" value="<?php echo wp_create_nonce( 'wcrb_expense_nonce' ); ?>">
+					
+					<div class="grid-x grid-margin-x">
+						<div class="cell medium-6">
+							<label for="expense_date" class="form-label">
+								<?php esc_html_e('Date *', 'computer-repair-shop'); ?>
+							</label>
+							<input type="date" class="form-control" id="expense_date" 
+									name="expense_date" value="<?php echo date('Y-m-d'); ?>" required>
+						</div>
+						<div class="cell medium-6">
+							<label for="category_id" class="form-label">
+								<?php esc_html_e('Category *', 'computer-repair-shop'); ?>
+							</label>
+							<select class="form-select" id="category_id" name="category_id" required>
+								<option value=""><?php esc_html_e('Select Category', 'computer-repair-shop'); ?></option>
+								<?php foreach ($categories as $category): ?>
+									<option value="<?php echo $category->category_id; ?>">
+										<?php echo esc_html($category->category_name); ?>
+									</option>
+								<?php endforeach; ?>
+							</select>
+						</div>
+						<div class="cell medium-12">
+							<label for="description" class="form-label">
+								<?php esc_html_e('Description *', 'computer-repair-shop'); ?>
+							</label>
+							<textarea class="form-control" id="description" name="description" 
+										rows="2" required></textarea>
+						</div>
+						<div class="cell medium-4">
+							<label for="amount" class="form-label">
+								<?php esc_html_e('Amount *', 'computer-repair-shop'); ?>
+							</label>
+							<div class="input-group">
+								<span class="input-group-text"><?php echo return_wc_rb_currency_symbol(); ?></span>
+								<input type="number" class="form-control" id="amount" 
+										name="amount" step="0.01" min="0" required>
+							</div>
+						</div>
+						<div class="cell medium-4">
+							<label for="payment_method" class="form-label">
+								<?php esc_html_e('Payment Method', 'computer-repair-shop'); ?>
+							</label>
+							<select class="form-select" id="payment_method" name="payment_method">
+								<option value=""><?php esc_html_e('Select Method', 'computer-repair-shop'); ?></option>
+								<?php foreach ($payment_methods as $key => $label): ?>
+									<option value="<?php echo esc_attr($key); ?>">
+										<?php echo esc_html($label); ?>
+									</option>
+								<?php endforeach; ?>
+							</select>
+						</div>
+						<div class="cell medium-4">
+							<label for="payment_status" class="form-label">
+								<?php esc_html_e('Payment Status', 'computer-repair-shop'); ?>
+							</label>
+							<select class="form-select" id="payment_status" name="payment_status">
+								<?php foreach ($payment_statuses as $key => $label): ?>
+									<option value="<?php echo esc_attr($key); ?>" 
+										<?php selected($key, 'paid'); ?>>
+										<?php echo esc_html($label); ?>
+									</option>
+								<?php endforeach; ?>
+							</select>
+						</div>
+						<div class="cell medium-6">
+							<label for="receipt_number" class="form-label">
+								<?php esc_html_e('Receipt Number', 'computer-repair-shop'); ?>
+							</label>
+							<input type="text" class="form-control" id="receipt_number" 
+									name="receipt_number">
+						</div>
+						<div class="cell medium-6">
+							<label for="expense_type" class="form-label">
+								<?php esc_html_e('Expense Type', 'computer-repair-shop'); ?>
+							</label>
+							<select class="form-select" id="expense_type" name="expense_type">
+								<?php 
+								$expense_types = $expense_manager->get_expense_types();
+								foreach ($expense_types as $key => $label): ?>
+									<option value="<?php echo esc_attr($key); ?>">
+										<?php echo esc_html($label); ?>
+									</option>
+								<?php endforeach; ?>
+							</select>
+						</div>
+						<div class="cell medium-6">
+							<button class="button button-primary" type="submit"><?php echo esc_html__( 'Add Expense', 'computer-repair-shop' ); ?></button>
+						</div>
+					</div>
+				</form>
+		    <button class="close-button" data-close="" aria-label="Close modal" type="button">
+				<span aria-hidden="true">×</span>
+			</button>
+		</div>
+		<?php
+	}
+
+	function wcrb_render_job_appointments_metabox( $post ) {
+		$current_role = wcrb_current_user_role();
+
+		if ($current_role != 'administrator' && $current_role != 'store_manager' && $current_role != 'technician') {
+			return;
+		}
+
+		$appointment_manager = WC_CR_APPOINTMENTS_MANAGEMENT();
+		$job_id = $post->ID;
+		
+		// Get appointments for this job
+		$args = array(
+			'job_id' => $job_id,
+			'limit'  => -1,
+			'orderby' => 'appointment_datetime',
+			'order'   => 'DESC'
+		);
+		
+		$appointments_data 	= $appointment_manager->get_appointments($args);
+		$appointments 		= $appointments_data['appointments'];
+		$total_appointments = $appointments_data['total'];
+
+		$content = '';
+		add_filter('admin_footer', 'wcrb_add_appointment_modal_backend');
+		
+		// Appointment metabox content
+		$content .= '<div class="wcRbJob_appointments_wrap wcRbJob_services_wrap">';
+		
+		// Helpful video link (optional)
+		//$content .= '<a href="https://youtu.be/your-appointment-tutorial" target="_blank" class="wcrbhelpfulvideo-job" title="Appointment module tutorial">';
+		//$content .= '<img src="'. esc_url(WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/icons/video-help.png') .'" />';
+		//$content .= '</a>';
+		
+		// Header with Add Appointment button
+		$content .= '<h3>' . esc_html__( 'Appointments', 'computer-repair-shop' );
+		$content .= '<a class="button button-primary button-small float-right" data-open="addJobAppointmentModal" aria-haspopup="true" tabindex="0">' . esc_html__( 'Add Appointment', 'computer-repair-shop' ) . '</a>';
+		$content .= '</h3>';
+
+		$content .= '<div class="request_feedback_message"></div>';
+
+		$content .= '<div class="grid-x grid-margin-x">';
+		$content .= '<div class="cell small-12" id="reloadAppointmentsTable">';
+
+		// Appointments table
+		$content .= '<table class="grey-bg wc_table">
+						<thead>
+							<th class="ps-4">' . esc_html__( 'ID', 'computer-repair-shop' ) . '</th>
+							<th>' . esc_html__( 'Date & Time', 'computer-repair-shop' ) . '</th>
+							<th>' . esc_html__( 'Customer', 'computer-repair-shop' ) . '</th>
+							<th>' . esc_html__( 'Type', 'computer-repair-shop' ) . '</th>
+							<th>' . esc_html__( 'Technician', 'computer-repair-shop' ) . '</th>
+							<th>' . esc_html__( 'Duration', 'computer-repair-shop' ) . '</th>
+							<th>' . esc_html__( 'Status', 'computer-repair-shop' ) . '</th>
+							<th>' . esc_html__( 'Created By', 'computer-repair-shop' ) . '</th>
+							<th>' . esc_html__( 'Actions', 'computer-repair-shop' ) . '</th>
+						</thead>';
+		$content .= '<tbody>';
+
+		if ( empty( $appointments ) ) {
+			$content .= '<tr>
+							<td colspan="9" class="text-center py-4">
+								<div class="text-muted">
+									<p>' . esc_html__('No appointments found', 'computer-repair-shop') . '</p>
+								</div>
+							</td>
+						</tr>';
+		} else {
+			$appointment_types = $appointment_manager->get_appointment_types();
+			$appointment_statuses = $appointment_manager->get_appointment_statuses();
+			$appointment_colors = $appointment_manager->get_appointment_type_colors();
+			
+			$status_class = array(
+				'scheduled'   => 'secondary',
+				'confirmed'   => 'primary',
+				'in_progress' => 'info',
+				'completed'   => 'success',
+				'cancelled'   => 'danger',
+				'no_show'     => 'warning',
+				'rescheduled' => 'warning'
+			);
+
+			foreach ( $appointments as $appointment ) {
+				// Get created by user info
+				$user_info = get_userdata( $appointment->created_by );
+				$created_by = $user_info ? trim( $user_info->first_name . ' ' . $user_info->last_name ) : $appointment->created_by_name;
+				
+				// Get customer info
+				$customer_info = get_userdata( $appointment->customer_id );
+				$customer_name = $customer_info ? trim( $customer_info->first_name . ' ' . $customer_info->last_name ) : $appointment->customer_name;
+				if ( empty( $customer_name ) ) {
+					$customer_name = $appointment->customer_name;
+				}
+				// Get technician info
+				$technician_name = $appointment->technician_name ?: __( 'Unassigned', 'computer-repair-shop' );
+
+				$content .= '<tr id="appointment-row-' . $appointment->appointment_id . '">';
+				// Appointment Number
+				$content .= '<td class="ps-4"><strong>#' . esc_html( $appointment->appointment_number ) . '</strong></td>';
+				
+				// Date & Time
+				$content .= '<td>
+								<div class="fw-bold">' . esc_html( date_i18n( get_option('date_format'), strtotime( $appointment->appointment_date ) ) ) . '</div>
+								<div class="text-muted small">' . esc_html( $appointment->appointment_time ) . '</div>
+							</td>';
+				// Customer
+				$content .= '<td>
+								<div class="fw-bold">' . esc_html( $customer_name ) . '</div>
+								<div class="text-muted small">' . esc_html( $appointment->customer_email ) . '</div>
+							</td>';
+				
+				// Appointment Type
+				$type_label = $appointment_types[$appointment->appointment_type] ?? $appointment->appointment_type;
+				$type_color = $appointment_colors[$appointment->appointment_type] ?? '#6c757d';
+				$content .= '<td><span class="badge" style="background-color:' . esc_attr($type_color) . '">';
+				$content .= esc_html($type_label) . '</span></td>';
+				
+				// Technician
+				$content .= '<td>' . esc_html($technician_name) . '</td>';
+				
+				// Duration
+				$content .= '<td>' . esc_html( $appointment->duration_minutes ) . ' ' . __('min', 'computer-repair-shop') . '</td>';
+				
+				// Status
+				$status_label = $appointment_statuses[$appointment->status] ?? $appointment->status;
+				$content .= '<td><span class="badge bg-' . esc_attr($status_class[$appointment->status] ?? 'secondary') . '">';
+				$content .= esc_html($status_label) . '</span></td>';
+				
+				// Created By
+				$content .= '<td>' . esc_html($created_by) . '</td>';
+				
+				$_myaccount_page = get_option('wc_rb_my_account_page_id');
+				$theurl = get_permalink( $_myaccount_page );
+				$theurl = add_query_arg( array( 'screen' => 'appointments' ), $theurl );
+
+				// Actions
+				$content .= '<td>
+								<div class="actionswrapperjobs">
+									<a title="'. esc_html__( 'Print Appointment' ) .'" target="_blank" href="'. esc_url( $theurl ) .'">
+										<span class="dashicons dashicons-printer"></span>
+									</a>
+									<a title="'. esc_html__( 'View Appointment' ) .'" target="_blank" href="'. esc_url( $theurl ) .'">
+										<span class="dashicons dashicons-visibility"></span>
+									</a>
+								</div>
+							</td>';
+
+				$content .= '</tr>';
+			}
+		}
+
+		$content .= '</tbody>';
+					
+		$content .= '</table></div></div></div>';
+
+		$allowedHTML = wc_return_allowed_tags(); 
+		echo wp_kses($content, $allowedHTML);
+	}
+
+	function wcrb_add_appointment_modal_backend() {
+		global $post;
+		
+		if ( ! $post || ( $post->post_type !== 'rep_jobs' && $post->post_type !== 'rep_estimates' ) ) {
+			return;
+		}
+
+		$job_id = $post->ID;
+		$appointment_manager = WC_CR_APPOINTMENTS_MANAGEMENT();
+		
+		// Get appointment types and statuses
+		$appointment_types = $appointment_manager->get_appointment_types();
+		$appointment_statuses = $appointment_manager->get_appointment_statuses();
+		
+		// Get customer for this job
+		$customer_id = get_post_meta($job_id, '_customer', true);
+		$customer_name = '';
+		$customer_email = '';
+		
+		if ($customer_id) {
+			$customer = get_user_by('id', $customer_id);
+			if ($customer) {
+				$first_name = $customer->first_name ?: '';
+				$last_name = $customer->last_name ?: '';
+				$customer_name = trim($first_name . ' ' . $last_name);
+				if (empty($customer_name)) {
+					$customer_name = $customer->display_name;
+				}
+				$customer_email = $customer->user_email;
+			}
+		}
+		?>
+		<!-- Modal for Adding Appointment -->
+		<div class="small reveal" id="addJobAppointmentModal" data-reveal>
+			<h2><?php echo esc_html__('Add Appointment', 'computer-repair-shop'); ?></h2>
+			<div class="addappointment-form-message"></div>
+
+			<form id="addJobAppointmentForm" method="post">
+				<input type="hidden" name="action" value="wcrb_add_appointment">
+				<input type="hidden" name="job_id" value="<?php echo esc_attr($job_id); ?>">
+				<input type="hidden" name="customer_id" value="<?php echo esc_attr($customer_id); ?>">
+				<input type="hidden" name="nonce" value="<?php echo wp_create_nonce('wcrb_appointment_nonce'); ?>">
+				
+				<div class="grid-x grid-margin-x">
+					<!-- Customer Info (read-only since it's from the job) -->
+					<div class="cell medium-6">
+						<label class="form-label">
+							<?php esc_html_e('Customer', 'computer-repair-shop'); ?>
+						</label>
+						<div class="callout primary small">
+							<strong><?php echo esc_html($customer_name); ?></strong><br>
+							<small><?php echo esc_html($customer_email); ?></small>
+						</div>
+					</div>
+					
+					<!-- Job Info (read-only) -->
+					<div class="cell medium-6">
+						<label class="form-label">
+							<?php esc_html_e('Job', 'computer-repair-shop'); ?>
+						</label>
+						<div class="callout secondary small">
+							<strong>#<?php echo esc_html($job_id); ?></strong><br>
+							<small><?php echo esc_html(get_the_title($job_id)); ?></small>
+						</div>
+					</div>
+					
+					<!-- Date -->
+					<div class="cell medium-6">
+						<label for="job_appointment_date" class="form-label">
+							<?php esc_html_e('Date *', 'computer-repair-shop'); ?>
+						</label>
+						<input type="date" class="form-control" id="job_appointment_date" 
+							name="appointment_date" value="<?php echo date('Y-m-d'); ?>" required>
+					</div>
+					
+					<!-- Time (will be populated via AJAX) -->
+					<div class="cell medium-6">
+						<label for="job_appointment_time" class="form-label">
+							<?php esc_html_e('Time *', 'computer-repair-shop'); ?>
+						</label>
+						<select class="form-select" id="job_appointment_time" name="appointment_time" required>
+							<option value=""><?php esc_html_e('Select Time', 'computer-repair-shop'); ?></option>
+							<!-- Time slots will be populated via JavaScript -->
+						</select>
+					</div>
+					
+					<!-- Appointment Type -->
+					<div class="cell medium-6">
+						<label for="job_appointment_type" class="form-label">
+							<?php esc_html_e('Appointment Type *', 'computer-repair-shop'); ?>
+						</label>
+						<select class="form-select" id="job_appointment_type" name="appointment_type" required>
+							<option value=""><?php esc_html_e('Select Type', 'computer-repair-shop'); ?></option>
+							<?php foreach ($appointment_types as $key => $label): ?>
+								<option value="<?php echo esc_attr($key); ?>">
+									<?php echo esc_html($label); ?>
+								</option>
+							<?php endforeach; ?>
+						</select>
+					</div>
+					
+					<!-- Technician Assignment -->
+					<div class="cell medium-6">
+						<label for="job_technician_id" class="form-label">
+							<?php esc_html_e('Technician (Optional)', 'computer-repair-shop'); ?>
+						</label>
+						<?php
+						$tech_options = wcrb_dropdown_users_multiple_roles(array(
+							'show_option_all' => esc_html__('Select technician', 'computer-repair-shop'),
+							'name' => 'technician_idadd',
+							'role__in' => array('technician', 'store_manager', 'administrator'),
+							'selected' => '',
+							'show_roles' => false,
+							'class' => 'form-select'
+						));
+						echo wp_kses($tech_options, wc_return_allowed_tags());
+						?>
+					</div>
+					
+					<!-- Duration -->
+					<div class="cell medium-6">
+						<label for="job_duration_minutes" class="form-label">
+							<?php esc_html_e('Duration (minutes)', 'computer-repair-shop'); ?>
+						</label>
+						<input type="number" class="form-control" id="job_duration_minutes" 
+							name="duration_minutes" value="<?php echo esc_attr($appointment_manager->get_time_slot_duration()); ?>" 
+							min="15" max="240" step="15">
+					</div>
+					
+					<!-- Status -->
+					<div class="cell medium-6">
+						<label for="job_status" class="form-label">
+							<?php esc_html_e('Status', 'computer-repair-shop'); ?>
+						</label>
+						<select class="form-select" id="job_status" name="status">
+							<?php foreach ($appointment_statuses as $key => $label): ?>
+								<option value="<?php echo esc_attr($key); ?>" 
+									<?php selected($key, 'scheduled'); ?>>
+									<?php echo esc_html($label); ?>
+								</option>
+							<?php endforeach; ?>
+						</select>
+					</div>
+					
+					<!-- Location Details (for pickup/onsite) -->
+					<div class="cell medium-12" id="job_location_details_section" style="display: none;">
+						<label for="job_location_details" class="form-label">
+							<?php esc_html_e('Location Details', 'computer-repair-shop'); ?>
+						</label>
+						<textarea class="form-control" id="job_location_details" name="location_details" 
+								rows="2" placeholder="<?php esc_attr_e('Enter address and any specific location instructions...', 'computer-repair-shop'); ?>"></textarea>
+					</div>
+					
+					<!-- Notes -->
+					<div class="cell medium-12">
+						<label for="job_notes" class="form-label">
+							<?php esc_html_e('Notes (Optional)', 'computer-repair-shop'); ?>
+						</label>
+						<textarea class="form-control" id="job_notes" name="notes" 
+								rows="3" placeholder="<?php esc_attr_e('Any additional notes about this appointment...', 'computer-repair-shop'); ?>"></textarea>
+					</div>
+					
+					<!-- Submit Button -->
+					<div class="cell medium-12">
+						<button class="button button-primary" type="submit">
+							<?php echo esc_html__('Add Appointment', 'computer-repair-shop'); ?>
+						</button>
+						<button class="button secondary" type="button" data-close>
+							<?php echo esc_html__('Cancel', 'computer-repair-shop'); ?>
+						</button>
+					</div>
+				</div>
+			</form>
+			
+			<button class="close-button" data-close aria-label="Close modal" type="button">
+				<span aria-hidden="true">×</span>
+			</button>
+		</div>
+		
+		<script>
+		jQuery(document).ready(function($) {
+			var ajax_url = '<?php echo admin_url("admin-ajax.php"); ?>';
+			var appointment_nonce = '<?php echo wp_create_nonce("wcrb_appointment_nonce"); ?>';
+			var current_job_id = <?php echo $job_id; ?>;
+			
+			// Initialize Foundation modals
+			$(document).foundation();
+			
+			// Show/hide location details based on appointment type
+			$('#job_appointment_type').on('change', function() {
+				var type = $(this).val();
+				var locationSection = $('#job_location_details_section');
+				
+				if (type === 'pickup' || type === 'onsite') {
+					locationSection.show();
+				} else {
+					locationSection.hide();
+				}
+			});
+			
+			// Load time slots when date changes
+			$('#job_appointment_date').on('change', function() {
+				var date = $(this).val();
+				var technicianId = $('#job_technician_id').val();
+				var timeSelect = $('#job_appointment_time');
+				
+				if (date) {
+					loadTimeSlotsForJob(date, technicianId, timeSelect);
+				}
+			});
+			
+			// Load time slots when technician changes
+			$('#job_technician_id').on('change', function() {
+				var date = $('#job_appointment_date').val();
+				var technicianId = $(this).val();
+				var timeSelect = $('#job_appointment_time');
+				
+				if (date) {
+					loadTimeSlotsForJob(date, technicianId, timeSelect);
+				}
+			});
+			
+			// Function to load time slots for job modal
+			function loadTimeSlotsForJob(date, technicianId, timeSelect) {
+				timeSelect.empty().append('<option value="">Loading time slots...</option>');
+				timeSelect.prop('disabled', true);
+				
+				$.ajax({
+					url: ajax_url,
+					type: 'POST',
+					data: {
+						action: 'wcrb_get_available_time_slots',
+						nonce: appointment_nonce,
+						date: date,
+						technician_id: technicianId,
+						job_id: current_job_id
+					},
+					success: function(response) {
+						timeSelect.empty();
+						
+						if (response.success && response.data.time_slots && response.data.time_slots.length > 0) {
+							timeSelect.append('<option value="">Select Time</option>');
+							
+							$.each(response.data.time_slots, function(index, slot) {
+								timeSelect.append('<option value="' + slot.display + '">' + slot.display + '</option>');
+							});
+							
+							timeSelect.prop('disabled', false);
+						} else {
+							timeSelect.append('<option value="">No time slots available</option>');
+							var message = response.data && response.data.message ? response.data.message : 'No time slots available for this date';
+							showJobMessage(message, 'warning');
+						}
+					},
+					error: function(xhr, status, error) {
+						timeSelect.empty().append('<option value="">Error loading time slots</option>');
+						showJobMessage('Error loading time slots: ' + error, 'alert');
+						console.error('AJAX Error:', xhr.responseText);
+					}
+				});
+			}
+			
+			// Submit appointment form
+			$('#addJobAppointmentForm').on('submit', function(e) {
+				e.preventDefault();
+				var form = $(this);
+				var submitBtn = form.find('button[type="submit"]');
+				var originalText = submitBtn.text();
+				
+				submitBtn.prop('disabled', true).text('Adding...');
+				
+				$.ajax({
+					url: ajax_url,
+					type: 'POST',
+					data: form.serialize(),
+					dataType: 'json',
+					success: function(response) {
+						if (response.success) {
+							showJobMessage(response.data.message, 'success');
+							$('#addJobAppointmentModal').foundation('close');
+							
+							// Reload the appointments table
+							setTimeout(function() {
+								location.reload();
+							}, 1500);
+						} else {
+							var errorMsg = response.data && response.data.message ? response.data.message : 'An error occurred';
+							showJobMessage(errorMsg, 'alert');
+						}
+					},
+					error: function(xhr, status, error) {
+						showJobMessage('Server error: ' + error, 'alert');
+						console.error('AJAX Error:', xhr.responseText);
+					},
+					complete: function() {
+						submitBtn.prop('disabled', false).text(originalText);
+					}
+				});
+			});
+			
+			// Show message function
+			function showJobMessage(message, type) {
+				var alertClass = type === 'success' ? 'success' : 'alert';
+				var alertHtml = '<div data-closable class="callout ' + alertClass + '">' +
+							'<button class="close-button" aria-label="Dismiss alert" type="button" data-close>' +
+							'<span aria-hidden="true">&times;</span>' +
+							'</button>' +
+							message +
+							'</div>';
+				
+				$('.request_feedback_message').html(alertHtml);
+				
+				// Auto-remove after 5 seconds
+				setTimeout(function() {
+					$('.request_feedback_message .callout').fadeOut(400, function() {
+						$(this).remove();
+					});
+				}, 5000);
+			}
+			
+			// Initialize time slots on modal open
+			$('#addJobAppointmentModal').on('open.zf.reveal', function() {
+				var date = $('#job_appointment_date').val();
+				var technicianId = $('#job_technician_id').val();
+				var timeSelect = $('#job_appointment_time');
+				
+				if (date) {
+					loadTimeSlotsForJob(date, technicianId, timeSelect);
+				}
+			});
+			
+			// Clear form on modal close
+			$('#addJobAppointmentModal').on('closed.zf.reveal', function() {
+				$('#addJobAppointmentForm')[0].reset();
+				$('#job_location_details_section').hide();
+			});
+		});
+		</script>
+		<?php
+	}

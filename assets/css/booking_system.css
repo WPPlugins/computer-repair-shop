@@ -1,0 +1,2134 @@
+@charset "utf-8";
+
+/* ==========================================================================
+   VARIABLES & RESET
+   ========================================================================== */
+:root {
+    --primary-color: #3b82f6;
+    --primary-dark: #2563eb;
+    --primary-light: #93c5fd;
+    --secondary-color: #10b981;
+    --light-bg: #f8fafc;
+    --light-bg-alt: #f1f5f9;
+    --text-dark: #1e293b;
+    --text-medium: #475569;
+    --text-light: #64748b;
+    --border-color: #e2e8f0;
+    --border-dark: #cbd5e1;
+    --success-color: #10b981;
+    --warning-color: #f59e0b;
+    --danger-color: #ef4444;
+    --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 0 50px 0 rgba(0, 0, 0, 0.1), 0 0 50px 0 rgba(0, 0, 0, 0.05);
+    --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.text-center {
+    text-align: center;
+}
+
+/* ==========================================================================
+   ANIMATIONS
+   ========================================================================== */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ==========================================================================
+   LAYOUT & CONTAINERS
+   ========================================================================== */
+.wcrb_container .repair-buddy-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+.wcrb_container .rb-booking-main-content-wrapper {
+    margin-top: 15px;
+}
+
+.wcrb_container .rb-booking-main-content-wrapper.bookingsummaryincluded {
+    display: flex;
+    gap: 30px;
+    margin-top: 20px;
+}
+
+.wcrb_container .rb-booking-main-content {
+    flex: 1;
+}
+
+.wcrb_container .rb-content-area {
+    background: white;
+    border-radius: var(--radius-xl);
+    padding: 30px;
+    box-shadow: var(--shadow-lg);
+    margin-bottom: 2rem;
+}
+
+/* Section Headers */
+.wcrb_container .section-header {
+    margin-bottom: 1rem;
+}
+.wcrb_container .section-header h3,
+.wcrb_container .section-header h2 {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 5px;
+}
+
+.wcrb_container .section-header p {
+    color: var(--text-light);
+    font-size: 1.1rem;
+}
+
+/* Section Transitions */
+.wcrb_container .sectiontypes {
+    transition: all 0.3s ease;
+}
+
+.wcrb_container .sectiontypes.hidden {
+    display: none;
+}
+
+/* ==========================================================================
+   PROGRESS STEPS
+   ========================================================================== */
+.wcrb_container .rb-progress {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 2.5rem;
+    position: relative;
+}
+
+.wcrb_container .rb-progress-line {
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 75%;
+    height: 2px;
+    background-color: var(--border-color);
+    z-index: 1;
+}
+
+.wcrb_container .rb-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 2;
+    width: 25%;
+}
+
+.wcrb_container .step-number {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 1.2rem;
+    margin-bottom: 0.75rem;
+    background: white;
+    border: 2px solid var(--border-color);
+    color: var(--text-light);
+    transition: all 0.3s ease;
+}
+
+.wcrb_container .step-label {
+    font-size: 0.9rem;
+    color: var(--text-light);
+    text-align: center;
+    font-weight: 500;
+}
+
+.wcrb_container .step-active .step-number {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: white;
+    transform: scale(1.1);
+}
+
+.wcrb_container .step-active .step-label {
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   SEARCH COMPONENTS
+   ========================================================================== */
+.wcrb_container .rb-search-container {
+    margin-bottom: 1rem;
+}
+.rb-search-container .section-header {
+    text-align: center;
+}
+.wcrb_container .search-box {
+    position: relative;
+    margin-bottom: 0px;
+    padding:0px;
+    background-color:transparent;
+}
+
+.wcrb_container .search-input-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: #f7f7f7;
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 0.5rem 1rem;
+    transition: all 0.3s ease;
+}
+
+.wcrb_container .search-input-container:focus-within {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.wcrb_container .search-icon {
+    color: var(--text-light);
+    margin-right: 0.75rem;
+}
+
+.wcrb_container .search-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 1.1rem;
+    color: var(--text-dark);
+    background: transparent;
+    margin-bottom:0px;
+    padding:0px;
+    background-color:#FFF;
+}
+.wcrb_container .search-input::placeholder {
+    color: var(--text-light);
+}
+
+.wcrb_container .search-clear-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    margin-left: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-light);
+    transition: color 0.2s ease;
+}
+
+.wcrb_container .search-clear-btn:hover {
+    color: var(--primary-color);
+}
+
+.wcrb_container .search-hint {
+    margin-top: 5px;
+    gap: 0.5rem;
+    display:block;
+    text-align:right;
+}
+.wcrb_container .search-hint span,
+.wcrb_container .search-hint {
+    font-size: 0.75rem;
+    color: var(--text-light);
+}
+.wcrb_container .search-hint svg {
+    color: var(--secondary-color);
+}
+
+/* Search Results Dropdown */
+.wcrb_container .search-results-dropdown {
+    position: absolute;
+    top: 60px;
+    left: 0;
+    right: 0;
+    background: white;
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    z-index: 1000;
+    margin-top: -2px;
+    max-height: 390px;
+    overflow-y: auto;
+}
+
+.wcrb_container .dropdown-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: var(--light-bg);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.wcrb_container .results-count {
+    font-weight: 600;
+    color: var(--text-dark);
+    font-size: 0.9rem;
+}
+
+.wcrb_container .close-dropdown {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    color: var(--text-light);
+    transition: color 0.2s ease;
+}
+
+.wcrb_container .close-dropdown:hover {
+    color: var(--primary-color);
+}
+
+.wcrb_container .dropdown-content {
+    padding: 0;
+    margin-bottom:0px;
+}
+
+.wcrb_container .results-list {
+    max-height: 303px;
+    overflow-y: auto;
+}
+
+.wcrb_container .search-result-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--light-bg);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.wcrb_container .search-result-item:hover {
+    background-color: var(--light-bg);
+}
+
+.wcrb_container .search-result-item:last-child {
+    border-bottom: none;
+}
+
+.wcrb_container .result-item-content {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 12px;
+}
+
+.wcrb_container .result-image {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.wcrb_container .result-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.wcrb_container .result-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    background: var(--light-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.wcrb_container .result-icon svg {
+    width: 20px;
+    height: 20px;
+    color: var(--text-light);
+}
+
+.wcrb_container .result-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.wcrb_container .result-name {
+    font-weight: 500;
+    color: var(--text-dark);
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wcrb_container .result-brand,
+.wcrb_container .result-type {
+    font-size: 0.75rem;
+    color: var(--text-light);
+    margin-bottom: 1px;
+}
+
+.wcrb_container .result-select-arrow {
+    width: 16px;
+    height: 16px;
+    color: var(--border-dark);
+    flex-shrink: 0;
+    margin-left: 12px;
+}
+
+.wcrb_container .no-results {
+    padding: 32px 16px;
+    text-align: center;
+}
+
+.wcrb_container .no-results-icon {
+    margin-bottom: 16px;
+    color: var(--border-dark);
+}
+
+.wcrb_container .no-results p {
+    color: var(--text-light);
+    font-size: 0.875rem;
+}
+
+.wcrb_container .loading-results {
+    padding: 32px 16px;
+    text-align: center;
+}
+
+.wcrb_container .loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--border-color);
+    border-top-color: var(--primary-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 16px;
+}
+
+/* ==========================================================================
+   CATEGORIES & DEVICES
+   ========================================================================== */
+.wcrb_container .devices-grid,
+.wcrb_container .categories-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(179px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+}
+
+.wcrb_container .category-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: white;
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    color: inherit;
+}
+
+.wcrb_container .category-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--primary-color);
+    box-shadow: var(--shadow);
+}
+
+.wcrb_container .category-icon {
+    width: 164px;
+    height: 164px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--light-bg), white);
+    border-radius: var(--radius-md);
+    padding: 0.75rem;
+    object-fit: contain;
+    background-size: contain;
+    background-position: center center;
+    max-width: 90%;
+    background-repeat: no-repeat;
+    background-size:contain;
+}
+
+.wcrb_container .category-name {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--text-dark);
+    text-align: center;
+}
+
+/* Popular Devices */
+.wcrb_container .popular-devices {
+    margin-top: 3rem;
+}
+
+.wcrb_container .device-card {
+    background: white;
+    border-radius: var(--radius-lg);
+    padding: 1rem;
+    border: 2px solid var(--border-color);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align:center;
+}
+.wcrb_container .category-count,
+.wcrb_container .device-card .device-brand {
+    font-size: 12px;
+    color: var(--text-light);
+    margin-bottom: 4px;
+    line-height:1.5;
+}
+.wcrb_container .category-name,
+.wcrb_container .device-card .device-model {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text-dark);
+    line-height:1.5;
+}
+.wcrb_container .device-card:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+}
+
+.wcrb_container .device-image {
+    width: 100%;
+    height: auto;
+    max-height:110px;
+    object-fit: contain;
+    margin-bottom: 0px;
+    margin-top:15px;
+}
+.wcrb_container .device-card .device-description {
+    font-size: 14px; 
+    color: #888;
+    padding: 10px 0px;
+}
+
+/* ==========================================================================
+   DEVICE FIELDS
+   ========================================================================== */
+.wcrb_container .device-fields-row {
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+
+.wcrb_container .device-fields-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    background: var(--light-bg);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.wcrb_container .device-fields-header h4 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-dark);
+}
+.wcrb_container .remove-device-btn {
+    background: var(--danger-color);
+    color: white;
+    border: none;
+    width: 23px;
+    height: 23px;
+    border-radius: 100%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.3s ease;
+    padding:3px;
+}
+.wcrb_container .remove-device-btn:hover {
+    background: #dc2626;
+}
+.wcrb_container .device-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 15px;
+    padding: 20px;
+}
+
+.wcrb_container .device-field {
+    margin-bottom: 7px;
+}
+.wcrb_container .device-field label {
+    display: block;
+    margin-bottom: 3px;
+    font-weight: 600;
+    color: var(--text-dark);
+    font-size: 14px;
+}
+
+.wcrb_container .device-field input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 14px;
+    transition: border 0.3s ease;
+    margin-bottom:0px;
+}
+
+.wcrb_container .device-field input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.wcrb_container select, .wcrb_container textarea, .wcrb_container input[type=email], .wcrb_container input[type=date], .wcrb_container input[type=text] {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 14px;
+    transition: border 0.3s ease;
+    margin-bottom:0px;
+}
+
+/* ==========================================================================
+   SERVICES SECTION
+   ========================================================================== */
+.wcrb_container .services-accordion {
+    margin: 0px 0;
+}
+.wcrb_container .service-group-card {
+    background: white;
+    border: 1px solid var(--border-color);
+    margin-bottom: 15px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+.wcrb_container .service-group-card:last-child {
+    margin-bottom:0px;
+}
+.wcrb_container .service-group-card:hover {
+    border-color: var(--primary-color);
+    box-shadow: var(--shadow);
+}
+
+.wcrb_container .service-group-header {
+    padding: 20px;
+    background: var(--light-bg);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+.wcrb_container .service-group-header span,
+.wcrb_container .service-group-header h4 {
+    margin-top:0px;
+    margin-bottom:0px;
+}
+.wcrb_container .service-group-header:hover {
+    background: var(--light-bg-alt);
+}
+
+.wcrb_container .service-group-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.wcrb_container .service-group-count {
+    font-size: 14px;
+    color: var(--text-light);
+    background: var(--light-bg-alt);
+    padding: 4px 12px;
+    border-radius: 12px;
+}
+
+.wcrb_container .group-toggle-icon {
+    width: 20px;
+    height: 20px;
+    color: var(--text-light);
+    transition: transform 0.3s ease;
+}
+
+.wcrb_container .service-group-card.active .group-toggle-icon {
+    transform: rotate(180deg);
+}
+
+.wcrb_container .service-group-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+}
+
+.wcrb_container .service-group-card.active .service-group-content {
+    max-height: 1000px;
+}
+
+/* Services Grid */
+.wcrb_container .services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+    gap: 15px;
+    padding: 20px;
+}
+
+.wcrb_container .service-card {
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    transition: all 0.2s ease;
+}
+
+.wcrb_container .service-card:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+}
+
+.wcrb_container .service-selector {
+    display: flex;
+    height: 100%;
+}
+
+.wcrb_container .service-checkbox {
+    display: none;
+}
+
+.wcrb_container .service-checkbox:checked + .service-label {
+    background: rgba(59, 130, 246, 0.05);
+    border-color: var(--primary-color);
+}
+
+.wcrb_container .service-label {
+    flex: 1;
+    display: block;
+    cursor: pointer;
+    padding: 20px;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--border-color);
+    transition: all 0.2s ease;
+    margin: 0;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+.wcrb_container .service-label:hover {
+    border-color: var(--primary-color);
+    background: var(--light-bg);
+}
+
+.wcrb_container .service-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 8px;
+}
+
+.wcrb_container .service-meta {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 8px;
+}
+
+.wcrb_container .service-time {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 14px;
+    color: var(--text-light);
+}
+
+.wcrb_container .service-time svg {
+    width: 14px;
+    height: 14px;
+}
+
+.wcrb_container .service-price {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--primary-color);
+}
+
+/* Selected Service Styling */
+.wcrb_container .service-selected {
+    background: rgba(59, 130, 246, 0.1) !important;
+    border-color: var(--primary-color) !important;
+}
+
+/* Service Carousel */
+.wcrb_container .service-carousel-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: var(--light-bg);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    animation: fadeIn 0.3s ease;
+}
+
+.wcrb_container .service-carousel-nav button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: white;
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius-sm);
+    color: var(--text-medium);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.wcrb_container .service-carousel-nav button:hover {
+    background: var(--light-bg);
+    border-color: var(--text-light);
+}
+
+.wcrb_container .carousel-counter {
+    font-weight: 600;
+    color: var(--text-medium);
+}
+
+/* Device Services Container */
+.wcrb_container .device-services-container {
+    transition: opacity 0.3s ease;
+}
+
+.wcrb_container .device-services-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 15px;
+    background: var(--light-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.wcrb_container .device-services-toggle:hover {
+    background: var(--light-bg-alt);
+}
+
+.wcrb_container .device-services-toggle h4 {
+    margin: 0;
+    font-size: 18px;
+    color: var(--text-dark);
+}
+
+.wcrb_container .device-services-content {
+    margin-top: 0;
+    padding: 12px;
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    border-top: none;
+}
+/* ==========================================================================
+   STORE SELECTION
+   ========================================================================== */
+.wcrb_container .select_store_wrapper {
+    margin: 30 0 30px 0;
+    animation: fadeIn 0.3s ease;
+}
+
+.wcrb_container .select_store_wrapper h3 {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--border-color);
+    position: relative;
+}
+
+.wcrb_container .select_store_wrapper h3:after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 60px;
+    height: 2px;
+    background: var(--primary-color);
+}
+
+/* Store List Styling */
+.wcrb_container .manufacture_list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 20px;
+}
+
+.wcrb_container .manufacture_list li {
+    margin: 0;
+    padding: 0;
+    transition: all 0.3s ease;
+}
+
+.wcrb_container .manufacture_list li label {
+    display: block;
+    cursor: pointer;
+    padding: 0;
+    margin: 0;
+    position: relative;
+}
+
+/* Store Card - Similar to appointment-option-card */
+.wcrb_container .store_selector_radio_output li label {
+    background: white;
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    transition: all 0.3s ease;
+    height: 100%;
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+}
+
+.wcrb_container .store_selector_radio_output li label:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+}
+
+/* Selected state */
+.wcrb_container .store_selector_radio_output li label:has(input[type="radio"]:checked) {
+    border-color: var(--primary-color);
+    background: rgba(59, 130, 246, 0.05);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Radio button styling - matches appointment option selector */
+.wcrb_container .radioHolder {
+    position: relative;
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.wcrb_container .radioHolder input[type="radio"] {
+    opacity: 0;
+    position: absolute;
+    width: 0;
+    height: 0;
+}
+
+.wcrb_container .radioHolder input[type="radio"] + .radioHolder {
+    display: none;
+}
+
+/* Custom radio indicator */
+.wcrb_container .radioHolder:before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--border-color);
+    border-radius: 50%;
+    background: white;
+    transition: all 0.2s ease;
+    pointer-events: none;
+}
+
+.wcrb_container .radioHolder:hover:before {
+    border-color: var(--primary-light);
+}
+
+.wcrb_container input[type="radio"]:checked + .radioHolder:before,
+.wcrb_container .radioHolder:has(input[type="radio"]:checked):before {
+    border-color: var(--primary-color);
+    background: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.wcrb_container input[type="radio"]:checked + .radioHolder:after,
+.wcrb_container .radioHolder:has(input[type="radio"]:checked):after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 12px;
+    height: 12px;
+    background: white;
+    border-radius: 50%;
+    transform: scale(0.8);
+    animation: scaleIn 0.2s ease;
+}
+
+@keyframes scaleIn {
+    from { transform: scale(0); }
+    to { transform: scale(0.8); }
+}
+
+/* Store content styling */
+.wcrb_container .theServiceTitle {
+    flex: 1;
+    display: block;
+    line-height: 1.5;
+}
+
+.wcrb_container .theServiceTitle strong {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-dark);
+    display: block;
+    margin-bottom: 8px;
+    transition: color 0.2s ease;
+}
+
+.wcrb_container li label:hover .theServiceTitle strong {
+    color: var(--primary-color);
+}
+
+.wcrb_container input[type="radio"]:checked ~ .theServiceTitle strong,
+.wcrb_container li:has(input[type="radio"]:checked) .theServiceTitle strong {
+    color: var(--primary-color);
+}
+
+/* Store address */
+.wcrb_container .theServiceTitle br + br {
+    display: none;
+}
+
+.wcrb_container .theServiceTitle br:first-of-type {
+    display: none;
+}
+
+.wcrb_container .theServiceTitle {
+    color: var(--text-medium);
+    font-size: 14px;
+}
+
+/* Address line */
+.wcrb_container .theServiceTitle br:first-of-type + br {
+    display: inline;
+}
+
+.wcrb_container .theServiceTitle br:first-of-type + br + span,
+.wcrb_container .theServiceTitle br:first-of-type + br + strong,
+.wcrb_container .theServiceTitle br:first-of-type + br + em {
+    display: none;
+}
+
+/* Format store information into clean sections */
+.wcrb_container .theServiceTitle {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.wcrb_container .theServiceTitle strong + br {
+    display: none;
+}
+
+.wcrb_container .theServiceTitle strong {
+    margin-bottom: 0;
+}
+
+/* Address styling */
+.wcrb_container .theServiceTitle br:first-of-type + br {
+    display: block;
+    content: '';
+    margin: 0;
+}
+
+.wcrb_container .theServiceTitle br:first-of-type + br + * {
+    display: inline-block;
+}
+
+.wcrb_container .theServiceTitle br:first-of-type {
+    display: none;
+}
+
+/* Better formatting for store details */
+.wcrb_container .theServiceTitle {
+    position: relative;
+}
+
+.wcrb_container .theServiceTitle strong + br + * {
+    display: block;
+    color: var(--text-light);
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--border-color);
+}
+
+/* Opening hours section */
+.wcrb_container .theServiceTitle br + br + br + br + *,
+.wcrb_container .theServiceTitle br + br + br + br + br + *,
+.wcrb_container .theServiceTitle br + br + br + br + br + br + * {
+    display: block;
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+/* Hours labels */
+.wcrb_container .theServiceTitle {
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Manager info */
+.wcrb_container .theServiceTitle br + br + br + br + br + br + br + *,
+.wcrb_container .theServiceTitle br + br + br + br + br + br + br + br + * {
+    display: block;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+    font-weight: 500;
+    color: var(--text-dark);
+    font-size: 13px;
+}
+
+.wcrb_container .theServiceTitle br + br + br + br + br + br + br + br + br + * {
+    display: none;
+}
+
+/* Format "Manager:" text */
+.wcrb_container .theServiceTitle:contains("Manager") {
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+/* Store hours styling - similar to service-time component */
+.wcrb_container .theServiceTitle br:first-of-type + br + *,
+.wcrb_container .theServiceTitle br:first-of-type + br + * + br + *,
+.wcrb_container .theServiceTitle br:first-of-type + br + * + br + * + br + *,
+.wcrb_container .theServiceTitle br:first-of-type + br + * + br + * + br + * + br + *,
+.wcrb_container .theServiceTitle br:first-of-type + br + * + br + * + br + * + br + * + br + *,
+.wcrb_container .theServiceTitle br:first-of-type + br + * + br + * + br + * + br + * + br + * + br + * {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--text-medium);
+}
+
+.wcrb_container .theServiceTitle:before {
+    display: none;
+}
+
+/* Add icons to store hours - using pseudo-elements */
+.wcrb_container .theServiceTitle br:first-of-type + br + *:before,
+.wcrb_container .theServiceTitle br:first-of-type + br + * + br + *:before,
+.wcrb_container .theServiceTitle br:first-of-type + br + * + br + * + br + *:before,
+.wcrb_container .theServiceTitle br:first-of-type + br + * + br + * + br + * + br + *:before,
+.wcrb_container .theServiceTitle br:first-of-type + br + * + br + * + br + * + br + * + br + *:before,
+.wcrb_container .theServiceTitle br:first-of-type + br + * + br + * + br + * + br + * + br + * + br + *:before {
+    content: '🕒';
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.wcrb_container .theServiceTitle:contains("Sunday: Off"):before {
+    content: '🚫';
+}
+
+/* Manager info with icon */
+.wcrb_container .theServiceTitle br + br + br + br + br + br + br + *,
+.wcrb_container .theServiceTitle br + br + br + br + br + br + br + br + * {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.wcrb_container .theServiceTitle br + br + br + br + br + br + br + *:before,
+.wcrb_container .theServiceTitle br + br + br + br + br + br + br + br + *:before {
+    content: '👤';
+    font-size: 13px;
+    opacity: 0.7;
+}
+
+/* Compact view for mobile */
+@media (max-width: 768px) {
+    .wcrb_container .manufacture_list {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+    
+    .wcrb_container .store_selector_radio_output li label {
+        padding: 15px;
+    }
+    
+    .wcrb_container .theServiceTitle strong {
+        font-size: 16px;
+    }
+}
+
+/* Loading/Skeleton state */
+.wcrb_container .store_selector_radio_output.loading li label {
+    pointer-events: none;
+    opacity: 0.7;
+    background: var(--light-bg);
+    border-color: var(--border-color);
+}
+
+.wcrb_container .store_selector_radio_output.loading .theServiceTitle {
+    color: transparent;
+    position: relative;
+}
+
+.wcrb_container .store_selector_radio_output.loading .theServiceTitle:after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+    animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+/* Empty state */
+.wcrb_container .manufacture_list:empty:after {
+    content: 'No stores available';
+    display: block;
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--text-light);
+    background: var(--light-bg);
+    border: 2px dashed var(--border-color);
+    border-radius: var(--radius-lg);
+    font-size: 14px;
+}
+
+/* Store count badge - similar to service-group-count */
+.wcrb_container .select_store_wrapper h3 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.wcrb_container .select_store_wrapper h3:after {
+    display: none;
+}
+
+.wcrb_container .select_store_wrapper h3 .store-count-badge {
+    font-size: 14px;
+    font-weight: normal;
+    color: var(--text-light);
+    background: var(--light-bg);
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
+}
+
+/* Add store count badge via JavaScript or manually in HTML */
+.wcrb_container .select_store_wrapper h3 span.store-count {
+    font-size: 14px;
+    font-weight: normal;
+    color: var(--text-light);
+    background: var(--light-bg-alt);
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-left: 10px;
+}
+/* ==========================================================================
+   APPOINTMENT OPTIONS
+   ========================================================================== */
+.wcrb_container .appointment-options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin: 30px 0;
+}
+
+.wcrb_container .appointment-option-card {
+    background: white;
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.wcrb_container .appointment-option-card:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+}
+
+.wcrb_container .appointment-option-card.selected {
+    border-color: var(--primary-color);
+    background: rgba(59, 130, 246, 0.05);
+}
+
+.wcrb_container .appointment-option-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 15px;
+}
+
+.wcrb_container .appointment-option-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--light-bg);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary-color);
+}
+
+.wcrb_container .appointment-option-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.wcrb_container .appointment-option-selector {
+    position: relative;
+}
+
+.wcrb_container .appointment-option-selector input[type="radio"] {
+    display: none;
+}
+
+.wcrb_container .appointment-option-selector label {
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--border-color);
+    border-radius: 50%;
+    cursor: pointer;
+    display: block;
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.wcrb_container .appointment-option-selector input[type="radio"]:checked + label {
+    border-color: var(--primary-color);
+    background: var(--primary-color);
+}
+
+.wcrb_container .appointment-option-selector input[type="radio"]:checked + label::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 10px;
+    height: 10px;
+    background: white;
+    border-radius: 50%;
+}
+
+.wcrb_container .appointment-option-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 10px;
+}
+
+.wcrb_container .appointment-option-description {
+    font-size: 14px;
+    color: var(--text-light);
+    line-height: 1.5;
+}
+
+.wcrb_container .appointment-option-extra-fields {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
+    animation: slideDown 0.3s ease;
+}
+
+.wcrb_container .appointment-extra-field {
+    margin-bottom: 15px;
+}
+
+.wcrb_container .appointment-extra-field label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 600;
+    color: var(--text-dark);
+    font-size: 14px;
+}
+
+.wcrb_container .appointment-extra-field input,
+.wcrb_container .appointment-extra-field textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    transition: border 0.3s ease;
+}
+
+.wcrb_container .appointment-extra-field input:focus,
+.wcrb_container .appointment-extra-field textarea:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.wcrb_container .appointment-extra-field textarea {
+    min-height: 80px;
+    resize: vertical;
+}
+
+.wcrb_container .appointment-date-notice {
+    margin-top: 15px;
+    padding: 12px;
+    background: var(--light-bg);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    color: var(--text-medium);
+    border-left: 3px solid var(--primary-color);
+}
+
+.wcrb_container .appointment-date-notice.hidden {
+    display: none;
+}
+
+/* ==========================================================================
+   DATE & TIME SELECTION
+   ========================================================================== */
+.wcrb_container .datetime-selection-content {
+    max-width: 680px;
+    margin: 0 auto;
+}
+
+.wcrb_container .date-selection,
+.wcrb_container .time-selection {
+    margin-bottom: 40px;
+}
+
+.wcrb_container .selection-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 20px;
+    position: relative;
+}
+
+.wcrb_container .selection-header .line {
+    flex: 1;
+    height: 1px;
+    background: var(--border-color);
+    margin-right: 15px;
+}
+
+.wcrb_container .selection-header .the-text {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text-dark);
+    margin-right: 15px;
+    white-space: nowrap;
+}
+
+.wcrb_container .selection-header .the-text b {
+    color: var(--primary-color);
+}
+
+/* Slider Controls */
+.wcrb_container .slider-controls {
+    display: flex;
+    gap: 10px;
+}
+
+.wcrb_container .slider-controls button {
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 100%;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    padding:3px;
+}
+
+.wcrb_container .slider-controls button:hover {
+    background: var(--light-bg);
+    border-color: var(--text-light);
+}
+
+.wcrb_container .slider-controls button.disabled,
+.wcrb_container .slider-controls button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Date Slider */
+.wcrb_container .date-slider-container {
+    overflow: hidden;
+    padding: 10px 0;
+}
+
+.date-slider,
+.time-slots {
+    display: flex;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 10px 15px;
+    padding: 5px 0;
+}
+
+.date-slider::-webkit-scrollbar,
+.time-slots::-webkit-scrollbar {
+    display: none;
+}
+
+.wcrb_container .date-slide {
+    min-width: 60px;
+    flex-shrink: 0;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.wcrb_container .date-slide:hover {
+    transform: translateY(-2px);
+}
+
+.wcrb_container .dateOfWeek {
+    padding: 15px 5px;
+    border-radius: var(--radius-md);
+    border: 2px solid var(--border-color);
+    background: white;
+    transition: all 0.3s ease;
+}
+
+.wcrb_container .date-slide:hover .dateOfWeek {
+    border-color: var(--primary-light);
+}
+
+.wcrb_container .date-slide.selected .dateOfWeek {
+    border-color: var(--primary-color);
+    background: rgba(59, 130, 246, 0.05);
+}
+
+.wcrb_container .date-slide.is_day_off .dateOfWeek {
+    opacity: 0.6;
+    background: var(--light-bg-alt);
+}
+
+.wcrb_container .dayOfWeek {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-light);
+    text-transform: uppercase;
+    margin-bottom: 5px;
+}
+
+.wcrb_container .date-slide.selected .dayOfWeek {
+    color: var(--primary-color);
+}
+
+.wcrb_container .dateOfWeek .num {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-dark);
+    display: block;
+}
+
+.wcrb_container .date-slide.selected .dateOfWeek .num {
+    color: var(--primary-color);
+}
+
+/* Time Slots */
+.wcrb_container .time-slots-container {
+    padding: 10px 0;
+}
+
+.wcrb_container .time-box {
+    min-width: 140px;
+    flex-shrink: 0;
+    text-align: center;
+    padding: 15px 25px;
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: white;
+    cursor: pointer;
+    font-weight: 500;
+    color: var(--text-dark);
+    transition: all 0.3s ease;
+}
+
+.wcrb_container .time-box:hover {
+    border-color: var(--primary-light);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+}
+
+.wcrb_container .time-box.selected {
+    border-color: var(--primary-color);
+    background: rgba(59, 130, 246, 0.05);
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   CUSTOMER DETAILS FORM
+   ========================================================================== */
+.wcrb_container .customer-details-form {
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+.wcrb_container .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin: 30px 0;
+}
+.wcrb_container .form-field,
+.wcrb_container .form-field label,
+.wcrb_container .form-field input,
+.wcrb_container .form-field textarea {
+    margin-bottom: 0px;
+}
+
+.wcrb_container .form-field.full-width {
+    grid-column: 1 / -1;
+}
+
+.wcrb_container .form-field label {
+    display: block;
+    font-weight: 600;
+    color: var(--text-dark);
+    font-size: 14px;
+}
+.iti.iti--allow-dropdown.iti--show-flags.iti--inline-dropdown {
+    width:100%;
+}
+.wcrb_container .form-field label .required {
+    color: var(--danger-color);
+}
+.wcrbmargin-bt {
+    margin-bottom:1rem;
+}
+.other-service-content {
+    padding:15px;
+}
+.other-service-content .custom-checkbox label,
+.other-service-content .custom-checkbox {
+    font-weight:600;
+    margin-left:0px;
+    margin-right:0px;
+}
+.other-service-card-ungrouped {
+    cursor: pointer;
+    padding: 20px;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--border-color);
+    transition: all 0.2s ease;
+    margin: 0;
+    height: 100%;
+    box-sizing: border-box;
+}
+.other-service-card-ungrouped h4 {
+    margin-bottom:20px;
+    margin-top:20px;
+}
+.other-service-card-ungrouped .other-service-content {
+    padding:0px;
+}
+
+.wcrb_container .form-field input,
+.wcrb_container .form-field textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+.repairbuddy-captcha-field {
+    margin-top: 10px;
+    background: #f9f9f9;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #ddd;
+    display: inline-block;
+    margin-bottom:15px;
+}
+.wcrb_container .form-field input:focus,
+.wcrb_container .form-field textarea:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.wcrb_container .form-field textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.wcrb_container .jobAttachments {
+    background-color: #FFF;
+    border: 1px solid #ededed;
+    padding: 15px;
+    margin: 15px 0;
+    border-radius: 10px;
+}
+
+.wcrb_container .jobAttachments img {
+    width: 40px;
+    height: auto;
+    margin: 0 15px;
+}
+.submit_booking_btn.bookingaction {
+   margin-top:15px !important;
+}
+
+/* ==========================================================================
+   BOOKING SUMMARY
+   ========================================================================== */
+.wcrb_container .booking-summary-section {
+    width: 320px;
+    flex-shrink: 0;
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+}
+
+.wcrb_container .summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    background: var(--light-bg);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.wcrb_container .summary-header h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-dark);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.wcrb_container .toggle-summary-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 5px;
+    border-radius: 4px;
+    transition: transform 0.3s ease;
+    color: var(--text-light);
+}
+
+.wcrb_container .toggle-summary-btn:hover {
+    background: var(--light-bg-alt);
+}
+.wcrb_container .summary-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-light);
+}
+
+/* Summary Items */
+.wcrb_container .selected-services-list,
+.wcrb_container .device-services-list {
+    margin-top: 10px;
+    padding-left: 20px;
+}
+.wcrb_container .service-summary-item {
+    border-bottom: 1px solid var(--light-bg);
+    color: var(--text-medium);
+}
+.wcrb_container .service-summary-item:last-child {
+    border-bottom: none;
+}
+.wcrb_container .service-label-text {
+    font-size: 14px;
+    color: var(--text-medium);
+}
+.wcrb_container .device-summary-heading {
+    font-weight: 600;
+    color: var(--text-dark);
+    margin: 15px 0 5px;
+    padding-bottom: 5px;
+    border-bottom: 2px solid var(--border-color);
+}
+.wcrb_container .device-services-summary {
+    margin-bottom: 20px;
+}
+
+.wcrb_container .device-summary-item {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-medium);
+}
+
+.wcrb_container .device-label-text {
+    font-weight: 500;
+    color: var(--text-dark);
+}
+
+.wcrb_container .summary-footer {
+    padding: 20px;
+    border-top: 1px solid var(--border-color);
+    background: var(--light-bg);
+}
+
+.wcrb_container .summary-actions {
+    width: 100%;
+    text-align: right;
+}
+
+/* Service Summary Groups */
+.device-summary-group,
+.appointment-summary-item,
+.datetime-summary-item,
+.service-summary-group,
+.device-summary-group {
+    margin: 8px;
+    padding-bottom: 15px;
+    border-bottom: 0px solid #eaeaea;
+}
+.device-group-heading,
+.appointment-summary-heading,
+.datetime-summary-heading,
+.service-group-heading,
+.device-group-heading {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 10px;
+    color: #333;
+    padding: 0px 0px;
+    background: #f8f9fa;
+    border-radius: 6px;
+}
+
+.service-summary-item {
+    padding: 8px 12px;
+    margin-bottom: 5px;
+    background: #f8f9fa;
+    border-radius: 6px;
+    border-left: 3px solid #007cba;
+    font-size: 14px;
+    color: #555;
+}
+
+.service-summary-item:last-child {
+    margin-bottom: 0;
+}
+
+/* Additional device summary styles */
+.device-summary-group,
+.appointment-summary-item,
+.datetime-summary-item,
+.service-summary-group,
+.device-summary-group,
+.device-summary-group {
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #e9ecef;
+}
+
+.device-group-heading {
+    margin: 0 0 10px;
+    font-size: 16px;
+    color: #333;
+    font-weight: 600;
+}
+.service-summary-list {
+    list-style: none;
+    margin: 0;
+    padding-left: 0px;
+    list-style-type: none;
+    margin-left:0px;
+}
+.service-summary-item, .appointment-summary-name, .datetime-summary-details {
+    margin-bottom: 5px;
+    padding: 8px 12px;
+    background: white;
+    border-radius: 4px;
+    border: 1px solid #dee2e6;
+}
+
+/* ==========================================================================
+   BUTTONS & NAVIGATION
+   ========================================================================== */
+.wcrb_container .btn {
+    padding: 0.875rem 1.275rem;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    font-size: 1rem;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.wcrb_container .btn-secondary {
+    background: white;
+    color: var(--text-dark);
+    border: 2px solid var(--border-color);
+}
+
+.wcrb_container .btn-secondary:hover {
+    border-color: var(--text-light);
+}
+
+.wcrb_container .btn-primary {
+    background: var(--primary-color);
+    color: white;
+}
+
+.wcrb_container .btn-primary:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+}
+
+.wcrb_container .btn-disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.wcrb_container .btn-disabled:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+/* Navigation Sections */
+.wcrb_container .services-navigation,
+.wcrb_container .appointment-navigation,
+.wcrb_container .details-navigation,
+.wcrb_container .confirmation-actions,
+.wcrb_container .datetime-navigation {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
+}
+.summary-total {
+    text-align:center;
+    font-weight:600;
+    color:var(--text-dark);
+}
+
+/* ==========================================================================
+   RESPONSIVE DESIGN
+   ========================================================================== */
+@media (max-width: 1024px) {
+    .wcrb_container .services-grid {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .wcrb_container .repair-buddy-container {
+        padding: 1rem;
+    }
+
+    .wcrb_container .rb-booking-main-content-wrapper.bookingsummaryincluded {
+        flex-direction: column;
+        gap: 20px;
+    }
+    
+    .wcrb_container .booking-summary-section {
+        width: 100%;
+    }
+
+    .wcrb_container .rb-content-area {
+        padding: 1.5rem;
+    }
+
+    .wcrb_container .categories-grid,
+    .wcrb_container .devices-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+
+    .wcrb_container .services-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .wcrb_container .service-group-header {
+        padding: 15px;
+    }
+
+    .wcrb_container .service-group-title {
+        font-size: 16px;
+    }
+
+    .wcrb_container .service-label {
+        padding: 15px;
+    }
+
+    .wcrb_container .service-title {
+        font-size: 15px;
+    }
+
+    .wcrb_container .service-carousel-nav {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .wcrb_container .service-carousel-nav button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .wcrb_container .device-services-toggle {
+        padding: 12px;
+    }
+
+    .wcrb_container .device-services-toggle h4 {
+        font-size: 16px;
+    }
+
+    /* Appointment Options Responsive */
+    .wcrb_container .appointment-options-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .wcrb_container .appointment-navigation,
+    .wcrb_container .details-navigation,
+    .wcrb_container .confirmation-actions,
+    .wcrb_container .datetime-navigation {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .wcrb_container .appointment-navigation button,
+    .wcrb_container .details-navigation button,
+    .wcrb_container .confirmation-actions button,
+    .wcrb_container .datetime-navigation button {
+        width: 100%;
+    }
+
+    /* Date & Time Responsive */
+    .wcrb_container .date-slider {
+        gap: 10px;
+    }
+    
+    .wcrb_container .date-slide {
+        width: 55px;
+    }
+    
+    .wcrb_container .time-slots {
+        gap: 10px;
+    }
+    
+    .wcrb_container .time-box {
+        padding: 12px 15px;
+        min-width: 120px;
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .rb-progress {
+        display:none !important;
+    }
+    .wcrb_container .categories-grid,
+    .wcrb_container .devices-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .wcrb_container .service-group-header {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .wcrb_container .service-group-title {
+        flex: 1;
+        min-width: 100%;
+        order: 1;
+    }
+
+    .wcrb_container .service-group-count {
+        order: 2;
+    }
+
+    .wcrb_container .group-toggle-icon {
+        order: 3;
+    }
+
+    .wcrb_container .service-meta {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+    }
+
+    .wcrb_container .btn {
+        width: 100%;
+    }
+
+    /* Date & Time Small Screen */
+    .wcrb_container .selection-header {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    
+    .wcrb_container .selection-header .line {
+        display: none;
+    }
+    
+    .wcrb_container .selection-header .the-text {
+        flex: 1;
+    }
+    
+    .wcrb_container .date-slide {
+        width: 50px;
+    }
+    
+    .wcrb_container .time-slots {
+        grid-template-columns: 1fr;
+    }
+    
+    .wcrb_container .time-box {
+        width: 100%;
+    }
+}

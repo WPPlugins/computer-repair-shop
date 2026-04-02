@@ -317,6 +317,15 @@ Thank you!';
 	
 		//Second Metabox
 		add_meta_box( 'wc_job_details_box', esc_html__( 'Job Details', 'computer-repair-shop' ), array( $this, 'wcrb_estimate_details' ), 'rep_estimates', 'advanced', 'high' );
+
+		add_meta_box(
+			'wcrb_job_appointments',
+			esc_html__('Appointments', 'computer-repair-shop'),
+			'wcrb_render_job_appointments_metabox',
+			'rep_estimates',
+			'advanced',
+			'high'
+		);
 	} //Parts features post.
 	
 	function wcrb_estimate_information( $post ) {
@@ -336,8 +345,17 @@ Thank you!';
 	
 		$wc_use_taxes 		= get_option("wc_use_taxes");
 		$parts_returned 	= wc_print_existing_parts( $post->ID );
-	
-		$content = '<div class="order_calculations">';
+		$content = '';
+
+		$_warranty_claim = get_post_meta( $post->ID, '_wcrb_order_type_select', true );
+		$_warranty_label = get_post_meta( $post->ID, 'wcrb_warranty_claim_label', true );
+
+		if ( $_warranty_claim == 'claim' ) {
+			$_warranty_label = ( empty( $_warranty_label ) ) ? esc_html__( 'Warranty Claim', 'computer-repair-shop' ) : $_warranty_label;
+			$content .= '<div class="wcrb_order_ID warranty_label text-center">' . esc_html__( $_warranty_label, 'computer-repair-shop' ) . '</div>';
+		}
+
+		$content .= '<div class="order_calculations">';
 	
 		$content .= '<table class="order_totals_calculations">';
 		
@@ -413,13 +431,20 @@ Thank you!';
 		
 		
 		$content .= '<div class="wc_order_note_wrap"><h3>';
-		
 		$order_notes = get_post_meta( $post->ID, '_wc_order_note', true );
 		$content .= esc_html__( 'Order Notes:', 'computer-repair-shop' );
 		$content .= '</h3><textarea name="wc_order_note">';
 		$content .= $order_notes;
 		$content .= '</textarea></div>';
-	
+		
+		$content .= '<div class="wcrb_order_type">';
+		$content .= '<label for="wcrb_order_type_select">' . esc_html__( 'Order Type', 'computer-repair-shop' ) . '</label>';
+		$content .= '<select name="wcrb_order_type_select" id="wcrb_order_type_select">';
+		$content .= '<option value="job" ' . ( $_warranty_claim == 'job' ? 'selected' : '' ) . '>' . esc_html__( 'Repair Job', 'computer-repair-shop' ) . '</option>';
+		$content .= '<option value="claim" ' . ( $_warranty_claim == 'claim' ? 'selected' : '' ) . '>' . esc_html__( 'Warranty Claim', 'computer-repair-shop' ) . '</option>';
+		$content .= '</select>';
+		$content .= '</div>';
+
 		$content .= "</div>";
 		$content .= '<div class="order_action_messages"></div>';
 		$content .= '<div class="the-wc-rb-job-actions">';
@@ -631,7 +656,7 @@ Thank you!';
 		
 		$job_details = get_post_meta($post->ID, "_case_detail", true);
 		
-		$content .= '<textarea name="case_detail" rows="4" placeholder="'.esc_html__("Enter details about job.", "computer-repair-shop").'">'.$job_details.'</textarea>';
+		$content .= '<textarea name="case_detail" rows="4" placeholder="'.esc_html__("Describe the problem, symptoms, or any special instructions.", "computer-repair-shop").'">'.$job_details.'</textarea>';
 		$content .= '</label>';
 
 		$content .= '</div></div>'; //End column and row
@@ -1068,6 +1093,7 @@ Thank you!';
 								'wc_order_note',
 								'wc_prices_inclu_exclu',
 								'wc_job_file',
+								'wcrb_order_type_select',
 								'wc_payment_status'
 							);
 
@@ -1586,6 +1612,8 @@ Thank you again for your business!';
 		$wc_device_data 	   = get_post_meta( $estimate_id, '_wc_device_data', TRUE );
 		$wc_job_extra_items    = get_post_meta( $estimate_id, 'wc_job_extra_items', true );
 		$customer_label 	   = get_post_meta( $estimate_id, '_customer_label', TRUE );
+		$_warranty_claim 	   = get_post_meta( $estimate_id, '_wcrb_order_type_select', TRUE );
+		$_warranty_label 	   = get_post_meta( $estimate_id, 'wcrb_warranty_claim_label', TRUE );
 		
 		$my_post = array(
 			'post_title'    => $case_number,
@@ -1614,6 +1642,12 @@ Thank you again for your business!';
 			update_post_meta( $rep_job_id, '_customer_label', $customer_label );
 			update_post_meta( $rep_job_id, '_wc_order_status_label', $order_status );
 			update_post_meta( $rep_job_id, '_order_id', $rep_job_id );
+			update_post_meta( $rep_job_id, '_wcrb_order_type_select', $_warranty_claim );
+			update_post_meta( $rep_job_id, 'wcrb_warranty_claim_label', $_warranty_label );
+
+			//Signature request
+			$WCRB_SIGNATURE_WORKFLOW = WCRB_SIGNATURE_WORKFLOW::getInstance();
+			$WCRB_SIGNATURE_WORKFLOW->send_signature_request( $wc_order_status, $rep_job_id );
 
 			$computer_repair_items 		= $wpdb->prefix.'wc_cr_order_items';
 			$computer_repair_items_meta = $wpdb->prefix.'wc_cr_order_itemmeta';
@@ -1717,7 +1751,7 @@ Thank you!';
 			$email_body = ( empty( $saved_message ) ) ? $message : $saved_message;
 		}
 
-		$admin_email = ( ! empty( get_option( 'admin_email' ) ) ) ? get_option( 'admin_email' ) : '';
+		$admin_email = wcrb_admin_email( '' );
 
 		if ( ! empty( $subject ) || ! empty( $email_body ) || ! empty( $admin_email ) ) {
 			$args = array( 'job_id' => $estimate_id, 'email_message' => $email_body );

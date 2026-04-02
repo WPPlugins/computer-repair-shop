@@ -149,9 +149,11 @@ class WCRB_JOBS_MANAGER {
         
         $post = get_post( $post_id );
         
+        $_return_job_number = ( defined( 'WCRB_OLD_JOB_NUMBERS' ) ) ? 'YES' : 'NO';
+
         return [
             'job_id' => $job->job_id,
-            'formatted_job_number' => $this->get_formatted_job_number( $job->job_id ),
+            'formatted_job_number' => ( ( $_return_job_number == 'YES' ) ? $post_id : $this->get_formatted_job_number( $job->job_id ) ),
             'post_id' => $post_id,
             'post_title' => $post->post_title,
             'post_status' => $post->post_status,
