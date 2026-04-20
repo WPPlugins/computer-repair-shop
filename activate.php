@@ -711,9 +711,77 @@ endif;
 		wc_computer_repair_shop_default_status_data();
 		wc_computer_repair_shop_default_payment_data();
 		repairbuddy_create_expense_tables();
+		wcrb_activation_create_walkin_customer();
 
 		update_option( 'wcrb_first_installation', 'YES' );
 	}//end of function wc_restaurant_install()
+
+	if ( ! function_exists( 'wcrb_activation_create_walkin_customer' ) ) {
+		/**
+		 * Create a default "Walk-in" customer on plugin activation.
+		 * Stores the user ID in option 'wcrb_default_customer'.
+		 * Skips creation if the option already contains a valid user ID.
+		 */
+		function wcrb_activation_create_walkin_customer() {
+			if ( get_option( 'first_time_user_configured' ) == 'yes' ) {
+				return;
+			}
+			// Check if a walk-in customer already exists
+			$default_customer_id = get_option( 'wcrb_default_customer', 0 );
+			if ( $default_customer_id && get_userdata( $default_customer_id ) ) {
+				return; // Already exists, do nothing
+			}
+
+			// Define walk-in customer details
+			$first_name = __( 'Walk-in', 'computer-repair-shop' );
+			$last_name  = __( 'Customer', 'computer-repair-shop' );
+			$user_role  = 'customer';
+
+			// Generate a unique username (e.g., walkin_customer_123456)
+			$base_username = 'walkin_customer';
+			$username = $base_username;
+			$counter = 1;
+			while ( username_exists( $username ) ) {
+				$username = $base_username . '_' . $counter;
+				$counter++;
+			}
+
+			// Email is intentionally empty – WordPress allows it
+			$email = '';
+
+			// Generate a random password (user won't log in with it)
+			$password = wp_generate_password( 12, false );
+
+			// Prepare user data
+			$userdata = array(
+				'user_login' => $username,
+				'user_email' => $email,
+				'user_pass'  => $password,
+				'first_name' => $first_name,
+				'last_name'  => $last_name,
+				'role'       => $user_role,
+			);
+
+			// Insert the user
+			$user_id = wp_insert_user( $userdata );
+
+			if ( is_wp_error( $user_id ) ) {
+				error_log( 'Failed to create walk-in customer: ' . $user_id->get_error_message() );
+				return;
+			}
+
+			// Set billing and shipping meta fields (first/last name only)
+			// No phone, no address, no email meta – exactly as requested.
+			update_user_meta( $user_id, 'billing_first_name', $first_name );
+			update_user_meta( $user_id, 'billing_last_name', $last_name );
+			update_user_meta( $user_id, 'shipping_first_name', $first_name );
+			update_user_meta( $user_id, 'shipping_last_name', $last_name );
+
+			// Store the user ID in the option
+			update_option( 'first_time_user_configured', 'yes' );
+			update_option( 'wcrb_default_customer', $user_id );
+		}
+	}
 
 	//'rep_devices', 'rep_device'
 	//'rep_services', 'rep_service'

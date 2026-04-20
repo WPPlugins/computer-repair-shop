@@ -575,13 +575,20 @@ Thank you!';
 		update_post_meta( $post->ID, '_technician', $_techarray );
 	} else {
 		$_techarray = array();
+
+		if ( isset( $post->post_status ) && $post->post_status === 'auto-draft' ) {
+			$_default_technician = get_option( 'wcrb_default_technician' );
+			if ( ! empty( $_default_technician ) ) {
+				$_techarray = array( $_default_technician );
+			}
+		}
 	}
 
 	$content .= wcrb_dropdown_users_multiple_roles( array(
 					'show_option_all' => esc_html__('Select Technician', 'computer-repair-shop'),
 					'name' 		  => 'technician',
 					'role__in' 	  => array( 'technician', 'store_manager', 'administrator' ),
-					'selected' 	  => $selected_user,
+					'selected' 	  => $_techarray,
 					'multiple' 	  => true,
 					'placeholder' => esc_html__( 'Select Technician', 'computer-repair-shop' ),
 					'show_roles'  => true) 
@@ -600,10 +607,15 @@ Thank you!';
 	$content .= '<div class="cell small-12 medium-6 large-6 wcRbJob_background_wrap" id="customerSelectHolder">';
 	$content .= '<label id="reloadCustomerData" class="have-addition">';
 	
-	$selected_user 	= get_post_meta( $post->ID, "_customer", true );
-	$user_value 	= ($selected_user == '') ? '': $selected_user;
-	
-	//$content .= esc_html__('Select Customer', 'computer-repair-shop');
+	$selected_user = get_post_meta( $post->ID, "_customer", true );
+	$user_value = $selected_user; // keep the saved value if any
+
+	if ( empty( $user_value ) ) {
+		// Only fallback to the default walk-in customer for NEW jobs
+		if ( isset( $post->post_status ) && $post->post_status === 'auto-draft' ) {
+			$user_value = get_option( 'wcrb_default_customer', '' );
+		}
+	}
 	$content .= wcrb_return_customer_select_options( $user_value, 'customer', 'updatecustomer' );
 	
 	$content .= '<a class="button button-primary button-small" title="' . esc_html__( 'Add New Customer', 'computer-repair-shop' ) . '" data-open="customerFormReveal"><span class="dashicons dashicons-plus"></span></a>';

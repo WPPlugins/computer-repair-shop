@@ -372,6 +372,45 @@ function wc_comp_repair_shop_main() {
 
 											<tr>
 												<th scope="row">
+													<label for="wcrb_default_customer"><?php echo esc_html__("Default Customer", 'computer-repair-shop'); ?></label>
+												</th>
+												<td>
+													<small>Default customer like Walk-in will be auto selected in repair jobs</small>
+													<?php 
+														$_default_customer = get_option( 'wcrb_default_customer' );
+														$_customer_select = wcrb_return_customer_select_options( $_default_customer, 'wcrb_default_customer', 'updatecustomer' );
+														echo wp_kses( $_customer_select, $allowed_html ); 
+													?>
+												</td>
+											</tr>
+
+											<tr>
+												<th scope="row">
+													<label for="wcrb_default_technician"><?php echo esc_html__("Default Technician", 'computer-repair-shop'); ?></label>
+												</th>
+												<td>
+													<?php 
+														$_default_technician = get_option( 'wcrb_default_technician' );
+
+														$_techhtml = wcrb_dropdown_users_multiple_roles( array(
+															'show_option_all' => esc_html__('Default Technician', 'computer-repair-shop'),
+															'name' 		  => 'wcrb_default_technician',
+															'role__in' 	  => array( 'technician', 'store_manager', 'administrator' ),
+															'selected' 	  => $_default_technician,
+															'multiple' 	  => false,
+															'placeholder' => esc_html__( 'Default Technician', 'computer-repair-shop' ),
+															'show_roles'  => true) 
+														);
+														echo wp_kses( $_techhtml, $allowed_html );
+													?>
+												</td>
+											</tr>
+
+
+											
+
+											<tr>
+												<th scope="row">
 													<label for="wc_enable_woo_products">
 														<?php echo esc_html__("Disable Parts and Use WooCommerce Products", 'computer-repair-shop'); ?>
 													</label>
@@ -898,7 +937,7 @@ function wc_comp_repair_shop_main() {
 									<h2><?php esc_html_e( 'Book Device / Book Service', 'computer-repair-shop'); ?></h2>
 									<p><?php echo esc_html__("Book the service with brand, device, and service selection.", "computer-repair-shop"); ?></p>
 									<p><?php echo esc_html__( 'New Booking Form', 'computer-repair-shop' ); ?></p>
-									<pre>[wcrb_booking_system hidetypes="no" hidebrands="YES" hidedevices="YES" selectedtype="" selectedbrand="" selecteddevice="" show_popular="YES" selectedservice="" hide_search="NO" groupedservices="yes" wcrb_book_warranty="NO" wcrb_warranty_label="Claim Warranty" search_input_label="" search_section_heading="" search_section_description="" enter_device_details_label=""]</pre>
+									<pre>[wcrb_booking_system hidetypes="no" hidebrands="YES" hidedevices="YES" selectedtype="" selectedbrand="" selecteddevice="" show_popular="YES" selectedservice="" selectedtechnician_id="" hide_search="NO" groupedservices="yes" wcrb_book_warranty="NO" wcrb_warranty_label="Claim Warranty" search_input_label="" search_section_heading="" search_section_description="" enter_device_details_label=""]</pre>
 									<p><?php echo esc_html__("Doesn't include device type or grouped services.", "computer-repair-shop"); ?></p>
 									<pre>[wc_book_my_service]</pre>
 
@@ -930,7 +969,7 @@ function wc_comp_repair_shop_main() {
 									<p><?php echo esc_html__( "Warranty claim can be done for WooCommerce products or Devices.", "computer-repair-shop"); ?></p>
 
 									<p><?php echo esc_html__("Following Shortcode let customers book their device for warranty claim. Doesn't require services to be included.", "computer-repair-shop"); ?></p>
-									<pre>[wcrb_booking_system hidetypes="no" hidebrands="YES" hidedevices="YES" selectedtype="" selectedbrand="" selecteddevice="" show_popular="YES" selectedservice="" hide_search="NO" groupedservices="yes" wcrb_book_warranty="YES" wcrb_warranty_label="Claim Warranty" search_input_label="" search_section_heading="" search_section_description="" enter_device_details_label=""]</pre>
+									<pre>[wcrb_booking_system hidetypes="no" hidebrands="YES" hidedevices="YES" selectedtype="" selectedbrand="" selecteddevice="" show_popular="YES" selectedservice="" selectedtechnician_id="" hide_search="NO" groupedservices="yes" wcrb_book_warranty="YES" wcrb_warranty_label="Claim Warranty" search_input_label="" search_section_heading="" search_section_description="" enter_device_details_label=""]</pre>
 
 									<p><?php echo esc_html__("Classic Warranty Booking Form", "computer-repair-shop"); ?></p>
 									<pre>[wc_book_my_warranty]</pre>
@@ -1112,6 +1151,8 @@ function wc_comp_repair_shop_main() {
 				$wc_rb_gdpr_acceptance_link  	 = ( ! isset($_POST['wc_rb_gdpr_acceptance_link'])) ? "" : 	esc_url_raw($_POST['wc_rb_gdpr_acceptance_link']);
 				$wc_rb_gdpr_acceptance_link_label = ( ! isset($_POST['wc_rb_gdpr_acceptance_link_label'])) ? "" : 	sanitize_text_field($_POST['wc_rb_gdpr_acceptance_link_label']);
 				$wc_primary_country				 = ( ! isset($_POST['wc_primary_country'])) ? "" : 	sanitize_text_field($_POST['wc_primary_country']);
+				$wcrb_default_customer			 = ( ! isset( $_POST['wcrb_default_customer'] ) ) ? "" : 	sanitize_text_field( $_POST['wcrb_default_customer'] );
+				$wcrb_default_technician			 = ( ! isset( $_POST['wcrb_default_technician'] ) ) ? "" : 	sanitize_text_field( $_POST['wcrb_default_technician'] );
 				$case_number_prefix 			 = ( ! isset($_POST['case_number_prefix'])) ? "" : 	sanitize_text_field($_POST['case_number_prefix']);
 				$case_number_length				 = ( ! isset($_POST['case_number_length'])) ? "" : 	sanitize_text_field($_POST['case_number_length']);
 
@@ -1132,6 +1173,8 @@ function wc_comp_repair_shop_main() {
 				update_option( 'wcrb_attach_pdf_in_customer_emails', 	$wcrb_attach_pdf_in_customer_emails );
 				update_option( 'wc_job_status_cr_notice', 	$wc_job_status_cr_notice );
 				update_option( 'wc_primary_country', 		$wc_primary_country);
+				update_option( 'wcrb_default_customer', 	$wcrb_default_customer );
+				update_option( 'wcrb_default_technician', 	$wcrb_default_technician );
 				update_option( 'case_number_prefix', 		$case_number_prefix);
 				update_option( 'case_number_length', 		$case_number_length);
 				

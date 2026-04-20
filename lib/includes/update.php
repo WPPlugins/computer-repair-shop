@@ -526,6 +526,7 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 		wcrb_check_myaccount_page(); // Now this will work!
 		repairbuddy_create_expense_tables();
 		reset_all_users_metaboxes_for_post_types();
+		wcrb_activation_create_walkin_customer();
 
 		update_option( "wc_cr_shop_version", WC_CR_SHOP_VERSION );
 	}//end of function wc_restaurant_install()

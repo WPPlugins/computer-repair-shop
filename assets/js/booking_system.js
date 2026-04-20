@@ -181,9 +181,53 @@
         }
 
         // Auto-select defaults
-        setTimeout(initializeDefaultSelections, 500);
+        setTimeout(function() {
+            select_default_brand_type_device(); // add this
+        }, 500);
     });
     
+    function select_default_brand_type_device() {
+        // Check which section is currently visible
+        const deviceVisible = $('[data-section="devices"]').is(':visible');
+        const brandsVisible = $('[data-section="brands"]').is(':visible');
+        const typesVisible = $('[data-section="types"]').is(':visible');
+
+        if (deviceVisible) {
+            console.log('Device section is visible');
+            // Device section is visible – select default device if it exists
+            const deviceId = $('#wcrb_selected_device').val() || '';
+            if (deviceId && deviceId !== 'undefined' && deviceId.trim() !== '') {
+                const $deviceElem = $(`[data-device-id="${deviceId}"]`);
+                if ($deviceElem.length && !$deviceElem.hasClass('selected')) {
+                    $deviceElem.trigger('click');
+                    scrolltothewrapper();
+                }
+            }
+        } 
+        else if (brandsVisible) {
+            const brandId = $('#wcrb_selected_brand').val() || '';
+            if (brandId && brandId !== 'undefined' && brandId.trim() !== '') {
+                const $brandElem = $(`[wcrb_device_brand_id="${brandId}"]`);
+                if ($brandElem.length && !$brandElem.hasClass('selected')) {
+                    $brandElem.trigger('click');
+                    scrolltothewrapper();
+                }
+            }
+        }
+        else if (typesVisible) {
+            console.log('Types section is visible');
+            // Types section is visible – select default type if it exists
+            const typeId = $('#wcrb_selected_type').val() || '';
+            if (typeId && typeId !== 'undefined' && typeId.trim() !== '') {
+                const $typeElem = $(`[wcrb_device_type_id="${typeId}"]`);
+                if ($typeElem.length && !$typeElem.hasClass('selected')) {
+                    $typeElem.trigger('click');
+                    scrolltothewrapper();
+                }
+            }
+        }
+    }
+
     // Initialize page sections
     function initializePageSections() {
         const isTypesEnabled = $('[data-section="types"]').length > 0;
@@ -195,10 +239,13 @@
             initializeDirectServiceMode();
         } else if (isTypesEnabled) {
             $('[data-section="types"]').show();
+            select_default_brand_type_device();
         } else if (isBrandsEnabled && !isTypesEnabled) {
             $('[data-section="brands"]').show();
+            select_default_brand_type_device();
         } else if (isDevicesEnabled && !isTypesEnabled && !isBrandsEnabled) {
             $('[data-section="devices"]').show();
+            select_default_brand_type_device();
         } else {
             $('[data-section="selected_devices"]').show();
             scrolltothewrapper();
@@ -244,259 +291,6 @@
         $('.popular-devices').hide();
         
         updateSummaryNavigation();
-    }
-    
-    // Initialize default selections
-    function initializeDefaultSelections() {
-        const typeId = $('#wcrb_selected_type').val() || '';
-        const brandId = $('#wcrb_selected_brand').val() || '';
-        const deviceId = $('#wcrb_selected_device').val() || '';
-        
-        const hasTypeId = typeId && typeId !== 'undefined' && typeId.trim() !== '';
-        const hasBrandId = brandId && brandId !== 'undefined' && brandId.trim() !== '';
-        const hasDeviceId = deviceId && deviceId !== 'undefined' && deviceId.trim() !== '';
-        
-        const isTypesEnabled = $('[data-section="types"]').length > 0;
-        const isBrandsEnabled = $('[data-section="brands"]').length > 0;
-        const isDevicesEnabled = $('[data-section="devices"]') .length > 0;
-        
-        window.wcrbAutoSelectionInProgress = true;
-        window.wcrbDeviceAlreadyAdded = false;
-        
-        if (isTypesEnabled && hasTypeId && hasBrandId && hasDeviceId) {
-            startFromTypes(typeId, brandId, deviceId);
-        } else if (!isTypesEnabled && isBrandsEnabled && hasBrandId && hasDeviceId) {
-            startFromBrands(brandId, deviceId);
-        } else if (!isTypesEnabled && !isBrandsEnabled && isDevicesEnabled && hasDeviceId) {
-            startFromDevices(deviceId);
-        } else if (hasTypeId && hasBrandId && !hasDeviceId) {
-            selectTypeAndBrandOnly(typeId, brandId);
-        } else if (hasTypeId && !hasBrandId && !hasDeviceId) {
-            selectTypeOnly(typeId);
-        } else if (!hasTypeId && hasBrandId && !hasDeviceId) {
-            selectBrandOnly(brandId);
-        } else {
-            window.wcrbAutoSelectionInProgress = false;
-        }
-    }
-
-    // Helper functions for default selections
-    function selectTypeAndBrandOnly(typeId, brandId) {
-        const $typeElem = $(`[wcrb_device_type_id="${typeId}"]`);
-        
-        if ($typeElem.length) {
-            $('[data-section="types"]').show();
-            $typeElem.addClass('selected');
-            
-            wcrbBookingData.selectedType = {
-                id: typeId,
-                name: $typeElem.find('.category-name').text().trim()
-            };
-            
-            $typeElem.trigger('click');
-            
-            setTimeout(() => {
-                const $brandElem = $(`[data-brand-id="${brandId}"]`);
-                if ($brandElem.length) {
-                    $brandElem.addClass('selected');
-                    wcrbBookingData.selectedBrand = {
-                        id: brandId,
-                        name: $brandElem.find('.category-name').text().trim()
-                    };
-                    $brandElem.trigger('click');
-                }
-                window.wcrbAutoSelectionInProgress = false;
-            }, 800);
-        } else {
-            window.wcrbAutoSelectionInProgress = false;
-        }
-    }
-
-    function selectTypeOnly(typeId) {
-        const $typeElem = $(`[wcrb_device_type_id="${typeId}"]`);
-        
-        if ($typeElem.length) {
-            $('[data-section="types"]').show();
-            $typeElem.addClass('selected');
-            wcrbBookingData.selectedType = {
-                id: typeId,
-                name: $typeElem.find('.category-name').text().trim()
-            };
-            $typeElem.trigger('click');
-            window.wcrbAutoSelectionInProgress = false;
-        } else {
-            window.wcrbAutoSelectionInProgress = false;
-        }
-    }
-
-    function selectBrandOnly(brandId) {
-        if ($('[data-section="types"]').length) {
-            window.wcrbAutoSelectionInProgress = false;
-            return;
-        }
-        
-        $('[data-section="brands"]').show();
-        const $brandElem = $(`[data-brand-id="${brandId}"]`);
-        
-        if ($brandElem.length) {
-            $brandElem.addClass('selected');
-            wcrbBookingData.selectedBrand = {
-                id: brandId,
-                name: $brandElem.find('.category-name').text().trim()
-            };
-            $brandElem.trigger('click');
-            window.wcrbAutoSelectionInProgress = false;
-        } else {
-            window.wcrbAutoSelectionInProgress = false;
-        }
-    }
-
-    function startFromTypes(typeId, brandId, deviceId) {
-        const $typeElem = $(`[wcrb_device_type_id="${typeId}"]`);
-        
-        if ($typeElem.length) {
-            $('[data-section="types"]').show();
-            $typeElem.addClass('selected');
-            
-            wcrbBookingData.selectedType = {
-                id: typeId,
-                name: $typeElem.find('.category-name').text().trim()
-            };
-            
-            $typeElem.trigger('click');
-            
-            setTimeout(() => {
-                selectBrandAfterType(brandId, deviceId);
-            }, 800);
-        } else {
-            window.wcrbAutoSelectionInProgress = false;
-        }
-    }
-
-    function startFromBrands(brandId, deviceId) {
-        $('[data-section="brands"]').show();
-        const $brandElem = $(`[data-brand-id="${brandId}"]`);
-        
-        if ($brandElem.length) {
-            wcrbBookingData.selectedBrand = {
-                id: brandId,
-                name: $brandElem.find('.category-name').text().trim()
-            };
-            
-            $brandElem.trigger('click');
-            
-            setTimeout(() => {
-                selectDeviceAfterBrand(deviceId);
-            }, 800);
-        } else {
-            loadBrandsAndSelect(brandId, deviceId);
-        }
-    }
-
-    function startFromDevices(deviceId) {
-        $('[data-section="devices"]').show();
-        const $deviceElem = $(`[data-device-id="${deviceId}"]`);
-        
-        if ($deviceElem.length) {
-            window.wcrbDeviceAlreadyAdded = true;
-            const deviceName = $deviceElem.find('.device-model').text().trim();
-            const deviceBrand = $deviceElem.find('.device-brand').text().trim();
-            
-            wcrbBookingData.selectedDevices.push({
-                id: deviceId,
-                name: deviceName,
-                brand: deviceBrand,
-                type: ''
-            });
-            
-            $deviceElem.trigger('click');
-            
-            setTimeout(() => {
-                window.wcrbAutoSelectionInProgress = false;
-            }, 1500);
-        } else {
-            window.wcrbAutoSelectionInProgress = false;
-        }
-    }
-
-    function loadBrandsAndSelect(brandId, deviceId) {
-        const typeId = $('#wcrb_selected_type').val();
-        
-        $.ajax({
-            url: wcrb_ajax.ajax_url,
-            type: 'POST',
-            data: {
-                action: wcrb_ajax.ajax_action_filter_brands,
-                nonce: wcrb_ajax.booking_nonce,
-                device_type_id: typeId
-            },
-            success: function(response) {
-                if (response.success) {
-                    $('[data-section="brands"] .categories-grid').html(response.data.html);
-                    
-                    setTimeout(() => {
-                        const $brandElem = $(`[data-brand-id="${brandId}"]`);
-                        if ($brandElem.length) {
-                            $brandElem.trigger('click');
-                            setTimeout(() => {
-                                selectDeviceAfterBrand(deviceId);
-                            }, 800);
-                        }
-                    }, 300);
-                }
-            }
-        });
-    }
-
-    function selectBrandAfterType(brandId, deviceId) {
-        let attempts = 0;
-        const maxAttempts = 5;
-        
-        const brandCheck = setInterval(() => {
-            attempts++;
-            const $brandElem = $(`[data-brand-id="${brandId}"]`);
-            
-            if ($brandElem.length) {
-                clearInterval(brandCheck);
-                $brandElem.addClass('selected');
-                wcrbBookingData.selectedBrand = {
-                    id: brandId,
-                    name: $brandElem.find('.category-name').text().trim()
-                };
-                $brandElem.trigger('click');
-                
-                setTimeout(() => {
-                    selectDeviceAfterBrand(deviceId);
-                }, 800);
-            } else if (attempts >= maxAttempts) {
-                clearInterval(brandCheck);
-                window.wcrbAutoSelectionInProgress = false;
-            }
-        }, 500);
-    }
-
-    function selectDeviceAfterBrand(deviceId) {
-        let attempts = 0;
-        const maxAttempts = 5;
-        
-        const deviceCheck = setInterval(() => {
-            attempts++;
-            const $deviceElem = $(`[data-device-id="${deviceId}"]`);
-            
-            if ($deviceElem.length && !window.wcrbDeviceAlreadyAdded) {
-                clearInterval(deviceCheck);
-                window.wcrbDeviceAlreadyAdded = true;
-                $deviceElem.addClass('selected');
-                $deviceElem.trigger('click');
-                
-                setTimeout(() => {
-                    window.wcrbAutoSelectionInProgress = false;
-                }, 1500);
-            } else if (attempts >= maxAttempts) {
-                clearInterval(deviceCheck);
-                window.wcrbAutoSelectionInProgress = false;
-            }
-        }, 500);
     }
 
     /**
@@ -827,6 +621,7 @@
             $(`[data-section="${firstStep}"]`).show();
             updateProgressBar('devices');
             updateSummaryNavigation();
+            select_default_brand_type_device();
         });
         
         $document.off('click', '.new-booking-btn').on('click', '.new-booking-btn', function() {
@@ -856,6 +651,7 @@
     }
 
     function scrolltothewrapper() {
+        console.log('Iam called scrollthewrapper');
         $('.rb-booking-main-content-wrapper')[0]?.scrollIntoView({
             behavior: 'smooth',
             block: 'start'
@@ -1525,7 +1321,7 @@
         $document.on('click', '.category-card[wcrb_device_type_id]', handleTypeSelection);
         
         // Brand selection
-        $document.on('click', '.category-card[wcrb_device_brand_id], .category-card[data-brand-id]', handleBrandSelection);
+        $document.on('click', '.category-card[wcrb_device_brand_id]', handleBrandSelection);
         
         // Device selection
         $document.on('click', '.device-card', handleDeviceSelectionCustom);
@@ -1870,10 +1666,11 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
     
     function handleBrandSelection(e) {
         e.preventDefault();
+
         
         const $this = $(this);
-        const brandId = $this.attr('wcrb_device_brand_id') || $this.attr('data-brand-id');
-        const typeId  = $this.attr('data-type-id');
+        const brandId = $this.attr('wcrb_device_brand_id');
+        const typeId  = $this.attr('wcrb_device_type_id');
         const brandName = $this.find('.category-name').text().trim();
        
         wcrbBookingData.selectedBrand = {
@@ -2011,7 +1808,7 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                     }
                     
                     if (brandId && !actualBrandName) {
-                        const $brandCard = $(`.brand-category-card[data-brand-id="${brandId}"]`);
+                        const $brandCard = $(`.brand-category-card[wcrb_device_brand_id="${brandId}"]`);
                         if ($brandCard.length) {
                             actualBrandName = $brandCard.find('.category-name').text().trim();
                         }
@@ -2092,10 +1889,10 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                 if (response.success) {
                     $('.sectiontypes[data-section="brands"] .categories-grid').remove();
                     $('.sectiontypes[data-section="brands"] .section-header').after(response.data.html);
+
+                    select_default_brand_type_device();
                     
-                    $('html, body').animate({
-                        scrollTop: $('.sectiontypes[data-section="brands"]').offset().top - 100
-                    }, 500);
+                    scrolltothewrapper();
                 }
             }
         });
@@ -2126,7 +1923,10 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                         handleDeviceSelectionResponse(response.data.html, true);
                     } else {
                         $('.devices-section[data-section="devices"] .devicesrows').html(response.data.html);
+
+                        select_default_brand_type_device();
                     }
+                    scrolltothewrapper();
                 }
             }
         });

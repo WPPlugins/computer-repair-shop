@@ -48,7 +48,7 @@
 	});
 
 	jQuery(document).ready(function() {
-		$('#customer, #technician, #select_rep_products, #select_product, #rep_devices, #select_rep_services, #job_technician, #job_customer, #selectjob_id, .select-repair-products').select2();
+		$('#customer, #technician, #select_rep_products, #select_product, #rep_devices, #select_rep_services, #job_technician, #wcrb_default_technician, #job_customer, #selectjob_id, .select-repair-products').select2();
 		
 		if($('#updateUserFormReveal').exists()) {
 			$('#updateUserFormReveal').foundation('open');

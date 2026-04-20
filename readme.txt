@@ -6,7 +6,7 @@ Plugin URI: https://www.webfulcreations.com/repairbuddy-wordpress-plugin/
 Requires PHP: 8.1
 Requires at least: 5.0
 Tested up to: 6.9
-Stable tag: 4.1134
+Stable tag: 4.1136
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -314,6 +314,10 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 27. All-in-One Repair Shop Software for Phone, Computer, Jewelry, Watch, Drone, TV, Appliance & Auto Repair Businesses
 
 == Changelog ==
+=4.1136=
+* Default walk-in customer setting
+* Default technician for jobs, appointments, booking and estimates and ability to change technician from booking shortcode
+
 = 4.1134 =
 * Estimate rejection and approve email notification, admin recipient fix
 * Signature and Reviews email notification to administrator recipient fix
@@ -706,7 +710,6 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 * Initial Release.
 
 == Upgrade Notice ==
-= 4.1134 =
-* Estimate rejection and approve email notification, admin recipient fix
-* Signature and Reviews email notification to administrator recipient fix
-* Booking form Currency Fix and Display of price if disabled
+= 4.1136 =
+* Default walk-in customer setting
+* Default technician for jobs, appointments, booking and estimates and ability to change technician from booking shortcode

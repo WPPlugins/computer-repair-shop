@@ -46,6 +46,10 @@ class WCRB_MYACCOUNT_DASHBOARD {
         add_filter( 'template_include', [ $this, 'load_combined_template' ] );
 
         add_action( 'wp_enqueue_scripts', [ $this, 'clean_and_enqueue_dashboard_assets' ], 99999 );
+        
+        // 2. The Nuclear Cleaner (This is the magic part)
+add_action( 'wp_print_scripts', [ $this, 'nuclear_cleaner' ], 1 );
+add_action( 'wp_print_footer_scripts', [ $this, 'nuclear_cleaner' ], 1 );
 
         // Add the new AJAX action for the form
         add_action( 'wp_ajax_wcrb_register_user', [ $this, 'wcrb_register_account' ] );
@@ -106,6 +110,55 @@ class WCRB_MYACCOUNT_DASHBOARD {
 
         return $template;
     }
+    
+    public function nuclear_cleaner() {
+    if ( ! is_singular( 'page' ) || ! has_shortcode( get_post()->post_content, 'wc_cr_my_account' ) ) {
+        return;
+    }
+
+    global $wp_scripts, $wp_styles;
+
+    // Define EXACTLY what is allowed to stay.
+    // If a handle is NOT in this list, it will be deleted.
+    $allowed_handles = [
+        // WordPress Core
+        'jquery', 'jquery-core', 'jquery-migrate', 'wp-i18n', 'wp-hooks', 'wp-util', 'dashicons',
+        
+        // Your Plugin Assets (From your enqueue handles)
+        'wcrb-bootstrap-js', 'chart-js', 'select2', 'wcrb-ajax-handler', 'wcrb-ajax',
+        'wcrb-dashboard-charts', 'wcrb_timelog_script', 'wcrb-profile-edit', 
+        'fullcalendar-core', 'fullcalendar-locales', 'frontend-calendar',
+        'wcrb-expenses-script', 'wcrb-expense-categories-script',
+        
+        // Your Styles
+        'wcrb-bootstrap-css', 'bootstrap-icons', 'wcrb-dark-mode', 
+        'wcrb-myaccount-styles', 'checkstatus-style'
+    ];
+
+    // Wipe Scripts
+    foreach ( $wp_scripts->queue as $handle ) {
+        if ( ! in_array( $handle, $allowed_handles ) ) {
+            wp_dequeue_script( $handle );
+        }
+    }
+
+    // Wipe Styles
+    foreach ( $wp_styles->queue as $handle ) {
+        if ( ! in_array( $handle, $allowed_handles ) ) {
+            wp_dequeue_style( $handle );
+        }
+    }
+
+    // KILL HARDCODED INJECTIONS
+    // These items bypass the queue, so we have to unhook them manually.
+    remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+    remove_action( 'wp_print_styles', 'print_emoji_styles' );
+    remove_action( 'wp_footer', 'elementor_render_footer_templates', 10 );
+    
+    // If The7 is still injecting things:
+    remove_action( 'wp_footer', 'the7_render_footer_logic', 10 ); // Hypothetical name, adjust if known
+}
+
 
     public function clean_and_enqueue_dashboard_assets() {
         if ( ! is_singular( 'page' ) || ( ! has_shortcode( get_post()->post_content, 'wc_cr_my_account' )  ) ) {
@@ -136,6 +189,20 @@ class WCRB_MYACCOUNT_DASHBOARD {
                 wp_dequeue_style( $handle );
             }
         }
+        // 1. Remove Emoji Support
+        remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+        remove_action( 'admin_print_scripts', 'print_emoji_detection_script' );
+        remove_action( 'wp_print_styles', 'print_emoji_styles' );
+        remove_filter( 'the_content_feed', 'wp_staticize_emoji' );
+        remove_filter( 'comment_text_rss', 'wp_staticize_emoji' );
+
+        // 2. Remove WP Generator and other junk
+        remove_action( 'wp_head', 'wp_generator' );
+        remove_action( 'wp_head', 'rsd_link' );
+        remove_action( 'wp_head', 'wlwmanifest_link' );
+
+        // 3. Specifically target Elementor & The7 Footer Injection
+        remove_action( 'wp_footer', 'elementor_render_footer_templates', 10 ); // Kills the template script tags you saw
 
         // Enqueue your dashboard dependencies
         wp_enqueue_script( 'jquery' );

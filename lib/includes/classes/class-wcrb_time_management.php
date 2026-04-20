@@ -222,6 +222,14 @@ class WCRB_TIME_MANAGEMENT {
             update_post_meta( $_job_id, '_technician', $_techarray );
         } else {
             $_techarray = array();
+
+            $job_post = get_post( $_job_id );
+            if ( $job_post && $job_post->post_status === 'auto-draft' ) {
+                $_default_technician = get_option( 'wcrb_default_technician' );
+                if ( ! empty( $_default_technician ) ) {
+                    $_techarray = array( $_default_technician );
+                }
+            }
         }
 
         // Get time logs for this job
@@ -417,7 +425,7 @@ class WCRB_TIME_MANAGEMENT {
 
     function wcrb_update_job_technicians( $post_id, $submit_value ) {
         // Check if we have a valid post ID and technician data
-        if ( empty( $post_id ) || ! isset( $_POST['technician'] ) ) {
+        if ( empty( $post_id ) || ! isset( $submit_value ) ) {
             return;
         }
 

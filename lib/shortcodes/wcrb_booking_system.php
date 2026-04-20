@@ -30,6 +30,7 @@ if ( ! function_exists( 'wcrb_booking_system' ) ) {
             'selectedbrand'              => '',
             'selecteddevice'             => '',
             'selectedservice'            => '',
+            'selectedtechnician_id'      => '',
             'show_popular'               => 'YES',
             'groupedservices'            => 'YES',
             'hide_search'                => 'NO',
@@ -55,6 +56,7 @@ if ( ! function_exists( 'wcrb_booking_system' ) ) {
         $_search_section_heading     = $atts['search_section_heading'];
         $_search_section_description = $atts['search_section_description'];
         $_enter_device_details_label = $atts['enter_device_details_label'];
+        $_selected_technician        = $atts['selectedtechnician_id'];
 
         $_selectedtype     = $atts['selectedtype'];
         $_selectedbrand    = $atts['selectedbrand'];
@@ -96,6 +98,15 @@ if ( ! function_exists( 'wcrb_booking_system' ) ) {
         $content .= '<form id="bookingsystemform" name="bookingsystemform" method="post" action="">';
         $content .=  wp_nonce_field( 'wc_computer_repair_mb_nonce', 'wc_rb_mb_device_submit', true, false);
 
+        if ( ! empty( $_selected_technician ) ) {
+            $content .= '<input type="hidden" name="wcrb_default_technician" value="' . esc_attr( $_selected_technician ) . '"/>';
+        } else {
+            $_default_technician = get_option( 'wcrb_default_technician' );
+            if ( ! empty( $_default_technician ) && is_numeric( $_default_technician ) && intval( $_default_technician ) > 0 ) {
+                $content .= '<input type="hidden" name="wcrb_default_technician" value="' . esc_attr( $_default_technician ) . '"/>';
+            }
+        }
+
         if ( ! empty( $_selectedtype ) && is_numeric( $_selectedtype ) ) {
             $content .= '<input type="hidden" id="wcrb_selected_type" value="' . esc_attr( $_selectedtype ) . '"/>';
         } else {
@@ -123,6 +134,7 @@ if ( ! function_exists( 'wcrb_booking_system' ) ) {
             $content .= '<input type="hidden" id="wcrb_grouped_services" value="NO"/>';
             $_groupedservices = false;
         }
+
 
         $_wcrb_book_warranty     = $atts['wcrb_book_warranty'];
         if ( $_wcrb_book_warranty == 'YES' ) {
@@ -1884,7 +1896,7 @@ if ( ! function_exists( 'wcrb_ajax_filter_brands_by_type' ) ) :
                     $icon_html = '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 6.75a5.25 5.25 0 016.775-5.025.75.75 0 01.313 1.248l-3.32 3.319c.063.475.276.934.641 1.299.365.365.824.578 1.3.64l3.318-3.319a.75.75 0 011.248.313 5.25 5.25 0 01-5.472 6.756c-1.018-.086-1.87.1-2.309.634L7.344 21.3A3.298 3.298 0 112.7 16.657l8.684-7.151c.533-.44.72-1.291.634-2.309A5.342 5.342 0 0112 6.75zM4.117 19.125a.75.75 0 01.75-.75h.008a.75.75 0 01.75.75v.008a.75.75 0 01-.75.75h-.008a.75.75 0 01-.75-.75v-.008z" clip-rule="evenodd" /></svg></div>';
                 }
                 
-                $html .= '<a href="#" class="brand-category-card category-card" data-type-id="'. esc_attr( $device_type_id ) .'" data-brand-id="' . esc_attr( $brand->term_id ) . '" title="' . esc_attr( $brand->name ) . '">';
+                $html .= '<a href="#" class="brand-category-card category-card" wcrb_device_type_id="'. esc_attr( $device_type_id ) .'" wcrb_device_brand_id="' . esc_attr( $brand->term_id ) . '" title="' . esc_attr( $brand->name ) . '">';
                 $html .= $icon_html;
                 $html .= '<div class="category-name">' . esc_html( $brand->name ) . '</div>';
                 $html .= '<div class="category-count">' . esc_html( $count_text ) . '</div>';
@@ -1896,7 +1908,7 @@ if ( ! function_exists( 'wcrb_ajax_filter_brands_by_type' ) ) :
             if ( $wcrb_turn_off_other_device_brands != 'on' ) {
                 $_device_brand_label       = ( empty( get_option( 'wc_device_brand_label' ) ) ) ? esc_html__( 'Device Brand', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label' );
 
-                $html .= '<a href="#" class="category-card wcrb-other-color" data-type-id="'. esc_attr( $device_type_id ) .'" data-brand-id="brand_other" title="' . esc_attr__( 'Other', 'computer-repair-shop' ) . '">';
+                $html .= '<a href="#" class="category-card wcrb-other-color" wcrb_device_type_id="'. esc_attr( $device_type_id ) .'" wcrb_device_brand_id="brand_other" title="' . esc_attr__( 'Other', 'computer-repair-shop' ) . '">';
                 $html .= '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 3.75a.75.75 0 01.75.75v6.75h6.75a.75.75 0 010 1.5h-6.75v6.75a.75.75 0 01-1.5 0v-6.75H4.5a.75.75 0 010-1.5h6.75V4.5a.75.75 0 01.75-.75z" clip-rule="evenodd"/></svg></div>';
                 $html .= '<div class="category-name">' . sprintf( esc_html__( 'Other %s', 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
                 $html .= '<div class="category-count text-center">' . sprintf( esc_html__( "Can't find your %s? Click here to add it.", 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
@@ -3018,6 +3030,13 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
             update_post_meta( $post_id, '_wc_order_status', $order_status );
             update_post_meta( $post_id, '_pickup_date', $pickup_date_formatted );
 
+            //Let's update technician
+            $wcrb_default_technician = ( isset( $_POST['wcrb_default_technician'] ) && ! empty( $_POST['wcrb_default_technician'] ) ) ? sanitize_text_field( $_POST['wcrb_default_technician'] ) : '';
+            if ( isset( $wcrb_default_technician ) && is_numeric( $wcrb_default_technician ) ) {
+                $WCRB_TIME_MANAGEMENT = WCRB_TIME_MANAGEMENT::getInstance();
+                $WCRB_TIME_MANAGEMENT->wcrb_update_job_technicians( $post_id, array( $wcrb_default_technician ) );
+            }
+
             //Job type
             $_job_type = 'job';
             if ( isset( $_POST['wcrb_book_warranty'] ) && $_POST['wcrb_book_warranty'] == 'yes' ) {
@@ -3136,6 +3155,10 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
                     'notes'            => $_appointment_notes,
                     'created_by'       => $customer_id
                 );
+                // Add technician if provided
+                if ( ! empty( $wcrb_default_technician ) && is_numeric( $wcrb_default_technician ) ) {
+                    $appointment_data['technician_id'] = intval( $wcrb_default_technician );
+                }
                 
                 // Add location details based on appointment type - SAVE AS PLAIN TEXT STRING
                 if ($appointment_type == 'pickup' || $appointment_type == 'onsite') {
