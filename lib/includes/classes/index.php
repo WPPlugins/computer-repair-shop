@@ -37,6 +37,7 @@
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-wcrb_signature.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-expense-manager.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-appointments-manager.php';
+	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-weekly-analytics-report.php';
 
 	$WCRB_EMAILS 			  = new WCRB_EMAILS;
 	$PAYMENT_STATUS_OBJ 	  = WCRB_PAYMENT_METHODS::getInstance();

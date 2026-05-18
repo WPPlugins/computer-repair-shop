@@ -79,6 +79,28 @@
 		$('#paymentStatusFormReveal').foundation('toggle');
 	}
 
+	// Toggle evaluation row visibility
+    jQuery(document).ready(function($) {
+		$(document).on('click', '.toggle-eval-btn', function(e) {
+			e.preventDefault();
+			var $btn = $(this);
+			var deviceId = $btn.data('device-identifier');
+			var $evalRow = $('.evaluation-row[data-device-identifier="' + deviceId + '"]');
+			var $arrowSpan = $btn.find('.toggle-arrow');
+			
+			$evalRow.slideToggle(200, function() {
+				// After animation, update arrow and button class
+				if ($evalRow.is(':visible')) {
+					$arrowSpan.html('▲');
+					$btn.removeClass('button-primary').addClass('button-secondary');
+				} else {
+					$arrowSpan.html('▼');
+					$btn.removeClass('button-secondary').addClass('button-primary');
+				}
+			});
+		});
+	});
+
 	jQuery(document).on('click', '[checkbox-toggle-group]', function(e) {
 		e.preventDefault();
 

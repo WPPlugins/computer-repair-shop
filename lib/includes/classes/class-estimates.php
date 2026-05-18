@@ -493,7 +493,7 @@ Thank you!';
 				exit();
 			}
 		}
-		
+		$allowedHTML 		= wc_return_allowed_tags();
 		$system_currency 	= return_wc_rb_currency_symbol();
 	
 		$content = '';
@@ -664,12 +664,28 @@ Thank you!';
 
 		$content .= '<div class="cell small-12 medium-6 large-6">'; //Column Ends
 		
-		$content .= '<label>' . esc_html__('Job Details', 'computer-repair-shop');
+		$content .= '<label>' . esc_html__( 'Job Details / Customer Notes', 'computer-repair-shop' );
+		$content .= ' <small>' . esc_html__("Describe the problem, symptoms, or any special instructions.", "computer-repair-shop") . '</small>';
 		
-		$job_details = get_post_meta($post->ID, "_case_detail", true);
-		
-		$content .= '<textarea name="case_detail" rows="4" placeholder="'.esc_html__("Describe the problem, symptoms, or any special instructions.", "computer-repair-shop").'">'.$job_details.'</textarea>';
-		$content .= '</label>';
+		echo wp_kses( $content, $allowedHTML );
+
+		$job_details = get_post_meta( $post->ID, "_case_detail", true );
+
+		// Define a unique ID for the editor instance
+		$editor_id = 'case_detail_editor';
+		$settings = array(
+			'textarea_name' => 'case_detail', // The name that will be sent to the server
+			'textarea_rows' => 4,                       // Height of the editor in rows
+			'media_buttons' => false,                    // Set to true if you want the "Add Media" button
+			'teeny' => true,                             // A simpler, less cluttered toolbar (good for front-end)
+			'quicktags' => false,                         // Enable the HTML code editor tab
+			'editor_height' => 80,                          // Set a custom height for the editor
+		);
+
+		// Output the rich text editor
+		wp_editor( wp_kses_post( $job_details ), $editor_id, $settings );
+
+		$content = '</label>';
 
 		$content .= '</div></div>'; //End column and row
 	
@@ -1049,8 +1065,7 @@ Thank you!';
 		
 		$content .= '</tbody></table></div>'; //Column Ends
 		$content .= '</div></div>'; //Row Ends
-		
-		$allowedHTML = wc_return_allowed_tags(); 
+
 		echo wp_kses( $content, $allowedHTML );
 	}
 
@@ -1110,11 +1125,17 @@ Thank you!';
 							);
 
 		foreach( $submission_values as $submit_value ) {
-			if ( isset( $_POST[$submit_value] ) && $_POST[$submit_value] == 'case_detail' ) {
-				$my_value 	= ( isset( $_POST[$submit_value] ) ) ? sanitize_textarea_field( $_POST[$submit_value] ) : '';
-			} else {
-				$my_value 	= ( isset( $_POST[$submit_value] ) ) ? sanitize_text_field( $_POST[$submit_value] ) : '';
+			if ( ! isset( $_POST[$submit_value] ) ) {
+				continue;
 			}
+
+			if ( $submit_value === 'case_detail' ) {
+				// Sanitize as rich text (allow safe HTML)
+				$my_value = wp_kses_post( $_POST[$submit_value] );
+			} else {
+				$my_value = sanitize_text_field( $_POST[$submit_value] );
+			}
+
 			$current_value 	= get_post_meta( $post_id, '_'.$submit_value, true );
 
 			update_post_meta( $post_id, '_'.$submit_value, $my_value );
@@ -1169,6 +1190,22 @@ Thank you!';
 		$new_devices     = get_post_meta($post_id, '_wc_device_data', TRUE);
 		$new_devices     = ( is_array( $new_devices ) && !empty( $new_devices ) ) ? serialize($new_devices) : '';
 		$current_devices = ( is_array( $current_devices ) && !empty( $current_devices ) ) ? serialize($current_devices) : '';
+
+		// ============================================
+		// NOW UPDATE THE EVALUATION META DATA
+		// ============================================
+		if ( isset( $_POST['pre_eval'] ) && is_array( $_POST['pre_eval'] ) ) {
+			foreach ( $_POST['pre_eval'] as $device_identifier => $eval_data ) {
+				$sanitized = array_map( 'sanitize_text_field', $eval_data );
+				update_post_meta( $post_id, '_pre_repair_eval_' . $device_identifier, $sanitized );
+			}
+		}
+		if ( isset( $_POST['post_eval'] ) && is_array( $_POST['post_eval'] ) ) {
+			foreach ( $_POST['post_eval'] as $device_identifier => $eval_data ) {
+				$sanitized = array_map( 'sanitize_text_field', $eval_data );
+				update_post_meta( $post_id, '_post_repair_eval_' . $device_identifier, $sanitized );
+			}
+		}
 
 		$user 			= get_user_by('id', sanitize_text_field($_POST["customer"]));
 

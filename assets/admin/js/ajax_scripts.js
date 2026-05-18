@@ -1095,30 +1095,36 @@
 		});
 	});
 
-	$("#addtheDevice").on("click", function(e,target) {
+	$("#addtheDevice").on("click", function(e) {
 		e.preventDefault();
 
-		var $device_post_id_html	= $('[name="device_post_id_html"]').val();
-		var $device_serial_id_html	= $('[name="device_serial_id_html"]').val();
-		var $device_login_html		= $('[name="device_login_html"]').val();
-		var $device_note_html 		= $('[name="device_note_html"]').val();
-		
-		// Assume you have an array of data 
-		var myData = { 
+		var $device_post_id_html = $('[name="device_post_id_html"]').val();
+		var $device_serial_id_html = $('[name="device_serial_id_html"]').val();
+		var $device_login_html = $('[name="device_login_html"]').val();
+		var $device_note_html = $('[name="device_note_html"]').val();
+
+		// Validate device selection
+		if (!$device_post_id_html || $device_post_id_html === 'All') {
+			$('.device_body_message').html('<div class="notice notice-error">Please select a device.</div>');
+			return;
+		}
+
+		var myData = {
 			'action': 'wc_add_device_row',
 			'device_post_id_html': $device_post_id_html,
 			'device_serial_id_html': $device_serial_id_html,
 			'device_login_html': $device_login_html,
 			'device_note_html': $device_note_html,
-		}; 
- 
-		result = '';
+			'job_id': $('#post_ID').val(),
+		};
+
+		// Add extra fields if any
 		if ($('#extrafields_identifier').length) {
-			var $extraFieldsIdent = $('#extrafields_identifier').val();
-			var result = $extraFieldsIdent.split('|');
-			if(result != '') {
-				$.each(result , function(index, val) { 
-					myData[val+'_html'] = $('[name="'+val+'_html"]').val();
+			var extraFieldsIdent = $('#extrafields_identifier').val();
+			if (extraFieldsIdent) {
+				var extraFields = extraFieldsIdent.split('|');
+				$.each(extraFields, function(index, fieldName) {
+					myData[fieldName + '_html'] = $('[name="' + fieldName + '_html"]').val();
 				});
 			}
 		}
@@ -1128,31 +1134,53 @@
 			data: myData,
 			url: ajax_obj.ajax_url,
 			dataType: 'json',
-
 			beforeSend: function() {
-				$('.device_body_message').html("<div class='spinner is-active'></div>");
+				$('.device_body_message').html('<div class="spinner is-active"></div>');
 			},
 			success: function(response) {
-				$('.device_body_message').html("");
+				$('.device_body_message').html('');
+				if (response.row && response.eval_row) {
+					// Append both rows
+					$('.devices_body').append(response.row + response.eval_row);
 
-				if ( $device_post_id_html == 'All' || $device_post_id_html == null ) {
-					$('.device_body_message').html("Please select a device");
-				} else {
-					var row  = response.row;
+					// Identify the last added device row and its evaluation row
+					var $lastDeviceRow = $('.devices_body .item-row.wc_devices_row').last();
+					var deviceId = $lastDeviceRow.data('device-identifier');
+					var $evalRow = $('.evaluation-row[data-device-identifier="' + deviceId + '"]');
+					var $btn = $lastDeviceRow.find('.toggle-eval-btn');
+					var $arrowSpan = $btn.find('.toggle-arrow');
 
-					$('.devices_body').append(row);
-					$('[name="device_post_id_html"]').select2('val', 'All');
+					// Open the evaluation row (smooth slide if you add inner wrapper, else just show)
+					// For smooth animation, ensure your evaluation row has an inner wrapper (see note below)
+					// Using slideDown if wrapper exists, otherwise simply show()
+					if ($evalRow.find('.eval-content-wrapper').length) {
+						$evalRow.find('.eval-content-wrapper').slideDown(200);
+					} else {
+						$evalRow.show();
+					}
+
+					// Update button state: arrow up, change class
+					$arrowSpan.html('▲');
+					$btn.removeClass('button-primary').addClass('button-secondary');
+
+					// Reset form fields (as before)
+					$('[name="device_post_id_html"]').val('').trigger('change');
 					$('[name="device_serial_id_html"]').val('');
 					$('[name="device_login_html"]').val('');
 					$('[name="device_note_html"]').val('');
-					if(result != '') {
-						$.each(result , function(index, val) { 
-							$('[name="'+val+'_html"]').val('');
+					if (extraFields) {
+						$.each(extraFields, function(index, fieldName) {
+							$('[name="' + fieldName + '_html"]').val('');
 						});
 					}
-					reload_parts_dropdown( '' );
-					update_devices_dropdown();
+					if (typeof reload_parts_dropdown === 'function') reload_parts_dropdown('');
+					if (typeof update_devices_dropdown === 'function') update_devices_dropdown();
+				} else {
+					$('.device_body_message').html('<div class="notice notice-error">Invalid server response.</div>');
 				}
+			},
+			error: function(xhr, status, error) {
+				$('.device_body_message').html('<div class="notice notice-error">AJAX error: ' + error + '</div>');
 			}
 		});
 	});

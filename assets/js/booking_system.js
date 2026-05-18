@@ -465,11 +465,15 @@
             $('html, body').animate({
                 scrollTop: $('[data-section="confirmation"]').offset().top - 100
             }, 500);
-            
+            // Before sending AJAX
+            if (typeof tinymce !== 'undefined') {
+                tinymce.triggerSave();
+            }
+
             const $form = $('#bookingsystemform');
             const formData = $form.serialize();
             const action = 'wcrb_submit_booking_system';
-            
+
             $.ajax({
                 type: 'POST',
                 url: wcrb_ajax.ajax_url || ajax_obj.ajax_url,
@@ -1983,237 +1987,184 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
         }
     }
 
-/**
- * Optimized service summary update
- */
-function updateServiceSummary() {
-    const $summaryItems = $('.summary-items');
-    const $summaryEmpty = $('.summary-empty');
-    const $totalAmount = $('.total-amount');
-    
-    $summaryItems.empty();
-    
-    let totalAmount = 0;
-    let hasServices = false;
+    // Get current separator settings from hidden inputs
+    function getSeparatorSettings() {
+        return {
+            thousand: $('#wc_cr_thousand_separator').val() || ',',
+            decimal: $('#wc_cr_decimal_separator').val() || '.',
+            decimals: parseInt($('#wc_cr_number_of_decimals').val()) || 2
+        };
+    }
 
-    // Check for services in direct service mode
-    if (isDirectServiceMode()) {
-        hasServices = $('.service-checkbox:checked').length > 0;
-    }
-    
-    // Check for warranty mode services
-    if (isWarrantyBooking() && !isDirectServiceMode() && $('.device-services-container').length > 0) {
-        hasServices = true;
-    }
-    
-    // Process device services
-    $('.device-services-container').each(function() {
-        const $container = $(this);
-        const deviceRowId = $container.data('device-row-id');
-        let deviceName = $container.find('.device-services-header h4').text().replace(wcrb_i18n.services_for + ' ', '');
-        const selectedServices = $container.find('.service-checkbox:checked');
+    // Convert a formatted price string (e.g., "65.465,55") to a float (65465.55)
+    function parsePrice(priceStr) {
+        if (!priceStr) return 0;
+        const { thousand, decimal } = getSeparatorSettings();
+        let cleaned = priceStr.trim();
         
-        // Check if this is a custom device by looking for matching row with empty device ID
-        let isCustomDevice = false;
-        let customSerial = '';
+        // Remove thousand separators (they are not needed for parsing)
+        if (thousand !== decimal) {
+            const thousandRegex = new RegExp('\\' + thousand, 'g');
+            cleaned = cleaned.replace(thousandRegex, '');
+        }
         
-        $(`.device-fields-row[data-device-row-id="${deviceRowId}"]`).each(function() {
-            const $deviceIdHidden = $(this).find('input[name="book_deivce_id[]"]');
-            const $deviceNameInput = $(this).find('input[name="book_deivce_name_other[]"]');
-            const $serialInput = $(this).find('input[name="book_device_serial_num[]"]');
+        // Replace decimal separator with dot for parseFloat
+        if (decimal !== '.') {
+            cleaned = cleaned.replace(decimal, '.');
+        }
+        
+        // Extract the first number (in case there is trailing text like currency symbol)
+        const match = cleaned.match(/(\d+(?:\.\d+)?)/);
+        if (!match) return 0;
+        
+        const num = parseFloat(match[0]);
+        return isNaN(num) ? 0 : num;
+    }
+
+    function updateServiceSummary() {
+        const $summaryItems = $('.summary-items');
+        const $summaryEmpty = $('.summary-empty');
+        const $totalAmount = $('.total-amount');
+        
+        $summaryItems.empty();
+        
+        let totalAmount = 0;
+        let hasServices = false;
+
+        // Process device services
+        $('.device-services-container').each(function() {
+            const $container = $(this);
+            const deviceRowId = $container.data('device-row-id');
+            let deviceName = $container.find('.device-services-header h4').text().replace(wcrb_i18n.services_for + ' ', '');
+            const selectedServices = $container.find('.service-checkbox:checked');
             
-            if ($deviceIdHidden.length && $deviceIdHidden.val() === '' && $deviceNameInput.length) {
-                isCustomDevice = true;
-                const enteredName = $deviceNameInput.val().trim();
-                if (enteredName) {
-                    deviceName = enteredName; // Use the entered name instead
+            // Check custom device name
+            let isCustomDevice = false;
+            let customSerial = '';
+            $(`.device-fields-row[data-device-row-id="${deviceRowId}"]`).each(function() {
+                const $deviceIdHidden = $(this).find('input[name="book_deivce_id[]"]');
+                const $deviceNameInput = $(this).find('input[name="book_deivce_name_other[]"]');
+                const $serialInput = $(this).find('input[name="book_device_serial_num[]"]');
+                if ($deviceIdHidden.length && $deviceIdHidden.val() === '' && $deviceNameInput.length) {
+                    isCustomDevice = true;
+                    const enteredName = $deviceNameInput.val().trim();
+                    if (enteredName) deviceName = enteredName;
+                    customSerial = $serialInput.length ? $serialInput.val().trim() : '';
                 }
-                customSerial = $serialInput.length ? $serialInput.val().trim() : '';
+            });
+            
+            if (selectedServices.length > 0) {
+                hasServices = true;
+                const $deviceGroup = $('<div class="device-summary-group"></div>');
+                let headingText = deviceName;
+                if (isCustomDevice && customSerial) headingText += ' (S/N: ' + customSerial + ')';
+                $deviceGroup.append($('<h4 class="device-group-heading"></h4>').text(headingText));
+                const $serviceList = $('<ul class="service-summary-list"></ul>');
+                
+                selectedServices.each(function() {
+                    const $checkbox = $(this);
+                    const serviceId = $checkbox.val();
+                    let $serviceCard = $checkbox.closest('.service-card, .other-service-card-ungrouped');
+                    if (!$serviceCard.length) $serviceCard = $checkbox.closest('.other-service-content').closest('.service-group-card');
+                    
+                    if (serviceId === 'other_service') {
+                        let $textInput = $serviceCard.find('.other-service-description');
+                        if (!$textInput.length) $textInput = $serviceCard.closest('.other-service-card-ungrouped').find('.other-service-description');
+                        if (!$textInput.length) $textInput = $serviceCard.closest('.service-group-content').find('.other-service-description');
+                        if ($textInput.length) {
+                            const description = $textInput.val().trim();
+                            if (description) $serviceList.append($('<li class="service-summary-item"></li>').text(description));
+                        }
+                    } else {
+                        let serviceName = '';
+                        let servicePriceText = '';
+                        const $serviceLabel = $serviceCard.find('.service-label');
+                        if ($serviceLabel.length) {
+                            serviceName = $serviceLabel.find('.service-title').length ? $serviceLabel.find('.service-title').text().trim() : 'Service ' + serviceId;
+                            servicePriceText = $serviceLabel.find('.service-price').length ? $serviceLabel.find('.service-price').text().trim() : '';
+                        } else {
+                            serviceName = $serviceCard.find('.service-title').length ? $serviceCard.find('.service-title').text().trim() : 'Service ' + serviceId;
+                            servicePriceText = $serviceCard.find('.service-price').length ? $serviceCard.find('.service-price').text().trim() : '';
+                        }
+                        
+                        // *** FIXED PRICE PARSING ***
+                        if (servicePriceText) {
+                            totalAmount += parsePrice(servicePriceText);
+                        }
+                        $serviceList.append($('<li class="service-summary-item"></li>').text(serviceName));
+                    }
+                });
+                
+                if ($serviceList.children().length) {
+                    $deviceGroup.append($serviceList);
+                    $summaryItems.append($deviceGroup);
+                }
             }
         });
         
-        // Only create summary if there are selected services
-        if (selectedServices.length > 0) {
-            hasServices = true;
-            const $deviceGroup = $('<div class="device-summary-group"></div>');
-            
-            // Create heading with device name and serial if available
-            let headingText = deviceName;
-            if (isCustomDevice && customSerial) {
-                headingText = deviceName + ' (S/N: ' + customSerial + ')';
-            }
-            
-            const $heading = $('<h4 class="device-group-heading"></h4>').text(headingText);
-            const $serviceList = $('<ul class="service-summary-list"></ul>');
-            
-            // Add only service items (not the device name)
-            selectedServices.each(function() {
-                const $checkbox = $(this);
-                const serviceId = $checkbox.val();
-                
-                let $serviceCard = $checkbox.closest('.service-card, .other-service-card-ungrouped');
-                if (!$serviceCard.length) {
-                    $serviceCard = $checkbox.closest('.other-service-content').closest('.service-group-card');
-                }
-                if (!$serviceCard.length) {
-                    $serviceCard = $checkbox.closest('div');
-                }
-                
-                if (serviceId === 'other_service') {
-                    let $textInput = $serviceCard.find('.other-service-description');
+        // Handle direct service mode
+        if (isDirectServiceMode() && $('.device-services-container').length === 0) {
+            const selectedServices = $('.service-checkbox:checked');
+            if (selectedServices.length > 0) {
+                hasServices = true;
+                const $deviceGroup = $('<div class="device-summary-group"></div>');
+                $deviceGroup.append($('<h4 class="device-group-heading"></h4>').text(wcrb_i18n.services));
+                const $serviceList = $('<ul class="service-summary-list"></ul>');
+                selectedServices.each(function() {
+                    const $checkbox = $(this);
+                    const serviceId = $checkbox.val();
+                    let $serviceCard = $checkbox.closest('.service-card, .other-service-card-ungrouped');
+                    if (!$serviceCard.length) $serviceCard = $checkbox.closest('.other-service-content').closest('.service-group-card');
                     
-                    if (!$textInput.length) {
-                        $textInput = $serviceCard.closest('.other-service-card-ungrouped').find('.other-service-description');
-                    }
-                    
-                    if (!$textInput.length) {
-                        $textInput = $serviceCard.closest('.service-group-content').find('.other-service-description');
-                    }
-                    
-                    if (!$textInput.length) {
-                        $textInput = $serviceCard.closest('.other-service-content').find('.other-service-description');
-                    }
-                    
-                    if ($textInput.length) {
-                        const description = $textInput.val().trim();
-                        if (description) {
-                            $serviceList.append($('<li class="service-summary-item"></li>').text(description));
+                    if (serviceId === 'other_service') {
+                        let $textInput = $serviceCard.find('.other-service-description');
+                        if (!$textInput.length) $textInput = $serviceCard.closest('.other-service-card-ungrouped').find('.other-service-description');
+                        if ($textInput.length) {
+                            const description = $textInput.val().trim();
+                            if (description) $serviceList.append($('<li class="service-summary-item"></li>').text(description));
                         }
-                    }
-                } else {
-                    let serviceName = '';
-                    let servicePriceText = '';
-                    
-                    const $serviceLabel = $serviceCard.find('.service-label');
-                    if ($serviceLabel.length) {
-                        const $serviceTitle = $serviceLabel.find('.service-title');
-                        const $servicePrice = $serviceLabel.find('.service-price');
-                        
-                        serviceName = $serviceTitle.length ? $serviceTitle.text().trim() : 'Service ' + serviceId;
-                        servicePriceText = $servicePrice.length ? $servicePrice.text().trim() : '';
                     } else {
-                        const $serviceTitle = $serviceCard.find('.service-title');
-                        const $servicePrice = $serviceCard.find('.service-price');
-                        
-                        serviceName = $serviceTitle.length ? $serviceTitle.text().trim() : 'Service ' + serviceId;
-                        servicePriceText = $servicePrice.length ? $servicePrice.text().trim() : '';
-                    }
-                    
-                    if (servicePriceText) {
-                        const priceMatch = servicePriceText.match(/[\d,]+\.?\d*/);
-                        if (priceMatch) {
-                            totalAmount += parseFloat(priceMatch[0].replace(/,/g, ''));
+                        let serviceName = '';
+                        let servicePriceText = '';
+                        const $serviceLabel = $serviceCard.find('.service-label');
+                        if ($serviceLabel.length) {
+                            serviceName = $serviceLabel.find('.service-title').length ? $serviceLabel.find('.service-title').text().trim() : 'Service ' + serviceId;
+                            servicePriceText = $serviceLabel.find('.service-price').length ? $serviceLabel.find('.service-price').text().trim() : '';
+                        } else {
+                            serviceName = $serviceCard.find('.service-title').length ? $serviceCard.find('.service-title').text().trim() : 'Service ' + serviceId;
+                            servicePriceText = $serviceCard.find('.service-price').length ? $serviceCard.find('.service-price').text().trim() : '';
                         }
+                        if (servicePriceText) {
+                            totalAmount += parsePrice(servicePriceText);
+                        }
+                        $serviceList.append($('<li class="service-summary-item"></li>').text(serviceName));
                     }
-                    
-                    $serviceList.append($('<li class="service-summary-item"></li>').text(serviceName));
+                });
+                if ($serviceList.children().length) {
+                    $deviceGroup.append($serviceList);
+                    $summaryItems.append($deviceGroup);
                 }
-            });
-            
-            if ($serviceList.children().length > 0) {
-                $deviceGroup.append($heading, $serviceList);
-                $summaryItems.append($deviceGroup);
             }
         }
-    });
-    
-    // Handle direct service mode without device containers
-    if (isDirectServiceMode() && $('.device-services-container').length === 0) {
-        const selectedServices = $('.service-checkbox:checked');
-        if (selectedServices.length > 0) {
-            hasServices = true;
-            const $deviceGroup = $('<div class="device-summary-group"></div>');
-            const $heading = $('<h4 class="device-group-heading"></h4>').text(wcrb_i18n.services);
-            const $serviceList = $('<ul class="service-summary-list"></ul>');
-            
-            selectedServices.each(function() {
-                const $checkbox = $(this);
-                const serviceId = $checkbox.val();
-                
-                let $serviceCard = $checkbox.closest('.service-card, .other-service-card-ungrouped');
-                if (!$serviceCard.length) {
-                    $serviceCard = $checkbox.closest('.other-service-content').closest('.service-group-card');
-                }
-                if (!$serviceCard.length) {
-                    $serviceCard = $checkbox.closest('div');
-                }
-                
-                if (serviceId === 'other_service') {
-                    let $textInput = $serviceCard.find('.other-service-description');
-                    
-                    if (!$textInput.length) {
-                        $textInput = $serviceCard.closest('.other-service-card-ungrouped').find('.other-service-description');
-                    }
-                    
-                    if (!$textInput.length) {
-                        $textInput = $serviceCard.closest('.service-group-content').find('.other-service-description');
-                    }
-                    
-                    if (!$textInput.length) {
-                        $textInput = $serviceCard.closest('.other-service-content').find('.other-service-description');
-                    }
-                    
-                    if ($textInput.length) {
-                        const description = $textInput.val().trim();
-                        if (description) {
-                            $serviceList.append($('<li class="service-summary-item"></li>').text(description));
-                        }
-                    }
-                } else {
-                    let serviceName = '';
-                    let servicePriceText = '';
-                    
-                    const $serviceLabel = $serviceCard.find('.service-label');
-                    if ($serviceLabel.length) {
-                        const $serviceTitle = $serviceLabel.find('.service-title');
-                        const $servicePrice = $serviceLabel.find('.service-price');
-                        
-                        serviceName = $serviceTitle.length ? $serviceTitle.text().trim() : 'Service ' + serviceId;
-                        servicePriceText = $servicePrice.length ? $servicePrice.text().trim() : '';
-                    } else {
-                        const $serviceTitle = $serviceCard.find('.service-title');
-                        const $servicePrice = $serviceCard.find('.service-price');
-                        
-                        serviceName = $serviceTitle.length ? $serviceTitle.text().trim() : 'Service ' + serviceId;
-                        servicePriceText = $servicePrice.length ? $servicePrice.text().trim() : '';
-                    }
-                    
-                    if (servicePriceText) {
-                        const priceMatch = servicePriceText.match(/[\d,]+\.?\d*/);
-                        if (priceMatch) {
-                            totalAmount += parseFloat(priceMatch[0].replace(/,/g, ''));
-                        }
-                    }
-                    
-                    $serviceList.append($('<li class="service-summary-item"></li>').text(serviceName));
-                }
-            });
-            
-            if ($serviceList.children().length > 0) {
-                $deviceGroup.append($heading, $serviceList);
-                $summaryItems.append($deviceGroup);
-            }
+        
+        // Update total with proper formatting
+        $totalAmount.text(wc_rb_format_currency(totalAmount, 'YES'));
+        
+        if (hasServices) {
+            $summaryEmpty.hide();
+            $summaryItems.show();
+        } else {
+            $summaryItems.hide();
+            $summaryEmpty.show();
         }
     }
-    
-    //Currency to update here.
-    $totalAmount.text(wc_rb_format_currency( totalAmount, 'YES' ));
-    
-    if (hasServices) {
-        $summaryEmpty.hide();
-        $summaryItems.show();
-    } else {
-        $summaryItems.hide();
-        $summaryEmpty.show();
-    }
-}
 
     function wc_rb_format_currency( number, currency_display ) {
-		var $wc_cr_selected_currency  = $('#wc_cr_selected_currency').val();
-		var $wc_cr_currency_position  = $('#wc_cr_currency_position').val();
-		var thouSep = $('#wc_cr_thousand_separator').val();
-		var decSep  = $('#wc_cr_decimal_separator').val();
-		var decPlaces = $('#wc_cr_number_of_decimals').val();
+        var $wc_cr_selected_currency  = $('#wc_cr_selected_currency').val();
+        var $wc_cr_currency_position  = $('#wc_cr_currency_position').val();
+        var thouSep = $('#wc_cr_thousand_separator').val();
+        var decSep  = $('#wc_cr_decimal_separator').val();
+        var decPlaces = parseInt($('#wc_cr_number_of_decimals').val()) || 2; // Ensure integer
 
 		var decPlaces = isNaN(decPlaces = Math.abs(decPlaces)) ? 2 : decPlaces;
 		var decSep = typeof decSep === "undefined" ? "." : decSep;

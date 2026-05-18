@@ -21,6 +21,8 @@ if ( ! function_exists( 'wcrb_booking_system' ) ) {
         wp_enqueue_script( 'rb_booking_system_js' );
         wp_enqueue_script( "select2" );
 
+        wp_enqueue_editor();
+
         // Default shortcode attributes
         $default_atts = array(
             'hidetypes'                  => 'NO',
@@ -495,7 +497,6 @@ if ( ! function_exists( 'wcrb_search_devices_callback' ) ) :
     add_action('wp_ajax_wcrb_search_devices', 'wcrb_search_devices_callback');
     add_action('wp_ajax_nopriv_wcrb_search_devices', 'wcrb_search_devices_callback');
 
-    // Update the wcrb_search_devices_callback function
     function wcrb_search_devices_callback() {
         // Verify nonce
         check_ajax_referer( 'wcrb_search_nonce', 'nonce' );
@@ -505,68 +506,67 @@ if ( ! function_exists( 'wcrb_search_devices_callback' ) ) :
         if ( strlen( $search_query ) < 3 ) {
             wp_send_json_error( 'Query too short' );
         }
-        
-        // Search for devices by title OR brand
+
+        // ---------- PERFORMANCE FIX: get disabled device IDs once ----------
+        $disabled_ids = get_posts( array(
+            'post_type'              => 'rep_devices',
+            'post_status'            => 'publish',
+            'posts_per_page'         => -1,
+            'fields'                 => 'ids',
+            'meta_key'               => '_disable_in_booking_form',
+            'meta_value'             => 'yes',
+            'meta_compare'           => '=',
+            'no_found_rows'          => true,
+            'update_post_meta_cache' => false,
+            'update_post_term_cache' => false,
+        ) );
+        $not_in_all = ! empty( $disabled_ids ) ? $disabled_ids : array(0);
+        // -----------------------------------------------------------------
+
+        // 1. Search by device title
         $args = array(
             'post_type'      => 'rep_devices',
             'post_status'    => 'publish',
             'posts_per_page' => 10,
-            'meta_query' => array(
-                array(
-                    'relation' => 'OR',
-                    array(
-                        'key'     => '_disable_in_booking_form',
-                        'compare' => 'NOT EXISTS'
-                    ),
-                    array(
-                        'key'     => '_disable_in_booking_form',
-                        'value'   => 'yes',
-                        'compare' => '!='
-                    )
-                )
-            )
+            's'              => $search_query,
+            'post__not_in'   => $not_in_all,   // replaces the meta_query
         );
         
-        // First, try to search by device title (standard search)
-        $args['s'] = $search_query;
-        $query     = new WP_Query( $args );
-        
+        $query = new WP_Query( $args );
         $results          = array();
         $found_device_ids = array();
         
-        // Collect results from title search
         if ( $query->have_posts() ) {
             while ( $query->have_posts() ) {
                 $query->the_post();
-                $post_id            = get_the_ID();
+                $post_id = get_the_ID();
                 $found_device_ids[] = $post_id;
                 
-                // Get device type ID and name
-                $device_type_id  = '';
-                $device_type     = '';
-                $type_terms      = wp_get_post_terms($post_id, 'device_type');
+                // Get device type
+                $device_type_id = '';
+                $device_type = '';
+                $type_terms = wp_get_post_terms( $post_id, 'device_type' );
                 if ( ! is_wp_error( $type_terms ) && ! empty( $type_terms ) ) {
                     $device_type_id = $type_terms[0]->term_id;
                     $device_type    = $type_terms[0]->name;
                 }
                 
-                // Get device brand ID and name
+                // Get device brand
                 $device_brand_id = '';
-                $device_brand    = '';
-                $brand_terms     = wp_get_post_terms( $post_id, 'device_brand' );
+                $device_brand = '';
+                $brand_terms = wp_get_post_terms( $post_id, 'device_brand' );
                 if ( ! is_wp_error( $brand_terms ) && ! empty( $brand_terms ) ) {
                     $device_brand_id = $brand_terms[0]->term_id;
                     $device_brand    = $brand_terms[0]->name;
                 }
                 
-                // Get featured image
+                // Featured image
                 $featured_image = '';
                 if ( has_post_thumbnail( $post_id ) ) {
                     $featured_image = get_the_post_thumbnail_url( $post_id, 'thumbnail' );
                 } else {
-                    //$device_type_id = ''; image_id,image_id,image_id
-                    $image_id        = get_term_meta( $device_type_id, 'image_id', true );
-                    $featured_image  = wp_get_attachment_image_url( $image_id, 'full' );
+                    $image_id       = get_term_meta( $device_type_id, 'image_id', true );
+                    $featured_image = wp_get_attachment_image_url( $image_id, 'full' );
                 }
                 
                 $results[] = array(
@@ -576,92 +576,74 @@ if ( ! function_exists( 'wcrb_search_devices_callback' ) ) :
                     'brand_id' => $device_brand_id,
                     'type'     => $device_type,
                     'type_id'  => $device_type_id,
-                    'model'    => get_post_meta($post_id, '_device_model', true),
+                    'model'    => get_post_meta( $post_id, '_device_model', true ),
                     'featured_image' => $featured_image
                 );
             }
         }
-        
         wp_reset_postdata();
         
-        // If we haven't found enough results, search by brand name
-        if (count($results) < 10) {
-            // Search for brand terms
-            $brand_terms = get_terms(array(
-                'taxonomy' => 'device_brand',
+        // 2. If we need more, search by brand name
+        if ( count( $results ) < 10 ) {
+            $brand_terms = get_terms( array(
+                'taxonomy'   => 'device_brand',
                 'name__like' => $search_query,
                 'hide_empty' => true,
-                'fields' => 'all'
-            ));
+                'fields'     => 'all'
+            ) );
             
-            if (!empty($brand_terms) && !is_wp_error($brand_terms)) {
-                // Get devices for each matching brand
-                foreach ($brand_terms as $brand_term) {
-                    // Query devices for this brand
+            if ( ! empty( $brand_terms ) && ! is_wp_error( $brand_terms ) ) {
+                foreach ( $brand_terms as $brand_term ) {
+                    // Merge disabled + already found to avoid re-selecting
+                    $current_not_in = array_merge( $not_in_all, $found_device_ids );
+                    
                     $brand_args = array(
-                        'post_type' => 'rep_devices',
-                        'post_status' => 'publish',
-                        'posts_per_page' => 10 - count($results),
-                        'tax_query' => array(
+                        'post_type'      => 'rep_devices',
+                        'post_status'    => 'publish',
+                        'posts_per_page' => 10 - count( $results ),
+                        'tax_query'      => array(
                             array(
                                 'taxonomy' => 'device_brand',
-                                'field' => 'term_id',
-                                'terms' => $brand_term->term_id
-                            )
+                                'field'    => 'term_id',
+                                'terms'    => $brand_term->term_id,
+                            ),
                         ),
-                        'meta_query' => array(
-                            array(
-                                'relation' => 'OR',
-                                array(
-                                    'key' => '_disable_in_booking_form',
-                                    'compare' => 'NOT EXISTS'
-                                ),
-                                array(
-                                    'key' => '_disable_in_booking_form',
-                                    'value' => 'yes',
-                                    'compare' => '!='
-                                )
-                            )
-                        ),
-                        'post__not_in' => $found_device_ids // Don't include devices we already found
+                        'post__not_in'   => $current_not_in,
+                        // NO meta_query – already excluded via post__not_in
                     );
                     
-                    $brand_query = new WP_Query($brand_args);
-                    
-                    if ($brand_query->have_posts()) {
-                        while ($brand_query->have_posts()) {
+                    $brand_query = new WP_Query( $brand_args );
+                    if ( $brand_query->have_posts() ) {
+                        while ( $brand_query->have_posts() ) {
                             $brand_query->the_post();
                             $post_id = get_the_ID();
                             
-                            // Get device type ID and name
                             $device_type_id = '';
                             $device_type = '';
-                            $type_terms = wp_get_post_terms($post_id, 'device_type');
-                            if (!is_wp_error($type_terms) && !empty($type_terms)) {
+                            $type_terms = wp_get_post_terms( $post_id, 'device_type' );
+                            if ( ! is_wp_error( $type_terms ) && ! empty( $type_terms ) ) {
                                 $device_type_id = $type_terms[0]->term_id;
-                                $device_type = $type_terms[0]->name;
+                                $device_type    = $type_terms[0]->name;
                             }
                             
-                            // Get featured image
                             $featured_image = '';
                             if ( has_post_thumbnail( $post_id ) ) {
-                                $featured_image = get_the_post_thumbnail_url($post_id, 'thumbnail');
+                                $featured_image = get_the_post_thumbnail_url( $post_id, 'thumbnail' );
                             } else {
-                                //$device_type_id = ''; image_id,image_id,image_id
-                                $image_id        = get_term_meta( $device_type_id, 'image_id', true );
-                                $featured_image  = wp_get_attachment_image_url( $image_id, 'full' );
+                                $image_id       = get_term_meta( $device_type_id, 'image_id', true );
+                                $featured_image = wp_get_attachment_image_url( $image_id, 'full' );
                             }
                             
                             $results[] = array(
-                                'id' => $post_id,
-                                'name' => get_the_title(),
-                                'brand' => $brand_term->name,
+                                'id'       => $post_id,
+                                'name'     => get_the_title(),
+                                'brand'    => $brand_term->name,
                                 'brand_id' => $brand_term->term_id,
-                                'type' => $device_type,
-                                'type_id' => $device_type_id,
-                                'model' => get_post_meta($post_id, '_device_model', true),
+                                'type'     => $device_type,
+                                'type_id'  => $device_type_id,
+                                'model'    => get_post_meta( $post_id, '_device_model', true ),
                                 'featured_image' => $featured_image,
-                                'from_brand_search' => true
+                                'from_brand_search' => true,
                             );
                             
                             $found_device_ids[] = $post_id;
@@ -669,85 +651,70 @@ if ( ! function_exists( 'wcrb_search_devices_callback' ) ) :
                     }
                     wp_reset_postdata();
                     
-                    // Stop if we have enough results
-                    if (count($results) >= 10) {
+                    if ( count( $results ) >= 10 ) {
                         break;
                     }
                 }
             }
         }
         
-        // Also search for device types if still not enough results
-        if (count($results) < 10) {
-            $type_terms = get_terms(array(
-                'taxonomy' => 'device_type',
+        // 3. If still need more, search by device type
+        if ( count( $results ) < 10 ) {
+            $type_terms = get_terms( array(
+                'taxonomy'   => 'device_type',
                 'name__like' => $search_query,
                 'hide_empty' => true,
-                'fields' => 'all'
-            ));
+                'fields'     => 'all'
+            ) );
             
-            if (!empty($type_terms) && !is_wp_error($type_terms)) {
-                foreach ($type_terms as $type_term) {
+            if ( ! empty( $type_terms ) && ! is_wp_error( $type_terms ) ) {
+                foreach ( $type_terms as $type_term ) {
+                    $current_not_in = array_merge( $not_in_all, $found_device_ids );
+                    
                     $type_args = array(
-                        'post_type' => 'rep_devices',
-                        'post_status' => 'publish',
-                        'posts_per_page' => 10 - count($results),
-                        'tax_query' => array(
+                        'post_type'      => 'rep_devices',
+                        'post_status'    => 'publish',
+                        'posts_per_page' => 10 - count( $results ),
+                        'tax_query'      => array(
                             array(
                                 'taxonomy' => 'device_type',
-                                'field' => 'term_id',
-                                'terms' => $type_term->term_id
-                            )
+                                'field'    => 'term_id',
+                                'terms'    => $type_term->term_id,
+                            ),
                         ),
-                        'meta_query' => array(
-                            array(
-                                'relation' => 'OR',
-                                array(
-                                    'key' => '_disable_in_booking_form',
-                                    'compare' => 'NOT EXISTS'
-                                ),
-                                array(
-                                    'key' => '_disable_in_booking_form',
-                                    'value' => 'yes',
-                                    'compare' => '!='
-                                )
-                            )
-                        ),
-                        'post__not_in' => $found_device_ids
+                        'post__not_in'   => $current_not_in,
+                        // NO meta_query
                     );
                     
-                    $type_query = new WP_Query($type_args);
-                    
-                    if ($type_query->have_posts()) {
-                        while ($type_query->have_posts()) {
+                    $type_query = new WP_Query( $type_args );
+                    if ( $type_query->have_posts() ) {
+                        while ( $type_query->have_posts() ) {
                             $type_query->the_post();
                             $post_id = get_the_ID();
                             
-                            // Get device brand ID and name
                             $device_brand_id = '';
                             $device_brand = '';
-                            $brand_terms = wp_get_post_terms($post_id, 'device_brand');
-                            if (!is_wp_error($brand_terms) && !empty($brand_terms)) {
+                            $brand_terms = wp_get_post_terms( $post_id, 'device_brand' );
+                            if ( ! is_wp_error( $brand_terms ) && ! empty( $brand_terms ) ) {
                                 $device_brand_id = $brand_terms[0]->term_id;
-                                $device_brand = $brand_terms[0]->name;
+                                $device_brand    = $brand_terms[0]->name;
                             }
                             
-                            // Get featured image
                             $featured_image = '';
-                            if (has_post_thumbnail($post_id)) {
-                                $featured_image = get_the_post_thumbnail_url($post_id, 'thumbnail');
+                            if ( has_post_thumbnail( $post_id ) ) {
+                                $featured_image = get_the_post_thumbnail_url( $post_id, 'thumbnail' );
                             }
                             
                             $results[] = array(
-                                'id' => $post_id,
-                                'name' => get_the_title(),
-                                'brand' => $device_brand,
+                                'id'       => $post_id,
+                                'name'     => get_the_title(),
+                                'brand'    => $device_brand,
                                 'brand_id' => $device_brand_id,
-                                'type' => $type_term->name,
-                                'type_id' => $type_term->term_id,
-                                'model' => get_post_meta($post_id, '_device_model', true),
+                                'type'     => $type_term->name,
+                                'type_id'  => $type_term->term_id,
+                                'model'    => get_post_meta( $post_id, '_device_model', true ),
                                 'featured_image' => $featured_image,
-                                'from_type_search' => true
+                                'from_type_search' => true,
                             );
                             
                             $found_device_ids[] = $post_id;
@@ -755,31 +722,29 @@ if ( ! function_exists( 'wcrb_search_devices_callback' ) ) :
                     }
                     wp_reset_postdata();
                     
-                    if (count($results) >= 10) {
+                    if ( count( $results ) >= 10 ) {
                         break;
                     }
                 }
             }
         }
         
-        // Remove duplicates (in case a device matches multiple criteria)
+        // Remove duplicates
         $unique_results = array();
         $seen_ids = array();
-        
-        foreach ($results as $result) {
-            if (!in_array($result['id'], $seen_ids)) {
+        foreach ( $results as $result ) {
+            if ( ! in_array( $result['id'], $seen_ids ) ) {
                 $unique_results[] = $result;
                 $seen_ids[] = $result['id'];
             }
         }
         
-        // Limit to 10 results
-        $unique_results = array_slice($unique_results, 0, 10);
+        $unique_results = array_slice( $unique_results, 0, 10 );
         
-        wp_send_json_success(array(
+        wp_send_json_success( array(
             'results' => $unique_results,
-            'count' => count($unique_results)
-        ));
+            'count'   => count( $unique_results ),
+        ) );
     }
 endif;
 
@@ -1138,43 +1103,35 @@ if ( ! function_exists( 'wcrb_generate_popular_devices_html' ) ) :
 endif;
 
 if ( ! function_exists( 'wcrb_get_fallback_devices' ) ) :
-    /**
-     * Get fallback devices if no customer devices found
-     *
-     * @param int $limit Number of devices to return
-     * @return array Array of device post IDs
-     */
     function wcrb_get_fallback_devices( $limit = 3 ) {
+        // 1. Get all device IDs that are explicitly disabled
+        $disabled_ids = get_posts( array(
+            'post_type'      => 'rep_devices',
+            'post_status'    => 'publish',
+            'posts_per_page' => -1,
+            'fields'         => 'ids',
+            'meta_key'       => '_disable_in_booking_form',
+            'meta_value'     => 'yes',
+            'meta_compare'   => '=',
+            'no_found_rows'  => true,
+            'update_post_meta_cache' => false,
+            'update_post_term_cache' => false,
+        ) );
+
+        // 2. Fetch non‑disabled devices, limited, sorted by date DESC
         $args = array(
             'post_type'      => 'rep_devices',
-            'posts_per_page' => $limit,
             'post_status'    => 'publish',
+            'posts_per_page' => $limit,
             'orderby'        => 'date',
             'order'          => 'DESC',
-            'meta_query'     => array(
-                array(
-                    'relation' => 'OR',
-                    array(
-                        'key'     => '_disable_in_booking_form',
-                        'value'   => 'yes',
-                        'compare' => '!=',
-                    ),
-                    array(
-                        'key'     => '_disable_in_booking_form',
-                        'compare' => 'NOT EXISTS',
-                    ),
-                ),
-            ),
+            'fields'         => 'ids',
+            'post__not_in'   => ! empty( $disabled_ids ) ? $disabled_ids : array(0),
+            'no_found_rows'  => true,
         );
-        
+
         $devices = get_posts( $args );
-        $device_ids = array();
-        
-        foreach ( $devices as $device ) {
-            $device_ids[] = $device->ID;
-        }
-        
-        return $device_ids;
+        return $devices;  // already array of IDs
     }
 endif;
 
@@ -2527,9 +2484,23 @@ if ( ! function_exists( 'wcrb_generate_customer_details_section' ) ) :
             $html .= '</div>'; // Close form-grid
             
             // Add additional notes field (always include this)
+            $editor_id = 'job_details_editor';   // unique ID for the editor instance
+            $editor_args = array(
+                'textarea_name' => 'jobDetails',      // name sent to server (same as before)
+                'textarea_rows' => 6,                 // height in rows
+                'media_buttons' => false,             // set true if you want "Add Media" button
+                'teeny'         => true,              // simpler toolbar (good for frontend)
+                'quicktags'     => false,              // enable HTML/text mode toggle
+                'editor_height' => 180,               // fixed height in pixels
+            );
+
+            ob_start();
+            wp_editor( '', $editor_id, $editor_args );
+            $rich_text_editor_html = ob_get_clean();
+
             $html .= '<div class="form-field full-width">';
-            $html .= '<label for="jobDetails">' . __( 'Describe the problem, symptoms, or any special instructions.', 'computer-repair-shop' ) . '</label>';
-            $html .= '<textarea id="jobDetails" name="jobDetails" rows="4" required placeholder="' . esc_attr__( 'Describe the problem, symptoms, or any special instructions.', 'computer-repair-shop' ) . '"></textarea>';
+            $html .= '<label for="' . esc_attr( $editor_id ) . '">' . __( 'Describe the problem, symptoms, or any special instructions.', 'computer-repair-shop' ) . '</label>';
+            $html .= $rich_text_editor_html;
             $html .= '</div>';
             
             $html .= apply_filters( 'rb_ms_store_booking_options', '' );
@@ -2985,7 +2956,7 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
                 wp_send_json_error( array( 'message' => $theUserId->get_error_message() . esc_html__( "Something is wrong with your submission!", "computer-repair-shop") . 'ERR4', ) );
                 return;
             }
-            $job_details     = ( isset( $_POST["jobDetails"] ) && ! empty( $_POST["jobDetails"] ) ) ?  sanitize_textarea_field($_POST["jobDetails"]) : '';
+            $job_details     = ( isset( $_POST["jobDetails"] ) && ! empty( $_POST["jobDetails"] ) ) ?  wp_kses_post($_POST["jobDetails"]) : '';
             if ( empty( $job_details ) ) {
                 wp_send_json_error( array( 'message' => esc_html__( "Job detail is required", "computer-repair-shop"), ) );
                 return;

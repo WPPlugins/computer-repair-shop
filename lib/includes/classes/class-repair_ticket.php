@@ -135,8 +135,15 @@ class WCRB_REPAIR_TICKET {
                     
 			if ( ! empty( $case_detail ) ) :
 				$content .= '<tr>
-							<td><strong>' . esc_html__( "Problem", "computer-repair-shop" ) . ':</strong></td>
-							<td>' . esc_html( $case_detail ) . '</td>
+							<td colspan="2" class="text-center"><strong>' . esc_html__( "Order Details", "computer-repair-shop" ) . ':</strong></td></tr>';
+
+				// Strip all HTML tags and convert to plain text
+				$plain_text = wp_strip_all_tags( $case_detail );
+				// Trim to maximum 300 words
+				$trimmed_text = wp_trim_words( $plain_text, 55, '…' );
+
+				$content .= '<tr>
+							<td colspan="2">' . wp_kses_post( $trimmed_text ) . '</td>
 							</tr>';                                
 			endif;
 

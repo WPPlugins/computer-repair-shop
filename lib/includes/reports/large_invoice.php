@@ -224,9 +224,9 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                     </td>
                 </tr>
                 
-                <tr class="details">
+                <tr class="details wcrb_job_details">
                     <td colspan="2">
-                        ' . nl2br( $wc_case_detail ) . '
+                        ' . wp_kses_post( $wc_case_detail ) . '
                     </td>
                 </tr>';
             endif;
@@ -1121,9 +1121,9 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
                     </td>
                 </tr>
                 
-                <tr class="details">
+                <tr class="details wcrb_job_details">
                     <td colspan="2">
-                        ' . nl2br( $wc_case_detail ) . '
+                        ' . wp_kses_post( $wc_case_detail ) . '
                     </td>
                 </tr>';
             endif;

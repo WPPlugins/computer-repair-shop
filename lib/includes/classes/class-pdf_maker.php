@@ -85,6 +85,157 @@ class WCRB_PDF_MAKER {
                 font-weight: bold; 
             }
             
+            /* Base container for job details inside invoice */
+            .invoice-box .wcrb_job_details {
+                font-size: 12px;
+                line-height: 1.5;
+                color: #333;
+            }
+
+            /* All text-based elements inherit font size */
+            .invoice-box .wcrb_job_details p,
+            .invoice-box .wcrb_job_details li,
+            .invoice-box .wcrb_job_details div:not(.special),
+            .invoice-box .wcrb_job_details span,
+            .invoice-box .wcrb_job_details strong,
+            .invoice-box .wcrb_job_details em,
+            .invoice-box .wcrb_job_details blockquote,
+            .invoice-box .wcrb_job_details pre,
+            .invoice-box .wcrb_job_details code,
+            .invoice-box .wcrb_job_details address {
+                font-size: 12px;
+                line-height: 1.5;
+            }
+
+            /* Headings – smallest possible, gradually larger */
+            .invoice-box .wcrb_job_details h1 {
+                font-size: 16px;
+                margin-top: 16px;
+                margin-bottom: 8px;
+            }
+            .invoice-box .wcrb_job_details h2 {
+                font-size: 15px;
+                margin-top: 14px;
+                margin-bottom: 7px;
+            }
+            .invoice-box .wcrb_job_details h3 {
+                font-size: 14px;
+                margin-top: 12px;
+                margin-bottom: 6px;
+            }
+            .invoice-box .wcrb_job_details h4 {
+                font-size: 13px;
+                margin-top: 10px;
+                margin-bottom: 5px;
+            }
+            .invoice-box .wcrb_job_details h5 {
+                font-size: 12.5px;
+                margin-top: 8px;
+                margin-bottom: 4px;
+            }
+            .invoice-box .wcrb_job_details h6 {
+                font-size: 12px;
+                margin-top: 6px;
+                margin-bottom: 3px;
+                font-weight: bold;
+            }
+
+            /* Paragraphs */
+            .invoice-box .wcrb_job_details p {
+                margin: 0 0 10px 0;
+            }
+
+            /* Lists */
+            .invoice-box .wcrb_job_details ul,
+            .invoice-box .wcrb_job_details ol {
+                margin: 0 0 10px 20px;
+                padding-left: 10px;
+            }
+            .invoice-box .wcrb_job_details li {
+                margin-bottom: 4px;
+            }
+            .invoice-box .wcrb_job_details ul ul,
+            .invoice-box .wcrb_job_details ol ol,
+            .invoice-box .wcrb_job_details ul ol,
+            .invoice-box .wcrb_job_details ol ul {
+                margin-bottom: 0;
+            }
+
+            /* Blockquotes */
+            .invoice-box .wcrb_job_details blockquote {
+                margin: 10px 20px;
+                padding: 5px 15px;
+                border-left: 3px solid #ccc;
+                font-style: italic;
+                background-color: #f9f9f9;
+            }
+
+            /* Inline code & preformatted text */
+            .invoice-box .wcrb_job_details code {
+                font-family: monospace;
+                background: #f4f4f4;
+                padding: 2px 4px;
+                border-radius: 3px;
+            }
+            .invoice-box .wcrb_job_details pre {
+                background: #f4f4f4;
+                padding: 10px;
+                border-radius: 4px;
+                overflow-x: auto;
+                font-family: monospace;
+                font-size: 11px;
+                margin: 10px 0;
+            }
+
+            /* Tables */
+            .invoice-box .wcrb_job_details table {
+                width: 100%;
+                border-collapse: collapse;
+                margin: 10px 0;
+                font-size: 12px;
+            }
+            .invoice-box .wcrb_job_details th,
+            .invoice-box .wcrb_job_details td {
+                padding: 4px 0px;
+                text-align: left;
+                vertical-align: top;
+            }
+            .invoice-box .wcrb_job_details th {
+                background-color: #f2f2f2;
+                font-weight: bold;
+            }
+
+            /* Links */
+            .invoice-box .wcrb_job_details a {
+                color: #0066cc;
+                text-decoration: underline;
+            }
+            .invoice-box .wcrb_job_details a:hover {
+                text-decoration: none;
+            }
+
+            /* Images */
+            .invoice-box .wcrb_job_details img {
+                max-width: 100%;
+                height: auto;
+                margin: 5px 0;
+            }
+
+            /* Horizontal rule */
+            .invoice-box .wcrb_job_details hr {
+                border: 0;
+                height: 1px;
+                background: #ddd;
+                margin: 15px 0;
+            }
+
+            /* Address */
+            .invoice-box .wcrb_job_details address {
+                font-style: normal;
+                margin: 5px 0;
+            }
+
+
             .invoice-box table tr.heading.estimate td,
             .invoice-box table tr.heading.estimate th { 
                 background: #000; 

@@ -2276,9 +2276,12 @@
 	function wc_add_status_form() {
 		$status_name = $status_slug = $status_description = $invoice_label = $status_status = $status_email_message = "";
 		$button_label = $modal_label = esc_html__("Add new", "computer-repair-shop");
+		$update_mode = false;
 
 		if(isset($_GET["update_status"]) && !empty($_GET["update_status"])):
 			global $wpdb;
+
+			$update_mode = true;
 
 			$update_status = sanitize_text_field($_GET["update_status"]);
 			$button_label = $modal_label = esc_html__("Update", "computer-repair-shop");
@@ -2382,23 +2385,27 @@
 				<input name="form_type" type="hidden" value="status_form" />
 
 				<?php 
-					wp_nonce_field( 'wcrb_nonce_jobstatus', 'wcrb_nonce_jobstatus_field', true, true );
-					if ( ! empty( $update_status ) ): 
+					if ( ! wc_rs_license_state() && ! $update_mode ) :
+						echo '<div class="callout success">'. esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) .'</div>';
+					else :
+						wp_nonce_field( 'wcrb_nonce_jobstatus', 'wcrb_nonce_jobstatus_field', true, true );
+						if ( ! empty( $update_status ) ): 
 				?>
 					<input name="form_type_status" type="hidden" value="update" />
 					<input name="status_id" type="hidden" value="<?php echo esc_html($update_status); ?>" />
-				<?php else: ?>
-					<input name="form_type_status" type="hidden" value="add" />
-				<?php endif; ?>
+					<?php else: ?>
+						<input name="form_type_status" type="hidden" value="add" />
+					<?php endif; ?>
 
-				<div class="grid-x grid-margin-x">
-					<fieldset class="cell medium-6">
-						<button class="button" type="submit"><?php echo esc_html($button_label); ?></button>
-					</fieldset>
-					<small>
-						<?php echo esc_html__("(*) fields are required", "computer-repair-shop"); ?>
-					</small>	
-				</div>
+					<div class="grid-x grid-margin-x">
+						<fieldset class="cell medium-6">
+							<button class="button" type="submit"><?php echo esc_html($button_label); ?></button>
+						</fieldset>
+						<small>
+							<?php echo esc_html__("(*) fields are required", "computer-repair-shop"); ?>
+						</small>	
+					</div>
+					<?php endif; ?>
 			</form>
 	
 			<button class="close-button" data-close aria-label="Close modal" type="button">
@@ -3474,7 +3481,7 @@
 				$body .= '<p><a href="' . $status_check_link . '">' . esc_html__( 'Click to open in browser' ) . '</a></p>'; 
 			}
 
-			$body .= '<div class="repair_box">' . wc_add_outlook_styles(wc_print_order_invoice( $job_id, 'email' )) . '</div>';
+			$body .= '<div class="repair_box">' . wc_add_outlook_styles( wc_print_order_invoice( $job_id, 'email' ) ) . '</div>';
 
 			$_arguments = array( 'attach_pdf_invoice' => $job_id );
 			$WCRB_EMAILS->send_email( $to, $subject, $body, $_arguments );
@@ -4641,9 +4648,11 @@
 				'data-type' => array(), 'recordid' => array(), 'data-value' => array(),
 				'data-job-id' => array(),
 				'data-part-identifier' => array(),
+				'data-device-identifier' => array(),
 				'data-toggle' => array(),
 				'for' => array(),
-				'data-field' => array()
+				'data-field' => array(),
+				'style' => array(),
 			),
 			'fieldset' => array(
 				'class' => array(),
@@ -4673,7 +4682,7 @@
 			'table' => array( 'class' => array(), 'id' => array(), 'cellpadding' => array(), 'cellspacing' => array() ),
 			'thead' => array( 'class' => array(), 'id' => array() ),
 			'tbody' => array( 'class' => array(), 'id' => array() ),
-			'tr' => array( 'class' => array(), 'id' => array() ),
+			'tr' => array( 'class' => array(), 'id' => array(), 'data-device-identifier' => array(), 'style' => array() ),
 			'th' => array( 'class' => array(), 'id' => array(), 'colspan' => array(), 'data-colname' => array(), 'data-label' => array() ),
 			'td' => array( 'class' => array(), 'id' => array(), 'colspan' => array(), 'data-colname' => array(), 'data-label' => array(), 'data-bs-toggle' => array(), 'data-bs-title' => array(), 'style' => array() ),
 			'img' => array( 'class' => array(), 'id' => array(), 'src' => array(), 'alt' => array() ),

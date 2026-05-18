@@ -364,6 +364,8 @@
 		
 		wp_nonce_field( 'wc_meta_box_nonce', 'wc_jobs_features_call_sub' );
 		settings_errors();
+
+		$allowedHTML = wc_return_allowed_tags();
 		
 		$system_currency     = return_wc_rb_currency_symbol();
 		$content = '';
@@ -471,11 +473,27 @@
 		$content .= '<div class="cell small-12 medium-6 large-6">'; //Column Ends
 		
 		$content .= '<label>' . esc_html__( 'Job Details / Customer Notes', 'computer-repair-shop' );
+		$content .= ' <small>' . esc_html__("Describe the problem, symptoms, or any special instructions.", "computer-repair-shop") . '</small>';
 		
-		$job_details = get_post_meta($post->ID, "_case_detail", true);
-		
-		$content .= '<textarea name="case_detail" rows="4" placeholder="'.esc_html__("Describe the problem, symptoms, or any special instructions.", "computer-repair-shop").'">'.$job_details.'</textarea>';
-		$content .= '</label>';
+		echo wp_kses( $content, $allowedHTML );
+
+		$job_details = get_post_meta( $post->ID, "_case_detail", true );
+
+		// Define a unique ID for the editor instance
+		$editor_id = 'case_detail_editor';
+		$settings = array(
+			'textarea_name' => 'case_detail',
+			'textarea_rows' => 4,
+			'media_buttons' => false,
+			'teeny' => true,
+			'quicktags' => false,
+			'editor_height' => 80,
+		);
+
+		// Output the rich text editor
+		wp_editor( wp_kses_post( $job_details ), $editor_id, $settings );
+
+		$content = '</label>';
 
 		$content .= '</div></div>'; //End column and row
 
@@ -570,7 +588,6 @@
 		$content .= '</div>';
 		$content .= '</div><!-- the-device-wrapper -->';
 
-		$allowedHTML = wc_return_allowed_tags(); 
 		echo wp_kses( $content, $allowedHTML );
 	}
 
@@ -991,13 +1008,18 @@
 							);
 
 		foreach( $submission_values as $submit_value ) {
-			if ( isset( $_POST[$submit_value] ) && $_POST[$submit_value] == 'case_detail' ) {
-				$my_value 	= ( isset( $_POST[$submit_value] ) ) ? sanitize_textarea_field( $_POST[$submit_value] ) : '';
-			} else {
-				$my_value 	= ( isset( $_POST[$submit_value] ) ) ? sanitize_text_field( $_POST[$submit_value] ) : '';
+			if ( ! isset( $_POST[$submit_value] ) ) {
+				continue;
 			}
-			$current_value 	= get_post_meta( $post_id, '_'.$submit_value, true );
 
+			if ( $submit_value === 'case_detail' ) {
+				// Sanitize as rich text (allow safe HTML)
+				$my_value = wp_kses_post( $_POST[$submit_value] );
+			} else {
+				$my_value = sanitize_text_field( $_POST[$submit_value] );
+			}
+
+			$current_value = get_post_meta( $post_id, '_'.$submit_value, true );
 			update_post_meta( $post_id, '_'.$submit_value, $my_value );
 			
 			if ( $my_value != $current_value ) {
@@ -1130,6 +1152,151 @@
 			);
 			$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
 			$WCRB_JOB_HISTORY_LOGS->wc_record_job_history($devices_args);
+		}
+
+		// ============================================
+		// LOG FULL EVALUATION SNAPSHOT (BEFORE updating)
+		// ============================================
+		$eval_changes = array(); // Will hold arrays with 'name' and 'detail'
+
+		// Helper to get evaluation item labels
+		$eval_items = $WCRB_MANAGE_DEVICES->evaluation_items();
+
+		// Pre‑repair changes – log full snapshot if any item changed
+		if ( isset( $_POST['pre_eval'] ) && is_array( $_POST['pre_eval'] ) ) {
+			foreach ( $_POST['pre_eval'] as $device_identifier => $new_data ) {
+				$old_data = get_post_meta( $post_id, '_pre_repair_eval_' . $device_identifier, true );
+				if ( ! is_array( $old_data ) ) $old_data = array();
+
+				// Check if any value actually changed
+				$has_change = false;
+				foreach ( $new_data as $key => $new_val ) {
+					$old_val = isset( $old_data[ $key ] ) ? $old_data[ $key ] : '';
+					if ( ! empty( $new_val ) && ( empty( $old_val ) || $new_val !== $old_val ) ) {
+						$has_change = true;
+						break;
+					}
+				}
+
+				if ( $has_change ) {
+					// Build snapshot of new data
+					$status_options = $WCRB_MANAGE_DEVICES->wcrb_get_evaluation_status_options();
+					$snapshot_items = array();
+					foreach ( $eval_items as $key => $label ) {
+						$current_val = isset( $new_data[ $key ] ) ? $new_data[ $key ] : '';
+						if ( ! empty( $current_val ) ) {
+							$current_label = isset( $status_options[ $current_val ] ) ? $status_options[ $current_val ] : $current_val;
+							$snapshot_items[] = sprintf( '%s: %s', $label, $current_label );
+						}
+					}
+
+					// Find device name and serial
+					$device_name = '';
+					$device_serial = '';
+					foreach ( $array_devices as $device ) {
+						$dev_id = ! empty( $device['device_id'] ) ? $device['device_id'] : '';
+						$comp_identifier = ( ! empty( $dev_id ) ) ? $device['device_post_id'] . '_' . $dev_id : $device['device_post_id'];
+						if ( $comp_identifier === $device_identifier ) {
+							$device_name = return_device_label( $device['device_post_id'] );
+							$device_serial = $device['device_id'];
+							break;
+						}
+					}
+
+					// Build detail string: [Device Name (Serial)] - items
+					$device_display = $device_name;
+					if ( ! empty( $device_serial ) ) {
+						$device_display .= ' (' . $device_serial . ')';
+					}
+					$change_detail = sprintf( '[%s] - %s', $device_display, implode( '; ', $snapshot_items ) );
+					$eval_changes[] = array(
+						'name'   => esc_html__( 'Pre-Repair Evaluation', 'computer-repair-shop' ),
+						'detail' => $change_detail,
+					);
+				}
+			}
+		}
+
+		// Post‑repair changes – same logic
+		if ( isset( $_POST['post_eval'] ) && is_array( $_POST['post_eval'] ) ) {
+			foreach ( $_POST['post_eval'] as $device_identifier => $new_data ) {
+				$old_data = get_post_meta( $post_id, '_post_repair_eval_' . $device_identifier, true );
+				if ( ! is_array( $old_data ) ) $old_data = array();
+
+				$has_change = false;
+				foreach ( $new_data as $key => $new_val ) {
+					$old_val = isset( $old_data[ $key ] ) ? $old_data[ $key ] : '';
+					if ( ! empty( $new_val ) && ( empty( $old_val ) || $new_val !== $old_val ) ) {
+						$has_change = true;
+						break;
+					}
+				}
+
+				if ( $has_change ) {
+					$status_options = $WCRB_MANAGE_DEVICES->wcrb_get_evaluation_status_options();
+					$snapshot_items = array();
+					foreach ( $eval_items as $key => $label ) {
+						$current_val = isset( $new_data[ $key ] ) ? $new_data[ $key ] : '';
+						if ( ! empty( $current_val ) ) {
+							$current_label = isset( $status_options[ $current_val ] ) ? $status_options[ $current_val ] : $current_val;
+							$snapshot_items[] = sprintf( '%s: %s', $label, $current_label );
+						}
+					}
+
+					$device_name = '';
+					$device_serial = '';
+					foreach ( $array_devices as $device ) {
+						$dev_id = ! empty( $device['device_id'] ) ? $device['device_id'] : '';
+						$comp_identifier = ( ! empty( $dev_id ) ) ? $device['device_post_id'] . '_' . $dev_id : $device['device_post_id'];
+						if ( $comp_identifier === $device_identifier ) {
+							$device_name = return_device_label( $device['device_post_id'] );
+							$device_serial = $device['device_id'];
+							break;
+						}
+					}
+
+					$device_display = $device_name;
+					if ( ! empty( $device_serial ) ) {
+						$device_display .= ' (' . $device_serial . ')';
+					}
+					$change_detail = sprintf( '[%s] - %s', $device_display, implode( '; ', $snapshot_items ) );
+					$eval_changes[] = array(
+						'name'   => esc_html__( 'Post-Repair Evaluation', 'computer-repair-shop' ),
+						'detail' => $change_detail,
+					);
+				}
+			}
+		}
+
+		// Log all evaluation snapshots
+		if ( ! empty( $eval_changes ) ) {
+			$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+			foreach ( $eval_changes as $log ) {
+				$args = array(
+					"job_id"        => $post_id,
+					"name"          => $log['name'],
+					"type"          => 'public',
+					"field"         => '_device_evaluation',
+					"change_detail" => $log['detail'],
+				);
+				$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $args );
+			}
+		}
+
+		// ============================================
+		// NOW UPDATE THE EVALUATION META DATA
+		// ============================================
+		if ( isset( $_POST['pre_eval'] ) && is_array( $_POST['pre_eval'] ) ) {
+			foreach ( $_POST['pre_eval'] as $device_identifier => $eval_data ) {
+				$sanitized = array_map( 'sanitize_text_field', $eval_data );
+				update_post_meta( $post_id, '_pre_repair_eval_' . $device_identifier, $sanitized );
+			}
+		}
+		if ( isset( $_POST['post_eval'] ) && is_array( $_POST['post_eval'] ) ) {
+			foreach ( $_POST['post_eval'] as $device_identifier => $eval_data ) {
+				$sanitized = array_map( 'sanitize_text_field', $eval_data );
+				update_post_meta( $post_id, '_post_repair_eval_' . $device_identifier, $sanitized );
+			}
 		}
 
 		$user 			= get_user_by( 'id', sanitize_text_field($_POST["customer"]) );
@@ -2275,9 +2442,9 @@
 		$content .= '<div class="wcRbJob_appointments_wrap wcRbJob_services_wrap">';
 		
 		// Helpful video link (optional)
-		//$content .= '<a href="https://youtu.be/your-appointment-tutorial" target="_blank" class="wcrbhelpfulvideo-job" title="Appointment module tutorial">';
-		//$content .= '<img src="'. esc_url(WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/icons/video-help.png') .'" />';
-		//$content .= '</a>';
+		$content .= '<a href="https://youtu.be/WJbQZ71C_p4" target="_blank" class="wcrbhelpfulvideo-job" title="Appointment module tutorial">';
+		$content .= '<img src="'. esc_url(WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/icons/video-help.png') .'" />';
+		$content .= '</a>';
 		
 		// Header with Add Appointment button
 		$content .= '<h3>' . esc_html__( 'Appointments', 'computer-repair-shop' );
@@ -2589,9 +2756,6 @@
 			var ajax_url = '<?php echo admin_url("admin-ajax.php"); ?>';
 			var appointment_nonce = '<?php echo wp_create_nonce("wcrb_appointment_nonce"); ?>';
 			var current_job_id = <?php echo $job_id; ?>;
-			
-			// Initialize Foundation modals
-			$(document).foundation();
 			
 			// Show/hide location details based on appointment type
 			$('#job_appointment_type').on('change', function() {

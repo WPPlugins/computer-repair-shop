@@ -245,7 +245,7 @@ Job Details are listed below.
         $end_anch_status_check_link     = '</a>';
 		$start_anch_status_check_link   = '<a href="' . esc_url( $status_check_link ) . '" target="_blank">';
 
-        $order_invoice_details = '<div class="repair_box">' . wc_print_order_invoice( $job_id, 'email' ) . '</div>';
+        $order_invoice_details = '<div class="repair_box">' . wc_add_outlook_styles( wc_print_order_invoice( $job_id, 'email' ) ) . '</div>';
 
         //Signature url's modified. 
         $signature_urls          = $this->wcrb_get_signature_urls( $job_id );
@@ -272,9 +272,9 @@ Job Details are listed below.
         $email_message = ( ! empty( $case_number ) ) ? str_replace( '{{pickup_signature_url}}', $_pickup_signature_url, $email_message ) : $email_message;
         $email_message = ( ! empty( $case_number ) ) ? str_replace( '{{delivery_signature_url}}', $_delivery_signature_url, $email_message ) : $email_message;
 
-        $email_message = ( ! empty( $order_invoice_details ) ) ? str_replace( '{{order_invoice_details}}', $order_invoice_details, $email_message ) : $email_message;
-
         $email_message = nl2br( $email_message );
+
+        $email_message = ( ! empty( $order_invoice_details ) ) ? str_replace( '{{order_invoice_details}}', $order_invoice_details, $email_message ) : $email_message;
 
 		return $email_message;
     }

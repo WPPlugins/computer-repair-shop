@@ -114,6 +114,12 @@ class WCRB_SMS_SYSTEM {
                             <legend>'.esc_html__("Select job status to include", "computer-repair-shop").'</legend>';
 		$setting_body .= $this->wc_rb_generate_status_checkboxes( $selected_page );
 		$setting_body .= '<p>' . esc_html__( 'To make SMS working do not forget to add message in status message field by editing the status.', 'computer-repair-shop' ) . '</p>';
+
+		$setting_body .= '<label for="wcrb_disable_status_check_link">
+				<input type="checkbox" name="wcrb_disable_status_check_link" id="wcrb_disable_status_check_link" value="YES" ' . checked( get_option( 'wcrb_disable_status_check_link' ), 'YES', false ) . ' />
+				' . esc_html__( 'Disable status check link in sms text', 'computer-repair-shop' ) . '
+			</label><br>';
+
 		$setting_body .= '</fieldset>';
 
 		$setting_body .= '</td></tr>';
@@ -234,13 +240,13 @@ class WCRB_SMS_SYSTEM {
 		if ( empty ( $gateway_type ) ) {
 			return '<tr id="sms-api-settings" class="sms-api-int-field"></tr>';
 		}
+		
+		$return_HTML = '';
 
 		if ( $gateway_type == 'twilio' ) :
 			$wc_rb_twilio_account_sid  = get_option( 'wc_rb_twilio_account_sid' );
 			$wc_rb_twilio_auth_token   = get_option( 'wc_rb_twilio_auth_token' );
 			$wc_rb_twilio_from_number  = get_option( 'wc_rb_twilio_from_number' );
-
-			$return_HTML = '';
 
 			//Account SID
 			$return_HTML .= '<tr><td colspan="2" class="text-center"><a href="https://www.twilio.com/en-us" target="_blank">Visit Twilio</a></td></tr>';
@@ -410,7 +416,6 @@ class WCRB_SMS_SYSTEM {
 			$return_HTML .= '<input type="text" name="wc_rb_smshosting_sender" id="wc_rb_smshosting_sender" value="' . esc_html( $wc_rb_smshosting_sender )  . '" class="form-select">';
 			$return_HTML .= '</td></tr>';
 		}
-
 
 		if ( $gateway_type == 'smschef' ) {
 			$wc_rb_smschef_secret = get_option( 'wc_rb_smschef_secret' );
@@ -654,6 +659,7 @@ class WCRB_SMS_SYSTEM {
 		$wc_rb_sms_gateway 	      = sanitize_text_field( $_POST['wc_rb_sms_gateway'] );
 		$wc_rb_job_status_include = sanitize_text_field( serialize( $_POST['wc_rb_job_status_include'] ) );
 		$wc_rb_sms_active		  = sanitize_text_field( $_POST['wc_rb_sms_active'] );
+		$wcrb_disable_status_check_link = ( isset( $_POST['wcrb_disable_status_check_link'] ) && $_POST['wcrb_disable_status_check_link'] == 'YES' ) ? 'YES' : 'NO';
 		
 		$wc_rb_sms_active		  = ( $wc_rb_sms_active == 'YES' ) ? 'YES' : 'NO';
 
@@ -661,7 +667,7 @@ class WCRB_SMS_SYSTEM {
 			//Update Options
 			update_option( 'wc_rb_job_status_include', $wc_rb_job_status_include );
 			update_option( 'wc_rb_sms_gateway', $wc_rb_sms_gateway );
-
+			update_option( 'wcrb_disable_status_check_link', $wcrb_disable_status_check_link );
 			update_option( 'wc_rb_sms_active', $wc_rb_sms_active );
 
 			$api_posts = array( 'wc_rb_twilio_account_sid', 
@@ -687,7 +693,7 @@ class WCRB_SMS_SYSTEM {
 								'wc_rb_smshosting_sender',
 								'wc_rb_bulkgate_application_id',
 								'wc_rb_bulkgate_application_token',
-								'wc_rb_bulkgate_sender',
+								'wc_rb_bulkgate_sender'
 							);
 
 
@@ -779,7 +785,9 @@ class WCRB_SMS_SYSTEM {
 		if ( empty ( $message ) ) {
 			$proceed = 'No';
 		}
-		$message .= ' ' . wc_rb_return_status_check_link( $job_id );
+
+		$_status_link = get_option( 'wcrb_disable_status_check_link' );
+		$message .= ( $_status_link == 'YES' ) ? '' : ' ' . wc_rb_return_status_check_link( $job_id );
 
 		//If customer phone # okay.
 		$user_info 		= get_userdata( $customer_id );

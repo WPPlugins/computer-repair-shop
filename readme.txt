@@ -5,8 +5,8 @@ Donate link: https://www.webfulcreations.com/repairbuddy-wordpress-plugin/
 Plugin URI: https://www.webfulcreations.com/repairbuddy-wordpress-plugin/
 Requires PHP: 8.1
 Requires at least: 5.0
-Tested up to: 6.9
-Stable tag: 4.1136
+Tested up to: 6.9.4
+Stable tag: 4.1137
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -97,6 +97,21 @@ Technicians:
 - Add unlimited device types such as phones, laptops, tablets, cameras, watches, cars, appliances, and more.
 - Customers can select from your predefined devices or use an “Other” option to enter custom details.
 - Collect important identifiers like IMEI, serial number, registration number, or custom fields for accurate tracking.
+
+#### Pre-Repair & Post-Repair Device Evaluation (Customizable for Any Industry)
+- Create detailed pre-repair and post-repair evaluations for every device or item in your workflow.
+- Track the condition of components such as battery, display, camera, speakers, charging port, buttons, and more before and after repair.
+- Evaluation statuses include options like Working, Not Working, Missing, Not Checked, or fully custom statuses defined by your business.
+- Fully customizable evaluation fields make RepairBuddy adaptable for any repair industry:
+- Car Repair: Engine Starting, Headlights, Battery, Tires, Fuel Level, etc.
+- Jewelry Repair: Broken Parts, Missing Stones, Scratches, Loose Clasps, Lost Parts, etc.
+- Computer Repair: Keyboard, Screen, Ports, WiFi, Battery Health, etc.
+- Add unlimited evaluation checkpoints based on the type of repair service you provide.
+- Maintain clear repair records and avoid disputes by documenting device condition before and after service.
+- Technicians can quickly complete evaluations using simple status selections for each item.
+- Print professional evaluation reports for customers, technicians, or internal records.
+- Send evaluation reports directly to customers with one click via email.
+- Helps improve transparency, customer trust, and quality control across your repair process.
 
 #### Services, Parts, and Extras
 - Define repair services with pricing by device type/brand.  
@@ -314,6 +329,11 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 27. All-in-One Repair Shop Software for Phone, Computer, Jewelry, Watch, Drone, TV, Appliance & Auto Repair Businesses
 
 == Changelog ==
+=4.1137=
+* Currency formating and calculation fix on booking page booking summary section
+* Fix Foundation dublicate calling in admin side
+* Pre-repair Evaluation Module for devices and Post-repair evaluation module for devices
+
 =4.1136=
 * Default walk-in customer setting
 * Default technician for jobs, appointments, booking and estimates and ability to change technician from booking shortcode
@@ -710,6 +730,7 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 * Initial Release.
 
 == Upgrade Notice ==
-= 4.1136 =
-* Default walk-in customer setting
-* Default technician for jobs, appointments, booking and estimates and ability to change technician from booking shortcode
+= 4.1137 =
+* Currency formating and calculation fix on booking page booking summary section
+* Fix Foundation dublicate calling in admin side
+* Pre-repair Evaluation Module for devices and Post-repair evaluation module for devices

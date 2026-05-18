@@ -95,7 +95,7 @@ if ( ! function_exists( 'wc_rb_create_default_pages' ) ) {
 			$theReturnId = $page_args = '';
 			$page_args = array(
 				'post_title'    => esc_html__( 'Book Device', 'computer-repair-shop' ),
-				'post_content'  => '[wcrb_booking_system hidetypes="no" hidebrands="YES" hidedevices="YES" selectedtype="" selectedbrand="" selecteddevice="" show_popular="YES" selectedservice="" hide_search="NO" groupedservices="yes" wcrb_book_warranty="NO" wcrb_warranty_label="Claim Warranty"]',
+				'post_content'  => '[wcrb_booking_system hidetypes="no" hidebrands="YES" hidedevices="YES" selectedtype="" selectedbrand="" selecteddevice="" show_popular="YES" selectedservice="" hide_search="NO" groupedservices="NO" wcrb_book_warranty="NO" wcrb_warranty_label="Claim Warranty"]',
 				'post_status'   => 'publish',
 				'post_author'   => 1,
 				'post_type'     => 'page',

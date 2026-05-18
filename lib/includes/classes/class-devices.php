@@ -220,6 +220,41 @@ class WCRB_MANAGE_DEVICES {
 		$setting_body .= '</div></div>';
 		
 		//End of Additional Fields Devices
+		
+		// ============================================
+		// EVALUATION ITEMS (Pre/Post Repair)
+		// ============================================
+		$setting_body .= '<div class="wc-rb-payment-methods">';
+		$setting_body .= '<h2>' . esc_html__( 'Evaluation Items', 'computer-repair-shop' ) . '</h2>';
+		$setting_body .= '<div class="wcrb_evaluation_items_wrap clearfix">';
+		if ( ! wc_rs_license_state() ) :
+			$setting_body .= '<div class="callout success">'. esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) .'</div>';
+		endif;
+		$setting_body .= '<p>' . esc_html__( 'Enter each evaluation item on a new line. These will appear in Pre‑Repair and Post‑Repair forms.', 'computer-repair-shop' ) . '</p>';
+
+		$evaluation_items = $this->get_evaluation_items(); // returns array( label => label ) or array( key => label )?
+		// We'll store as simple array of labels, but for display we need lines.
+		$stored_items = get_option( '_wcrb_evaluation_items_labels', array() );
+		if ( empty( $stored_items ) ) {
+			// Translatable fallback
+			$stored_items = array(
+				__( 'Power', 'computer-repair-shop' ),
+				__( 'Display / Indicators', 'computer-repair-shop' ),
+				__( 'Controls & Inputs', 'computer-repair-shop' ),
+				__( 'Connectivity', 'computer-repair-shop' ),
+				__( 'Audio', 'computer-repair-shop' ),
+				__( 'Battery', 'computer-repair-shop' ),
+				__( 'Physical Condition', 'computer-repair-shop' ),
+				__( 'Diagnostics & Testing', 'computer-repair-shop' ),
+			);
+		}
+		$textarea_value = implode( "\n", $stored_items );
+
+		$_savearea = ( ! wc_rs_license_state() ) ? '__wcrb_evaluation_items_textarea' : 'wcrb_evaluation_items_textarea';
+
+		$setting_body .= '<textarea name="'. esc_attr( $_savearea ) .'" rows="12" class="large-text" style="width:100%;">' . esc_textarea( $textarea_value ) . '</textarea>';
+		$setting_body .= '<p class="description">' . esc_html__( 'Each line becomes one evaluation item. You can add, remove, or rename items. Changing an item name will create a new key in saved jobs (old data may not appear).', 'computer-repair-shop' ) . '</p>';
+		$setting_body .= '</div></div>';
 
 		$setting_body .= '<table class="form-table border"><tbody><tr><th scope="row"><label for="offer_pic_de">' . esc_html__( 'Offer pickup and delivery?', 'computer-repair-shop' ) . '</label></th>';
 		$setting_body .= '<td><input type="checkbox"  ' . esc_html( $instruct ) . ' name="offer_pic_de" id="offer_pic_de" /></td></tr>';
@@ -252,6 +287,28 @@ class WCRB_MANAGE_DEVICES {
 
 		$allowedHTML = ( function_exists( 'wc_return_allowed_tags' ) ) ? wc_return_allowed_tags() : '';
 		echo wp_kses( $setting_body, $allowedHTML );
+	}
+
+	function get_evaluation_items() {
+		$labels = get_option( '_wcrb_evaluation_items_labels', array() );
+		if ( empty( $labels ) ) {
+			$labels = array(
+				__( 'Power', 'computer-repair-shop' ),
+				__( 'Display / Indicators', 'computer-repair-shop' ),
+				__( 'Controls & Inputs', 'computer-repair-shop' ),
+				__( 'Connectivity', 'computer-repair-shop' ),
+				__( 'Audio', 'computer-repair-shop' ),
+				__( 'Battery', 'computer-repair-shop' ),
+				__( 'Physical Condition', 'computer-repair-shop' ),
+				__( 'Diagnostics & Testing', 'computer-repair-shop' ),
+			);
+		}
+		$items = array();
+		foreach ( $labels as $label ) {
+			$key = sanitize_title( $label );
+			$items[ $key ] = $label;
+		}
+		return $items;
 	}
 
 	function wc_rb_update_device_settings() {
@@ -311,6 +368,23 @@ class WCRB_MANAGE_DEVICES {
 				}
 			}
 			update_option( '_extra_device_fields', $device_extra_options );
+
+			// Process evaluation items from textarea
+			if ( isset( $_POST['wcrb_evaluation_items_textarea'] ) ) {
+				$raw = sanitize_textarea_field( $_POST['wcrb_evaluation_items_textarea'] );
+				$lines = explode( "\n", $raw );
+				$labels = array();
+				foreach ( $lines as $line ) {
+					$line = trim( $line );
+					if ( ! empty( $line ) ) {
+						$labels[] = $line;
+					}
+				}
+				update_option( '_wcrb_evaluation_items_labels', $labels );
+			} else {
+				// Fallback to default if empty (should not happen)
+				update_option( '_wcrb_evaluation_items_labels', array() );
+			}
 		
 			update_option('wc_offer_pick_deli', $offer_pic_de);//Processing offer_pic_de checkbox.
 			update_option('wc_one_day', $offer_laptop_one);//Processing offer_laptop for one day input box.
@@ -1482,7 +1556,6 @@ class WCRB_MANAGE_DEVICES {
 	}
 
 	function wc_return_job_devices( $job_id, $return_type) {
-
 		if ( empty( $job_id ) ) {
 			return;
 		}
@@ -1500,79 +1573,222 @@ class WCRB_MANAGE_DEVICES {
 		$wc_device_label         = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 		$wc_device_id_imei_label = ( empty( get_option( 'wc_device_id_imei_label' ) ) ) ? esc_html__( 'ID/IMEI', 'computer-repair-shop' ) : get_option( 'wc_device_id_imei_label' );
 
+		// Start table
 		$content = '<table class="grey-bg wc_table"><thead><tr>';
-
 		$content .= '<th>' . $wc_device_label . '</th>';
 		$content .= '<th>' . $wc_device_id_imei_label . '</th>';
 
 		if ( $wc_pin_code_field == 'on' ):
-			$wc_pin_code_label	  = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
+			$wc_pin_code_label = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
 			$content .= '<th>' . esc_html( $wc_pin_code_label ) . '</th>';
 		endif;
+
 		$wc_note_label = ( empty( get_option( 'wc_note_label' ) ) ) ? esc_html__( 'Note', 'computer-repair-shop' ) : get_option( 'wc_note_label' );
 		$content .= '<th>' . esc_html( $wc_note_label ) . '</th>';
 
+		// Extra device fields (heads)
 		$content .= $this->return_extra_devices_fields( 'heads', '', '' );
 
+		$content .= '<th class="wc_qty eval-toggle-cell">' . esc_html__( 'Evaluation', 'computer-repair-shop' ) . '</th>';
 		$content .= '</tr></thead>';
 		$content .= '<tbody class="devices_body">';
 
+		$_countdevices = '';
 		if ( is_array( $wc_device_data ) && !empty( $wc_device_data ) ) :
 			foreach ( $wc_device_data as $device_data ) :
-
+				$_countdevices = 1;
 				$deive_note     = ( isset( $device_data['device_note'] ) ) ? $device_data['device_note'] : '';
 				$device_post_id = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
 				$device_id      = ( isset( $device_data['device_id'] ) ) ? $device_data['device_id'] : '';
+				$_device_identifier = ( ! empty( $device_id ) ) ? $device_post_id . '_' . $device_id : $device_post_id;
 
-				$content .= '<tr class="item-row wc_devices_row">';
+				// ------------------------- DEVICE ROW -------------------------
+				$content .= '<tr class="item-row wc_devices_row" data-device-identifier="'. esc_attr( $_device_identifier ) .'">';
 
-				$content .= '<td class="wc_device_name"><a class="delme delmewedit" dt_brand_device="'. esc_html( $device_post_id ) .'" href="#" title="Remove row"><span class="dashicons dashicons-trash"></span></a><a class="editme editmedevice" href="#" title="Edit row"><span class="dashicons dashicons-edit"></span></a>';
+				// Device name cell
+				$content .= '<td class="wc_device_name">
+								<a class="delme delmewedit" dt_brand_device="'. esc_attr( $device_post_id ) .'" href="#" title="Remove row"><span class="dashicons dashicons-trash"></span></a>
+								<a class="editme editmedevice" href="#" title="Edit row"><span class="dashicons dashicons-edit"></span></a>';
 				$device_label = return_device_label( $device_post_id );
 				$content .= $device_label;
-				$content .= '<input type="hidden" name="device_post_name_html[]" value="' . $device_label . '">';
-				$content .= '<input type="hidden" name="device_post_id_html[]" value="' . $device_post_id . '">';
+				$content .= '<input type="hidden" name="device_post_name_html[]" value="' . esc_attr( $device_label ) . '">';
+				$content .= '<input type="hidden" name="device_post_id_html[]" value="' . esc_attr( $device_post_id ) . '">';
 				$content .= '</td>';
 
-				$content .= '<td class="wc_device_serial">';
-				$content .= $device_id;
-				$content .= '<input type="hidden" name="device_serial_id_html[]" value="' . $device_id . '">';
+				// Serial / IMEI cell
+				$content .= '<td class="wc_device_serial">' . esc_html( $device_id );
+				$content .= '<input type="hidden" name="device_serial_id_html[]" value="' . esc_attr( $device_id ) . '">';
 				$content .= '</td>';
 
+				// Pin code cell (if enabled)
 				if ( $wc_pin_code_field == 'on' ):
-					$content .= '<td class="wc_device_pin">';
 					$device_login = ( isset( $device_data['device_login'] ) ) ? $device_data['device_login'] : '';
-					$content .= esc_html( $device_login );
-					$content .= '<input type="hidden" name="device_login_html[]" value="' . esc_html( $device_login ) . '">';
+					$content .= '<td class="wc_device_pin">' . esc_html( $device_login );
+					$content .= '<input type="hidden" name="device_login_html[]" value="' . esc_attr( $device_login ) . '">';
 					$content .= '</td>';
 				endif;
 
-				$content .= '<td class="wc_device_note">';
-				$content .= $deive_note;
-				$content .= '<input type="hidden" name="device_note_html[]" value="' . $deive_note . '">';
+				// Note cell
+				$content .= '<td class="wc_device_note">' . esc_html( $deive_note );
+				$content .= '<input type="hidden" name="device_note_html[]" value="' . esc_attr( $deive_note ) . '">';
 				$content .= '</td>';
 
+				// Extra device fields (body)
 				$body_arr = $this->return_extra_devices_fields( 'body', '', '' );
-
 				if ( is_array( $body_arr ) ) {
 					foreach( $body_arr as $body_item ) {
-						$content .= '<td>';
 						$item_data = ( isset( $device_data[$body_item] ) ) ? $device_data[$body_item] : '';
-						$content .= esc_html( $item_data );
-						$content .= '<input type="hidden" name="'. esc_attr( $body_item ) .'_html[]" value="' . esc_html( $item_data ) . '">';
+						$content .= '<td>' . esc_html( $item_data );
+						$content .= '<input type="hidden" name="'. esc_attr( $body_item ) .'_html[]" value="' . esc_attr( $item_data ) . '">';
 						$content .= '</td>';
 					}
 				}
 
-				$content .= '</tr>';
+				// Actions cell – toggle button
+				$content .= '<td class="eval-toggle-cell wc_qty">';
+				$content .= '<button type="button" class="toggle-eval-btn button button-primary" data-device-identifier="'. esc_attr( $_device_identifier ) .'">';
+				$content .= '<span class="dashicons dashicons-chart-line"></span> ';
+				$content .= esc_html__( 'Evaluation', 'computer-repair-shop' );
+				$content .= ' <span class="toggle-arrow">▼</span>';
+				$content .= '</button>';
+				$content .= '</td>';
+
+				$content .= '</tr>'; // end device row
+
+				// ------------------------- EVALUATION ROW (hidden initially) -------------------------
+				$colspan = 4; // Device name, Serial, Note, Actions
+				if ( $wc_pin_code_field == 'on' ) $colspan++;
+				$colspan += ( ! empty( $body_arr ) && is_array( $body_arr ) ) ? count( $body_arr ) : 0; // extra fields
+
+				$content .= $this->wcrb_generate_evaluation_row( $job_id, $_device_identifier, $colspan );
 
 			endforeach;
 		endif;
 
 		$content .= '</tbody>';
 		$content .= '</table>';
+
+		//Print Evaluation and Email Evaluation to Customer buttons if there is at least 1 device
+		if ( ! empty( $_countdevices ) ) {
+			$content .= '<div class="device-eval-actions" style="margin-top: 10px;">';
+			$content .= '<a href="admin.php?page=wc_computer_repair_print&order_id=' . esc_attr( $job_id ) . '&evaluation_report=print" target="_blank" class="button button-primary button-small float-right" style="margin-right: 5px;">';
+			$content .= '<span class="dashicons dashicons-printer"></span> ';
+			$content .= esc_html__( 'Print Evaluation', 'computer-repair-shop' );
+			$content .= '</a>';
+			$content .= '<a href="admin.php?page=wc_computer_repair_print&order_id=' . esc_attr( $job_id ) . '&evaluation_report=email" target="_blank" class="button button-primary button-small float-right" style="margin-right: 5px;">';
+			$content .= '<span class="dashicons dashicons-email"></span> ';
+			$content .= esc_html__( 'Email Evaluation to Customer', 'computer-repair-shop' );
+			$content .= '</a>';
+			$content .= '</div>';
+		}
+
 		return $content;
 	}
+
+	/**
+	 * Get evaluation status options for device assessments.
+	 *
+	 * Returns an associative array where keys are stored values and labels are display texts.
+	 * Can be filtered to allow admin customization.
+	 *
+	 * @return array
+	 */
+	function wcrb_get_evaluation_status_options() {
+		$options = array(
+			''            => '— ' . __( 'Select', 'computer-repair-shop' ) . ' —',
+			'working'     => __( 'Working', 'computer-repair-shop' ),
+			'not_working' => __( 'Not Working', 'computer-repair-shop' ),
+			'not_tested'  => __( 'Not Tested', 'computer-repair-shop' ),
+			'missing'     => __( "Doesn't exist", 'computer-repair-shop' ),
+		);
+		return apply_filters( 'wcrb_evaluation_status_options', $options );
+	}
 	
+	/**
+	 * Generate HTML select dropdown for evaluation status.
+	 *
+	 * @param string $field_name  The full name attribute (e.g., "pre_eval[27207][display]")
+	 * @param string $selected    The currently selected value (empty string by default)
+	 * @param array  $attrs       Additional attributes like 'class', 'id'
+	 * @return string
+	 */
+	function wcrb_evaluation_status_dropdown( $field_name, $selected = '', $attrs = array() ) {
+		$options = $this->wcrb_get_evaluation_status_options();
+		$attrs_str = '';
+		foreach ( $attrs as $key => $value ) {
+			$attrs_str .= ' ' . esc_attr( $key ) . '="' . esc_attr( $value ) . '"';
+		}
+		$html = '<select name="' . esc_attr( $field_name ) . '"' . $attrs_str . '>';
+		foreach ( $options as $value => $label ) {
+			$html .= '<option value="' . esc_attr( $value ) . '" ' . selected( $selected, $value, false ) . '>';
+			$html .= esc_html( $label );
+			$html .= '</option>';
+		}
+		$html .= '</select>';
+		return $html;
+	}
+
+	function evaluation_items() {
+		return $this->get_evaluation_items();
+	}
+
+	/**
+	 * Generate the evaluation row HTML for a given device.
+	 *
+	 * @param int    $job_id            Current job ID (for loading saved data).
+	 * @param string $device_identifier Unique device identifier (e.g., "27207_12341234").
+	 * @param int    $colspan           Number of table columns the row should span.
+	 * @return string
+	 */
+	function wcrb_generate_evaluation_row( $job_id, $device_identifier, $colspan ) {
+		// Get saved evaluation data
+		$pre_eval_data  = get_post_meta( $job_id, '_pre_repair_eval_' . $device_identifier, true );
+		$post_eval_data = get_post_meta( $job_id, '_post_repair_eval_' . $device_identifier, true );
+		if ( ! is_array( $pre_eval_data ) )  $pre_eval_data  = array();
+		if ( ! is_array( $post_eval_data ) ) $post_eval_data = array();
+
+		// Filterable evaluation items
+		$eval_items = $this->evaluation_items();
+
+		$html = '<tr class="evaluation-row" data-device-identifier="' . esc_attr( $device_identifier ) . '" style="display: none;">';
+		$html .= '<td colspan="' . esc_attr( $colspan ) . '">';
+		$html .= '<div class="device-evaluation-wrapper">';
+
+		// Pre‑Repair section
+		$html .= '<div class="eval-section pre-repair">';
+		$html .= '<h4>🔧 ' . esc_html__( 'Pre‑Repair Evaluation', 'computer-repair-shop' ) . '</h4>';
+		$html .= '<div class="eval-grid">';
+		foreach ( $eval_items as $key => $label ) {
+			$selected = isset( $pre_eval_data[ $key ] ) ? $pre_eval_data[ $key ] : '';
+			$field_name = 'pre_eval[' . esc_attr( $device_identifier ) . '][' . esc_attr( $key ) . ']';
+			$html .= '<div class="eval-item">';
+			$html .= '<label>' . esc_html( $label ) . '</label>';
+			$html .= $this->wcrb_evaluation_status_dropdown( $field_name, $selected, array( 'class' => 'eval-status-select' ) );
+			$html .= '</div>';
+		}
+		$html .= '</div></div>'; // end pre-repair
+
+		// Post‑Repair section
+		$html .= '<div class="eval-section post-repair">';
+		$html .= '<h4>✅ ' . esc_html__( 'Post‑Repair Evaluation', 'computer-repair-shop' ) . '</h4>';
+		$html .= '<div class="eval-grid">';
+		foreach ( $eval_items as $key => $label ) {
+			$selected = isset( $post_eval_data[ $key ] ) ? $post_eval_data[ $key ] : '';
+			$field_name = 'post_eval[' . esc_attr( $device_identifier ) . '][' . esc_attr( $key ) . ']';
+			$html .= '<div class="eval-item">';
+			$html .= '<label>' . esc_html( $label ) . '</label>';
+			$html .= $this->wcrb_evaluation_status_dropdown( $field_name, $selected, array( 'class' => 'eval-status-select' ) );
+			$html .= '</div>';
+		}
+		$html .= '</div></div>'; // end post-repair
+
+		$html .= '</div>'; // .device-evaluation-wrapper
+		$html .= '</td>';
+		$html .= '</tr>'; // end row
+
+		return $html;
+	}
+
 	function return_extra_devices_fields( $type, $in_invoice, $to_customer ) {
 		if ( empty( $type ) ) {
 			return;
@@ -1623,58 +1839,76 @@ class WCRB_MANAGE_DEVICES {
 	}
 
 	function wc_add_device_row() {
-		$content = '';
+		$values = array();
 
-		$wc_pin_code_field     = get_option( 'wc_pin_code_field' );
+		$wc_pin_code_field = get_option( 'wc_pin_code_field' );
 
-		$device_post_id_html   = ( isset( $_POST['device_post_id_html'] ) && !empty( $_POST['device_post_id_html'] ) ) ? sanitize_text_field( $_POST['device_post_id_html'] ) : '';
-		$device_serial_id_html = ( isset( $_POST['device_serial_id_html'] ) && !empty( $_POST['device_serial_id_html'] ) ) ? sanitize_text_field( $_POST['device_serial_id_html'] ) : '';
-		$device_login_html     = ( isset( $_POST['device_login_html'] ) && !empty( $_POST['device_login_html'] ) ) ? sanitize_text_field( $_POST['device_login_html'] ) : '';
-		$device_note_html      = ( isset( $_POST['device_note_html'] ) && !empty( $_POST['device_note_html'] ) ) ? sanitize_text_field( $_POST['device_note_html'] ) : ''; 		
-		
+		$device_post_id_html   = isset( $_POST['device_post_id_html'] ) ? sanitize_text_field( $_POST['device_post_id_html'] ) : '';
+		$device_serial_id_html = isset( $_POST['device_serial_id_html'] ) ? sanitize_text_field( $_POST['device_serial_id_html'] ) : '';
+		$device_login_html     = isset( $_POST['device_login_html'] ) ? sanitize_text_field( $_POST['device_login_html'] ) : '';
+		$device_note_html      = isset( $_POST['device_note_html'] ) ? sanitize_text_field( $_POST['device_note_html'] ) : '';
+
 		if ( ! empty( $device_post_id_html ) || ! empty( $device_serial_id_html ) ) {
+			$device_identifier = ( ! empty( $device_serial_id_html ) ) ? $device_post_id_html . '_' . $device_serial_id_html : $device_post_id_html;
 
-			$content .= '<tr class="item-row wc_devices_row">';
-
-			$content .= '<td class="wc_device_name"><a class="delme delmewedit" dt_brand_device="'. esc_html( $device_post_id_html ) .'" href="#" title="Remove row"><span class="dashicons dashicons-trash"></span></a>
-			<a class="editme editmedevice" href="#" title="Edit row"><span class="dashicons dashicons-edit"></span></a>';
+			// Build device row
+			$row = '<tr class="item-row wc_devices_row" data-device-identifier="' . esc_attr( $device_identifier ) . '">';
+			$row .= '<td class="wc_device_name">
+						<a class="delme delmewedit" dt_brand_device="' . esc_attr( $device_post_id_html ) . '" href="#" title="Remove row"><span class="dashicons dashicons-trash"></span></a>
+						<a class="editme editmedevice" href="#" title="Edit row"><span class="dashicons dashicons-edit"></span></a>';
 			$device_label = return_device_label( $device_post_id_html );
-			$content .= $device_label;
-			$content .= '<input type="hidden" name="device_post_name_html[]" value="' . $device_label . '">';
-			$content .= '<input type="hidden" name="device_post_id_html[]" value="' . $device_post_id_html . '">';
-			$content .= '</td>';
+			$row .= $device_label;
+			$row .= '<input type="hidden" name="device_post_name_html[]" value="' . esc_attr( $device_label ) . '">';
+			$row .= '<input type="hidden" name="device_post_id_html[]" value="' . esc_attr( $device_post_id_html ) . '">';
+			$row .= '</td>';
 
-			$content .= '<td class="wc_device_serial">';
-			$content .= $device_serial_id_html;
-			$content .= '<input type="hidden" name="device_serial_id_html[]" value="' . $device_serial_id_html . '">';
-			$content .= '</td>';
+			$row .= '<td class="wc_device_serial">' . esc_html( $device_serial_id_html );
+			$row .= '<input type="hidden" name="device_serial_id_html[]" value="' . esc_attr( $device_serial_id_html ) . '">';
+			$row .= '</td>';
 
-			if ( $wc_pin_code_field == 'on' ):
-				$content .= '<td class="wc_device_pin">';
-				$content .= $device_login_html;
-				$content .= '<input type="hidden" name="device_login_html[]" value="' . $device_login_html . '">';
-				$content .= '</td>';
-			endif;
+			if ( $wc_pin_code_field == 'on' ) {
+				$row .= '<td class="wc_device_pin">' . esc_html( $device_login_html );
+				$row .= '<input type="hidden" name="device_login_html[]" value="' . esc_attr( $device_login_html ) . '">';
+				$row .= '</td>';
+			}
 
-			$content .= '<td class="wc_device_note">';
-			$content .= $device_note_html;
-			$content .= '<input type="hidden" name="device_note_html[]" value="' . $device_note_html . '">';
-			$content .= '</td>';
+			$row .= '<td class="wc_device_note">' . esc_html( $device_note_html );
+			$row .= '<input type="hidden" name="device_note_html[]" value="' . esc_attr( $device_note_html ) . '">';
+			$row .= '</td>';
 
 			$body_arr = $this->return_extra_devices_fields( 'body', '', '' );
-
 			if ( is_array( $body_arr ) ) {
-				foreach( $body_arr as $body_item ) {
-					$content .= '<td>';
-					$item_data = ( isset( $_POST[$body_item.'_html'] ) ) ? sanitize_text_field( $_POST[$body_item.'_html'] ) : '';
-					$content .= esc_html( $item_data );
-					$content .= '<input type="hidden" name="'. esc_attr( $body_item ) .'_html[]" value="' . esc_html( $item_data ) . '">';
-					$content .= '</td>';
+				foreach ( $body_arr as $body_item ) {
+					$item_data = isset( $_POST[ $body_item . '_html' ] ) ? sanitize_text_field( $_POST[ $body_item . '_html' ] ) : '';
+					$row .= '<td>' . esc_html( $item_data );
+					$row .= '<input type="hidden" name="' . esc_attr( $body_item ) . '_html[]" value="' . esc_attr( $item_data ) . '">';
+					$row .= '</td>';
 				}
 			}
-			$content .= '</tr>';
-			$values['row'] = $content;
+
+			// Action cell with toggle button
+			$row .= '<td class="eval-toggle-cell wc_qty">';
+			$row .= '<button type="button" class="toggle-eval-btn button button-primary" data-device-identifier="' . esc_attr( $device_identifier ) . '">';
+			$row .= '<span class="dashicons dashicons-chart-line"></span> ';
+			$row .= esc_html__( 'Evaluation', 'computer-repair-shop' );
+			$row .= ' <span class="toggle-arrow">▼</span>';
+			$row .= '</button>';
+			$row .= '</td>';
+			$row .= '</tr>';
+
+			$values['row'] = $row;
+
+			// Calculate colspan for evaluation row (same as in wc_return_job_devices)
+			$colspan = 4; // Device name, Serial, Note, Actions
+			if ( $wc_pin_code_field == 'on' ) $colspan++;
+			$colspan += ( ! empty( $body_arr ) && is_array( $body_arr ) ) ? count( $body_arr ) : 0; // extra fields
+
+			// Generate evaluation row using the shared function
+			// Note: For a new device, job_id may not exist yet (new job). Pass 0 or the current job ID if available.
+			$job_id = isset( $_POST['job_id'] ) ? intval( $_POST['job_id'] ) : 0;
+			$values['eval_row'] = $this->wcrb_generate_evaluation_row( $job_id, $device_identifier, $colspan );
 		}
+
 		wp_send_json( $values );
 		wp_die();
 	}
