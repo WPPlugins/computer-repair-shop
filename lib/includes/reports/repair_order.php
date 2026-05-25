@@ -8,11 +8,10 @@ defined( 'ABSPATH' ) || exit;
 	 * Takes Order ID as an Argument.
 	 */
 	if(!function_exists("wc_print_repair_order")) {
-		function wc_print_repair_order($order_id) {
-			if(empty($order_id)) {
+		function wc_print_repair_order( $order_id ) {
+			if ( empty( $order_id ) ) {
 				return;
 			}
-
 			$wc_use_taxes 	= get_option( 'wc_use_taxes' );
 			//Let's do magic.
 			$customer_id 	= get_post_meta( $order_id, '_customer', true );
@@ -157,6 +156,7 @@ defined( 'ABSPATH' ) || exit;
                                 </tr>';
 
                     $case_detail = get_post_meta($order_id, "_case_detail", true);
+                    $case_detail = wpautop( $case_detail );
                     
                     if ( ! empty( $case_detail ) ) :
                         $content .= '<tr>
@@ -209,6 +209,7 @@ defined( 'ABSPATH' ) || exit;
         </div>';
 
 		$content .= '<button id="btnPrint" class="hidden-print button button-primary">'.esc_html__("Print", "computer-repair-shop").'</button>';
+        $content .= '<a href="' . esc_url( add_query_arg( 'repair_order_type', 'invoice_type' ) ) . '" class="hidden-print button button-primary" style="margin-top:15px;">'.esc_html__("Large Work Order", "computer-repair-shop").'</a>';
 		$content .= '</div><!-- Invoice-box Ends /-->';
 
 		return $content;

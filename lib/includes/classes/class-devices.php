@@ -79,6 +79,9 @@ class WCRB_MANAGE_DEVICES {
 		$setting_body .= '<div class="wc-rb-manage-devices">';
 		$setting_body .= '<h2>' . esc_html__( 'Brands & Devices', 'computer-repair-shop' ) . '</h2>';
 		$setting_body .= '<div class="devices_success_msg"></div>';
+
+		$WCRB_SUPPORT_DOCS = WCRB_SUPPORT_DOCS::getInstance();
+		$setting_body .= $WCRB_SUPPORT_DOCS->return_devices_module_video();
 		
 		$setting_body .= '<form data-async data-abide class="needs-validation" novalidate method="post" data-success-class=".devices_success_msg">';
 

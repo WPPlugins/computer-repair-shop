@@ -122,7 +122,7 @@ add_action( 'wp_print_footer_scripts', [ $this, 'nuclear_cleaner' ], 1 );
     // If a handle is NOT in this list, it will be deleted.
     $allowed_handles = [
         // WordPress Core
-        'jquery', 'jquery-core', 'jquery-migrate', 'wp-i18n', 'wp-hooks', 'wp-util', 'dashicons',
+        'jquery', 'jquery-core', 'jquery-migrate', 'wp-i18n', 'wp-hooks', 'wp-util', 'dashicons', 'signature-pad',
         
         // Your Plugin Assets (From your enqueue handles)
         'wcrb-bootstrap-js', 'chart-js', 'select2', 'wcrb-ajax-handler', 'wcrb-ajax',
@@ -210,6 +210,10 @@ add_action( 'wp_print_footer_scripts', [ $this, 'nuclear_cleaner' ], 1 );
         wp_enqueue_script( 'wcrb-bootstrap-js', MYACCOUNT_FOLDER_URL . '/js/bootstrap.bundle.min.js', ['jquery'], '5.3.2', true );
         wp_enqueue_script( 'chart-js', MYACCOUNT_FOLDER_URL . '/js/chart.js', [], '4.5.1', true );
         wp_enqueue_script( 'select2', WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/js/select2.min.js', ['jquery'], '4.0.13', true );
+
+        if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'signature_request' ) {
+            wp_enqueue_script( 'signature-pad',  MYACCOUNT_FOLDER_URL . '/js/signature_pad.umd.min.js', ['jquery'], '4.0.0', true );
+        }
 
         // Get AJAX data
         $ajax_data = array(

@@ -6,40 +6,46 @@
 		*
 		* @ Since 2.0.0
 	*/
-	function wc_repair_shop_jobs_init() {
-		$labels = array(
-			'add_new_item' 			=> esc_html__('Add new Job', 'computer-repair-shop'),
-			'singular_name' 		=> esc_html__('Job', 'computer-repair-shop'), 
-			'menu_name' 			=> esc_html__('Jobs', 'computer-repair-shop'),
-			'all_items' 			=> esc_html__('Jobs', 'computer-repair-shop'),
-			'edit_item' 			=> esc_html__('Edit Job', 'computer-repair-shop'),
-			'new_item' 				=> esc_html__('New Job', 'computer-repair-shop'),
-			'view_item' 			=> esc_html__('View Job', 'computer-repair-shop'),
-			'search_items' 			=> esc_html__('Search Job', 'computer-repair-shop'),
-			'not_found' 			=> esc_html__('No Job found', 'computer-repair-shop'),
-			'not_found_in_trash' 	=> esc_html__('No Job in trash', 'computer-repair-shop')
-		);
-
-		$args = array(
-			'labels'             	=> $labels,
-			'label'					=> esc_html__('Jobs', 'computer-repair-shop'),
-			'description'        	=> esc_html__('Jobs Section', 'computer-repair-shop'),
-			'public'             	=> false,
-			'publicly_queryable' 	=> false,
-			'show_ui'            	=> true,
-			'show_in_menu'       	=> false,
-			'query_var'          	=> true,
-			'rewrite'            	=> array('slug' => 'jobs'),
-			'capability_type'    	=> array('rep_job', 'rep_jobs'),
-			'has_archive'        	=> true,
-			'menu_icon'			 	=> 'dashicons-clipboard',
-			'menu_position'      	=> 30,
-			'supports'           	=> array(''), 	
-		);
-
-		register_post_type( 'rep_jobs', $args );
+	if ( ! defined( 'ABSPATH' ) ) {
+		exit; // Exit if accessed directly
 	}
-	add_action('init', 'wc_repair_shop_jobs_init');
+
+	if ( ! function_exists( 'wc_repair_shop_jobs_init' ) ) {
+		function wc_repair_shop_jobs_init() {
+			$labels = array(
+				'add_new_item' 			=> esc_html__('Add new Job', 'computer-repair-shop'),
+				'singular_name' 		=> esc_html__('Job', 'computer-repair-shop'), 
+				'menu_name' 			=> esc_html__('Jobs', 'computer-repair-shop'),
+				'all_items' 			=> esc_html__('Jobs', 'computer-repair-shop'),
+				'edit_item' 			=> esc_html__('Edit Job', 'computer-repair-shop'),
+				'new_item' 				=> esc_html__('New Job', 'computer-repair-shop'),
+				'view_item' 			=> esc_html__('View Job', 'computer-repair-shop'),
+				'search_items' 			=> esc_html__('Search Job', 'computer-repair-shop'),
+				'not_found' 			=> esc_html__('No Job found', 'computer-repair-shop'),
+				'not_found_in_trash' 	=> esc_html__('No Job in trash', 'computer-repair-shop')
+			);
+
+			$args = array(
+				'labels'             	=> $labels,
+				'label'					=> esc_html__('Jobs', 'computer-repair-shop'),
+				'description'        	=> esc_html__('Jobs Section', 'computer-repair-shop'),
+				'public'             	=> false,
+				'publicly_queryable' 	=> false,
+				'show_ui'            	=> true,
+				'show_in_menu'       	=> false,
+				'query_var'          	=> true,
+				'rewrite'            	=> array('slug' => 'jobs'),
+				'capability_type'    	=> array('rep_job', 'rep_jobs'),
+				'has_archive'        	=> true,
+				'menu_icon'			 	=> 'dashicons-clipboard',
+				'menu_position'      	=> 30,
+				'supports'           	=> array(''), 	
+			);
+
+			register_post_type( 'rep_jobs', $args );
+		}
+		add_action('init', 'wc_repair_shop_jobs_init');
+	}
 	//registeration of post type ends here.
 
 	function wc_job_features( $post_type ) {
@@ -327,12 +333,14 @@
 
 		//Print Repair Order!
 		$content .= '<div class="two-equal-buttons">';
-		$content .= '<a id="printorder" class="button button-primary button-large" target="_blank" href="admin.php?page=wc_computer_repair_print&order_id=' . esc_attr( $post->ID ) . '">'. esc_html__("Print Job Invoice", "computer-repair-shop") .'</a>';	
-		$content .= '<a target="_blank" style="color:#FFF;margin-left:6px;" href="admin.php?page=wc_computer_repair_print&print_type=repair_label&order_id=' . esc_attr( $post->ID ) . '" class="button success button-primary button-large" id="printRepairLabel">'.esc_html__("Print Repair Label", "computer-repair-shop").'</a>';
+		$wb_rb_invoice_type = get_option( 'wb_rb_invoice_type' );
+		$wb_rb_invoice_type = ( $wb_rb_invoice_type == 'thermal' ) ? '&print_size=thermal_invoice' : '';
+		$content .= '<a id="printorder" class="button button-primary button-large" target="_blank" href="admin.php?page=wc_computer_repair_print&order_id=' . esc_attr( $post->ID ) . esc_html( $wb_rb_invoice_type ) . '">'. esc_html__("Print Invoice", "computer-repair-shop") .'</a>';	
+		$content .= '<a target="_blank" style="color:#FFF;margin-left:6px;" href="admin.php?page=wc_computer_repair_print&print_type=repair_label&order_id=' . esc_attr( $post->ID ) . '" class="button success button-primary button-large" id="printRepairLabel">'.esc_html__("Repair Label", "computer-repair-shop").'</a>';
 		$content .= '</div>';
 
 		$content .= '<div class="two-equal-buttons">';
-		$content .= '<a target="_blank" href="admin.php?page=wc_computer_repair_print&print_type=repair_order&order_id=' . esc_attr( $post->ID ) . '" class="button button-primary button-large" id="printRepairOrder">'.esc_html__("Print Work Order", "computer-repair-shop").'</a>';
+		$content .= '<a target="_blank" href="admin.php?page=wc_computer_repair_print&print_type=repair_order&order_id=' . esc_attr( $post->ID ) . '" class="button button-primary button-large" id="printRepairOrder">'.esc_html__("Work Order", "computer-repair-shop").'</a>';
 		$content .= '<a target="_blank" href="admin.php?page=wc_computer_repair_print&print_type=repair_ticket&order_id=' . esc_attr( $post->ID ) . '" class="button success button-primary button-large" style="color:#FFF;margin-left:6px;" id="printRepairOrder">' . esc_html__( 'Print Ticket', 'computer-repair-shop' ) . '</a>';
 		$content .= "</div>";
 
@@ -508,7 +516,11 @@
 		*/
 		$wc_device_label         = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 		$wc_device_id_imei_label = ( empty( get_option( 'wc_device_id_imei_label' ) ) ) ? esc_html__( 'ID/IMEI', 'computer-repair-shop' ) : get_option( 'wc_device_id_imei_label' );
-		$content .= '<div class="the-device-wrapper">';
+		$content .= '<div class="the-device-wrapper" style="position:relative;">';
+		
+		$content .= '<a href="https://youtu.be/DvldfFG8eos" target="_blank" class="wcrbhelpfulvideo-job" title="Devices tutorial">';
+		$content .= '<img src="'. esc_url( WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/icons/video-help.png' ) .'" />';
+		$content .= '</a>';
 		$content .= apply_filters( 'rb_carregistration_inside_device_wrap_jobs', '' );
 		$content .= '<div class="device_body_message"></div>';
 		$content .= '<div class="grid-x grid-margin-x" id="deviceselectrow" data-type="device_row">';

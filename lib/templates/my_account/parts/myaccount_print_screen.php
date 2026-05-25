@@ -20,69 +20,455 @@
     }
 ?>
 <style type="text/css">
-/* Timeline Styling */
-.mb-twenty { margin-bottom: 20px !important; } 
-.invoice-box { max-width: 800px; margin: auto; padding: 30px; border: 1px solid #eee; box-shadow: 0 0 10px rgba(0, 0, 0, .15); font-size: 12px; line-height: 1.4; color: #555; background-color:#FFF; } 
-.invoice-box table { width: 100%; line-height: inherit; text-align: left; } 
-.invoice-box table td { padding: 5px; vertical-align: top; } 
-.invoice-box table tr td:nth-child(2) { text-align: right; } 
-.invoice-box table .special_head td:nth-child(2) { text-align:left; } 
-.invoice-box table tr.top table td { padding-bottom: 5px; } 
-.invoice-box table tr.top table td.title, .invoice-box table tr.top table div.title { font-size: 45px; line-height: 45px; color: #333; } 
-.invoice-box table tr.information table td { padding-bottom: 15px; } 
-.invoice-box table tr.heading td, .invoice-box table tr.heading th { background: #eee; border-bottom: 1px solid #ddd; font-weight: bold; } 
+/* ===== Base Invoice Styles ===== */
+.invoice-box {
+    max-width: 800px;
+    margin: auto;
+    padding: 30px;
+    border: 1px solid #eee;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.15);
+    font-size: 12px;
+    line-height: 1.4;
+    color: #555;
+    background-color: #fff;
+}
+.invoice-box table {
+    width: 100%;
+    line-height: inherit;
+    text-align: left;
+}
+.invoice-box table td {
+    padding: 5px;
+    vertical-align: top;
+}
+.invoice-box table tr td:nth-child(2) {
+    text-align: right;
+}
+.invoice-box table .special_head td:nth-child(2) {
+    text-align: left;
+}
+.invoice-box table tr.top table td {
+    padding-bottom: 5px;
+}
+.invoice-box table tr.top table td.title,
+.invoice-box table tr.top table div.title {
+    font-size: 45px;
+    line-height: 45px;
+    color: #333;
+}
+.invoice-box table tr.information table td {
+    padding-bottom: 15px;
+}
+.invoice-box table tr.heading td,
+.invoice-box table tr.heading th {
+    background: #eee;
+    border-bottom: 1px solid #ddd;
+    font-weight: bold;
+}
 
-.invoice-box .wcrb_job_details {font-size: 12px;line-height: 1.5;color: #333;}
-.invoice-box .wcrb_job_details p,.invoice-box .wcrb_job_details li,.invoice-box .wcrb_job_details div:not(.special),.invoice-box .wcrb_job_details span,.invoice-box .wcrb_job_details strong,.invoice-box .wcrb_job_details em,.invoice-box .wcrb_job_details blockquote,.invoice-box .wcrb_job_details pre,.invoice-box .wcrb_job_details code,.invoice-box .wcrb_job_details address {font-size: 12px;line-height: 1.5;}
+/* ===== Job Details (rich text) ===== */
+.invoice-box .wcrb_job_details {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #333;
+}
+.invoice-box .wcrb_job_details p,
+.invoice-box .wcrb_job_details li,
+.invoice-box .wcrb_job_details div:not(.special),
+.invoice-box .wcrb_job_details span,
+.invoice-box .wcrb_job_details strong,
+.invoice-box .wcrb_job_details em,
+.invoice-box .wcrb_job_details blockquote,
+.invoice-box .wcrb_job_details pre,
+.invoice-box .wcrb_job_details code,
+.invoice-box .wcrb_job_details address {
+    font-size: 12px;
+    line-height: 1.5;
+}
+.invoice-box .wcrb_job_details h1 {
+    font-size: 16px;
+    margin-top: 16px;
+    margin-bottom: 8px;
+}
+.invoice-box .wcrb_job_details h2 {
+    font-size: 15px;
+    margin-top: 14px;
+    margin-bottom: 7px;
+}
+.invoice-box .wcrb_job_details h3 {
+    font-size: 14px;
+    margin-top: 12px;
+    margin-bottom: 6px;
+}
+.invoice-box .wcrb_job_details h4 {
+    font-size: 13px;
+    margin-top: 10px;
+    margin-bottom: 5px;
+}
+.invoice-box .wcrb_job_details h5 {
+    font-size: 12.5px;
+    margin-top: 8px;
+    margin-bottom: 4px;
+}
+.invoice-box .wcrb_job_details h6 {
+    font-size: 12px;
+    margin-top: 6px;
+    margin-bottom: 3px;
+    font-weight: bold;
+}
+.invoice-box .wcrb_job_details p {
+    margin: 0 0 10px;
+}
+.invoice-box .wcrb_job_details ul,
+.invoice-box .wcrb_job_details ol {
+    margin: 0 0 10px 20px;
+    padding-left: 10px;
+}
+.invoice-box .wcrb_job_details li {
+    margin-bottom: 4px;
+}
+.invoice-box .wcrb_job_details ul ul,
+.invoice-box .wcrb_job_details ol ol,
+.invoice-box .wcrb_job_details ul ol,
+.invoice-box .wcrb_job_details ol ul {
+    margin-bottom: 0;
+}
+.invoice-box .wcrb_job_details blockquote {
+    margin: 10px 20px;
+    padding: 5px 15px;
+    border-left: 3px solid #ccc;
+    font-style: italic;
+    background-color: #f9f9f9;
+}
+.invoice-box .wcrb_job_details code {
+    font-family: monospace;
+    background: #f4f4f4;
+    padding: 2px 4px;
+    border-radius: 3px;
+}
+.invoice-box .wcrb_job_details pre {
+    background: #f4f4f4;
+    padding: 10px;
+    border-radius: 4px;
+    overflow-x: auto;
+    font-family: monospace;
+    font-size: 11px;
+    margin: 10px 0;
+}
+.invoice-box .wcrb_job_details table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 12px;
+}
+.invoice-box .wcrb_job_details th,
+.invoice-box .wcrb_job_details td {
+    padding: 4px 0;
+    text-align: left;
+    vertical-align: top;
+}
+.invoice-box .wcrb_job_details th {
+    background-color: #f2f2f2;
+    font-weight: bold;
+}
+.invoice-box .wcrb_job_details a {
+    color: #0066cc;
+    text-decoration: underline;
+}
+.invoice-box .wcrb_job_details a:hover {
+    text-decoration: none;
+}
+.invoice-box .wcrb_job_details img {
+    max-width: 100%;
+    height: auto;
+    margin: 5px 0;
+}
+.invoice-box .wcrb_job_details hr {
+    border: 0;
+    height: 1px;
+    background: #ddd;
+    margin: 15px 0;
+}
+.invoice-box .wcrb_job_details address {
+    font-style: normal;
+    margin: 5px 0;
+}
 
-.invoice-box .wcrb_job_details h1 {font-size: 16px;margin-top: 16px;margin-bottom: 8px;}
-.invoice-box .wcrb_job_details h2 {font-size: 15px;margin-top: 14px;margin-bottom: 7px;}
-.invoice-box .wcrb_job_details h3 {font-size: 14px;margin-top: 12px;margin-bottom: 6px;}
-.invoice-box .wcrb_job_details h4 {font-size: 13px;margin-top: 10px;margin-bottom: 5px;}
-.invoice-box .wcrb_job_details h5 {font-size: 12.5px;margin-top: 8px;margin-bottom: 4px;}
-.invoice-box .wcrb_job_details h6 {font-size: 12px;margin-top: 6px;margin-bottom: 3px;font-weight: bold;}
-.invoice-box .wcrb_job_details p {margin: 0 0 10px 0;}
-.invoice-box .wcrb_job_details ul,.invoice-box .wcrb_job_details ol {margin: 0 0 10px 20px;padding-left: 10px;}
-.invoice-box .wcrb_job_details li {margin-bottom: 4px;}
-.invoice-box .wcrb_job_details ul ul,.invoice-box .wcrb_job_details ol ol,.invoice-box .wcrb_job_details ul ol,.invoice-box .wcrb_job_details ol ul {margin-bottom: 0;}
-.invoice-box .wcrb_job_details blockquote {margin: 10px 20px;padding: 5px 15px;border-left: 3px solid #ccc;font-style: italic;background-color: #f9f9f9;}
-.invoice-box .wcrb_job_details code {font-family: monospace;background: #f4f4f4;padding: 2px 4px;border-radius: 3px;}
-.invoice-box .wcrb_job_details pre {background: #f4f4f4;padding: 10px;border-radius: 4px;overflow-x: auto;font-family: monospace;font-size: 11px;margin: 10px 0;}
-.invoice-box .wcrb_job_details table {width: 100%;border-collapse: collapse;margin: 10px 0;font-size: 12px;}
-.invoice-box .wcrb_job_details th,.invoice-box .wcrb_job_details td {padding: 4px 0px;text-align: left;vertical-align: top;}
-.invoice-box .wcrb_job_details th {background-color: #f2f2f2;font-weight: bold;}
-.invoice-box .wcrb_job_details a {color: #0066cc;text-decoration: underline;}
-.invoice-box .wcrb_job_details a:hover {text-decoration: none;}
-.invoice-box .wcrb_job_details img {max-width: 100%;height: auto;margin: 5px 0;}
-.invoice-box .wcrb_job_details hr {border: 0;height: 1px;background: #ddd;margin: 15px 0;}
-.invoice-box .wcrb_job_details address {font-style: normal;margin: 5px 0;}
+/* ===== Estimate / Heading Variants ===== */
+.invoice-box table tr.heading.estimate td,
+.invoice-box table tr.heading.estimate th {
+    background: #000;
+    border-bottom: 1px solid #ddd;
+    font-weight: bold;
+    padding-top: 7.5px;
+    padding-bottom: 7.5px;
+    text-align: center;
+    font-size: 18px;
+    color: #fff;
+    letter-spacing: 3px;
+}
+.invoice-box table tr.details td {
+    padding-bottom: 20px;
+}
+.invoice-box table tr.item-row td {
+    border-bottom: 1px solid #eee;
+}
+.invoice-box table tr.total td:nth-child(2) {
+    border-top: 2px solid #eee;
+    font-weight: bold;
+}
+.invoice-box table tr.item-row .delme {
+    display: none;
+}
+.invoice-box table tr.item-row td:nth-child(2) {
+    text-align: left;
+}
+.invoice-box table tr.item-row td:last-child {
+    text-align: right;
+}
+.invoice-box table tr.item-row td.text-left:last-child {
+    text-align: left;
+}
+.invoice-box table tr.item-row td input {
+    background: transparent;
+    margin: 0;
+    width: auto;
+    padding: 0;
+    height: auto;
+    border: 0;
+    max-width: 70px;
+    min-width: auto;
+}
+.invoice-box table tr.heading .emptyhead {
+    background-color: transparent;
+}
+.invoice-box table tr.item-row:last-child > td {
+    border-bottom: 0;
+}
 
-.invoice-box table tr.heading.estimate td, .invoice-box table tr.heading.estimate th { background: #000; border-bottom: 1px solid #ddd; font-weight: bold; padding-top: 7.5px; padding-bottom: 7.5px; text-align: center; font-size: 18px; color: #FFF; letter-spacing: 3px; } 
-.invoice-box table tr.details td { padding-bottom: 20px; } 
-.invoice-box table tr.item-row td{ border-bottom: 1px solid #eee; } 
-.invoice-box table tr.total td:nth-child(2) { border-top: 2px solid #eee; font-weight: bold; } 
-.invoice-box table tr.item-row .delme { display:none; } 
-.invoice-box table tr.item-row td:nth-child(2) { text-align:left; } 
-.invoice-box table tr.item-row td:last-child { text-align:right; } 
-.invoice-box table tr.item-row td.text-left:last-child { text-align:left; } 
-.invoice-box table tr.item-row td input { background:transparent; margin:0px; width:auto; padding:0px; height:auto; border:0px; max-width:70px; min-width:auto; } 
-.invoice-box table tr.heading .emptyhead { background-color:transparent; } 
-.invoice-box table tr.item-row:last-child > td { border-bottom:0px; } 
-.invoice_totals table { border:1px solid #ededed; max-width:250px; text-align:right; float:right; margin-bottom:15px; } 
-.invoice_totals:after { clear:both; display:table; content:""; } 
-.invoice-box:after { clear:both; display:table; content:""; } 
-.invoice-items, .invoice_totals, .invoice_headers { font-size:12px; line-height:1.4; } 
-.button.hidden-print { margin-top:35px; float:right; } 
-p.label_box { font-size:12px; } 
-.wcrb_invoice_label { margin: 0px; font-size: 19px; font-weight: 700; text-transform: uppercase; margin-bottom: 7px; letter-spacing: 1px; } 
-.invoice-box.ticket-box div.titlelogo img.company_logo, div.titlelogo img.company_logo { max-height:55px; width:auto; max-width:auto; margin-bottom:7px; } 
-div.title img, td.title img { height:55px; width:auto; } 
-.paymentReciept div.title img { height:35px; width:auto; } 
-.invoice-box table.paymentRecieptTable td p strong, .invoice-box table.paymentRecieptTable td p span { margin-right:8px; } 
-.invoice-box table.paymentRecieptTable td p { padding:0px; margin:0px; border-bottom:1px solid #000; } 
-.invoice-box table.paymentRecieptTable tr td:nth-child(2) { text-align:left; } 
-.invoice-box table.paymentRecieptTable td { margin:0px; padding:10px 10px; } 
-@media print { @page { margin: 2cm; } body { padding: 20px; } .invoice-box { box-shadow: 0px 0px !important; border:0px; padding:0px !important; } .wcrb_print_terms_conditions { padding:20px; } .dashboard-content.wcrb_print_template  { padding:0px !important; } div.wcrb_print_terms_conditions { page-break-before: always; } #screen-meta { display:none !important; } #wpcontent { padding:0px !important; margin-left:0px !important; } .invoice-box.ticket-box { width:100% !important; max-width:100% !important; /*margin: auto;*/ padding: 0px; border: 0px !important; box-shadow: 0px 0px 0px 0px !important; background-color:transparent; float:left; } #wpbody-content { padding-bottom:0px; } body { min-width:auto; max-width:100%; min-height:unset; height:auto; } #wpwrap { min-height:unset; } html.wp-toolbar { padding-top:0px; } #wpfooter, #adminmenuwrap, #adminmenuwrap *, #adminmenuback, #adminmenuback *{ display: none !important; width:0px; } .hidden-print, .hidden-print * { display: none !important; } .invoice-box table tr.heading.estimate td, .invoice-box table tr.heading.estimate th { background: #000; border-bottom: 1px solid #ddd; font-weight: bold; padding-top: 7.5px; padding-bottom: 7.5px; text-align: center; font-size: 18px; color: #FFF; letter-spacing: 3px; } }
+/* ===== Totals Section ===== */
+.invoice_totals table {
+    border: 1px solid #ededed;
+    max-width: 250px;
+    text-align: right;
+    float: right;
+    margin-bottom: 15px;
+}
+.invoice_totals:after {
+    clear: both;
+    display: table;
+    content: "";
+}
+.invoice-box:after {
+    clear: both;
+    display: table;
+    content: "";
+}
+.invoice-items,
+.invoice_totals,
+.invoice_headers {
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+/* ===== Buttons ===== */
+.button.hidden-print {
+    margin-top: 35px;
+    float: right;
+}
+
+/* ===== Logo & Images ===== */
+div.title img,
+td.title img {
+    height: 55px;
+    width: auto;
+}
+.paymentReciept div.title img {
+    height: 35px;
+    width: auto;
+}
+.invoice-box.ticket-box div.titlelogo img.company_logo,
+div.titlelogo img.company_logo {
+    max-height: 55px;
+    width: auto;
+    max-width: auto;
+    margin-bottom: 7px;
+}
+.ticket.titlelogo {
+    text-align: center;
+}
+
+/* ===== Ticket (Thermal) Specific Styles ===== */
+.invoice-box.ticket-box {
+    width: 250px;
+}
+.invoice-box.ticket-box td,
+.invoice-box.ticket-box th,
+.invoice-box.ticket-box tr,
+.invoice-box.ticket-box table {
+    border-top: 1px solid #ededed;
+    border-collapse: collapse;
+}
+.invoice-box.ticket-box .centered {
+    text-align: center;
+    align-content: center;
+}
+.text-left {
+    text-align: left;
+}
+.text-right {
+    text-align: right;
+}
+.invoice-box.ticket-box .ticket {
+    width: 195px;
+    max-width: 195px;
+    margin: auto;
+}
+.invoice-box.ticket-box img {
+    max-width: inherit;
+    width: inherit;
+}
+.invoice-box.ticket-box .ticket.a5 {
+    width: 100%;
+    max-width: 100%;
+    margin: auto;
+}
+.invoice-box.ticket-box .ticket.a5 img {
+    max-width: 170px;
+    width: 170px;
+    margin: auto;
+    height: auto;
+    display: block;
+    text-align: center;
+}
+#current_date {
+    text-align: center;
+}
+.signature {
+    background-color: #ededed;
+}
+.pickup {
+    background-color: #ccc;
+}
+.pickup td,
+.signature td {
+    padding-top: 15px !important;
+    padding-bottom: 15px !important;
+}
+
+/* ===== Generic Helpers ===== */
+.mb-twenty {
+    margin-bottom: 20px !important;
+}
+.font-size-11,
+.invoice-box.ticket-box .font-size-11 {
+    font-size: 11px;
+}
+.address-side h2 {
+    font-size: 14px;
+}
+.wcrb_ticket_head {
+    background-color: #000;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    text-align: center;
+    padding: 3px;
+    margin: 3px;
+    letter-spacing: 1px;
+}
+.wcrb_invoice_label {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 7px;
+    letter-spacing: 1px;
+}
+p.label_box {
+    font-size: 12px;
+}
+.invoice-box table.paymentRecieptTable td p strong,
+.invoice-box table.paymentRecieptTable td p span {
+    margin-right: 8px;
+}
+.invoice-box table.paymentRecieptTable td p {
+    padding: 0;
+    margin: 0;
+    border-bottom: 1px solid #000;
+}
+.invoice-box table.paymentRecieptTable tr td:nth-child(2) {
+    text-align: left;
+}
+.invoice-box table.paymentRecieptTable td {
+    margin: 0;
+    padding: 10px;
+}
+
+/* ===== Print Styles ===== */
+@media print {
+    @page {
+        margin: 2cm;
+    }
+    body {
+        padding: 20px;
+    }
+    .invoice-box {
+        box-shadow: none !important;
+        border: 0 !important;
+        padding: 0 !important;
+    }
+    .wcrb_print_terms_conditions {
+        padding: 20px;
+        page-break-before: always;
+    }
+    .dashboard-content.wcrb_print_template {
+        padding: 0 !important;
+    }
+    #screen-meta,
+    #wpfooter,
+    #adminmenuwrap,
+    #adminmenuwrap *,
+    #adminmenuback,
+    #adminmenuback * {
+        display: none !important;
+        width: 0;
+    }
+    #wpcontent {
+        padding: 0 !important;
+        margin-left: 0 !important;
+    }
+    .invoice-box,
+    .invoice-box.ticket-box,
+    .invoice-box.ticket-box .ticket {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        background-color: transparent;
+        float: left;
+    }
+    #wpbody-content {
+        padding-bottom: 0;
+    }
+    body {
+        min-width: auto;
+        max-width: 100%;
+        min-height: unset;
+        height: auto;
+    }
+    #wpwrap {
+        min-height: unset;
+    }
+    html.wp-toolbar {
+        padding-top: 0;
+    }
+    .hidden-print,
+    .hidden-print * {
+        display: none !important;
+    }
+}
 </style>
 <!-- Dashboard Content -->
 <main class="dashboard-content container-fluid py-4 wcrb_print_template">
@@ -94,7 +480,13 @@ div.title img, td.title img { height:55px; width:auto; }
         echo '<h2>' . esc_html__( 'Email have been sent to the customer.', 'computer-repair-shop' ) . '</h2>';
     }
     if ( isset( $_GET['template'] ) && $_GET['template'] == 'print-invoice' ) {
-        $generatedHTML 	= wc_print_order_invoice( $the_order_id, 'print' );
+        if ( isset( $_GET['print_size'] ) && $_GET['print_size'] == 'thermal_invoice' ) {
+			//Thermal Invoice to print.
+			$generatedHTML 	= wc_print_thermal_invoice( $the_order_id, 'print' );
+		} else {
+			//Let's call or Print our order Invoice Here.
+			$generatedHTML 	= wc_print_order_invoice( $the_order_id, 'print' );
+        }
 
         if ( isset( $_GET['dl_pdf'] ) && $_GET['dl_pdf'] == 'yes' ) {
             $WCRB_PDF_MAKER = WCRB_PDF_MAKER::getInstance();

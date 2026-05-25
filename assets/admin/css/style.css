@@ -1,6 +1,9 @@
 @charset "utf-8";
 /* CSS Document */
 
+.ticket.titlelogo {
+	text-align: center;
+}
 .wcrb_order_ID {
 	background-color:#063e70;
 	padding:10px 15px;
@@ -649,6 +652,9 @@ input.wc_special_input {
 	background-color:#FFF5EE;
 }
 /* Evaluation row inside table */
+.evaluation-row {
+	display:none;
+}
 .evaluation-row td {
     background-color: #fafafa;
     padding: 20px;
@@ -979,6 +985,20 @@ ul.order_notes li .note_content::after {
 div.wcrb_print_terms_conditions {
 	margin-top:30px;
 }
+
+.invoice-box.ticket-box,
+.invoice-box.ticket-box table,
+.invoice-box.ticket-box table tr,
+.invoice-box.ticket-box table tr td, 
+.invoice-box.ticket-box span, 
+.invoice-box.ticket-box p, .invoice-box.ticket-box div {
+	font-size:12px;
+}
+.font-size-11,
+.invoice-box.ticket-box .font-size-11 {
+	font-size:11px;
+}
+
 @media print {    
 	div.wcrb_print_terms_conditions {
 		page-break-before: always;
@@ -990,6 +1010,7 @@ div.wcrb_print_terms_conditions {
 		padding:0px !important;
 		margin-left:0px !important;
 	}
+	.invoice-box.ticket-box .ticket,
 	.invoice-box.ticket-box {
 		width:100% !important;
 		max-width:100% !important;
@@ -1052,6 +1073,12 @@ div.wcrb_print_terms_conditions {
 .invoice-box.ticket-box .centered {
     text-align: center;
     align-content: center;
+}
+.text-left {
+	text-align:left;
+}
+.text-right {
+	text-align:right;
 }
 .invoice-box.ticket-box .ticket {
     width: 195px;

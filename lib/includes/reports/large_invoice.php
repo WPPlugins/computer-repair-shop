@@ -216,6 +216,7 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
             }
 
             $wc_case_detail = get_post_meta( $order_id, '_case_detail', true );
+            $wc_case_detail = wpautop( $wc_case_detail );
 
             if ( ! empty( $wc_case_detail ) ) :
                 $content .= '<tr class="heading">
@@ -348,7 +349,7 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
             endif;
         }
 
-        if ( isset( $post_type ) && $post_type == "print" && $my_account_page != 'YES' ){
+        if ( isset( $post_type ) && $post_type == "print" && $my_account_page != 'YES' ) {
             $content .= '<button id="btnPrint" class="hidden-print button btn btn-primary m-2 btn-sm button-primary wcrb_ml-5">' . esc_html__( 'Print', 'computer-repair-shop' ) . '</button>';
 
             if ( isset( $_GET['screen'] ) && $_GET['screen'] == 'print-screen' ) {
@@ -365,7 +366,25 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                                             ), 
                                         get_the_permalink( $_mainpage ) 
                                     );
+
+                $print_size_arg = array( 'print_size' => 'thermal_invoice' );
+                // Build the invoice print URL with optional thermal parameter
+                $_print_invoice = add_query_arg(
+                    array_merge(
+                        array(
+                            'wc_case_number' => sanitize_text_field( $_GET['wc_case_number'] ),
+                            'screen'         => 'print-screen',
+                            'job_id'         => sanitize_text_field( $_GET['job_id'] ),
+                            'data-security'  => wp_create_nonce( 'wcrb_nonce_printscreen' ),
+                            'template'       => 'print-invoice',
+                        ),
+                        $print_size_arg
+                    ),
+                    get_the_permalink( $_mainpage )
+                );
+                $content .= '<a href="' . esc_url( $_print_invoice ) . '" class="hidden-print button btn btn-primary m-2 btn-sm button-primary wcrb_ml-5" target="_blank">' . esc_html__( 'Thermal Print', 'computer-repair-shop' ) . '</a>';
             } else {
+                $content .= '<a href="admin.php?page=wc_computer_repair_print&order_id=' . esc_attr( $order_id ) . '&print_size=thermal_invoice" class="hidden-print button btn btn-primary m-2 btn-sm button-primary wcrb_ml-5">' . esc_html__( 'Thermal Print', 'computer-repair-shop' ) . '</a>';
                 $_dllink = 'admin.php?page=wc_computer_repair_print&order_id=' . esc_attr( $order_id ) . '&dl_pdf=yes';
             }
             $content .= '<a href="'. esc_url( $_dllink ) .'" class="m-2 btn-sm hidden-print btn btn-primary button button-primary wcrb_ml-5" target="_blank">' . esc_html__( 'Download PDF', 'computer-repair-shop' ) . '</a>';
@@ -804,7 +823,7 @@ function rb_return_order_items( $order_id, $arguments_d ) {
         $content .= '</tr></table></div>';
     endif;
 
-    if(!empty(wc_print_existing_products($order_id))):
+    if(!empty(wc_print_existing_products( $order_id ) ) ):
         $content .= '<table class="invoice-items">
                         <tr class="heading special_head">
                             <td>'.esc_html__("Product Name", "computer-repair-shop").'</td>
@@ -1113,6 +1132,7 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
             $postType = get_post_type( $order_id ) ;
 
             $wc_case_detail = get_post_meta( $order_id, '_case_detail', true );
+            $wc_case_detail = wpautop( $wc_case_detail );
 
             if ( ! empty( $wc_case_detail ) ) :
                 $content .= '<tr class="heading">
@@ -1212,6 +1232,7 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
 
         if ( isset( $post_type ) && $post_type == "print" && $my_account_page != 'YES' ){
             $content .= '<button id="btnPrint" class="hidden-print button btn btn-primary button-primary wcrb_ml-5">' . esc_html__( 'Print', 'computer-repair-shop' ) . '</button>';
+            $content .= '<a href="' . esc_url( add_query_arg( 'repair_order_type', 'thermal' ) ) . '" class="hidden-print button button-primary">'.esc_html__("Thermal Work Order", "computer-repair-shop").'</a>';
         }
         $content .= '</div>';
         
@@ -1341,5 +1362,330 @@ if ( ! function_exists( 'wcrb_get_device_head' ) ) :
 
             return $content;
         }
+    }
+endif;
+
+if ( ! function_exists( 'wc_print_thermal_invoice' ) ) :
+    /**
+     * Print a thermal-size invoice for a repair order.
+     * Simplified table: Item, Qty, Amount (line total).
+     * Respects inclusive/exclusive tax and shows tax breakdown per type if non-zero.
+     *
+     * @param int $order_id The order ID.
+     * @return string HTML content for the thermal invoice.
+     */
+    function wc_print_thermal_invoice( $order_id, $post_type ) {
+        if ( empty( $order_id ) ) {
+            return '';
+        }
+        
+        $my_account_page = ( isset( $_GET['my_account'] ) && $_GET['my_account'] == 'yes' ) ? 'YES' : 'NO';
+
+        global $PAYMENT_STATUS_OBJ, $WCRB_MANAGE_DEVICES, $wpdb;
+
+        // Get order meta for tax handling
+        $prices_inclu_exclu = get_post_meta( $order_id, '_wc_prices_inclu_exclu', true );
+        $prices_inclu_exclu = empty( $prices_inclu_exclu ) ? 'exclusive' : $prices_inclu_exclu;
+
+        // Customer data
+        $customer_id       = get_post_meta( $order_id, '_customer', true );
+        $user              = get_user_by( 'id', $customer_id );
+        $user_email        = $user ? $user->user_email : '';
+        $customer_phone    = get_user_meta( $customer_id, 'billing_phone', true );
+        $customer_address  = get_user_meta( $customer_id, 'billing_address_1', true );
+        $customer_city     = get_user_meta( $customer_id, 'billing_city', true );
+        $customer_zip      = get_user_meta( $customer_id, 'billing_postcode', true );
+        $customer_company  = get_user_meta( $customer_id, 'billing_company', true );
+        $billing_tax       = get_user_meta( $customer_id, 'billing_tax', true );
+
+        // Device & printing options
+        $current_devices           = get_post_meta( $order_id, '_wc_device_data', true );
+        $wc_device_label           = get_option( 'wc_device_label', esc_html__( 'Device', 'computer-repair-shop' ) );
+        $wc_device_id_imei_label   = get_option( 'wc_device_id_imei_label', esc_html__( 'ID/IMEI', 'computer-repair-shop' ) );
+        $wc_repair_order_print_size = get_option( 'wc_repair_order_print_size' );
+        $ticket_class = ( $wc_repair_order_print_size === 'a5' || $wc_repair_order_print_size === 'a4' ) ? 'ticket a5 titlelogo' : 'ticket titlelogo';
+
+        // Start building content
+        $content = '<div id="invoice-box" class="invoice-box ticket-box">';
+        $content .= '<div class="' . esc_attr( $ticket_class ) . '">';
+
+        // Business logo
+        $content .= wc_rb_return_logo_url_with_img( 'company_logo' );
+
+        // Business information (if enabled)
+        if ( get_option( 'wc_rb_cr_display_add_on_ro' ) === 'on' ) {
+            $business_name    = get_option( 'wc_rb_business_name', get_bloginfo( 'name' ) );
+            $business_phone   = get_option( 'wc_rb_business_phone' );
+            $business_address = get_option( 'wc_rb_business_address' );
+            $business_email   = wcrb_admin_email( '' );
+
+            $_store_id = get_post_meta( $order_id, '_store_id', true );
+            if ( ! empty( $_store_id ) ) {
+                $store_address = get_post_meta( $_store_id, '_store_address', true );
+                $store_email   = get_post_meta( $_store_id, '_store_email', true );
+                $business_address = ! empty( $store_address ) ? $store_address : $business_address;
+                $business_email    = ! empty( $store_email ) ? $store_email : $business_email;
+            }
+
+            $content .= '<div class="company_info repair_order_invoice text-center">';
+            $content .= '<div class="address-side">';
+            $content .= '<h2>' . esc_html( wp_unslash( $business_name ) ) . '</h2>';
+            $content .= '<p class="font-size-11">';
+            $content .= nl2br( esc_html( $business_address ) );
+            if ( ! empty( $business_email ) ) {
+                $content .= '<br><strong>' . esc_html__( 'Email', 'computer-repair-shop' ) . ':</strong> ' . esc_html( $business_email );
+            }
+            if ( ! empty( $business_phone ) ) {
+                $content .= '<br><strong>' . esc_html__( 'Phone', 'computer-repair-shop' ) . ':</strong> ' . esc_html( $business_phone );
+            }
+            $content .= '</p></div></div>';
+        }
+
+        // Order and case numbers
+        $jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+        $job_data     = $jobs_manager->get_job_display_data( $order_id );
+        $job_number   = ! empty( $job_data['formatted_job_number'] ) ? $job_data['formatted_job_number'] : $order_id;
+        $case_number  = get_post_meta( $order_id, '_case_number', true );
+
+        $wc_status_slug = get_post_meta( $order_id, '_wc_order_status', true );
+        $invoce_label   = wc_return_status_invoice_label( $wc_status_slug );
+        $invoce_label   = ( empty( $invoce_label ) ) ? 'Invoice' : $invoce_label; 
+        
+        $content .= '<div class="wcrb_ticket_head">' . esc_html( $invoce_label ) . ': ' . esc_html( $job_number ) . '</div>';
+
+        $content .= '<table>';
+        $content .= '<tr><td><strong>' . wcrb_get_label( 'casenumber', 'first' ) . ':</strong></td><td>' . esc_html( $case_number ) . '</td></tr>';
+        $content .= '<tr><td><strong>' . esc_html__( 'Date', 'computer-repair-shop' ) . ':</strong></td><td>' . esc_html( date_i18n( get_option( 'date_format' ), strtotime( get_the_date( '', $order_id ) ) ) ) . '</td></tr>';
+        $content .= '</table>';
+
+        // Customer information
+        $content .= '<p class="centered font-size-11"><strong>' . esc_html__( 'Customer', 'computer-repair-shop' ) . ':</strong> ' . get_post_meta( $order_id, '_customer_label', true );
+        if ( ! empty( $customer_phone ) ) {
+            $content .= ' <strong>' . esc_html__( 'Phone', 'computer-repair-shop' ) . ':</strong> ' . esc_html( $customer_phone );
+        }
+        if ( get_option( 'wc_rb_cr_display_add_on_ro_cu' ) === 'on' ) {
+            if ( ! empty( $user_email ) ) {
+                $content .= ' <strong>' . esc_html__( 'Email', 'computer-repair-shop' ) . ':</strong> ' . esc_html( $user_email );
+            }
+            if ( ! empty( $billing_tax ) ) {
+                $content .= ' <strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ':</strong> ' . esc_html( $billing_tax );
+            }
+            if ( ! empty( $customer_company ) || ! empty( $customer_address ) || ! empty( $customer_city ) || ! empty( $customer_zip ) ) {
+                $addr = '';
+                $addr .= ! empty( $customer_company ) ? $customer_company . ', ' : '';
+                $addr .= ! empty( $customer_address ) ? $customer_address . ', ' : '';
+                $addr .= ! empty( $customer_city ) ? $customer_city . ', ' : '';
+                $addr .= ! empty( $customer_zip ) ? $customer_zip : '';
+                $content .= ' <strong>' . esc_html__( 'Address', 'computer-repair-shop' ) . ':</strong> ' . esc_html( trim( $addr, ', ' ) );
+            }
+        }
+        $content .= '</p>';
+
+        // Device information
+        $device_post_id = get_post_meta( $order_id, '_device_post_id', true );
+        if ( ! empty( $device_post_id ) ) {
+            $content .= '<p><strong>' . esc_html( $wc_device_label ) . ':</strong> ' . return_device_label( $device_post_id ) . '</p>';
+        }
+        if ( ! empty( $current_devices ) && is_array( $current_devices ) ) {
+            $content .= '<p class="font-size-11"><strong>' . esc_html( $wc_device_label ) . ' ' . esc_html( $wc_device_id_imei_label ) . ':</strong><br>';
+            foreach ( $current_devices as $device_data ) {
+                $device_post = isset( $device_data['device_post_id'] ) ? return_device_label( $device_data['device_post_id'] ) : '';
+                $device_id   = isset( $device_data['device_id'] ) ? $device_data['device_id'] : '';
+                $content .= '- ' . esc_html( $device_post ) . ( ! empty( $device_id ) ? ' (' . esc_html( $device_id ) . ')' : '' ) . '<br>';
+            }
+            $content .= '</p>';
+        }
+
+        // Order details (case detail)
+        $case_detail = get_post_meta( $order_id, '_case_detail', true );
+        if ( ! empty( $case_detail ) ) {
+            $plain_text = wp_strip_all_tags( $case_detail );
+            $trimmed_text = wp_trim_words( $plain_text, 18, '…' );
+            $content .= '<p class="font-size-11"><strong>' . esc_html__( 'Order Details', 'computer-repair-shop' ) . ':</strong><br>' . esc_html( $trimmed_text ) . '</p>';
+        }
+
+        // ========== SIMPLIFIED ITEM TABLE: Item, Qty, Amount ==========
+        $content .= '<table class="invoice-items thermal-items">';
+        $content .= '<thead><tr><th>' . esc_html__( 'Item', 'computer-repair-shop' ) . '</th><th class="qty text-right">' . esc_html__( 'Qty', 'computer-repair-shop' ) . '</th><th class="amount text-right">' . esc_html__( 'Amount', 'computer-repair-shop' ) . '</th></tr></thead><tbody>';
+
+        // Query all order items
+        $table = $wpdb->prefix . 'wc_cr_order_items';
+        $items = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$table}` WHERE `order_id` = %d", $order_id ) );
+
+        // Initialize tax accumulators by type
+        $tax_by_type = array(
+            'parts'    => 0.0,
+            'products' => 0.0,
+            'services' => 0.0,
+            'extras'   => 0.0,
+        );
+
+        if ( ! empty( $items ) ) {
+            if ( ! wc_rs_license_state() ) {
+                $content .= wc_cr_new_purchase_link("");
+            } else {
+                foreach ( $items as $item ) {
+                    $item_name = wp_unslash( $item->order_item_name );
+                    $item_type = $item->order_item_type;
+                    $item_id   = $item->order_item_id;
+
+                    // Map item type to meta key prefix
+                    $type_map = array(
+                        'services' => 'service',
+                        'extras'   => 'extra',
+                        'parts'    => 'part',
+                        'products' => 'product',
+                    );
+                    $prefix = isset( $type_map[ $item_type ] ) ? $type_map[ $item_type ] : '';
+
+                    if ( empty( $prefix ) ) {
+                        continue; // skip unknown type
+                    }
+
+                    // Determine which accumulator to update
+                    $accumulator_type = $item_type; // 'parts', 'products', 'services', 'extras'
+
+                    // Retrieve quantity, price, tax rate
+                    $qty   = (float) wcrb_return_order_meta( $item_id, "wc_{$prefix}_qty" );
+                    $price = (float) wcrb_return_order_meta( $item_id, "wc_{$prefix}_price" );
+                    $tax_rate = (float) wcrb_return_order_meta( $item_id, "wc_{$prefix}_tax" );
+
+                    $subtotal = $qty * $price;
+                    $tax_amount = 0;
+                    $line_total = $subtotal;
+
+                    // Calculate tax amount based on inclusive/exclusive setting
+                    if ( $tax_rate > 0 ) { // Use saved tax rate regardless of global setting
+                        if ( $prices_inclu_exclu === 'inclusive' ) {
+                            $tax_amount = $subtotal * $tax_rate / ( 100 + $tax_rate );
+                            $line_total = $subtotal; // total already includes tax
+                        } else {
+                            $tax_amount = $subtotal * $tax_rate / 100;
+                            $line_total = $subtotal + $tax_amount;
+                        }
+                    } else {
+                        $line_total = $subtotal;
+                    }
+
+                    // Add to the appropriate tax accumulator
+                    $tax_by_type[ $accumulator_type ] += $tax_amount;
+
+                    // Add row to table (only Item, Qty, Amount)
+                    $content .= '<tr>';
+                    $content .= '<td>' . esc_html( $item_name ) . '</td>';
+                    $content .= '<td class="qty text-right">' . esc_html( $qty ) . '</td>';
+                    $content .= '<td class="amount text-right">' . wc_cr_currency_format( $line_total, false, true ) . '</td>';
+                    $content .= '</tr>';
+                }
+            }
+        } else {
+            $content .= '<tr><td colspan="3">' . esc_html__( 'No items found.', 'computer-repair-shop' ) . '</td></tr>';
+        }
+
+        $content .= '</tbody></table>';
+
+        // ========== TAX BREAKDOWN (only if non-zero) ==========
+        $tax_lines = array();
+        if ( $tax_by_type['parts'] > 0 ) {
+            $tax_lines[] = array( 'label' => esc_html__( 'Parts Tax', 'computer-repair-shop' ), 'amount' => $tax_by_type['parts'] );
+        }
+        if ( $tax_by_type['products'] > 0 ) {
+            $tax_lines[] = array( 'label' => esc_html__( 'Products Tax', 'computer-repair-shop' ), 'amount' => $tax_by_type['products'] );
+        }
+        if ( $tax_by_type['services'] > 0 ) {
+            $tax_lines[] = array( 'label' => esc_html__( 'Services Tax', 'computer-repair-shop' ), 'amount' => $tax_by_type['services'] );
+        }
+        if ( $tax_by_type['extras'] > 0 ) {
+            $tax_lines[] = array( 'label' => esc_html__( 'Extras Tax', 'computer-repair-shop' ), 'amount' => $tax_by_type['extras'] );
+        }
+
+        // Totals, received, balance
+        $receiving      = $PAYMENT_STATUS_OBJ->wc_return_receivings_total( $order_id );
+        $grand_total    = wc_order_grand_total( $order_id, 'grand_total' );
+        $balance        = $grand_total - $receiving;
+        $payment_status = get_post_meta( $order_id, '_wc_payment_status_label', true );
+
+        // Build totals table
+        $content .= '<hr><div class="invoice_totals">';
+        $content .= '<table>';
+
+        // Add tax rows if any
+        foreach ( $tax_lines as $tax_line ) {
+            $content .= '<tr><th>' . $tax_line['label'] . ':</th><td>' . wc_cr_currency_format( $tax_line['amount'] ) . '</td></tr>';
+        }
+
+        // Standard financial rows
+        $content .= '<tr><th>' . esc_html__( 'Grand Total', 'computer-repair-shop' ) . ':</th><td>' . wc_cr_currency_format( $grand_total ) . '</td></tr>';
+        $content .= '<tr><th>' . esc_html__( 'Received', 'computer-repair-shop' ) . ':</th><td>' . wc_cr_currency_format( $receiving ) . '</td></tr>';
+        $content .= '<tr><th>' . esc_html__( 'Balance Due', 'computer-repair-shop' ) . ':</th><td>' . wc_cr_currency_format( $balance ) . '</td></tr>';
+        $content .= '<tr><th>' . esc_html__( 'Payment Status', 'computer-repair-shop' ) . ':</th><td>' . esc_html( $payment_status ) . '</td></tr>';
+        $content .= '</table>';
+        $content .= '</div>';
+
+        // Terms & Conditions QR code
+        if ( get_option( 'wcrb_add_invoice_qr_code' ) == 'on' ) {
+            $status_check_link = wc_rb_return_status_check_link( $order_id );
+
+            if ( ! empty( $status_check_link ) ) {
+                $content .= '<div class="wcrb_job_qrcode_wrap text-center">';
+                $content .= '<img src="https://quickchart.io/qr?text=' . esc_html( rawurlencode( $status_check_link ) ) . '&size=75" />';
+                $content .= '</div>';
+            }
+        }
+
+        // Thank you message
+        $thanks_msg = get_option( 'wc_rb_ro_thanks_msg', esc_html__( 'Thanks for your business!', 'computer-repair-shop' ) );
+        $content .= '<p class="centered">' . esc_html( $thanks_msg ) . '</p>';
+
+        if ( isset( $post_type ) && $post_type == "print" && $my_account_page != 'YES' ) {
+            $content .= '<button id="btnPrint" class="hidden-print button btn btn-primary m-2 btn-sm button-primary wcrb_ml-5">' . esc_html__( 'Print', 'computer-repair-shop' ) . '</button>';
+
+            if ( isset( $_GET['screen'] ) && $_GET['screen'] == 'print-screen' ) {
+                $_mainpage = get_option( 'wc_rb_my_account_page_id', 0 );
+                
+                $_dllink = add_query_arg( 
+                                        array( 
+                                                'dl_pdf' => 'yes', 
+                                                'wc_case_number' => sanitize_text_field( $_GET['wc_case_number'] ), 
+                                                'screen' => 'print-screen', 
+                                                'job_id' => sanitize_text_field( $_GET['job_id'] ), 
+                                                'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 
+                                                'template' => 'print-invoice' 
+                                            ), 
+                                        get_the_permalink( $_mainpage ) 
+                                    );
+                
+                $print_size_arg = array();
+
+                // Build the invoice print URL with optional thermal parameter
+                $_print_invoice = add_query_arg(
+                    array_merge(
+                        array(
+                            'wc_case_number' => sanitize_text_field( $_GET['wc_case_number'] ),
+                            'screen'         => 'print-screen',
+                            'job_id'         => sanitize_text_field( $_GET['job_id'] ),
+                            'data-security'  => wp_create_nonce( 'wcrb_nonce_printscreen' ),
+                            'template'       => 'print-invoice',
+                        ),
+                        $print_size_arg
+                    ),
+                    get_the_permalink( $_mainpage )
+                );
+                $content .= '<a href="' . esc_url( $_print_invoice ) . '" class="hidden-print button btn btn-primary m-2 btn-sm button-primary wcrb_ml-5" target="_blank">' . esc_html__( 'Large Invoice', 'computer-repair-shop' ) . '</a>';
+            } else {
+                $content .= '<a href="admin.php?page=wc_computer_repair_print&order_id=' . esc_attr( $order_id ) . '" class="hidden-print button btn btn-primary centered m-2 btn-sm button-primary wcrb_ml-5" target="_blank">' . esc_html__( 'Large Invoice', 'computer-repair-shop' ) . '</a>';
+                $_dllink = 'admin.php?page=wc_computer_repair_print&order_id=' . esc_attr( $order_id ) . '&dl_pdf=yes';
+            }
+            $content .= '<a href="'. esc_url( $_dllink ) .'" class="m-2 btn-sm hidden-print btn btn-primary button button-primary wcrb_ml-5" target="_blank">' . esc_html__( 'Download PDF', 'computer-repair-shop' ) . '</a>';
+        } elseif ( ( isset( $post_type ) && $post_type == 'status_check' ) || $my_account_page == 'YES' ) {
+            $dl_link = wcrb_download_pdf_link( $order_id );
+           
+            $content .= '<a href="'. esc_url( $dl_link ) .'" target="_blank" class="hidden-print btn btn-primary button button-primary wcrb_ml-5">' . esc_html__( 'Download PDF', 'computer-repair-shop' ) . '</a>';
+        }
+
+        // Print button
+        $content .= '</div></div>';
+
+        return $content;
     }
 endif;

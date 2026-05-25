@@ -2039,7 +2039,7 @@ if ( ! function_exists( 'wcrb_render_booking_summary' ) ) :
         
         // Summary items will be added via JavaScript
         $html .= '<div class="summary-empty">';
-        $html .= '<p>' . esc_html__( 'No items added yet. Select a device to get started.', 'computer-repair-shop' ) . '</p>';
+        $html .= '<p>' . esc_html__( 'No items added yet. Select a service to get started.', 'computer-repair-shop' ) . '</p>';
         $html .= '</div>';
         
         $html .= '<div class="summary-items" style="display: none;"><div class="summary-item">

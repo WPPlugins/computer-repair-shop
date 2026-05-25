@@ -27,6 +27,7 @@ function wc_computer_repair_print_functionality( $return = false ) {
 
 		if ( isset( $_GET["print_type"] ) && $_GET["print_type"] == "repair_order" ) {
 			$repair_order_type = get_option( 'repair_order_type' );
+			$repair_order_type = ( isset( $_GET["repair_order_type"] ) ) ? sanitize_text_field( $_GET["repair_order_type"] ) : $repair_order_type;
 
 			if ( $repair_order_type == 'invoice_type' ) {
 				$generatedHTML 	= wcrb_print_large_work_order( $the_order_id, 'print' );
@@ -48,6 +49,10 @@ function wc_computer_repair_print_functionality( $return = false ) {
 		} elseif ( isset( $_GET['evaluation_report'] ) && ! empty( $_GET['evaluation_report'] ) ) { 
 			//Evaluation report to print.
 			$generatedHTML 	= ( $_GET['evaluation_report'] == 'print' ) ? wc_print_evaluation_report( $the_order_id, true ) : wc_print_evaluation_report( $the_order_id, false );
+			echo wp_kses( $generatedHTML, $allowedHTML );
+		} elseif ( isset( $_GET['print_size'] ) && $_GET['print_size'] == 'thermal_invoice' ) {
+			//Thermal Invoice to print.
+			$generatedHTML 	= wc_print_thermal_invoice( $the_order_id, 'print' );
 			echo wp_kses( $generatedHTML, $allowedHTML );
 		} else {
 			//Let's call or Print our order Invoice Here.

@@ -281,7 +281,10 @@ body {
     padding: 0.15rem 0.5rem;
     font-size: 0.75rem;
 }
-
+.img-fluid.thedevicecardthumb {
+    max-height:50px;
+    max-width:70px;
+}
 /* Animation Delays Reduced */
 #viewExpenseModal .expense-details-enhanced .row > div {
     animation: fadeInUp 0.3s ease forwards;

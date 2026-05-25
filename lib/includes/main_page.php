@@ -630,6 +630,7 @@ function wc_comp_repair_shop_main() {
 														<option <?php echo ( isset( $wb_rb_invoice_type ) && $wb_rb_invoice_type == 'default' ) ? 'selected' : ''; ?> value="default"><?php echo esc_html__( 'Default (By Items)', 'computer-repair-shop' ); ?></option>
 														<option <?php echo ( isset( $wb_rb_invoice_type ) && $wb_rb_invoice_type == 'by_device' ) ? 'selected' : ''; ?> value="by_device"><?php echo esc_html__( 'By Devices', 'computer-repair-shop' ); ?></option>
 														<option <?php echo ( isset( $wb_rb_invoice_type ) && $wb_rb_invoice_type == 'by_items' ) ? 'selected' : ''; ?> value="by_items"><?php echo esc_html__( 'By Items', 'computer-repair-shop' ); ?></option>
+														<option <?php echo ( isset( $wb_rb_invoice_type ) && $wb_rb_invoice_type == 'thermal' ) ? 'selected' : ''; ?> value="thermal"><?php echo esc_html__( 'Thermal Size', 'computer-repair-shop' ); ?></option>
 													</select>
 												</td>
 											</tr>

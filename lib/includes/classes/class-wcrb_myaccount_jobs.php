@@ -307,7 +307,24 @@ class WCRB_DASHBOARD_JOBS {
                 $_edit_link = admin_url('post.php?post=' . $job_id . '&action=edit');
                 $_edit_link = ( $user_role_string == '_technician' ) ? $_edit_link : add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'customer_job' ), get_the_permalink( $_mainpage ) );
 
-                $_print_invoice = add_query_arg( array( 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
+                $print_size_arg = array();
+                if ( get_option( 'wb_rb_invoice_type' ) === 'thermal' ) {
+                    $print_size_arg = array( 'print_size' => 'thermal_invoice' );
+                }
+
+                $_print_invoice = add_query_arg(
+                    array_merge(
+                        array(
+                            'wc_case_number' => $case_number,
+                            'screen'         => 'print-screen',
+                            'job_id'         => $job_id,
+                            'data-security'  => wp_create_nonce( 'wcrb_nonce_printscreen' ),
+                            'template'       => 'print-invoice',
+                        ),
+                        $print_size_arg
+                    ),
+                    get_the_permalink( $_mainpage )
+                );
 
                 // Format customer info
                 $customer_name = "";
@@ -336,6 +353,9 @@ class WCRB_DASHBOARD_JOBS {
                     } elseif ( stripos( $primary_device, 'printer' ) !== false ) {
                         $device_icon = "bi-printer";
                     }
+
+                    $_deviceicon_html = return_device_image_url( $device_post_id );
+                    $_deviceicon_html = ( ! empty( $_deviceicon_html ) ) ? '<img src="' . esc_url( $_deviceicon_html ) . '" alt="Device Image" class="img-fluid thedevicecardthumb">' : '<i class="bi ' . esc_attr( $device_icon ) . ' display-6 text-primary"></i>';
                 }
 
                 // Format status badge
@@ -387,7 +407,7 @@ class WCRB_DASHBOARD_JOBS {
                 // Device Info
                 $cards_content .= '<div class="d-flex align-items-start mb-3">';
                 $cards_content .= '<span class="device-icon me-3">';
-                $cards_content .= '<i class="bi ' . esc_attr( $device_icon ) . ' display-6 text-primary"></i>';
+                $cards_content .= wp_kses_post( $_deviceicon_html );
                 $cards_content .= '</span>';
                 $cards_content .= '<div>';
                 $cards_content .= '<h6 class="card-title mb-1">' . esc_html( $primary_device ?: 'No Device' ) . '</h6>';
@@ -810,7 +830,26 @@ class WCRB_DASHBOARD_JOBS {
 
                 $_edit_link = ( $user_role_string == '_technician' ) ? $_edit_link : add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'customer_job' ), get_the_permalink( $_mainpage ) );
 
-                $_print_invoice    = add_query_arg( array( 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
+                // Prepare conditional print_size argument
+                $print_size_arg = array();
+                if ( get_option( 'wb_rb_invoice_type' ) === 'thermal' ) {
+                    $print_size_arg = array( 'print_size' => 'thermal_invoice' );
+                }
+
+                // Build the invoice print URL with optional thermal parameter
+                $_print_invoice = add_query_arg(
+                    array_merge(
+                        array(
+                            'wc_case_number' => $case_number,
+                            'screen'         => 'print-screen',
+                            'job_id'         => $job_id,
+                            'data-security'  => wp_create_nonce( 'wcrb_nonce_printscreen' ),
+                            'template'       => 'print-invoice',
+                        ),
+                        $print_size_arg
+                    ),
+                    get_the_permalink( $_mainpage )
+                );
                 $_email_invoice    = add_query_arg( array( 'email_customer' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
                 $_download_invoice = add_query_arg( array( 'dl_pdf' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
 

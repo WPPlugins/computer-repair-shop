@@ -321,7 +321,6 @@
     </div>
 
     <?php 
-        wp_enqueue_script( 'signature-pad',  MYACCOUNT_FOLDER_URL . '/js/signature_pad.umd.min.js', ['jquery'], '4.0.0', true );
         wp_footer(); 
     ?>
 <script type="text/javascript">

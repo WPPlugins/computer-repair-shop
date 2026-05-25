@@ -43,6 +43,17 @@ class WCRB_SUPPORT_DOCS {
         return wp_kses( $content, $allowedHTML );
     }
 
+    function return_devices_module_video() {
+        $content = $this->docs_inline_styles();
+        $content .= '<a href="https://youtu.be/DvldfFG8eos" target="_blank" id="wcrbtop" class="wcrbtop">';
+        $content .= '<span>' . esc_html__( 'Tutorial', 'computer-repair-shop' ) . '</span>';
+        $content .= '<img src="'. esc_url( WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/icons/video-help.png' ) .'" />';
+        $content .= '</a>';
+
+        $allowedHTML = wc_return_allowed_tags(); 
+        return wp_kses( $content, $allowedHTML );
+    }
+
     function return_helpful_link_timemanagement_workflow() {
         $content = '';
         $content .= '<a href="https://youtu.be/6AwbX7fbFPA" target="_blank" id="wcrbtop" class="wcrbtop">';

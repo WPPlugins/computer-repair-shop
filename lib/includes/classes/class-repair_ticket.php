@@ -132,6 +132,7 @@ class WCRB_REPAIR_TICKET {
 						</tr>';
 
 			$case_detail = get_post_meta( $order_id, "_case_detail", true );
+			$case_detail = wpautop( $case_detail );
                     
 			if ( ! empty( $case_detail ) ) :
 				$content .= '<tr>

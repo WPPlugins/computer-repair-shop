@@ -5,8 +5,8 @@ Donate link: https://www.webfulcreations.com/repairbuddy-wordpress-plugin/
 Plugin URI: https://www.webfulcreations.com/repairbuddy-wordpress-plugin/
 Requires PHP: 8.1
 Requires at least: 5.0
-Tested up to: 6.9.4
-Stable tag: 4.1137
+Tested up to: 7.0
+Stable tag: 4.1138
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -156,6 +156,7 @@ Technicians:
 - Accept online payments (WooCommerce gateways).  
 - Record offline payments (cash, card, bank transfer).  
 - Print/email professional invoices and receipts.  
+- Thermal size print invoice or large size print invoice both templates are included
 
 #### Customer Reviews & Feedback
 - Send review requests automatically or manually.  
@@ -329,6 +330,10 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 27. All-in-One Repair Shop Software for Phone, Computer, Jewelry, Watch, Drone, TV, Appliance & Auto Repair Businesses
 
 == Changelog ==
+=4.1138=
+* Thermal size print invoices
+* Fixed some bugs
+
 =4.1137=
 * Currency formating and calculation fix on booking page booking summary section
 * Fix Foundation dublicate calling in admin side
@@ -730,7 +735,6 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 * Initial Release.
 
 == Upgrade Notice ==
-= 4.1137 =
-* Currency formating and calculation fix on booking page booking summary section
-* Fix Foundation dublicate calling in admin side
-* Pre-repair Evaluation Module for devices and Post-repair evaluation module for devices
+=4.1138=
+* Thermal size print invoices
+* Fixed some bugs

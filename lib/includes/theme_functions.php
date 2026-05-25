@@ -3875,6 +3875,69 @@
 		}
 	endif;
 
+	if ( ! function_exists( 'return_device_image_url' ) ) {
+		/**
+		 * Get device image URL with fallback: device -> type -> brand -> placeholder.
+		 * If WooCommerce is active and brand fallback is used, returns WooCommerce category image.
+		 *
+		 * @param int|string $_device_id Device post ID or 'All'.
+		 * @return string Image URL or empty string.
+		 */
+		function return_device_image_url( $_device_id ) {
+			if ( empty( $_device_id ) || $_device_id === 'All' ) {
+				return '';
+			}
+
+			// 1. Try device featured image
+			$image_url = get_the_post_thumbnail_url( $_device_id, 'thumbnail' );
+			if ( ! empty( $image_url ) ) {
+				return $image_url;
+			}
+
+			// 2. Try device type image
+			$type_terms = get_the_terms( $_device_id, 'device_type' );
+			$_firstterm_id = ( ! empty( $type_terms ) && is_array( $type_terms ) ) ? $type_terms[0]->term_id : '';
+			if ( ! empty( $_firstterm_id ) ) {
+				$image_id = get_term_meta( $_firstterm_id, 'image_id', true );
+				if ( ! empty( $image_id ) ) {
+					$image_url = wp_get_attachment_url( $image_id );
+					if ( ! empty( $image_url ) ) {
+						return $image_url;
+					}
+				}
+			}
+
+			// 2. Try device brand image
+			if ( wcrb_use_woo_as_devices() == 'YES' ) {
+				$brand_terms = get_the_terms( $_device_id, 'product_cat' );
+				$_firstterm_id = ( ! empty( $brand_terms ) && is_array( $brand_terms ) ) ? $brand_terms[0]->term_id : '';
+				if ( ! empty( $_firstterm_id ) ) {
+					$image_id = get_term_meta( $_firstterm_id, 'image_id', true );
+					if ( ! empty( $image_id ) ) {
+						$image_url = wp_get_attachment_url( $image_id );
+						if ( ! empty( $image_url ) ) {
+							return $image_url;
+						}
+					}
+				}
+			} else {
+				$brand_terms = get_the_terms( $_device_id, 'device_brand' );
+				$_firstterm_id = ( ! empty( $brand_terms ) && is_array( $brand_terms ) ) ? $brand_terms[0]->term_id : '';
+				if ( ! empty( $_firstterm_id ) ) {
+					$image_id = get_term_meta( $_firstterm_id, 'image_id', true );
+					if ( ! empty( $image_id ) ) {
+						$image_url = wp_get_attachment_url( $image_id );
+						if ( ! empty( $image_url ) ) {
+							return $image_url;
+						}
+					}
+				}
+			}
+			// Ultimate fallback (empty)
+			return '';
+		}
+	}
+
 	/*
 	 * File Upload Function
 	 * 
@@ -4680,6 +4743,7 @@
 				'wcrb_device_type_id'	=> array(), 'wcrb_device_id'		=> array(),
 			),
 			'table' => array( 'class' => array(), 'id' => array(), 'cellpadding' => array(), 'cellspacing' => array() ),
+			'p' => array( 'class' => array(), 'id' => array() ),
 			'thead' => array( 'class' => array(), 'id' => array() ),
 			'tbody' => array( 'class' => array(), 'id' => array() ),
 			'tr' => array( 'class' => array(), 'id' => array(), 'data-device-identifier' => array(), 'style' => array() ),
@@ -4697,6 +4761,7 @@
 			'ol' => array(), 'li' => array( 'class' => array(), 'id' => array(), 'data-accordion-item' => array(), ), 'p' => array( 'class' => array() ), 'br' => array(), 'em' => array(), 'em' => array(), 'hr' => array(), 'pre' => array(),
 			'strong' => array( 'class' => array(), 'title' => array() ), 
 			'span' => array( 'class' => array() ),
+			'br' => array(), 'hr' => array(), 'pre' => array(),
 			'style' => array( 'type' => array() ), 'head' => array(), 'body' => array(), 'html' => array(),
 		);
 
