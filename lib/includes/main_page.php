@@ -592,6 +592,11 @@ function wc_comp_repair_shop_main() {
 									<h2><?php esc_html_e("Reports & Invoices Settings", "computer-repair-shop"); ?></h2>
 
 									<form data-async data-abide class="needs-validation" novalidate method="post" data-success-class=".report_setting_success_class">
+										<?php
+											$WCRB_SUPPORT_DOCS = WCRB_SUPPORT_DOCS::getInstance();
+											$_thelink 		   = $WCRB_SUPPORT_DOCS->return_helpful_link_invoices_estimates();
+											echo wp_kses_post( $_thelink );
+										?>
 										<table cellpadding="5" cellspacing="5" class="form-table">
 											<tr>
 												<th scrope="row" colspan="2">
@@ -683,8 +688,13 @@ function wc_comp_repair_shop_main() {
 
 
 											<tr>
-												<th scrope="row" colspan="2">
+												<th scrope="row" colspan="2" style="position:relative;">
 													<h3><?php esc_html_e( 'Repair Order Settings', 'computer-repair-shop' ); ?></h3>
+													<?php
+														$WCRB_SUPPORT_DOCS = WCRB_SUPPORT_DOCS::getInstance();
+														$_thelink 		   = $WCRB_SUPPORT_DOCS->return_helpful_link_workorder();
+														echo wp_kses_post( $_thelink );
+													?>
 												</th>
 											</tr>
 
@@ -795,6 +805,11 @@ function wc_comp_repair_shop_main() {
 								<?php add_filter( 'admin_footer','wc_add_status_form' ); ?>
 
 								<div id="job_status_wrapper">
+									<?php
+										$WCRB_SUPPORT_DOCS = WCRB_SUPPORT_DOCS::getInstance();
+										$_thelink 		   = $WCRB_SUPPORT_DOCS->return_helpful_link_job_status();
+										echo wp_kses_post( $_thelink );
+									?>
 									<table id="status_poststuff" class="wp-list-table widefat fixed striped posts">
 										<thead>
 											<tr>
@@ -947,6 +962,12 @@ function wc_comp_repair_shop_main() {
 
 									<p><?php echo esc_html__("To add start new job by device on front end for loged in users only", "computer-repair-shop"); ?></p> 
 									<pre>[wc_start_job_with_device]</pre></div>
+
+								<div class="documentation-section">
+									<h2><?php esc_html_e( 'Search and Book Device Box', 'computer-repair-shop'); ?></h2>
+									<p><?php echo esc_html__( 'Provides you a search box to find and book devices.', 'computer-repair-shop' ); ?> </p>
+									<pre>[wcrb_search_and_book placeholder="Find your smartphone, tablet or laptop..." show_button="yes" button_text="Find Device"]</pre>
+								</div>
 
 								<div class="documentation-section">
 									<h2><?php esc_html_e( 'Get feedback on job page', 'computer-repair-shop'); ?></h2>

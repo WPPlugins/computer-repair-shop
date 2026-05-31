@@ -608,7 +608,37 @@
 
 	$(document).on('submit', "body form[name='wc_rb_device_form']", function(e) {
 		e.preventDefault();
-		var $form 	= $(this);
+    
+		// Validate TinyMCE editor
+		let editorContent = '';
+		if (typeof tinymce !== 'undefined') {
+			const editor = tinymce.get('job_details_editor');
+			if (editor) {
+				editorContent = editor.getContent().trim();
+			} else {
+				editorContent = $('#job_details_editor').val().trim();
+			}
+		}
+		
+		const plainText = editorContent.replace(/<[^>]*>/g, '').trim();
+		if (plainText === '') {
+			// Dynamically get the label text from the DOM (supports translations)
+			let labelText = $('label[for="job_details_editor"]').text().trim();
+			if (!labelText) {
+				labelText = 'Describe the problem, symptoms, or any special instructions.';
+			}
+			alert('Missing: ' + labelText);
+			
+			if (typeof tinymce !== 'undefined' && tinymce.get('job_details_editor')) {
+				tinymce.get('job_details_editor').focus();
+			} else {
+				$('#job_details_editor').focus();
+			}
+			return;
+		}
+		
+		// Proceed with AJAX
+		var $form = $(this);
 		var formData = $form.serialize();
 		var $perform_act = "wc_rb_submit_booking_form";
 		

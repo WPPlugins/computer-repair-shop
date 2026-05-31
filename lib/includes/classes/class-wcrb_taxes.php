@@ -240,9 +240,10 @@ class WCRB_TAXES {
 
 			if ( $form_type == 'tax_form' ) {
 				//Process form
+				$tax_rate = ( empty( $tax_rate ) ) ? '0' : $tax_rate;
 				if ( empty( $tax_name ) ) {
 					$message = esc_html__( 'Tax name required', 'computer-repair-shop' );
-				} elseif ( ! is_numeric( $tax_rate ) ) {
+				} elseif ( ! is_numeric( $tax_rate ) && $tax_rate != '0' ) {
 					$message = esc_html__( 'Tax rate is empty or not number', 'computer-repair-shop' );
 				} else {
 					$insert_query =  "INSERT INTO `{$computer_repair_taxes}` VALUES( NULL, %s, %s, %s, %s )";

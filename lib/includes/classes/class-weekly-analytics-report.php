@@ -527,7 +527,7 @@ class WCRB_WEEKLY_ANALYTICS {
 /**
  * Add a hidden admin page for previewing the weekly report.
  */
-//add_action( 'admin_menu', 'wcrb_add_weekly_report_preview_page' );
+add_action( 'admin_menu', 'wcrb_add_weekly_report_preview_page' );
 function wcrb_add_weekly_report_preview_page() {
     add_submenu_page(
         null,                           // Parent slug (null = no menu item)

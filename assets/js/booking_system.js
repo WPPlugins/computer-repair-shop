@@ -2323,6 +2323,10 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
         let isValid = true;
         let errorMessage = '';
         
+        // Clear previous error styles
+        $('.field-error').removeClass('field-error');
+        
+        // Validate required fields
         $('.customer-details-form [required]').each(function() {
             const $field = $(this);
             const fieldId = $field.attr('id');
@@ -2341,6 +2345,7 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
             } else {
                 $field.removeClass('field-error');
                 
+                // Email validation
                 if (fieldId === 'customer_email' || fieldName === 'userEmail' || $field.attr('type') === 'email') {
                     if (!isValidEmail(fieldValue)) {
                         errorMessage += wcrb_i18n.enter_valid_email + '\n';
@@ -2349,6 +2354,7 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                     }
                 }
                 
+                // Phone validation
                 if (fieldId === 'customer_phone' || fieldName === 'phoneNumber_ol' || $field.attr('type') === 'tel') {
                     const phoneDigits = fieldValue.replace(/\D/g, '');
                     if (phoneDigits.length < 10) {
@@ -2360,9 +2366,47 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
             }
         });
         
+        // ========== Validate TinyMCE Editor (Job Details) ==========
+        if (typeof tinymce !== 'undefined') {
+            const editor = tinymce.get('job_details_editor');
+            let editorContent = '';
+            if (editor) {
+                editorContent = editor.getContent().trim();
+            } else {
+                editorContent = $('#job_details_editor').val().trim();
+            }
+            
+            // Strip HTML tags to get plain text
+            const plainText = editorContent.replace(/<[^>]*>/g, '').trim();
+            
+            if (plainText === '') {
+                // Dynamically get the label text from the DOM
+                let labelText = $('label[for="job_details_editor"]').text().trim();
+                if (!labelText) {
+                    labelText = 'Missing: problem, symptoms, or any special instructions.';
+                }
+                errorMessage += wcrb_i18n.field_required + ' ' + labelText + '\n';
+                isValid = false;
+                $('.form-field:has(#job_details_editor)').addClass('field-error');
+                
+                // Focus the editor
+                if (editor) {
+                    editor.focus();
+                } else {
+                    $('#job_details_editor').focus();
+                }
+            } else {
+                $('.form-field:has(#job_details_editor)').removeClass('field-error');
+            }
+        }
+        
+        // Show error message if validation failed
         if (!isValid) {
             alert(errorMessage);
-            $('.field-error').first().focus();
+            // Scroll to first error field if not already focused on editor
+            if ($('.field-error').length && !$('#job_details_editor').is(':focus')) {
+                $('.field-error').first().focus();
+            }
         }
         return isValid;
     }

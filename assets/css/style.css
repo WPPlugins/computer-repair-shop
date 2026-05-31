@@ -734,6 +734,11 @@ ul.wc_service_radio li label span:last-child {
 .displayNone {
 	display:none !important;
 }
+
+.form-field.field-error .wp-editor-container {
+    border: 1px solid #ef4444;
+    border-radius: 4px;
+}
 @media screen and (max-width:900px) {
 	.jobs_table_list {
 		overflow-x: scroll;

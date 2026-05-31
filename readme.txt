@@ -6,7 +6,7 @@ Plugin URI: https://www.webfulcreations.com/repairbuddy-wordpress-plugin/
 Requires PHP: 8.1
 Requires at least: 5.0
 Tested up to: 7.0
-Stable tag: 4.1138
+Stable tag: 4.1139
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -245,6 +245,7 @@ RepairBuddy is designed for **any repair or service-based business**, including:
 - `[wc_book_my_warranty]` → Warranty claim form   
 - `[wc_list_services]` → List services on frontend  
 - `[wc_list_products]` → List parts on frontend  
+- `[wcrb_search_and_book placeholder="Find your smartphone, tablet or laptop..." show_button="yes" button_text="Find Device"]` → Search box to search and book devices from any page of website or Hero sections
 
 ---
 
@@ -330,6 +331,9 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 27. All-in-One Repair Shop Software for Phone, Computer, Jewelry, Watch, Drone, TV, Appliance & Auto Repair Businesses
 
 == Changelog ==
+=4.1139=
+* Search box for searching devices and booking easy from Hero sections or other parts of website
+
 =4.1138=
 * Thermal size print invoices
 * Fixed some bugs
@@ -735,6 +739,5 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 * Initial Release.
 
 == Upgrade Notice ==
-=4.1138=
-* Thermal size print invoices
-* Fixed some bugs
+=4.1139=
+* Search box for searching devices and booking easy from Hero sections or other parts of website

@@ -703,6 +703,7 @@ endif;
 		) ' . $charset_collate . ';';
 		dbDelta($sql);
 
+		update_option( 'wcrb_turn_off_captcha', 'on' );
 		update_option( 'wc_job_status_cr_notice', 'on' );
 		update_option( 'wcrb_attach_pdf_in_customer_emails', 'on' );
 		update_option( 'wcrb_next_service_date', 'on' );

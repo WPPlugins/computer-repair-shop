@@ -12,6 +12,7 @@
     require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'shortcodes' . DS . 'wc_book_my_warranty.php';
 
     require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'shortcodes' . DS . 'wcrb_booking_system.php';
+    require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'shortcodes' . DS . 'wcrb_device_search.php';
 
 /**
  * Start Job
@@ -184,6 +185,10 @@ if ( ! function_exists( 'wc_comp_rep_register_foundation' ) ) :
         //intl-tel-input
         wp_register_script( 'intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/js/intlTelInputWithUtils.min.js', array( 'jquery' ), '23.1.0', true );
         wp_register_style( 'intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/css/intlTelInput.min.css', array(),'23.1.0','all' );
+
+        //Device Search Shortcode Assets
+        wp_register_script( 'wcrb_devicesearch', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/_devicesearch.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );
+        wp_register_style( 'wcrb_devicesearch', WC_COMPUTER_REPAIR_DIR_URL . '/assets/css/_devicesearch.css', array(), WC_CR_SHOP_VERSION,'all' );
 
         //Ajax Scripts
         wp_enqueue_script( 'ajax_script', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/ajax_scripts.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );

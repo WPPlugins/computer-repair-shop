@@ -256,7 +256,23 @@ class WCRB_MANAGE_DEVICES {
 		$_savearea = ( ! wc_rs_license_state() ) ? '__wcrb_evaluation_items_textarea' : 'wcrb_evaluation_items_textarea';
 
 		$setting_body .= '<textarea name="'. esc_attr( $_savearea ) .'" rows="12" class="large-text" style="width:100%;">' . esc_textarea( $textarea_value ) . '</textarea>';
-		$setting_body .= '<p class="description">' . esc_html__( 'Each line becomes one evaluation item. You can add, remove, or rename items. Changing an item name will create a new key in saved jobs (old data may not appear).', 'computer-repair-shop' ) . '</p>';
+		$setting_body .= '</div></div>';
+
+		// Evaluation Status Options (customizable)
+		$setting_body .= '<div class="wc-rb-payment-methods">';
+		$setting_body .= '<h2>' . esc_html__( 'Evaluation Status Options', 'computer-repair-shop' ) . '</h2>';
+		$setting_body .= '<div class="wcrb_evaluation_status_wrap clearfix">';
+
+		// Get current statuses without the empty option
+		$status_options = $this->get_stored_status_options();
+		$status_lines = array();
+		foreach ( $status_options as $label ) {
+			$status_lines[] = $label;
+		}
+		$status_textarea_value = implode( "\n", $status_lines );
+
+		$setting_body .= '<p>' . esc_html__( 'Define the possible statuses for evaluation items. Enter one label per line.', 'computer-repair-shop' ) . '</p>';
+		$setting_body .= '<textarea name="wcrb_evaluation_status_labels" rows="6" class="large-text" style="width:100%;">' . esc_textarea( $status_textarea_value ) . '</textarea>';
 		$setting_body .= '</div></div>';
 
 		$setting_body .= '<table class="form-table border"><tbody><tr><th scope="row"><label for="offer_pic_de">' . esc_html__( 'Offer pickup and delivery?', 'computer-repair-shop' ) . '</label></th>';
@@ -290,6 +306,25 @@ class WCRB_MANAGE_DEVICES {
 
 		$allowedHTML = ( function_exists( 'wc_return_allowed_tags' ) ) ? wc_return_allowed_tags() : '';
 		echo wp_kses( $setting_body, $allowedHTML );
+	}
+
+	/**
+	 * Get stored evaluation status labels (without the empty placeholder).
+	 *
+	 * @return array Indexed array of labels.
+	 */
+	function get_stored_status_options() {
+		$defaults = array(
+			__( 'Working', 'computer-repair-shop' ),
+			__( 'Not Working', 'computer-repair-shop' ),
+			__( 'Not Tested', 'computer-repair-shop' ),
+			__( "Doesn't exist", 'computer-repair-shop' ),
+		);
+		$saved = get_option( '_wcrb_evaluation_status_labels', array() );
+		if ( empty( $saved ) || ! is_array( $saved ) ) {
+			return $defaults;
+		}
+		return $saved;
 	}
 
 	function get_evaluation_items() {
@@ -347,6 +382,20 @@ class WCRB_MANAGE_DEVICES {
 			$offer_laptop_week			  = (!isset($_POST['offer_laptop_week'])) ? "" : 		sanitize_text_field($_POST['offer_laptop_week']);
 			$offer_pic_de 				  = (!isset($_POST['offer_pic_de'])) ? "" : sanitize_text_field($_POST['offer_pic_de']);
 			
+			// Process custom evaluation status labels
+			if ( isset( $_POST['wcrb_evaluation_status_labels'] ) ) {
+				$raw = sanitize_textarea_field( $_POST['wcrb_evaluation_status_labels'] );
+				$lines = explode( "\n", $raw );
+				$labels = array();
+				foreach ( $lines as $line ) {
+					$line = trim( $line );
+					if ( ! empty( $line ) ) {
+						$labels[] = $line;
+					}
+				}
+				update_option( '_wcrb_evaluation_status_labels', $labels );
+			}
+
 			//Process Extra Device fields. 
 			$device_extra_options = array();
 			if ( isset( $_POST["rb_device_field_label"] ) && is_array( $_POST["rb_device_field_label"] ) ) {
@@ -1688,22 +1737,14 @@ class WCRB_MANAGE_DEVICES {
 		return $content;
 	}
 
-	/**
-	 * Get evaluation status options for device assessments.
-	 *
-	 * Returns an associative array where keys are stored values and labels are display texts.
-	 * Can be filtered to allow admin customization.
-	 *
-	 * @return array
-	 */
 	function wcrb_get_evaluation_status_options() {
-		$options = array(
-			''            => '— ' . __( 'Select', 'computer-repair-shop' ) . ' —',
-			'working'     => __( 'Working', 'computer-repair-shop' ),
-			'not_working' => __( 'Not Working', 'computer-repair-shop' ),
-			'not_tested'  => __( 'Not Tested', 'computer-repair-shop' ),
-			'missing'     => __( "Doesn't exist", 'computer-repair-shop' ),
-		);
+		$labels = $this->get_stored_status_options();
+		$options = array( '' => '— ' . __( 'Select', 'computer-repair-shop' ) . ' —' );
+		foreach ( $labels as $label ) {
+			// Generate key: lowercase, spaces and special chars replaced by hyphen
+			$key = sanitize_title( $label );
+			$options[ $key ] = $label;
+		}
 		return apply_filters( 'wcrb_evaluation_status_options', $options );
 	}
 	
