@@ -953,7 +953,7 @@ function wc_comp_repair_shop_main() {
 									<h2><?php esc_html_e( 'Book Device / Book Service', 'computer-repair-shop'); ?></h2>
 									<p><?php echo esc_html__("Book the service with brand, device, and service selection.", "computer-repair-shop"); ?></p>
 									<p><?php echo esc_html__( 'New Booking Form', 'computer-repair-shop' ); ?></p>
-									<pre>[wcrb_booking_system hidetypes="no" hidebrands="YES" hidedevices="YES" selectedtype="" selectedbrand="" selecteddevice="" show_popular="YES" selectedservice="" selectedtechnician_id="" hide_search="NO" groupedservices="yes" wcrb_book_warranty="NO" wcrb_warranty_label="Claim Warranty" search_input_label="" search_section_heading="" search_section_description="" enter_device_details_label=""]</pre>
+									<pre>[wcrb_booking_system hidetypes="no" hidebrands="YES" hidedevices="YES" selectedtype="" selectedbrand="" selecteddevice="" show_popular="YES" selectedservice="" selectedtechnician_id="" hide_search="NO" groupedservices="NO" wcrb_book_warranty="NO" wcrb_warranty_label="Claim Warranty" search_input_label="" search_section_heading="" search_section_description="" enter_device_details_label=""]</pre>
 									<p><?php echo esc_html__("Doesn't include device type or grouped services.", "computer-repair-shop"); ?></p>
 									<pre>[wc_book_my_service]</pre>
 
@@ -991,7 +991,7 @@ function wc_comp_repair_shop_main() {
 									<p><?php echo esc_html__( "Warranty claim can be done for WooCommerce products or Devices.", "computer-repair-shop"); ?></p>
 
 									<p><?php echo esc_html__("Following Shortcode let customers book their device for warranty claim. Doesn't require services to be included.", "computer-repair-shop"); ?></p>
-									<pre>[wcrb_booking_system hidetypes="no" hidebrands="YES" hidedevices="YES" selectedtype="" selectedbrand="" selecteddevice="" show_popular="YES" selectedservice="" selectedtechnician_id="" hide_search="NO" groupedservices="yes" wcrb_book_warranty="YES" wcrb_warranty_label="Claim Warranty" search_input_label="" search_section_heading="" search_section_description="" enter_device_details_label=""]</pre>
+									<pre>[wcrb_booking_system hidetypes="no" hidebrands="no" hidedevices="no" selectedtype="" selectedbrand="" selecteddevice="" show_popular="YES" selectedservice="" selectedtechnician_id="" hide_search="NO" groupedservices="no" wcrb_book_warranty="YES" wcrb_warranty_label="Claim Warranty" search_input_label="" search_section_heading="" search_section_description="" enter_device_details_label=""]</pre>
 
 									<p><?php echo esc_html__("Classic Warranty Booking Form", "computer-repair-shop"); ?></p>
 									<pre>[wc_book_my_warranty]</pre>

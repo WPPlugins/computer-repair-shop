@@ -33,7 +33,7 @@ if ( ! function_exists( 'wc_repair_shop_services_init' ) ) :
 			'menu_position'      	=> 30,
 			'supports'           	=> array( 'title', 'editor', 'thumbnail'), 	
 			'register_meta_box_cb' 	=> 'wc_service_features',
-			'template'				=> array(),
+			'rbtemplate'				=> array(),
 			'template_lock'			=> false,
 			'taxonomies' 			=> array('service_type')
 		);

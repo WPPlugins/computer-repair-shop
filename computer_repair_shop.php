@@ -1,9 +1,9 @@
 <?php
 /***
 	Plugin Name: CRM WordPress Plugin - RepairBuddy
-	Plugin URI: https://www.webfulcreations.com/
+	Plugin URI: https://www.repairbuddycrm.com/
 	Description: WordPress CRM Plugin which helps you manage your jobs, parts, services and extras better client and jobs management system.
-	Version: 4.1139
+	Version: 4.1211
 	Author: Webful Creations
 	Author URI: https://www.webfulcreations.com/
 	License: GPLv2 or later.
@@ -14,7 +14,7 @@
 	Tested up to: 7.0
 	Requires PHP: 8.1
 
-	@package : 4.1139
+	@package : 4.1211
  */
 if ( ! defined( 'ABSPATH' ) ) { 
 	exit;
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! defined( 'DS' ) ) {
 	define( 'DS', '/' ); // Defining Directory seprator, not using php default Directory seprator to avoide problem in windows.
 }
-define( 'WC_CR_SHOP_VERSION', '4.1139' );
+define( 'WC_CR_SHOP_VERSION', '4.1211' );
 
 if ( ! function_exists( 'wc_language_plugin_init' ) ) :
 	/**
@@ -96,6 +96,7 @@ if ( ! function_exists( 'wc_cmp_rep_ser_admin_scripts' ) ) :
 			'wc-computer-rep-shop-managers' === $wc_the_page ||
 			'wc-computer-rep-shop-reports' === $wc_the_page ||
 			'wc-computer-rep-reports' === $wc_the_page ||
+			'wcrb_manage_devices_services' === $wc_the_page ||
 			'wc-computer-rep-shop-clients' === $wc_the_page ) ) ) {
 			if ( 'edit.php' !== $pagenow ) {
 				wp_register_style( 'foundation-css', plugins_url( 'assets/admin/css/foundation.min.css', __FILE__ ), array(), '6.5.3', 'all', true );
@@ -215,6 +216,7 @@ if ( ! function_exists( 'wcrb_disable_admin_notices' ) ) :
 			'wc-computer-rep-shop-managers' === $wc_the_page ||
 			'wc-computer-rep-shop-reports' === $wc_the_page ||
 			'wc-computer-rep-reports' === $wc_the_page ||
+			'wcrb_manage_devices_services' === $wc_the_page ||
 			'wc-computer-rep-shop-clients' === $wc_the_page ) ) ) {
 				remove_all_actions( 'admin_notices' );
 

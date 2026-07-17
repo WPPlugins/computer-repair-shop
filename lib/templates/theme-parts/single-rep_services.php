@@ -85,7 +85,7 @@ $allowedHTML = wc_return_allowed_tags();
         } elseif ( $wc_service_booking_form == 'newbooking_system' ) {
           // Default shortcode attributes
           echo wp_kses( $output, $allowedHTML );
-          echo do_shortcode( '[wcrb_booking_system hidetypes="no" hidebrands="YES" hidedevices="YES" selectedtype="" selectedbrand="" selecteddevice="'. $object_id .'" show_popular="YES" selectedservice="" hide_search="NO" groupedservices="yes" wcrb_book_warranty="NO" wcrb_warranty_label="Claim Warranty"]' );
+          echo do_shortcode( '[wcrb_booking_system hidetypes="no" hidebrands="NO" hidedevices="NO" selectedtype="" selectedbrand="" selecteddevice="'. $object_id .'" show_popular="YES" selectedservice="" hide_search="NO" groupedservices="NO" wcrb_book_warranty="NO" wcrb_warranty_label="Claim Warranty"]' );
         } else {
           $output .= wc_book_my_service();
           echo wp_kses( $output, $allowedHTML );

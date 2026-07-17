@@ -218,7 +218,7 @@
                                                 $status_badge_class = 'bg-info';
                                             }
                                             $_case_number = get_post_meta( $job_id, '_case_number', true );
-                                            $_editlink = add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $_case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'customer_job' ), get_the_permalink( $_mainpage ) );
+                                            $_editlink = add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $_case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'customer_job' ), get_the_permalink( $_mainpage ) );
                                             ?>
                                             
                                             <div class="latest-item p-3 border-bottom">
@@ -315,7 +315,7 @@
                                             // Format total
                                             $formatted_total = $estimate_total ? wc_cr_currency_format($estimate_total) : 'N/A';
                                             $_case_number = get_post_meta( $estimate_id, '_case_number', true );
-                                            $_editlink = add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $_case_number, 'screen' => 'print-screen', 'job_id' => $estimate_id, 'order_id' => $estimate_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'customer_job' ), get_the_permalink( $_mainpage ) );
+                                            $_editlink = add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $_case_number, 'screen' => 'print-screen', 'job_id' => $estimate_id, 'order_id' => $estimate_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'customer_job' ), get_the_permalink( $_mainpage ) );
                                             ?>
                                             
                                             <div class="latest-item p-3 border-bottom">
@@ -535,7 +535,7 @@
                                                         <?php 
                                                             $_editlink = '';
                                                             if ( $is_customer ) {
-                                                                $_editlink = add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $_case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'customer_job' ), get_the_permalink( $_mainpage ) );
+                                                                $_editlink = add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $_case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'customer_job' ), get_the_permalink( $_mainpage ) );
                                                             } else {
                                                                 $_editlink = admin_url('post.php?post=' . $job_id . '&action=edit');
                                                             }
@@ -782,7 +782,7 @@
                                                         <?php
                                                             $_editlink = '';
                                                             if ( $is_customer ) {
-                                                                $_editlink = add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $_case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'customer_job' ), get_the_permalink( $_mainpage ) );
+                                                                $_editlink = add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $_case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'customer_job' ), get_the_permalink( $_mainpage ) );
                                                             } else {
                                                                 $_editlink = admin_url('post.php?post=' . $job_id . '&action=edit');
                                                             }

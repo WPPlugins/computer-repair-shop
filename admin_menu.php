@@ -51,24 +51,18 @@ function wc_add_comp_rep_pages() {
 			'', 
 			259 );
 	}
+
 	if ( wcrb_use_woo_as_devices() == 'NO' ) {
+		$WCRB_DEVICE_SERVICE_MANAGER = WCRB_DEVICE_SERVICE_MANAGER::getInstance();
 		add_submenu_page( 
 			'wc-computer-rep-shop-handle', 
-			$wc_device_label_plural, 
-			$wc_device_label_plural, 
+			$wc_device_label_plural . ' & ' . __( 'Services', 'computer-repair-shop' ),
+			$wc_device_label_plural . ' & ' . __( 'Services', 'computer-repair-shop' ),
 			'edit_rep_job', 
-			'edit.php?post_type=rep_devices', 
-			'', 
+			'wcrb_manage_devices_services', 
+			array( $WCRB_DEVICE_SERVICE_MANAGER, 'devices_services_management_output' ), 
 			400 );
 	}
-	add_submenu_page( 
-		'wc-computer-rep-shop-handle', 
-		__( 'Repair Services', 'computer-repair-shop' ), 
-		__( 'Services', 'computer-repair-shop' ), 
-		'edit_rep_job', 
-		'edit.php?post_type=rep_services', 
-		'', 
-		500 );
 	if ( is_parts_switch_woo() === true ) {
 		add_submenu_page( 
 			'wc-computer-rep-shop-handle', 
@@ -133,14 +127,6 @@ function wc_add_comp_rep_pages() {
 		'manage_options', 'wcrb_customer_devices', 
 		array( $WCRB_MANAGE_DEVICES, 'backend_customer_devices_output' ), 1000 );
 
-	if ( wcrb_use_woo_as_devices() == 'NO' ) {
-		add_submenu_page( 'wc-computer-rep-shop-handle', $wc_device_brand_label_plural, $wc_device_brand_label_plural, 'manage_options', 
-		'edit-tags.php?taxonomy=device_brand&post_type=rep_devices', '', 1100 );
-		add_submenu_page( 
-			'wc-computer-rep-shop-handle', $wc_device_type_label_plural, 
-			$wc_device_type_label_plural, 'manage_options', 
-			'edit-tags.php?taxonomy=device_type&post_type=rep_devices', '', 1200 );
-	}
 	add_submenu_page( 
 		'wc-computer-rep-shop-handle', __( 'Technicians', 'computer-repair-shop' ), 
 		__( 'Technicians', 'computer-repair-shop' ), 'delete_posts', 
@@ -201,6 +187,14 @@ function wc_add_comp_rep_pages() {
 		'edit.php?post_type=rep_jobs', __( 'Print Screen', 'computer-repair-shop' ), 
 		__( 'Print Screen', 'computer-repair-shop' ), 'edit_rep_job', 
 		'wc_computer_repair_print', 'wc_computer_repair_print_functionality', 1500 );
+
+	$_deviceservices = sprintf( esc_html__( '%s and Services', 'computer-repair-shop' ), $wc_device_label_plural );
+
+	$WCRB_DEVICE_SERVICE_MANAGER = WCRB_DEVICE_SERVICE_MANAGER::getInstance();
+	add_submenu_page( 
+		'edit.php?post_type=rep_devices', $_deviceservices, 
+		$_deviceservices, 'delete_posts', 
+		'wcrb_manage_devices_services', array($WCRB_DEVICE_SERVICE_MANAGER, 'devices_services_management_output'), 1500 );
 }
 add_action( 'admin_menu', 'wc_add_comp_rep_pages' );
 

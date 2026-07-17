@@ -305,7 +305,7 @@ class WCRB_DASHBOARD_JOBS {
 
                 // Edit Link from front end. $_edit_link = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $job_id ), get_the_permalink( $_mainpage ) );
                 $_edit_link = admin_url('post.php?post=' . $job_id . '&action=edit');
-                $_edit_link = ( $user_role_string == '_technician' ) ? $_edit_link : add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'customer_job' ), get_the_permalink( $_mainpage ) );
+                $_edit_link = ( $user_role_string == '_technician' ) ? $_edit_link : add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'customer_job' ), get_the_permalink( $_mainpage ) );
 
                 $print_size_arg = array();
                 if ( get_option( 'wb_rb_invoice_type' ) === 'thermal' ) {
@@ -319,7 +319,7 @@ class WCRB_DASHBOARD_JOBS {
                             'screen'         => 'print-screen',
                             'job_id'         => $job_id,
                             'data-security'  => wp_create_nonce( 'wcrb_nonce_printscreen' ),
-                            'template'       => 'print-invoice',
+                            'rbtemplate'       => 'print-invoice',
                         ),
                         $print_size_arg
                     ),
@@ -828,7 +828,7 @@ class WCRB_DASHBOARD_JOBS {
                 // Edit Link from front end. $_edit_link        = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $job_id ), get_the_permalink( $_mainpage ) );
                 $_edit_link = admin_url('post.php?post=' . $job_id . '&action=edit');
 
-                $_edit_link = ( $user_role_string == '_technician' ) ? $_edit_link : add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'customer_job' ), get_the_permalink( $_mainpage ) );
+                $_edit_link = ( $user_role_string == '_technician' ) ? $_edit_link : add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'customer_job' ), get_the_permalink( $_mainpage ) );
 
                 // Prepare conditional print_size argument
                 $print_size_arg = array();
@@ -844,14 +844,14 @@ class WCRB_DASHBOARD_JOBS {
                             'screen'         => 'print-screen',
                             'job_id'         => $job_id,
                             'data-security'  => wp_create_nonce( 'wcrb_nonce_printscreen' ),
-                            'template'       => 'print-invoice',
+                            'rbtemplate'       => 'print-invoice',
                         ),
                         $print_size_arg
                     ),
                     get_the_permalink( $_mainpage )
                 );
-                $_email_invoice    = add_query_arg( array( 'email_customer' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
-                $_download_invoice = add_query_arg( array( 'dl_pdf' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
+                $_email_invoice    = add_query_arg( array( 'email_customer' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
+                $_download_invoice = add_query_arg( array( 'dl_pdf' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
 
                 $tech_name = "";
                 $WCRB_TIME_MANAGEMENT = WCRB_TIME_MANAGEMENT::getInstance();
@@ -1351,11 +1351,11 @@ class WCRB_DASHBOARD_JOBS {
                 // Edit Link from front end. $_edit_link        = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $job_id ), get_the_permalink( $_mainpage ) );
                 $_edit_link = admin_url('post.php?post=' . $job_id . '&action=edit');
 
-                $_edit_link = ( $user_role_string == '_technician' ) ? $_edit_link : add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'customer_job' ), get_the_permalink( $_mainpage ) );
+                $_edit_link = ( $user_role_string == '_technician' ) ? $_edit_link : add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'customer_job' ), get_the_permalink( $_mainpage ) );
 
-                $_print_invoice    = add_query_arg( array( 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
-                $_email_invoice    = add_query_arg( array( 'email_customer' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
-                $_download_invoice = add_query_arg( array( 'dl_pdf' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
+                $_print_invoice    = add_query_arg( array( 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
+                $_email_invoice    = add_query_arg( array( 'email_customer' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
+                $_download_invoice = add_query_arg( array( 'dl_pdf' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
 
                 $tech_name = "";
                 $WCRB_TIME_MANAGEMENT = WCRB_TIME_MANAGEMENT::getInstance();
@@ -1839,12 +1839,12 @@ class WCRB_DASHBOARD_JOBS {
                 // Edit Links
                 $_edit_link = admin_url('post.php?post=' . $estimate_id . '&action=edit');
                 if ( $user_role_string != '_technician' ) {
-                    $_edit_link = add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $estimate_id, 'order_id' => $estimate_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'customer_job' ), get_the_permalink( $_mainpage ) );
+                    $_edit_link = add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $estimate_id, 'order_id' => $estimate_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'customer_job' ), get_the_permalink( $_mainpage ) );
                 }
 
-                $_print_estimate = add_query_arg( array( 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $estimate_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
-                $_download_pdf   = add_query_arg( array( 'dl_pdf' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $estimate_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
-                $_email_estimate = add_query_arg( array( 'email_customer' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $estimate_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'template' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
+                $_print_estimate = add_query_arg( array( 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $estimate_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
+                $_download_pdf   = add_query_arg( array( 'dl_pdf' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $estimate_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
+                $_email_estimate = add_query_arg( array( 'email_customer' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $estimate_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'print-invoice' ), get_the_permalink( $_mainpage ) );
 
                 // Format customer info
                 $customer_name = "";

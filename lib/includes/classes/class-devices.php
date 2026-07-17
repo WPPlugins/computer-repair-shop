@@ -36,8 +36,10 @@ class WCRB_MANAGE_DEVICES {
         echo wp_kses_post( $menu_output );
     }
 	
-	function add_devices_tab_in_settings_body() {
+	function add_devices_tab_in_settings_body( $return = false ) {
         global $wpdb;
+
+		$return = ( isset( $_GET['page'] ) && $_GET['page'] == 'wcrb_manage_devices_services' ) ? false : true;
 
         $active = '';
 
@@ -58,6 +60,9 @@ class WCRB_MANAGE_DEVICES {
 		$wc_pin_code_show_inv		  = get_option( 'wc_pin_code_show_inv' );
 		$wcpincodeshowinvoice 		  = ( $wc_pin_code_show_inv == 'on' ) ? 'checked="checked"' : '';
 
+		$wcrbdisablesingledevice 	  = get_option( 'wcrb_disable_single_device' );
+		$wcrb_disable_single_device   = ( $wcrbdisablesingledevice == 'on' ) ? 'checked="checked"' : '';
+
 		//If offer Pick and Delivery.
 		$wc_offer_pick_deli = get_option( 'wc_offer_pick_deli' );
 		$instruct 			= ( $wc_offer_pick_deli == 'on' ) ? 'checked="checked"' : '';
@@ -70,14 +75,17 @@ class WCRB_MANAGE_DEVICES {
 
 		$pick_deliver_charg = get_option('wc_pick_delivery_charges');
 
-		$setting_body = '<div class="tabs-panel team-wrap' . esc_attr($active) . '" 
+		$active .= ( $return == true ) ? ' tabs-panel' : ' revealbox';
+
+		$setting_body = '<div class="team-wrap' . esc_attr( $active ) . '" 
         id="wc_rb_manage_devices" 
         role="tabpanel" 
         aria-hidden="true" 
         aria-labelledby="wc_rb_manage_devices-label">';
 
 		$setting_body .= '<div class="wc-rb-manage-devices">';
-		$setting_body .= '<h2>' . esc_html__( 'Brands & Devices', 'computer-repair-shop' ) . '</h2>';
+		$setting_body .= '<h2>' . esc_html__( 'Configure Device Labels', 'computer-repair-shop' ) . '</h2>';
+		$setting_body .= '<p>'. __( 'You can configure the device labels here. For example, you can change the default label "Device" to "Bike", "Drone", "Car", "Guitar", "Shoe" or any other label that suits your business.', 'computer-repair-shop' ) .'</p>';
 		$setting_body .= '<div class="devices_success_msg"></div>';
 
 		$WCRB_SUPPORT_DOCS = WCRB_SUPPORT_DOCS::getInstance();
@@ -149,7 +157,10 @@ class WCRB_MANAGE_DEVICES {
 
 		$setting_body .= '<tr><th scope="row"><label for="wc_device_id_imei_label">' . esc_html__( 'ID/IMEI Label', 'computer-repair-shop' ) . '</label></th>';
 		$setting_body .= '<td><input name="wc_device_id_imei_label" id="wc_device_id_imei_label" class="regular-text" value="' . esc_html( $wc_device_id_imei_label ) . '" type="text" 
-			placeholder="' . esc_html__( 'ID/IMEI', 'computer-repair-shop' ) . '" /></td></tr></tbody></table>';
+			placeholder="' . esc_html__( 'ID/IMEI', 'computer-repair-shop' ) . '" /></td></tr>';
+
+		$setting_body .= '<tr><th scope="row"><label for="wcrb_disable_single_device">' . esc_html__( 'Disable Single Device Page', 'computer-repair-shop' ) . '</label></th>';
+		$setting_body .= '<td><input type="checkbox"  ' . esc_html( $wcrb_disable_single_device ) . ' name="wcrb_disable_single_device" id="wcrb_disable_single_device" /></td></tr></tbody></table>';	
 
 		//Start of Additional Fields Devices
 		$setting_body .= '<div class="wc-rb-payment-methods">
@@ -275,23 +286,23 @@ class WCRB_MANAGE_DEVICES {
 		$setting_body .= '<textarea name="wcrb_evaluation_status_labels" rows="6" class="large-text" style="width:100%;">' . esc_textarea( $status_textarea_value ) . '</textarea>';
 		$setting_body .= '</div></div>';
 
-		$setting_body .= '<table class="form-table border"><tbody><tr><th scope="row"><label for="offer_pic_de">' . esc_html__( 'Offer pickup and delivery?', 'computer-repair-shop' ) . '</label></th>';
+		$setting_body .= '<table class="form-table border"><tbody><tr style="display:none;"><th scope="row"><label for="offer_pic_de"></label></th>';
 		$setting_body .= '<td><input type="checkbox"  ' . esc_html( $instruct ) . ' name="offer_pic_de" id="offer_pic_de" /></td></tr>';
 
-		$setting_body .= '<tr><th scope="row"><label for="pick_deliver">' . esc_html__( 'Pick up and delivery charges', 'computer-repair-shop' ) . '</label></th>';
+		$setting_body .= '<tr  style="display:none;"><th scope="row"><label for="pick_deliver"></label></th>';
 		$setting_body .= '<td><input name="pick_deliver" id="pick_deliver" class="regular-text wc_validate_number" value="' . esc_html( $pick_deliver_charg ) . '" type="text" 
 					placeholder="' . esc_html__( 'Enter the Pick up and delivery charges here', 'computer-repair-shop' ) . '"/></td></tr>';
 
-		$setting_body .= '<tr><th scope="row"><label for="offer_laptop">' . esc_html__( 'Offer device rental?', 'computer-repair-shop' ) . '</label></th>';
+		$setting_body .= '<tr style="display:none;"><th scope="row"><label for="offer_laptop"></label></th>';
 		$setting_body .= '<td><input type="checkbox"  ' . esc_html( $offer_laptop ) . ' name="offer_laptop" id="offer_laptop" /></td></tr>';
 
-		$setting_body .= '<tr><th scope="row"><label for="offer_laptop_one">' . esc_html__( 'Device rent', 'computer-repair-shop' ) . '</label></th>';
-		$setting_body .= '<td><table class="form-table no-padding-table"><tr><td><label>' . esc_html__( 'Device rent per day', 'computer-repair-shop' );
+		$setting_body .= '<tr style="display:none;"><th scope="row"><label for="offer_laptop_one"></label></th>';
+		$setting_body .= '<td><table class="form-table no-padding-table"><tr><td><label>';
 		$setting_body .= '<input name="offer_laptop_one" id="offer_laptop_one" class="regular-text wc_validate_number" value="' . esc_html( $offer_laptop_one ) . '" type="text" 
-							placeholder="' . esc_html__( 'Enter the device rent for one day', 'computer-repair-shop' ) . '"/></label></td>';
-		$setting_body .= '<td><label>' . esc_html__( 'Device rent per week', 'computer-repair-shop' );
+							placeholder=""/></label></td>';
+		$setting_body .= '<td><label>';
 		$setting_body .= '<input name="offer_laptop_week" id="offer_laptop_week" class="regular-text wc_validate_number" value="' . esc_html( $offer_laptop_week ) . '" type="text" 
-							placeholder="' . esc_html__( 'Enter the Device rent for one week', 'computer-repair-shop' ) . '"/></label></td></tr></table></td></tr>';
+							placeholder=""/></label></td></tr></table></td></tr>';
 
 		$setting_body .= '</tbody></table>';
 
@@ -305,7 +316,12 @@ class WCRB_MANAGE_DEVICES {
 		$setting_body .= '</div><!-- Tabs Panel /-->';
 
 		$allowedHTML = ( function_exists( 'wc_return_allowed_tags' ) ) ? wc_return_allowed_tags() : '';
-		echo wp_kses( $setting_body, $allowedHTML );
+		
+		if ( $return == false ) {
+			return wp_kses( $setting_body, $allowedHTML );
+		} else {
+			echo wp_kses( $setting_body, $allowedHTML );
+		}
 	}
 
 	/**
@@ -375,6 +391,7 @@ class WCRB_MANAGE_DEVICES {
 
 			$wc_pin_code_field 			  = ( ! isset( $_POST['wc_pin_code_field'] ) ) ? '' : sanitize_text_field( $_POST['wc_pin_code_field'] );
 			$wc_pin_code_show_inv 		  = ( ! isset( $_POST['wc_pin_code_show_inv'] ) ) ? '' : sanitize_text_field( $_POST['wc_pin_code_show_inv'] );
+			$wcrb_disable_single_device 	  = ( ! isset( $_POST['wcrb_disable_single_device'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_disable_single_device'] );
 			
 			$pick_deliver				  = (!isset($_POST['pick_deliver'])) ? "" : 			sanitize_text_field($_POST['pick_deliver']);
 			$offer_laptop				  = (!isset($_POST['offer_laptop'])) ? "" : 			sanitize_text_field($_POST['offer_laptop']);
@@ -457,6 +474,7 @@ class WCRB_MANAGE_DEVICES {
 			update_option( 'wc_device_id_imei_label', $wc_device_id_imei_label );
 			update_option( 'wc_pin_code_field', $wc_pin_code_field );
 			update_option( 'wc_pin_code_show_inv', $wc_pin_code_show_inv );
+			update_option( 'wcrb_disable_single_device', $wcrb_disable_single_device );
 
 			$message = esc_html__( 'Settings updated!', 'computer-repair-shop' );
 		}

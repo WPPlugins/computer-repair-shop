@@ -1,12 +1,12 @@
 === RepairBuddy – Repair Shop CRM & Booking Plugin for WordPress ===
 Contributors: sweetdaisy86
 Tags: repair shop software, repair shop crm, booking system, appointment booking, device repair management
-Donate link: https://www.webfulcreations.com/repairbuddy-wordpress-plugin/
-Plugin URI: https://www.webfulcreations.com/repairbuddy-wordpress-plugin/
+Donate link: https://www.repairbuddycrm.com/
+Plugin URI: https://www.repairbuddycrm.com/
 Requires PHP: 8.1
 Requires at least: 5.0
 Tested up to: 7.0
-Stable tag: 4.1139
+Stable tag: 4.1211
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -62,7 +62,7 @@ Once the booking is completed:
 
 ---
 
-[👉 Checkout RepairBuddy Premium](https://www.webfulcreations.com/repairbuddy-wordpress-plugin/) for even more features.
+[👉 Checkout RepairBuddy Premium](https://www.repairbuddycrm.com/) for even more features.
 
 ---
 
@@ -224,7 +224,7 @@ RepairBuddy is designed for **any repair or service-based business**, including:
 - Every type of repair shops can use RepairBuddy
 
 ----
-[👉 Checkout RepairBuddy Premium](https://www.webfulcreations.com/repairbuddy-wordpress-plugin/) for even more features.
+[👉 Checkout RepairBuddy Premium](https://www.repairbuddycrm.com/) for even more features.
 
 ---
 
@@ -331,6 +331,10 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 27. All-in-One Repair Shop Software for Phone, Computer, Jewelry, Watch, Drone, TV, Appliance & Auto Repair Businesses
 
 == Changelog ==
+=4.1211=
+* Improved Translations
+* New way to handle devices, types, brands, services and service types more easily!
+
 =4.1139=
 * Search box for searching devices and booking easy from Hero sections or other parts of website
 
@@ -739,5 +743,6 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 * Initial Release.
 
 == Upgrade Notice ==
-=4.1139=
-* Search box for searching devices and booking easy from Hero sections or other parts of website
+=4.1211=
+* Improved Translations
+* New way to handle devices, types, brands, services and service types more easily!

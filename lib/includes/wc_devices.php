@@ -4,6 +4,10 @@ defined( 'ABSPATH' ) || exit;
 	function wc_repair_shop_devices_init() {
 		$wc_device_label        = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 		$wc_device_label_plural = ( empty( get_option( 'wc_device_label_plural' ) ) ) ? esc_html__( 'Devices', 'computer-repair-shop' ) : get_option( 'wc_device_label_plural' );
+
+		$wcrbdisablesingledevice 	  = get_option( 'wcrb_disable_single_device' );
+		$wcrb_disable_single_device   = ( $wcrbdisablesingledevice == 'on' ) ? 'disable' : '';
+
 		$labels = array(
 			'add_new_item' 			=> esc_html__('Add New', 'computer-repair-shop') . ' ' . esc_html( $wc_device_label ),
 			'add_new' 				=> esc_html__('Add New', 'computer-repair-shop') . ' ' . esc_html( $wc_device_label ),
@@ -37,6 +41,9 @@ defined( 'ABSPATH' ) || exit;
 			'taxonomies'            => array( 'device_type', 'device_brand' ),
 			'hierarchical'          => true // Added this line to make it hierarchical
 		);
+		$args['public'] 			= ( $wcrb_disable_single_device == 'disable' ) ? false : true;
+		$args['publicly_queryable'] = ( $wcrb_disable_single_device == 'disable' ) ? false : true;
+
 		register_post_type( 'rep_devices', $args );
 	}
 	add_action( 'init', 'wc_repair_shop_devices_init');
@@ -742,7 +749,7 @@ add_action('wp_ajax_wcrb_delete_variation', 'wcrb_delete_variation_ajax');
 		}
 	endif;
 
-	add_action( 'init', 'wc_create_device_tax_type');
+	add_action( 'init', 'wc_create_device_tax_type' );
 	function wc_create_device_tax_type() {
 		$wc_device_type_label        = ( empty( get_option( 'wc_device_type_label' ) ) ) ? esc_html__( 'Device Type', 'computer-repair-shop' ) : get_option( 'wc_device_type_label' );
 		$wc_device_type_label_plural = ( empty( get_option( 'wc_device_type_label_plural' ) ) ) ? esc_html__( 'Device Type', 'computer-repair-shop' ) : get_option( 'wc_device_type_label_plural' );
@@ -949,7 +956,8 @@ add_action('wp_ajax_wcrb_delete_variation', 'wcrb_delete_variation_ajax');
 			?>
 			<script type="text/javascript">
 				jQuery(function($) {
-					var linksHtml = '<a id="doc_popup" href="<?php echo $target_link; ?>" class="add-new-h2"><?php echo esc_js( $label ); ?></a>';
+					var linksHtml = '<a id="doc_popup" href="<?php echo esc_url( $target_link ); ?>" class="add-new-h2"><?php echo esc_js( $label ); ?></a>';
+					linksHtml += '<a id="doc_popups" href="<?php echo esc_url( admin_url( 'admin.php?page=wcrb_manage_devices_services' ) ); ?>" class="add-new-h2">Devices & Services</a>';
 					
 					// Try multiple insertion points with proper fallbacks
 					var $headerEnd = $('hr.wp-header-end');

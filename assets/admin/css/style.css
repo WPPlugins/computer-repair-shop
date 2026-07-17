@@ -1165,6 +1165,10 @@ body.wp-admin textarea.select2-search__field {
 .select2-container {
 	max-width:100%;
 }
+#device_branddiv .tabs::before,
+#device_branddiv .tabs::after,
+#device_typediv .tabs::before,
+#device_typediv .tabs::after,
 #part_typediv .tabs::before,
 #part_typediv .tabs::after,
 #brand_typediv .tabs::before,
@@ -1173,6 +1177,8 @@ body.wp-admin textarea.select2-search__field {
 #service_typediv .tabs::after {
 	display:none;
 }
+#device_branddiv .tabs-panel,
+#device_typediv .tabs-panel,
 #part_typediv .tabs-panel,
 #brand_typediv .tabs-panel,
 #service_typediv .tabs-panel {
@@ -1745,4 +1751,86 @@ th.price_head {
 }
 .topmargin-fifteen {
 	margin-top:15px;
+}
+.padding-twentyfive {
+	padding:25px !important;
+}
+.topmargin-twentyfive {
+	margin-top:25px !important;
+}
+.padding-thirtyfive {
+	padding:35px !important;
+}
+.margin-0 {
+	margin:0px !important;
+}
+.margin-right-twenty {
+	margin-right:20px !important;
+}
+.padding-right-twenty {
+	padding-right:20px !important;
+}
+.service-group-header td {
+    background: #transparent;
+    font-weight: bold;
+    padding: 8px 10px;
+}
+.action-column .button, .action-column a.button {
+    margin: 0 2px;
+    vertical-align: middle;
+}
+.crs-repairs-sub-row {
+	background-color:#ededed;
+} 
+.crs-repairs-sub-row .repairs-inner {
+	width:80%;
+	margin:auto;
+	padding-bottom:25px;
+}
+.crs-repairs-sub-row .repairs-inner h4 {
+	margin-top:0px;
+	margin-bottom:0px;
+	text-align:center;
+}
+.service-group-header td {
+	background: #2c304d;
+}
+.service-group-header td h4 {
+	color:#FFF;
+}
+.crs-devices-table .editable-model-input { width:100%; max-width:200px; margin-bottom:0; }
+.crs-devices-table .action-column .button { margin: 0 2px; }
+.repairs-inner { background:#f9f9f9; padding:1rem; border-top:2px solid #ddd; }
+.crs-pagination { margin-top:10px; text-align:right; }
+.crs-pagination .page-numbers { display:inline-block; padding:4px 8px; background:#f1f1f1; margin:0 2px; border-radius:3px; }
+.crs-pagination .current { background:#2271b1; color:#fff; }
+.classic-link { color: #2271b1; text-decoration: underline; font-size: 11px; display: block; margin-top: 5px; }
+.crs-mgmt-header { background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); padding: 20px; margin-bottom: 25px; }
+.crs-mgmt-grid { display: flex; flex-wrap: wrap; gap: 15px; margin-top: 20px; border-top: 1px solid #eee; padding-top: 20px; }
+.crs-mgmt-card { flex: 1; min-width: 180px; background: #f9f9f9; padding: 15px; border-radius: 6px; border: 1px solid #e5e5e5; text-align: center; }
+.crs-mgmt-card label { display: block; margin-bottom: 12px; font-weight: 700; color: #333; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+.crs-mgmt-card .button-group { display: flex; gap: 5px; justify-content: center; margin-bottom: 10px; }
+.crs-mgmt-card .classic-link { display: block; font-size: 11px; color: #666; text-decoration: none; transition: color 0.2s; }
+.crs-mgmt-card .classic-link:hover { color: #2271b1; text-decoration: underline; }
+
+/* Save button animation */
+.crs-save-row.success-flash { background: #46b450 !important; border-color: #46b450 !important; }
+.modified { border: 1px solid #ffb900 !important; box-shadow: 0 0 5px rgba(255, 185, 0, 0.5); }
+.crs-shortcode-box { background: #f1f1f1; padding: 15px; border-radius: 4px; margin-bottom: 15px; border: 1px solid #ddd; }
+.crs-shortcode-box input { background: #fff !important; font-family: monospace; font-size: 12px; }
+.cell label select {
+	width:100%;
+	display:block;
+}
+.crs-mgmt-card a.classic-link {
+	background: #2271b1;
+    color: #FFF;
+    display: inline-block;
+    padding: 2px 20px;
+	margin-top:0px;
+	border-radius:4px;
+}
+.crs-mgmt-card a.classic-link:hover {
+	background: #063e70;
+	color: #FFF;
 }

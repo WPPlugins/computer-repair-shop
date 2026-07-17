@@ -362,7 +362,7 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                                                 'screen' => 'print-screen', 
                                                 'job_id' => sanitize_text_field( $_GET['job_id'] ), 
                                                 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 
-                                                'template' => 'print-invoice' 
+                                                'rbtemplate' => 'print-invoice' 
                                             ), 
                                         get_the_permalink( $_mainpage ) 
                                     );
@@ -376,7 +376,7 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                             'screen'         => 'print-screen',
                             'job_id'         => sanitize_text_field( $_GET['job_id'] ),
                             'data-security'  => wp_create_nonce( 'wcrb_nonce_printscreen' ),
-                            'template'       => 'print-invoice',
+                            'rbtemplate'       => 'print-invoice',
                         ),
                         $print_size_arg
                     ),
@@ -1650,7 +1650,7 @@ if ( ! function_exists( 'wc_print_thermal_invoice' ) ) :
                                                 'screen' => 'print-screen', 
                                                 'job_id' => sanitize_text_field( $_GET['job_id'] ), 
                                                 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 
-                                                'template' => 'print-invoice' 
+                                                'rbtemplate' => 'print-invoice' 
                                             ), 
                                         get_the_permalink( $_mainpage ) 
                                     );
@@ -1665,7 +1665,7 @@ if ( ! function_exists( 'wc_print_thermal_invoice' ) ) :
                             'screen'         => 'print-screen',
                             'job_id'         => sanitize_text_field( $_GET['job_id'] ),
                             'data-security'  => wp_create_nonce( 'wcrb_nonce_printscreen' ),
-                            'template'       => 'print-invoice',
+                            'rbtemplate'       => 'print-invoice',
                         ),
                         $print_size_arg
                     ),

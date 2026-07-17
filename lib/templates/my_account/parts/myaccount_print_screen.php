@@ -1,7 +1,7 @@
 <?php
     defined( 'ABSPATH' ) || exit;
 
-    if ( isset( $_GET['template'] ) && $_GET['template'] == 'print_label' ) {
+    if ( isset( $_GET['rbtemplate'] ) && $_GET['rbtemplate'] == 'print_label' ) {
         require_once MYACCOUNT_TEMP_DIR . 'parts/label_generator.php';
         exit;
     }
@@ -479,7 +479,7 @@ p.label_box {
         wc_cr_send_customer_update_email( $the_order_id );
         echo '<h2>' . esc_html__( 'Email have been sent to the customer.', 'computer-repair-shop' ) . '</h2>';
     }
-    if ( isset( $_GET['template'] ) && $_GET['template'] == 'print-invoice' ) {
+    if ( isset( $_GET['rbtemplate'] ) && $_GET['rbtemplate'] == 'print-invoice' ) {
         if ( isset( $_GET['print_size'] ) && $_GET['print_size'] == 'thermal_invoice' ) {
 			//Thermal Invoice to print.
 			$generatedHTML 	= wc_print_thermal_invoice( $the_order_id, 'print' );
@@ -495,7 +495,7 @@ p.label_box {
         echo wp_kses( $generatedHTML, $allowedHTML );
     }
 
-    if ( isset( $_GET['template'] ) && $_GET['template'] == 'customer_job' ) {
+    if ( isset( $_GET['rbtemplate'] ) && $_GET['rbtemplate'] == 'customer_job' ) {
         $the_order_id     = sanitize_text_field( $_GET["order_id"] );
 		$case_number      = get_post_meta( $the_order_id, '_case_number', true );
 		$curr_case_number = ( isset( $_GET["wc_case_number"] ) ) ? sanitize_text_field( $_GET["wc_case_number"] ) : "";
@@ -517,7 +517,7 @@ p.label_box {
                                             'screen'         => 'print-screen',
                                             'job_id'         => $the_order_id,
                                             'data-security'  => wp_create_nonce( 'wcrb_nonce_printscreen' ),
-                                            'template'       => 'print-invoice'
+                                            'rbtemplate'       => 'print-invoice'
                                         ), $permalink );
         
         $generatedHTML .= '<div class="aligncenter mt-25">

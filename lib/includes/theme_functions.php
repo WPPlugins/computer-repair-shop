@@ -1519,6 +1519,8 @@
 				}
 				$service_price 	= ( empty( $service_price ) ) ? get_post_meta( $post_id, "_cost", true ) : $service_price;
 				
+				$service_price = ( empty( $service_price ) || ! is_numeric( $service_price ) ) ? 0 : $service_price;
+
 				$content = "<tr class='item-row wc_service_row'>";
 				$content .= "<td class='wc_service_name'><a class='delme' href='#' title='Remove row'>X</a>";
 				$content .= $service_name."<input type='hidden' name='wc_service_id[]' value='".$post_id."' /><input type='hidden' name='wc_service_name[]' value='".$service_name."' /></td>";
@@ -4716,6 +4718,14 @@
 				'for' => array(),
 				'data-field' => array(),
 				'style' => array(),
+				'data-taxonomy' => array(),
+				'data-mode' => array(),
+				'data-target' => array(),
+				'data-name'       => array(),
+				'data-type-id'    => array(),
+				'data-type-name'  => array(),
+				'data-brand-id'   => array(),
+				'data-brand-name' => array(),
 			),
 			'fieldset' => array(
 				'class' => array(),
@@ -4747,8 +4757,8 @@
 			'thead' => array( 'class' => array(), 'id' => array() ),
 			'tbody' => array( 'class' => array(), 'id' => array() ),
 			'tr' => array( 'class' => array(), 'id' => array(), 'data-device-identifier' => array(), 'style' => array() ),
-			'th' => array( 'class' => array(), 'id' => array(), 'colspan' => array(), 'data-colname' => array(), 'data-label' => array() ),
-			'td' => array( 'class' => array(), 'id' => array(), 'colspan' => array(), 'data-colname' => array(), 'data-label' => array(), 'data-bs-toggle' => array(), 'data-bs-title' => array(), 'style' => array() ),
+			'th' => array( 'class' => array(), 'id' => array(), 'colspan' => array(), 'data-colname' => array(), 'data-label' => array(), 'width' => array(), 'style' => array() ),
+			'td' => array( 'class' => array(), 'id' => array(), 'colspan' => array(), 'data-colname' => array(), 'data-label' => array(), 'data-bs-toggle' => array(), 'data-bs-title' => array(), 'width' => array(), 'style' => array() ),
 			'img' => array( 'class' => array(), 'id' => array(), 'src' => array(), 'alt' => array() ),
 			'h1' => array( 'class' => array(), 'id' => array(), ),
 			'h2' => array( 'class' => array(), 'id' => array(), ),
@@ -4759,7 +4769,7 @@
 			'small' => array( 'class' => array(), 'id' => array(), ),
 			'ul' => array( 'class' => array(), 'id' => array(), 'data-accordion'	=> array(), 'data-multi-expand'	=> array(), 'data-allow-all-closed' => array(), ),
 			'ol' => array(), 'li' => array( 'class' => array(), 'id' => array(), 'data-accordion-item' => array(), ), 'p' => array( 'class' => array() ), 'br' => array(), 'em' => array(), 'em' => array(), 'hr' => array(), 'pre' => array(),
-			'strong' => array( 'class' => array(), 'title' => array() ), 
+			'strong' => array( 'class' => array(), 'title' => array(), 'id' => array() ), 
 			'span' => array( 'class' => array() ),
 			'br' => array(), 'hr' => array(), 'pre' => array(),
 			'style' => array( 'type' => array() ), 'head' => array(), 'body' => array(), 'html' => array(),
@@ -6004,3 +6014,31 @@
 			return ( empty( get_option( 'computer_repair_email' ) ) ) ? get_option( 'admin_email' ) : get_option( 'computer_repair_email' );
 		}
 	}
+
+	if ( ! function_exists( 'get_device_labels_array' ) ) {
+		function get_device_labels_array() {
+			$wc_note_label 				  = ( empty( get_option( 'wc_note_label' ) ) ) ? esc_html__( 'Note', 'computer-repair-shop' ) : get_option( 'wc_note_label' );
+			$wc_pin_code_label			  = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
+			$wc_device_label 			  = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
+			$wc_device_brand_label        = ( empty( get_option( 'wc_device_brand_label' ) ) ) ? esc_html__( 'Device Brand', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label' );
+			$wc_device_label_plural       = ( empty( get_option( 'wc_device_label_plural' ) ) ) ? esc_html__( 'Devices', 'computer-repair-shop' ) : get_option( 'wc_device_label_plural' );
+
+			$wc_device_type_label        = ( empty( get_option( 'wc_device_type_label' ) ) ) ? esc_html__( 'Device Type', 'computer-repair-shop' ) : get_option( 'wc_device_type_label' );
+			$wc_device_type_label_plural = ( empty( get_option( 'wc_device_type_label_plural' ) ) ) ? esc_html__( 'Device Type', 'computer-repair-shop' ) : get_option( 'wc_device_type_label_plural' );
+
+			$wc_device_brand_label_plural = ( empty( get_option( 'wc_device_brand_label_plural' ) ) ) ? esc_html__( 'Device Brands', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label_plural' );
+			$wc_device_id_imei_label      = ( empty( get_option( 'wc_device_id_imei_label' ) ) ) ? esc_html__( 'ID/IMEI', 'computer-repair-shop' ) : get_option( 'wc_device_id_imei_label' );
+			
+			return array(
+				'note' => $wc_note_label,
+				'pin_code' => $wc_pin_code_label,
+				'device' => $wc_device_label,
+				'device_brand' => $wc_device_brand_label,
+				'device_plural' => $wc_device_label_plural,
+				'device_type' => $wc_device_type_label,
+				'device_type_plural' => $wc_device_type_label_plural,
+				'device_brand_plural' => $wc_device_brand_label_plural,
+				'device_id_imei' => $wc_device_id_imei_label
+			);
+		}
+	}//End of get_device_labels_array Function
