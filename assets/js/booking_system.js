@@ -1321,10 +1321,19 @@
         // Service accordion
         $document.on('click', '.service-group-header', handleServiceGroupClick);
         
-        // Type selection
-        $document.on('click', '.category-card[wcrb_device_type_id]', handleTypeSelection);
+        // Type selection: only cards that have type ID but NO brand ID
+        $document.on('click', '.category-card[wcrb_device_type_id]:not([wcrb_device_brand_id])', handleTypeSelection);
+
+        // Back button – return to parent brand list
+        $document.on('click', '.wcrb-back-brand', function(e) {
+            e.preventDefault();
+            var typeId = $(this).attr('wcrb_device_type_id');
+            if (typeId) {
+                loadBrandsByType(typeId, 0); // parent_id = 0 → top‑level brands
+            }
+        });
         
-        // Brand selection
+        // Brand selection: any card that has a brand ID (includes brand cards, "View all", "Other")
         $document.on('click', '.category-card[wcrb_device_brand_id]', handleBrandSelection);
         
         // Device selection
@@ -1671,20 +1680,44 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
     function handleBrandSelection(e) {
         e.preventDefault();
 
-        
         const $this = $(this);
         const brandId = $this.attr('wcrb_device_brand_id');
         const typeId  = $this.attr('wcrb_device_type_id');
+        const hasChildren = $this.attr('data-has-children');
         const brandName = $this.find('.category-name').text().trim();
-       
-        wcrbBookingData.selectedBrand = {
-            id: brandId,
-            name: brandName
-        };
-        
+
+        // 1. Handle "Back" button
+        if ($this.hasClass('wcrb-back-brand')) {
+            loadBrandsByType(typeId, 0); // reload parent level
+            return;
+        }
+
+        // 2. Handle "View all devices" special card
+        if ($this.hasClass('wcrb-view-all-devices')) {
+            wcrbBookingData.selectedBrand = { id: brandId, name: brandName };
+            updateBookingSummary();
+            loadDevicesByTypeAndBrand(brandId, typeId);
+            $('.sectiontypes[data-section="types"]').hide();
+            $('.sectiontypes[data-section="brands"]').hide();
+            $('.devices-section[data-section="devices"]').show();
+            updateProgressBar('devices');
+            return;
+        }
+
+        // 3. Normal brand selection
+        wcrbBookingData.selectedBrand = { id: brandId, name: brandName };
         updateBookingSummary();
-        
+
+        // If brand has children → drill down
+        if (hasChildren === 'yes') {
+            loadBrandsByType(typeId, brandId, brandName);
+            // Stay on brands section, but now showing sub‑brands
+            return;
+        }
+
+        // No children → load devices directly
         if (brandId === 'brand_other' || brandId === 'type_other') {
+            // Handle "Other" as before
             const uniqueId = 'device_' + Date.now();
             const deviceData = {
                 id: 'other',
@@ -1695,9 +1728,7 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                 typeId: typeId,
                 brandId: brandId
             };
-            
             loadDeviceFieldsForOther(brandId, typeId, deviceData);
-            return;
         } else {
             loadDevicesByTypeAndBrand(brandId, typeId);
             $('.sectiontypes[data-section="types"]').hide();
@@ -1875,16 +1906,18 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
         }
     }
     
-    function loadBrandsByType(typeId) {
+    function loadBrandsByType(typeId, parentId = 0, parentName = '') {
         if (typeof wcrb_ajax === 'undefined') return;
         
         $.ajax({
             url: wcrb_ajax.ajax_url,
             type: 'POST',
             data: {
-                action: wcrb_ajax.ajax_action_filter_brands,
+                action: 'wcrb_filter_brands_by_type',
                 nonce: wcrb_ajax.booking_nonce,
-                device_type_id: typeId
+                device_type_id: typeId,
+                parent_id: parentId,
+                parent_name: parentName
             },
             beforeSend: function() {
                 $('.sectiontypes[data-section="brands"] .categories-grid').html('<div class="loading-spinner"></div>');
@@ -1893,9 +1926,9 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                 if (response.success) {
                     $('.sectiontypes[data-section="brands"] .categories-grid').remove();
                     $('.sectiontypes[data-section="brands"] .section-header').after(response.data.html);
-
+                    // Re-bind click events for the new cards
+                    // The existing event listeners using delegation should work.
                     select_default_brand_type_device();
-                    
                     scrolltothewrapper();
                 }
             }
@@ -1919,7 +1952,7 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
             },
             beforeSend: function() {
                 $('.devices-section[data-section="devices"]').show();
-                $('.devices-section[data-section="devices"] .categories-grid').html('<div class="loading-spinner"></div>');
+                $('.devices-section[data-section="devices"] .devicesrows').html('<div class="loading-spinner"></div>');
             },
             success: function(response) {
                 if (response.success) {
@@ -2422,21 +2455,17 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
         
         if (selectedDate.length && selectedTime.length) {
             const dateStr = selectedDate.data('date');
-            const dayName = selectedDate.data('day');
-            const timeStr = selectedTime.data('time');
+            const timeStr = selectedTime.text(); // Use the display text (e.g., 10:00 AM)
             
-            // FIX: Parse date in local timezone to avoid UTC offset issues
+            // Use the text from the date slide directly for the day name to respect translation
+            const dayNameTranslated = selectedDate.find('.dayOfWeek').text();
+            const dayNum = selectedDate.find('.num').text();
+
+            // Format Date nicely
             const dateParts = dateStr.split('-');
-            // Create date using local timezone
-            const parsedDate = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
-            
-            // Format as YYYY/MM/DD for display
-            const year = parsedDate.getFullYear();
-            const month = String(parsedDate.getMonth() + 1).padStart(2, '0');
-            const day = String(parsedDate.getDate()).padStart(2, '0');
-            const formattedDate = `${year}/${month}/${day}`;
-            
-            const dayFormatted = dayName.charAt(0).toUpperCase() + dayName.slice(1);
+            const year = dateParts[0];
+            const month = dateParts[1];
+            const formattedDate = `${dayNum}/${month}/${year}`;
             
             const $summaryItems = $('.summary-items');
             $summaryItems.find('.datetime-summary-item').remove();
@@ -2445,7 +2474,7 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                 <div class="datetime-summary-item">
                     <div class="datetime-summary-heading">${wcrb_i18n.schedule}</div>
                     <div class="datetime-summary-details">
-                        <div><strong>${wcrb_i18n.date_label}</strong> ${dayFormatted}, ${formattedDate}</div>
+                        <div><strong>${wcrb_i18n.date_label}</strong> ${dayNameTranslated}, ${formattedDate}</div>
                         <div><strong>${wcrb_i18n.time_label}</strong> ${timeStr}</div>
                     </div>
                 </div>

@@ -166,13 +166,8 @@ if ( ! function_exists( 'wcrb_booking_system' ) ) {
 
         //Check if we should load brands (only if types not loaded)
         if ( $_loadtypes != 'YES' && $_hidebrands != 'YES' ) {
-            $_brandscount = count( get_terms( array(
-                'taxonomy'   => 'device_brand',
-                'hide_empty' => true,
-                'fields'     => 'ids',
-            ) ) );
-            
-            // FIXED: Changed > 1 to >= 1
+            $brands_for_count = wcrb_filter_brands_by_device_types( '', 0 );
+            $_brandscount = count( $brands_for_count );
             if ( $_brandscount >= 1 ) {
                 $_loadbrands = 'YES';
             }
@@ -356,26 +351,21 @@ if ( ! function_exists( 'wcrb_booking_system' ) ) {
             $_thetypes .= '</div><!-- Device Categories ends /-->';
         }
         
-        // Load brands if needed (and types not loaded)
         if ( $_loadbrands == 'YES' && $_loadtypes != 'YES' ) {
-            $wcrb_type = 'rep_devices';
-            $wcrb_tax = 'device_brand';
-            if ( wcrb_use_woo_as_devices() == 'YES' ) {
-                $wcrb_type = 'product';
-                $wcrb_tax = 'product_cat';
-            }
-            $taxonomies = get_terms( array(
-                'taxonomy'   => $wcrb_tax,
-                'hide_empty' => true
-            ) );
-            
-            $_arguments = array( 'default_brand' => $defaultBrand, 'booking_type' => 'ungrouped', 'visibility' => 'visible', 'loading' => 'brand' );
+            $taxonomies = wcrb_filter_brands_by_device_types( '', 0 );
+            $_arguments = array( 
+                'default_brand' => $defaultBrand, 
+                'booking_type' => 'ungrouped', 
+                'visibility' => 'visible', 
+                'loading' => 'brand',
+                'include_children_check' => true   // <-- ADD THIS
+            );
             $_thebrands = '<div class="rb-categories sectiontypes" data-section="brands">';
-            $_thebrands .= '<div class="section-header sectionheader">
-                            <p>'. esc_html__( 'Select a', 'computer-repair-shop' ) .' <strong>'. esc_html( $_device_brand_label ) .'</strong></p>
-                        </div>';
+            $_thebrands .= '<div class="section-header sectionheader">';
+            $_thebrands .= '<p>'. esc_html__( 'Select a', 'computer-repair-shop' ) .' <strong>'. esc_html( $_device_brand_label ) .'</strong></p>';
+            $_thebrands .= '</div>';
             $_thebrands .= wcrb_booking_system_return_taxnomies( $taxonomies, $_arguments );
-            $_thebrands .= '</div><!-- Device Categories ends /-->';
+            $_thebrands .= '</div>';
         }
         
         // Load devices if needed
@@ -1150,95 +1140,107 @@ endif;
 
 if ( ! function_exists( 'wcrb_booking_system_return_taxnomies' ) ) : 
     function wcrb_booking_system_return_taxnomies( $taxonomies, $_arguments ) {
-        if ( ! empty( $taxonomies ) ) :
-            $selected = '';
-            $defaultBrand = isset( $_arguments['default_brand'] ) ? $_arguments['default_brand'] : '';
-            $loadtype     = isset( $_arguments['loading'] ) ? $_arguments['loading'] : 'brand';
-            $post_type    = isset( $_arguments['post_type'] ) ? $_arguments['post_type'] : 'rep_devices'; // Default to rep_devices
-            
-            // Get taxonomy name from the first term
-            $taxonomy_name = $taxonomies[0]->taxonomy;
-            
-            // Pre-calculate counts for all terms to avoid multiple queries
-            $term_counts = array();
-            foreach ( $taxonomies as $category ) {
-                $count = wp_count_posts_by_term( $category->term_id, $taxonomy_name, $post_type );
-                $term_counts[$category->term_id] = $count;
+        if ( empty( $taxonomies ) ) {
+            return '';
+        }
+
+        $selected = '';
+        $defaultBrand = isset( $_arguments['default_brand'] ) ? $_arguments['default_brand'] : '';
+        $loadtype     = isset( $_arguments['loading'] ) ? $_arguments['loading'] : 'brand';
+        $post_type    = isset( $_arguments['post_type'] ) ? $_arguments['post_type'] : 'rep_devices';
+        $include_children_check = isset( $_arguments['include_children_check'] ) && $_arguments['include_children_check'] === true;
+
+        // Get taxonomy name from the first term
+        $taxonomy_name = $taxonomies[0]->taxonomy;
+
+        // Pre-calculate counts for all terms to avoid multiple queries
+        $term_counts = array();
+        foreach ( $taxonomies as $category ) {
+            $count = wp_count_posts_by_term( $category->term_id, $taxonomy_name, $post_type );
+            $term_counts[$category->term_id] = $count;
+        }
+
+        $output = '<div class="categories-grid">';
+
+        foreach ( $taxonomies as $category ) {
+            $term_meta = get_option( "taxonomy_$category->term_id" );
+            $hidefrom = isset( $term_meta['wcrb_disable_in_booking'] ) ? $term_meta['wcrb_disable_in_booking'] : '';
+
+            if ( $hidefrom == 'yes' ) {
+                continue;
             }
-            
-            $output = '<div class="categories-grid">';
-            
-            foreach( $taxonomies as $category ) {
-                $term_meta = get_option( "taxonomy_$category->term_id" );
-                $hidefrom = isset( $term_meta['wcrb_disable_in_booking'] ) ? $term_meta['wcrb_disable_in_booking'] : '';
-                
-                if ( $hidefrom != 'yes' ) {
-                    $selected = ( $category->term_id == $defaultBrand ) ? 'selected' : '';
-                    $data_attrs = '';
-                    
-                    // Set data attributes based on booking type
-                    if ( $loadtype == 'type' ) {
-                        $data_attrs = 'wcrb_device_type_id="' . esc_attr( $category->term_id ) . '"';
-                    } else {
-                        $data_attrs = 'wcrb_device_brand_id="' . esc_attr( $category->term_id ) . '"';
-                    }
-                    
-                    // Get category count (models) - count of rep_devices posts
-                    $count = isset( $term_counts[$category->term_id] ) ? $term_counts[$category->term_id] : 0;
-                    $count_text = $count . '+ models';
-                    
-                    // Get category icon (SVG or image)
-                    $image_id = get_term_meta( $category->term_id, 'image_id', true );
-                    $icon_html = '';
-                    
-                    if ( ! empty( $image_id ) ) {
-                        // If there's an image, use it as background or img tag
-                        $image_url = wp_get_attachment_image_url( $image_id, 'full' );
-                        $icon_html = '<div class="category-icon" style="background-image: url(\'' . esc_url( $image_url ) . '\');"></div>';
-                    } else {
-                        // Default SVG icon
-                        $icon_html = '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 6.75a5.25 5.25 0 016.775-5.025.75.75 0 01.313 1.248l-3.32 3.319c.063.475.276.934.641 1.299.365.365.824.578 1.3.64l3.318-3.319a.75.75 0 011.248.313 5.25 5.25 0 01-5.472 6.756c-1.018-.086-1.87.1-2.309.634L7.344 21.3A3.298 3.298 0 112.7 16.657l8.684-7.151c.533-.44.72-1.291.634-2.309A5.342 5.342 0 0112 6.75zM4.117 19.125a.75.75 0 01.75-.75h.008a.75.75 0 01.75.75v.008a.75.75 0 01-.75.75h-.008a.75.75 0 01-.75-.75v-.008z" clip-rule="evenodd" /></svg></div>';
-                    }
-                    
-                    $_extra_classes = ( $loadtype == 'type' ) ? 'type-category-card' : 'brand-category-card';
 
-                    // Build the category card
-                    $output .= '<a href="#" class="'. esc_attr( $_extra_classes ) .' category-card ' . esc_attr( $selected ) . '" ' . $data_attrs . ' title="' . esc_attr( $category->name ) . '">';
-                    $output .= $icon_html;
-                    $output .= '<div class="category-name">' . esc_html( $category->name ) . '</div>';
+            $selected = ( $category->term_id == $defaultBrand ) ? 'selected' : '';
+            $data_attrs = '';
 
-                    $output .= ( $loadtype == 'brand' ) ? '<div class="category-count">' . esc_html( $count_text ) . '</div>' : '';
-                    $output .= '</a>';
+            // Set data attributes based on booking type
+            if ( $loadtype == 'type' ) {
+                $data_attrs = 'wcrb_device_type_id="' . esc_attr( $category->term_id ) . '"';
+            } else {
+                // Brand card
+                $data_attrs = 'wcrb_device_brand_id="' . esc_attr( $category->term_id ) . '"';
+
+                // ★ NEW: Add data-has-children if requested
+                if ( $include_children_check ) {
+                    // Check if this brand has any child brand that has devices (recursive)
+                    $children_with_devices = wcrb_filter_brands_by_device_types( '', $category->term_id );
+                    $has_children = ! empty( $children_with_devices ) ? 'yes' : 'no';
+                    $data_attrs .= ' data-has-children="' . $has_children . '"';
                 }
             }
-            
-            // Add "Other" category if enabled
-            $wcrb_turn_off_other_device_brands = get_option( 'wcrb_turn_off_other_device_brands' );
-            $wcrb_turn_off_other_device_brands = ( isset( $_arguments['hideother'] ) && $_arguments['hideother'] == 'YES' ) ? 'on' : $wcrb_turn_off_other_device_brands;
 
-            if ( $wcrb_turn_off_other_device_brands != 'on' ) {
-                $data_attrs = '';
-                if ( $loadtype == 'type' ) {
-                    $data_attrs = 'wcrb_device_type_id="type_other"';
-                    $_device_brand_label = ( empty( get_option( 'wc_device_type_label' ) ) ) ? esc_html__( 'Device Type', 'computer-repair-shop' ) : get_option( 'wc_device_type_label' );
-                } else {
-                    $data_attrs = 'wcrb_device_brand_id="brand_other"';
-                    $_device_brand_label       = ( empty( get_option( 'wc_device_brand_label' ) ) ) ? esc_html__( 'Device Brand', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label' );
-                }
-                
-                $output .= '<a href="#" class="category-card wcrb-other-color" ' . $data_attrs . ' title="' . esc_attr__( 'Other', 'computer-repair-shop' ) . '">';
-                //$output .= '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 3.75a.75.75 0 01.75.75v6.75h6.75a.75.75 0 010 1.5h-6.75v6.75a.75.75 0 01-1.5 0v-6.75H4.5a.75.75 0 010-1.5h6.75V4.5a.75.75 0 01.75-.75z" clip-rule="evenodd"/></svg></div>';
-                $output .= '<div class="category-name">' . sprintf( esc_html__( 'Other %s', 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
-                $output .= '<div class="category-count">' . sprintf( esc_html__( "Can't find your %s? Click here to add it.", 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
-                $output .= '</a>';
+            // Get category count (models) - count of rep_devices posts
+            $count = isset( $term_counts[ $category->term_id ] ) ? $term_counts[ $category->term_id ] : 0;
+            $count_text = $count . '+ models';
+
+            // Get category icon (SVG or image)
+            $image_id = get_term_meta( $category->term_id, 'image_id', true );
+            $icon_html = '';
+
+            if ( ! empty( $image_id ) ) {
+                $image_url = wp_get_attachment_image_url( $image_id, 'full' );
+                $icon_html = '<div class="category-icon" style="background-image: url(\'' . esc_url( $image_url ) . '\');"></div>';
+            } else {
+                // Default SVG icon
+                $icon_html = '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 6.75a5.25 5.25 0 016.775-5.025.75.75 0 01.313 1.248l-3.32 3.319c.063.475.276.934.641 1.299.365.365.824.578 1.3.64l3.318-3.319a.75.75 0 011.248.313 5.25 5.25 0 01-5.472 6.756c-1.018-.086-1.87.1-2.309.634L7.344 21.3A3.298 3.298 0 112.7 16.657l8.684-7.151c.533-.44.72-1.291.634-2.309A5.342 5.342 0 0112 6.75zM4.117 19.125a.75.75 0 01.75-.75h.008a.75.75 0 01.75.75v.008a.75.75 0 01-.75.75h-.008a.75.75 0 01-.75-.75v-.008z" clip-rule="evenodd" /></svg></div>';
             }
-            
-            $output .= '</div><!-- Categories Grid ends -->';
-            
-            return $output;
-        endif;
-        
-        return '';
+
+            $_extra_classes = ( $loadtype == 'type' ) ? 'type-category-card' : 'brand-category-card';
+
+            // Build the category card
+            $output .= '<a href="#" class="' . esc_attr( $_extra_classes ) . ' category-card ' . esc_attr( $selected ) . '" ' . $data_attrs . ' title="' . esc_attr( $category->name ) . '">';
+            $output .= $icon_html;
+            $output .= '<div class="category-name">' . esc_html( $category->name ) . '</div>';
+
+            if ( $loadtype == 'brand' ) {
+                $output .= '<div class="category-count">' . esc_html( $count_text ) . '</div>';
+            }
+            $output .= '</a>';
+        }
+
+        // Add "Other" category if enabled
+        $wcrb_turn_off_other_device_brands = get_option( 'wcrb_turn_off_other_device_brands' );
+        $wcrb_turn_off_other_device_brands = ( isset( $_arguments['hideother'] ) && $_arguments['hideother'] == 'YES' ) ? 'on' : $wcrb_turn_off_other_device_brands;
+
+        if ( $wcrb_turn_off_other_device_brands != 'on' ) {
+            $data_attrs = '';
+            if ( $loadtype == 'type' ) {
+                $data_attrs = 'wcrb_device_type_id="type_other"';
+                $_device_brand_label = ( empty( get_option( 'wc_device_type_label' ) ) ) ? esc_html__( 'Device Type', 'computer-repair-shop' ) : get_option( 'wc_device_type_label' );
+            } else {
+                $data_attrs = 'wcrb_device_brand_id="brand_other"';
+                $_device_brand_label = ( empty( get_option( 'wc_device_brand_label' ) ) ) ? esc_html__( 'Device Brand', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label' );
+            }
+
+            $output .= '<a href="#" class="category-card wcrb-other-color" ' . $data_attrs . ' title="' . esc_attr__( 'Other', 'computer-repair-shop' ) . '">';
+            $output .= '<div class="category-name">' . sprintf( esc_html__( 'Other %s', 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
+            $output .= '<div class="category-count">' . sprintf( esc_html__( "Can't find your %s? Click here to add it.", 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
+            $output .= '</a>';
+        }
+
+        $output .= '</div><!-- Categories Grid ends -->';
+
+        return $output;
     }
 endif;
 
@@ -1757,57 +1759,98 @@ if ( ! function_exists( 'wcrb_render_service_card' ) ) :
 endif;
 
 if ( ! function_exists( 'wcrb_filter_brands_by_device_types' ) ) : 
-    function wcrb_filter_brands_by_device_types( $selected_device_type = '' ) {
-        if ( empty( $selected_device_type ) ) {
-            // Return all brands if no type selected
-            return get_terms( array(
-                'taxonomy'   => 'device_brand',
-                'hide_empty' => true,
-                'orderby'    => 'name',
-                'order'      => 'ASC'
-            ) );
-        }
-        
-        // Get devices with the selected type
-        $device_ids = get_posts( array(
-            'post_type'      => 'rep_devices',
-            'posts_per_page' => -1,
-            'fields'         => 'ids',
-            'tax_query'      => array(
-                array(
-                    'taxonomy' => 'device_type',
-                    'field'    => 'term_id',
-                    'terms'    => $selected_device_type,
-                )
-            ),
-            'meta_query' => array(
-                array(
-                    'relation' => 'OR',
-                    array(
-                        'key'     => '_disable_in_booking_form',
-                        'compare' => 'NOT EXISTS'
-                    ),
-                    array(
-                        'key'     => '_disable_in_booking_form',
-                        'value'   => 'yes',
-                        'compare' => '!='
-                    )
-                )
-            )
-        ) );
-        
-        if ( empty( $device_ids ) ) {
-            return array();
-        }
-        
-        // Get brands from those devices
-        $brands = wp_get_object_terms( $device_ids, 'device_brand', array(
-            'hide_empty' => true,
+    function wcrb_filter_brands_by_device_types( $selected_device_type = '', $parent_id = 0 ) {
+        // 1. Get all brands at the specified parent level
+        $args = array(
+            'taxonomy'   => 'device_brand',
+            'parent'     => $parent_id,
+            'hide_empty' => false,
             'orderby'    => 'name',
             'order'      => 'ASC'
-        ) );
-        
-        return ! is_wp_error( $brands ) ? $brands : array();
+        );
+        $all_brands = get_terms( $args );
+        if ( is_wp_error( $all_brands ) || empty( $all_brands ) ) {
+            return array();
+        }
+
+        $filtered = array();
+        foreach ( $all_brands as $brand ) {
+            // Skip if disabled in booking
+            $term_meta = get_option( "taxonomy_{$brand->term_id}" );
+            if ( isset( $term_meta['wcrb_disable_in_booking'] ) && $term_meta['wcrb_disable_in_booking'] == 'yes' ) {
+                continue;
+            }
+
+            // Check if this brand (or its children) has devices
+            $has_devices = false;
+
+            // 2a. Check if brand itself has devices
+            $device_count = wp_count_posts_by_term( $brand->term_id, 'device_brand', 'rep_devices' );
+            if ( $device_count > 0 ) {
+                $has_devices = true;
+            }
+
+            // 2b. If not, check its children recursively
+            if ( ! $has_devices ) {
+                $child_brands = get_terms( array(
+                    'taxonomy'   => 'device_brand',
+                    'parent'     => $brand->term_id,
+                    'hide_empty' => false,
+                    'fields'     => 'ids'
+                ) );
+                if ( ! empty( $child_brands ) ) {
+                    foreach ( $child_brands as $child_id ) {
+                        $child_count = wp_count_posts_by_term( $child_id, 'device_brand', 'rep_devices' );
+                        if ( $child_count > 0 ) {
+                            $has_devices = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // 3. If type filter is applied, also check that type
+            if ( $has_devices && ! empty( $selected_device_type ) ) {
+                // Check if any device of this brand (or children) has the selected type
+                $brand_ids = array( $brand->term_id );
+                $children = get_term_children( $brand->term_id, 'device_brand' );
+                if ( ! is_wp_error( $children ) && ! empty( $children ) ) {
+                    $brand_ids = array_merge( $brand_ids, $children );
+                }
+
+                $type_query = new WP_Query( array(
+                    'post_type'      => 'rep_devices',
+                    'posts_per_page' => 1,
+                    'fields'         => 'ids',
+                    'tax_query'      => array(
+                        'relation' => 'AND',
+                        array(
+                            'taxonomy' => 'device_brand',
+                            'field'    => 'term_id',
+                            'terms'    => $brand_ids,
+                            'operator' => 'IN'
+                        ),
+                        array(
+                            'taxonomy' => 'device_type',
+                            'field'    => 'term_id',
+                            'terms'    => $selected_device_type
+                        )
+                    ),
+                    'meta_query' => array(
+                        'relation' => 'OR',
+                        array( 'key' => '_disable_in_booking_form', 'compare' => 'NOT EXISTS' ),
+                        array( 'key' => '_disable_in_booking_form', 'value' => 'yes', 'compare' => '!=' )
+                    )
+                ) );
+                $has_devices = $type_query->have_posts();
+                wp_reset_postdata();
+            }
+
+            if ( $has_devices ) {
+                $filtered[] = $brand;
+            }
+        }
+        return $filtered;
     }
 endif;
 
@@ -1816,71 +1859,100 @@ if ( ! function_exists( 'wcrb_ajax_filter_brands_by_type' ) ) :
     add_action('wp_ajax_nopriv_wcrb_filter_brands_by_type', 'wcrb_ajax_filter_brands_by_type');
 
     function wcrb_ajax_filter_brands_by_type() {
-        // Verify nonce
         check_ajax_referer( 'wcrb_booking_nonce', 'nonce' );
         
         $device_type_id = isset( $_POST['device_type_id'] ) ? intval( $_POST['device_type_id'] ) : 0;
+        $parent_id      = isset( $_POST['parent_id'] ) ? intval( $_POST['parent_id'] ) : 0;
+        $parent_name    = isset( $_POST['parent_name'] ) ? sanitize_text_field( $_POST['parent_name'] ) : '';
+
+        // Get filtered brands at this parent level
+        $brands = wcrb_filter_brands_by_device_types( $device_type_id, $parent_id );
         
-        // Get filtered brands
-        $brands = wcrb_filter_brands_by_device_types( $device_type_id );
-        
-        // Generate HTML
         $html = '';
         if ( ! empty( $brands ) && ! is_wp_error( $brands ) ) {
             $html .= '<div class="categories-grid">';
             
-            foreach ( $brands as $brand ) {
-                // Check if brand is disabled
-                $term_meta = get_option( "taxonomy_$brand->term_id" );
-                $hidefrom = isset( $term_meta['wcrb_disable_in_booking'] ) ? $term_meta['wcrb_disable_in_booking'] : '';
-                
-                if ( $hidefrom == 'yes' ) {
-                    continue;
+            // 1. Add "Back" button if we are in a drill‑down (parent_id != 0)
+            if ( $parent_id > 0 ) {
+                $html .= '<a href="#" class="category-card wcrb-back-brand" wcrb_device_type_id="'. esc_attr( $device_type_id ) .'" title="' . esc_attr__( 'Back', 'computer-repair-shop' ) . '">';
+                $html .= '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></div>';
+                $html .= '<div class="category-name">' . esc_html__( 'Go Back', 'computer-repair-shop' ) . '</div>';
+                $html .= '</a>';
+            }
+
+            // 2. Add "View all devices" option for the parent brand (if we are in drill‑down)
+            if ( $parent_id > 0 ) {
+                // Check if the parent itself has devices (directly)
+                $parent_has_devices = wcrb_filter_brands_by_device_types( $device_type_id, $parent_id );
+                // Actually we already have $brands, but we need to know if parent has direct devices.
+                // We'll just add the card unconditionally, it will load devices for the parent.
+                $parent_term = get_term( $parent_id, 'device_brand' );
+                if ( $parent_term && ! is_wp_error( $parent_term ) ) {
+                    $html .= '<a href="#" class="category-card wcrb-view-all-devices" 
+                                wcrb_device_type_id="'. esc_attr( $device_type_id ) .'" 
+                                wcrb_device_brand_id="'. esc_attr( $parent_id ) .'"
+                                title="' . esc_attr__( 'View all under this brand', 'computer-repair-shop' ) . '">';
+                    $html .= '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 6.75a5.25 5.25 0 016.775-5.025.75.75 0 01.313 1.248l-3.32 3.319c.063.475.276.934.641 1.299.365.365.824.578 1.3.64l3.318-3.319a.75.75 0 011.248.313 5.25 5.25 0 01-5.472 6.756c-1.018-.086-1.87.1-2.309.634L7.344 21.3A3.298 3.298 0 112.7 16.657l8.684-7.151c.533-.44.72-1.291.634-2.309A5.342 5.342 0 0112 6.75zM4.117 19.125a.75.75 0 01.75-.75h.008a.75.75 0 01.75.75v.008a.75.75 0 01-.75.75h-.008a.75.75 0 01-.75-.75v-.008z" clip-rule="evenodd" /></svg></div>';
+                    $device_label = get_option( 'wc_device_label_plural', esc_html__( 'Devices', 'computer-repair-shop' ) );
+                    $html .= '<div class="category-name">' . sprintf( esc_html__( 'All %s %s', 'computer-repair-shop' ), $parent_term->name, $device_label ) . '</div>';
+                    $html .= '<div class="category-count">' . esc_html__( 'View all', 'computer-repair-shop' ) . '</div>';
+                    $html .= '</a>';
                 }
-                
-                // Get brand count
+            }
+
+            // 3. Loop through brands and build cards
+            foreach ( $brands as $brand ) {
+                // Check if this brand has children that also have devices
+                $children_has_devices = wcrb_filter_brands_by_device_types( $device_type_id, $brand->term_id );
+                $has_children = ! empty( $children_has_devices ) ? 'yes' : 'no';
+
+                // Get count of devices for this brand (direct only, for display)
                 $count = wp_count_posts_by_term( $brand->term_id, 'device_brand', 'rep_devices' );
                 $count_text = $count . '+ models';
-                
-                // Get brand icon
+
+                // Icon
                 $image_id = get_term_meta( $brand->term_id, 'image_id', true );
                 $icon_html = '';
-                
                 if ( ! empty( $image_id ) ) {
                     $image_url = wp_get_attachment_image_url( $image_id, 'full' );
                     $icon_html = '<div class="category-icon" style="background-image: url(\'' . esc_url( $image_url ) . '\');"></div>';
                 } else {
                     $icon_html = '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 6.75a5.25 5.25 0 016.775-5.025.75.75 0 01.313 1.248l-3.32 3.319c.063.475.276.934.641 1.299.365.365.824.578 1.3.64l3.318-3.319a.75.75 0 011.248.313 5.25 5.25 0 01-5.472 6.756c-1.018-.086-1.87.1-2.309.634L7.344 21.3A3.298 3.298 0 112.7 16.657l8.684-7.151c.533-.44.72-1.291.634-2.309A5.342 5.342 0 0112 6.75zM4.117 19.125a.75.75 0 01.75-.75h.008a.75.75 0 01.75.75v.008a.75.75 0 01-.75.75h-.008a.75.75 0 01-.75-.75v-.008z" clip-rule="evenodd" /></svg></div>';
                 }
-                
-                $html .= '<a href="#" class="brand-category-card category-card" wcrb_device_type_id="'. esc_attr( $device_type_id ) .'" wcrb_device_brand_id="' . esc_attr( $brand->term_id ) . '" title="' . esc_attr( $brand->name ) . '">';
+
+                $html .= '<a href="#" class="brand-category-card category-card" 
+                            data-has-children="'. $has_children .'"
+                            wcrb_device_type_id="'. esc_attr( $device_type_id ) .'" 
+                            wcrb_device_brand_id="' . esc_attr( $brand->term_id ) . '" 
+                            title="' . esc_attr( $brand->name ) . '">';
                 $html .= $icon_html;
                 $html .= '<div class="category-name">' . esc_html( $brand->name ) . '</div>';
                 $html .= '<div class="category-count">' . esc_html( $count_text ) . '</div>';
                 $html .= '</a>';
             }
-            
-            // Add "Other" category if enabled
-            $wcrb_turn_off_other_device_brands = get_option( 'wcrb_turn_off_other_device_brands' );
-            if ( $wcrb_turn_off_other_device_brands != 'on' ) {
-                $_device_brand_label       = ( empty( get_option( 'wc_device_brand_label' ) ) ) ? esc_html__( 'Device Brand', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label' );
 
-                $html .= '<a href="#" class="category-card wcrb-other-color" wcrb_device_type_id="'. esc_attr( $device_type_id ) .'" wcrb_device_brand_id="brand_other" title="' . esc_attr__( 'Other', 'computer-repair-shop' ) . '">';
-                $html .= '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 3.75a.75.75 0 01.75.75v6.75h6.75a.75.75 0 010 1.5h-6.75v6.75a.75.75 0 01-1.5 0v-6.75H4.5a.75.75 0 010-1.5h6.75V4.5a.75.75 0 01.75-.75z" clip-rule="evenodd"/></svg></div>';
-                $html .= '<div class="category-name">' . sprintf( esc_html__( 'Other %s', 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
-                $html .= '<div class="category-count text-center">' . sprintf( esc_html__( "Can't find your %s? Click here to add it.", 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
-                $html .= '</a>';
+            // 4. "Other" category only when parent_id == 0 (top level)
+            if ( $parent_id == 0 ) {
+                $wcrb_turn_off_other_device_brands = get_option( 'wcrb_turn_off_other_device_brands' );
+                if ( $wcrb_turn_off_other_device_brands != 'on' ) {
+                    $_device_brand_label = ( empty( get_option( 'wc_device_brand_label' ) ) ) ? esc_html__( 'Device Brand', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label' );
+                    $html .= '<a href="#" class="category-card wcrb-other-color" 
+                                wcrb_device_type_id="'. esc_attr( $device_type_id ) .'" 
+                                wcrb_device_brand_id="brand_other" 
+                                title="' . esc_attr__( 'Other', 'computer-repair-shop' ) . '">';
+                    $html .= '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 3.75a.75.75 0 01.75.75v6.75h6.75a.75.75 0 010 1.5h-6.75v6.75a.75.75 0 01-1.5 0v-6.75H4.5a.75.75 0 010-1.5h6.75V4.5a.75.75 0 01.75-.75z" clip-rule="evenodd"/></svg></div>';
+                    $html .= '<div class="category-name">' . sprintf( esc_html__( 'Other %s', 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
+                    $html .= '<div class="category-count">' . sprintf( esc_html__( "Can't find your %s? Click here to add it.", 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
+                    $html .= '</a>';
+                }
             }
-            
-            $html .= '</div>';
+
+            $html .= '</div>'; // end categories-grid
         } else {
             $html = '<div class="no-brands-message">' . esc_html__( 'No brands found for this device type.', 'computer-repair-shop' ) . '</div>';
         }
         
-        wp_send_json_success( array(
-            'html' => $html,
-            'count' => is_array( $brands ) ? count( $brands ) : 0
-        ) );
+        wp_send_json_success( array( 'html' => $html ) );
     }
 endif;
 
@@ -2584,19 +2656,30 @@ if ( ! function_exists( 'wcrb_generate_datetime_section' ) ) :
         // Get time slot settings
         $slot_duration     = get_option( 'wcrb_time_slot_duration', '30' );
         $buffer_time       = get_option( 'wcrb_buffer_time', '30' );
-        $booking_lead_time = get_option( 'wcrb_booking_lead_time', '24' );
+        $booking_lead_time = get_option( 'wcrb_booking_lead_time', '3' );
 
         // FIX: Validate booking_lead_time to ensure it's a number
         if ( ! is_numeric( $booking_lead_time ) ) {
-            $booking_lead_time = 24;
+            $booking_lead_time = 4;
         }
         
-        // Calculate lead days - ensure it's a valid number and at least 0
-        // Convert hours to days, but ensure we get whole days for the loop
+        // Calculate lead hours
         $lead_hours = intval( $booking_lead_time );
-        $lead_days = ceil( $lead_hours / 24 ); // Round up to ensure we don't show dates before lead time
-        
-        // Ensure minimum of 0
+
+        // Get the current time and the earliest possible booking time
+        $now = new DateTime();
+        $earliest_possible = clone $now;
+        $earliest_possible->modify("+{$lead_hours} hours");
+
+        // Get today at midnight for comparison
+        $today_midnight = new DateTime('today');
+
+        // Calculate the difference in full days between "Today" and "Earliest Possible"
+        // If earliest_possible is still today, $lead_days will be 0.
+        $diff = $today_midnight->diff($earliest_possible);
+        $lead_days = $diff->days;
+
+        // Safety check: if the lead time is very small, ensure we don't have negative days
         $lead_days = max( 0, $lead_days );
         
         $html = '';
@@ -2654,53 +2737,61 @@ if ( ! function_exists( 'wcrb_generate_datetime_section' ) ) :
             $date = clone $first_available;
             $date->modify("+$i days");
             
-            $date_str = $date->format('Y-m-d');
-            $display_date = $date->format('d-m-Y');
-            $day_name = $date->format('D');
-            $day_num = $date->format('d');
-            $day_of_week = strtolower($date->format('l'));
+            // Get timestamp for translations
+            $timestamp = $date->getTimestamp();
+            $date_str  = $date->format('Y-m-d');
             
-            // FIX: Properly check if day is enabled - don't use default that overrides saved settings
-            $day_enabled = get_option('wcrb_' . $day_of_week . '_enabled');
+            // FIX: Translated Day Name (e.g., "Mon" becomes "Lun" in Spanish)
+            $day_name = date_i18n('D', $timestamp); 
+            // Translated day number
+            $day_num  = date_i18n('d', $timestamp); 
             
-            // If the option doesn't exist at all, then use default
+            // Key used for DB options (must remain English: e.g., 'monday')
+            $day_of_week_key = strtolower($date->format('l'));
+            
+            // Check if day is enabled in settings
+            $day_enabled = get_option('wcrb_' . $day_of_week_key . '_enabled');
+            
+            // Default fallback if option doesn't exist
             if ($day_enabled === false) {
-                $day_enabled = ($day_of_week == 'sunday' || $day_of_week == 'saturday') ? '0' : '1';
+                $day_enabled = ($day_of_week_key == 'sunday' || $day_of_week_key == 'saturday') ? '0' : '1';
             }
             
             // Get start and end times for this day
-            $start_time = get_option('wcrb_' . $day_of_week . '_start_time');
-            $end_time = get_option('wcrb_' . $day_of_week . '_end_time');
+            $start_time = get_option('wcrb_' . $day_of_week_key . '_start_time', '09:00');
+            $end_time   = get_option('wcrb_' . $day_of_week_key . '_end_time', '17:00');
             
-            // If options don't exist, use defaults
-            if ($start_time === false) $start_time = '09:00';
-            if ($end_time === false) $end_time = '17:00';
-            
-            $is_today = $i === 0; // First date in slider
-            $is_selected = $i === 0;
-            $is_disabled = ($day_enabled != '1'); // Disabled if not explicitly enabled
+            // Logic for "Today" and "Selected"
+            $actual_today_str = current_time('Y-m-d'); // Uses WordPress Timezone
+            $is_real_today    = ($date_str === $actual_today_str);
+            $is_first_item    = ($i === 0);
+            $is_disabled      = ($day_enabled != '1'); 
             
             $class = 'date-slide';
-            if ($is_today) $class .= ' is_today';
-            if ($is_selected && !$is_disabled) $class .= ' selected';
+            if ($is_real_today) $class .= ' is_today';
+            if ($is_first_item && !$is_disabled) $class .= ' selected';
             if ($is_disabled) $class .= ' disabled';
             
             $html .= '<div class="' . $class . '" 
                         data-date="' . $date_str . '" 
-                        data-day="' . $day_of_week . '"
+                        data-day="' . $day_of_week_key . '"
                         data-start-time="' . esc_attr($start_time) . '"
                         data-end-time="' . esc_attr($end_time) . '"';
+            
             if ($is_disabled) {
                 $html .= ' title="' . esc_attr__('Not available for booking', 'computer-repair-shop') . '"';
             }
             $html .= '>';
+            
             $html .= '<div class="dateOfWeek">';
-            $html .= '<div class="dayOfWeek">' . $day_name . '</div>';
+            $html .= '<div class="dayOfWeek">' . $day_name . '</div>'; // This is now translated
             $html .= '<span class="num">' . $day_num . '</span>';
             $html .= '</div>';
+            
             if ($is_disabled) {
-                $html .= '<div class="date-status">Closed</div>';
+                $html .= '<div class="date-status">' . esc_html__('Closed', 'computer-repair-shop') . '</div>';
             }
+            
             $html .= '</div>';
         }
         
@@ -2815,23 +2906,34 @@ if ( ! function_exists( 'wcrb_ajax_get_time_slots' ) ) :
             wp_send_json_error('Invalid date or day of week');
         }
         
-        // Get working hours directly from options
-        $start_time = get_option('wcrb_' . $day_of_week . '_start_time');
-        $end_time = get_option('wcrb_' . $day_of_week . '_end_time');
+        // 1. Get current time and the Lead Time setting
+        $now_timestamp = current_time('timestamp'); // Site local time
+        $lead_time_setting = intval(get_option('wcrb_booking_lead_time', '3')); // e.g., 3
         
-        // If options don't exist, use defaults
-        if ($start_time === false) $start_time = '09:00';
-        if ($end_time === false) $end_time = '17:00';
+        // 2. Calculate the earliest allowed booking time (Now + Lead Time)
+        $min_allowed_timestamp = $now_timestamp + ($lead_time_setting * HOUR_IN_SECONDS);
+
+        // 3. Get shop working hours for this day
+        $start_time = get_option('wcrb_' . $day_of_week . '_start_time', '09:00');
+        $end_time = get_option('wcrb_' . $day_of_week . '_end_time', '17:00');
         
         $slot_duration = intval(get_option('wcrb_time_slot_duration', '30'));
         $buffer_time = intval(get_option('wcrb_buffer_time', '15'));
         
-        // Generate time slots
         $slots = array();
-        $current = strtotime($start_time);
-        $end = strtotime($end_time);
+        // Convert current loop date and shop start time to a timestamp
+        $current = strtotime($date . ' ' . $start_time);
+        $end = strtotime($date . ' ' . $end_time);
         
         while ($current + ($slot_duration * 60) <= $end) {
+            
+            // FIX: Check if this specific slot starts before the minimum allowed lead time
+            // This handles "Today" AND "Tomorrow" if the lead time is long (e.g. 24 hours)
+            if ( $current < $min_allowed_timestamp ) {
+                $current += ($slot_duration + $buffer_time) * 60;
+                continue; // Skip this slot, it's too soon
+            }
+
             $slot_end = $current + ($slot_duration * 60);
             
             $slots[] = array(
@@ -2842,9 +2944,12 @@ if ( ! function_exists( 'wcrb_ajax_get_time_slots' ) ) :
             
             $current += ($slot_duration + $buffer_time) * 60;
         }
-        wp_send_json_success(array(
-            'slots' => $slots
-        ));
+
+        if (empty($slots)) {
+            wp_send_json_error( array('message' => __('No available slots for the selected date within the required lead time.', 'computer-repair-shop')) );
+        }
+
+        wp_send_json_success(array('slots' => $slots));
     }
 
     function wcrb_generate_time_slots($start_time, $end_time, $duration, $buffer) {

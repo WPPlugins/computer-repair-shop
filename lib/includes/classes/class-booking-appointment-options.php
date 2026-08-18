@@ -262,7 +262,7 @@ The average repair time is around two business days, depending on the issue and 
         $setting_body .= '</div>';
 
         // Booking lead time
-        $booking_lead_time = get_option('wcrb_booking_lead_time', '24');
+        $booking_lead_time = get_option('wcrb_booking_lead_time', '3');
         $setting_body .= '<div class="grid-x grid-padding-x">';
         $setting_body .= '<div class="cell medium-12">';
         $setting_body .= '<label for="wcrb_booking_lead_time" class="small-label">' . esc_html__( 'Minimum Booking Notice (hours)', 'computer-repair-shop' ) . '</label>';

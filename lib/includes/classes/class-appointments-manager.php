@@ -149,7 +149,7 @@ class WC_CR_Appointments_Manager {
     }
     
     public function get_booking_lead_time() {
-        return get_option('wcrb_booking_lead_time', '24');
+        return get_option('wcrb_booking_lead_time', '3');
     }
     
     public function get_working_hours($day) {

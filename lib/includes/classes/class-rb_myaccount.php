@@ -65,6 +65,12 @@ class WCRB_MY_ACCOUNT {
 		$wc_booking_on_account_page_status = get_option( 'wc_booking_on_account_page_status' );
 		$wcbookingonservicepage    		   = ( $wc_booking_on_account_page_status == 'on' ) ? 'checked="checked"' : '';
 
+		$wcrb_myaccount_disable_credentials = get_option( 'wcrb_myaccount_disable_credentials' );
+		$wcrb_myaccount_disable_credentials = ( $wcrb_myaccount_disable_credentials == 'on' ) ? 'checked="checked"' : '';
+
+		$setting_body .= '<tr><th scope="row"><label for="wcrb_myaccount_disable_credentials">' . esc_html__( 'Disable welcome email with credentials to customers?', 'computer-repair-shop' ) . '</label></th>';
+		$setting_body .= '<td><input type="checkbox"  ' . esc_html( $wcrb_myaccount_disable_credentials ) . ' name="wcrb_myaccount_disable_credentials" id="wcrb_myaccount_disable_credentials" /></td></tr>';
+
 		$setting_body .= '<tr><th scope="row"><label for="wc_booking_on_account_page_status">' . esc_html__( 'Disable Booking on My Account Page?', 'computer-repair-shop' ) . '</label></th>';
 		$setting_body .= '<td><input type="checkbox"  ' . esc_html( $wcbookingonservicepage ) . ' name="wc_booking_on_account_page_status" id="wc_booking_on_account_page_status" /></td></tr>';
 
@@ -122,10 +128,12 @@ class WCRB_MY_ACCOUNT {
 			// process form data
 			$wc_estimates_on_account_page_status = ( ! isset( $_POST['wc_estimates_on_account_page_status'] ) ) ? '' : sanitize_text_field( $_POST['wc_estimates_on_account_page_status'] );
 			$wc_booking_on_account_page_status = ( ! isset( $_POST['wc_booking_on_account_page_status'] ) ) ? '' : sanitize_text_field( $_POST['wc_booking_on_account_page_status'] );
+			$wcrb_myaccount_disable_credentials = ( ! isset( $_POST['wcrb_myaccount_disable_credentials'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_myaccount_disable_credentials'] );
 			$wcrb_disable_reviews_myaccount_page = ( ! isset( $_POST['wcrb_disable_reviews_myaccount_page'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_disable_reviews_myaccount_page'] );
 			$wc_account_booking_form		   = ( ! isset( $_POST['wc_account_booking_form'] ) ) ? '' : sanitize_text_field( $_POST['wc_account_booking_form'] );
 
 			update_option( 'wc_account_booking_form', $wc_account_booking_form );
+			update_option( 'wcrb_myaccount_disable_credentials', $wcrb_myaccount_disable_credentials );
 			update_option( 'wc_estimates_on_account_page_status', $wc_estimates_on_account_page_status );
 			update_option( 'wc_booking_on_account_page_status', $wc_booking_on_account_page_status );
 			update_option( 'wcrb_disable_reviews_myaccount_page', $wcrb_disable_reviews_myaccount_page );

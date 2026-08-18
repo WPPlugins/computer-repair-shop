@@ -203,10 +203,20 @@
 							//If Not exists
 							if ( ! is_wp_error( $register_user ) ) {
 								//Use user instead of both in case sending notification to only user
-								$message = esc_html__("User account is created logins sent to email.", "computer-repair-shop")." ".$user_email;
+								
+								//Use user instead of both in case sending notification to only user
+								$message = esc_html__( 'User account is created logins sent to email.', 'computer-repair-shop' );
 								$user_id = $register_user;
+
+								$wcrb_myaccount_disable_credentials = get_option( 'wcrb_myaccount_disable_credentials' );
+
 								global $WCRB_EMAILS;
-								$WCRB_EMAILS->send_user_logins_after_register( $user_id, $password );
+
+								if ( $wcrb_myaccount_disable_credentials == 'on' && $user_role == 'customer' ) {
+									$message = esc_html__( 'User account is created.', 'computer-repair-shop' );
+								} else {
+									$WCRB_EMAILS->send_user_logins_after_register( $user_id, $password );
+								}
 
 								if(!empty($user_id)) {
 									update_user_meta( $user_id, 'billing_first_name', $first_name );

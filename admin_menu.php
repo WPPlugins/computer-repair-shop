@@ -183,6 +183,11 @@ function wc_add_comp_rep_pages() {
 		);
 	endif;
 
+	$WCRB_IMPORTS_EXPORTS = WCRB_IMPORT_EXPORTS::getInstance();
+	add_submenu_page( 
+		'wcrb_manage_devices_services', __( 'Imports & Exports', 'computer-repair-shop' ), 
+		__( 'Imports & Exports', 'computer-repair-shop' ), 'manage_options', 
+		'wcrb_imports_exports', array( $WCRB_IMPORTS_EXPORTS, 'imports_exports_functionality' ), 1500 );
 	add_submenu_page( 
 		'edit.php?post_type=rep_jobs', __( 'Print Screen', 'computer-repair-shop' ), 
 		__( 'Print Screen', 'computer-repair-shop' ), 'edit_rep_job', 
@@ -215,7 +220,8 @@ if ( ! function_exists( 'wc_repairbuddy_menu_highlight_fix' ) ) :
 			'wcrb_customer_devices',
 			'wc-computer-rep-shop-technicians',
 			'wc-computer-rep-shop-managers',
-			'wc_computer_repair_print'
+			'wc_computer_repair_print',
+			'wcrb_imports_exports'
 		);
 		
 		if (in_array($post_type, $repairbuddy_post_types)) {
@@ -256,7 +262,8 @@ if ( ! function_exists( 'wc_keep_repairbuddy_menu_open_js' ) ) :
 			'admin_page_wcrb_customer_devices',
 			'admin_page_wc-computer-rep-shop-technicians',
 			'admin_page_wc-computer-rep-shop-managers',
-			'admin_page_wc_computer_repair_print'
+			'admin_page_wc_computer_repair_print',
+			'admin_page_wcrb_imports_exports',
 		);
 		
 		if ($current_screen && in_array($current_screen->id, $repairbuddy_ids)) {

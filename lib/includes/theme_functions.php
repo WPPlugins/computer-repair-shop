@@ -533,8 +533,15 @@
 							$message = esc_html__( 'User account is created logins sent to email.', 'computer-repair-shop' );
 							$user_id = $register_user;
 
+							$wcrb_myaccount_disable_credentials = get_option( 'wcrb_myaccount_disable_credentials' );
+
 							global $WCRB_EMAILS;
-							$WCRB_EMAILS->send_user_logins_after_register( $user_id, $password );
+
+							if ( $wcrb_myaccount_disable_credentials == 'on' && $user_role == 'customer' ) {
+								$message = esc_html__( 'User account is created.', 'computer-repair-shop' );
+							} else {
+								$WCRB_EMAILS->send_user_logins_after_register( $user_id, $password );
+							}
 
 							if ( ! empty( $user_id ) ) {
 								update_user_meta( $user_id, 'billing_first_name', $first_name );
@@ -4622,6 +4629,10 @@
 				'data-reveal' 	  => array(),
 				'data-abide-error' => array(),
 				'data-tab-content' => array(),
+				'data-date' => array(),
+				'data-day' => array(),
+				'data-start-time' => array(),
+				'data-end-time' => array(),
 			),
 			'form' => array(
 				'class' => array(),
@@ -4751,6 +4762,8 @@
 				'data-alert-msg' 		=> array(), 'data-bs-toggle' 		=> array(),
 				'data-bs-target'		=> array(), 'wcrb_device_brand_id' => array(),
 				'wcrb_device_type_id'	=> array(), 'wcrb_device_id'		=> array(),
+				'data-has-children'   => array(), 'wcrb_parent_id'      => array(),
+				'wcrb_device_brand_id' => array(), 'wcrb_device_type_id'  => array(),
 			),
 			'table' => array( 'class' => array(), 'id' => array(), 'cellpadding' => array(), 'cellspacing' => array() ),
 			'p' => array( 'class' => array(), 'id' => array() ),
@@ -5138,7 +5151,42 @@
 					endif;
 				} else {
 					$values['message'] = '';
-					$values['error'] = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" ) . 'ER1';
+					
+					// START DEBUGGING LOGIC
+					if ( ! isset( $_FILES["file"] ) ) {
+						$error_detail = "The 'file' key is missing in the request. Check if your form has enctype='multipart/form-data'.";
+					} else {
+						$error_code = $_FILES["file"]["error"];
+						switch ( $error_code ) {
+							case UPLOAD_ERR_INI_SIZE:
+								$error_detail = "The uploaded file exceeds the upload_max_filesize directive in php.ini.";
+								break;
+							case UPLOAD_ERR_FORM_SIZE:
+								$error_detail = "The uploaded file exceeds the MAX_FILE_SIZE directive in the HTML form.";
+								break;
+							case UPLOAD_ERR_PARTIAL:
+								$error_detail = "The uploaded file was only partially uploaded.";
+								break;
+							case UPLOAD_ERR_NO_FILE:
+								$error_detail = "No file was uploaded.";
+								break;
+							case UPLOAD_ERR_NO_TMP_DIR:
+								$error_detail = "Missing a temporary folder on the server.";
+								break;
+							case UPLOAD_ERR_CANT_WRITE:
+								$error_detail = "Failed to write file to disk.";
+								break;
+							case UPLOAD_ERR_EXTENSION:
+								$error_detail = "A PHP extension stopped the file upload.";
+								break;
+							default:
+								$error_detail = "Unknown upload error code: " . $error_code;
+								break;
+						}
+					}
+					// END DEBUGGING LOGIC
+
+					$values['error'] = esc_html__( "Error: ", "computer-repair-shop" ) . $error_detail . ' (ER1)';
 				}
 			} else {
 				$values['message'] = '';

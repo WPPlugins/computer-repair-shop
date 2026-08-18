@@ -841,16 +841,20 @@
 	});
 
 	$(document).on('change', 'input[name="reciepetAttachment"]', function(e) {
-		e.preventDefault();
-
 		var fd = new FormData();
-		var file = $(document).find('input[type="file"]');
-		var security = $(this).attr('data-security');
+		var fileInput = $(this); // Target exactly the input that changed
+		var security = fileInput.attr('data-security');
 
 		$('.attachmentserror').html('');
 
-		var individual_file = file[0].files[0];
-		fd.append("file", individual_file);
+		// Check if a file was actually selected
+		if (this.files.length === 0) {
+			return;
+		}
+
+		var individual_file = this.files[0];
+		
+		fd.append("file", individual_file); // This must match $_FILES["file"]
 		fd.append('action', 'wc_upload_file_ajax');  
 		fd.append('data_security', security);
 
@@ -858,16 +862,26 @@
 			type: 'POST',
 			url: ajax_obj.ajax_url,
 			data: fd,
-			contentType: false,
-			processData: false,
+			contentType: false, // Required for FormData
+			processData: false, // Required for FormData
 			dataType: 'json',
+			beforeSend: function() {
+				$('.attachmentserror').html('Uploading...');
+			},
 			success: function(response) {
 				var message = response.message;
 				var error   = response.error;
 
-				$('#jobAttachments').append(message);
-				$("#jobAttachments").removeClass('displayNone');
-				$('.attachmentserror').html(error);
+				if (error) {
+					$('.attachmentserror').html(error);
+				} else {
+					$('#jobAttachments').append(message);
+					$("#jobAttachments").removeClass('displayNone');
+					$('.attachmentserror').html(''); // Clear the uploading message
+				}
+			},
+			error: function(xhr, status, error) {
+				$('.attachmentserror').html("AJAX Error: " + error);
 			}
 		});
 	});

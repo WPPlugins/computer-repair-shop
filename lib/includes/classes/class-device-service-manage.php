@@ -85,7 +85,13 @@ class WCRB_DEVICE_SERVICE_MANAGER {
         $output .= '<div class="crs-mgmt-header">';
         $output .= '    <div class="grid-x align-middle">';
         $output .= '        <div class="auto cell"><h1 class="margin-0">'. sprintf( __( '%s Services Management', 'computer-repair-shop' ), $_device_labels['device'] ) .'</h1></div>';
-        $output .= '        <div class="shrink cell"><button class="button button-primary margin-0" data-open="configuredevicelabels">'. sprintf( __( 'Configure %s Labels', 'computer-repair-shop' ), $_device_labels['device'] ) .'</button></div>';
+        
+        // ADDED IMPORT EXPORT LINK HERE
+        $output .= '        <div class="shrink cell">';
+        $output .= '            <a href="'.admin_url('admin.php?page=wcrb_imports_exports').'" class="button secondary margin-0 margin-right-ten"><i class="fas fa-file-import"></i> '. __( 'Import / Export', 'computer-repair-shop' ) .'</a>';
+        $output .= '            <button class="button button-primary margin-0" data-open="configuredevicelabels">'. sprintf( __( 'Configure %s Labels', 'computer-repair-shop' ), $_device_labels['device'] ) .'</button>';
+        $output .= '        </div>';
+        
         $output .= '    </div>';
 
         $output .= '    <div class="crs-mgmt-grid">';

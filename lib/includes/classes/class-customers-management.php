@@ -785,7 +785,15 @@ class WCRB_CUSTOMERS_MANAGEMENT {
             // Send welcome email only if we have a real email address
             if ( ! empty( $user_email ) ) {
                 global $WCRB_EMAILS;
-                $WCRB_EMAILS->send_user_logins_after_register( $user_id, $password );
+
+                //Use user instead of both in case sending notification to only user
+                $wcrb_myaccount_disable_credentials = get_option( 'wcrb_myaccount_disable_credentials' );
+
+                if ( $wcrb_myaccount_disable_credentials == 'on' && $user_role == 'customer' ) {
+                    //Do nothing, as we don't want to send credentials to user
+                } else {
+                    $WCRB_EMAILS->send_user_logins_after_register( $user_id, $password );
+                }
             }
         }
 

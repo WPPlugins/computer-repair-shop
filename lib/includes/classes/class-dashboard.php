@@ -91,12 +91,16 @@ class WCRB_DASHBOARD {
 			'name' => 'rejected',
 			'label' => esc_html__( 'Rejected', 'computer-repair-shop' ),
 		);
+		$_result_array[] = array(
+			'name' => 'all',
+			'label' => esc_html__( 'All', 'computer-repair-shop' ),
+		);
 		
 		foreach( $_result_array as $result ) {
 			$label = $result['label'];
 			$name  = $result['name'];
 
-			$_name = ( $name == 'pending' ) ? 'all' : $name;
+			$_name = ( $name == 'pending' ) ? 'pending' : $name;
 			if ( $state == 'frontend' ) {
 				$arr_params = array( 'estimate_screen' => 'yes', 'estimate_status' => $_name );
 				$link = add_query_arg( $arr_params, get_permalink() );
@@ -143,21 +147,22 @@ class WCRB_DASHBOARD {
         // Handle estimate status logic
         $status_meta_query = array();
         
-        if ( $status_slug === 'pending' ) {
-            // Pending = no _wc_estimate_status meta exists
-            $status_meta_query = array(
-                'key'     => '_wc_estimate_status',
-                'compare' => 'NOT EXISTS',
-            );
-        } else {
-            // Approved or rejected = has status meta
-            $status_meta_query = array(
-                'key'     => '_wc_estimate_status',
-                'value'   => sanitize_text_field( $status_slug ),
-                'compare' => '=',
-            );
-        }
-        
+		if ( $status_slug != 'all' ) {	
+			if ( $status_slug === 'pending' ) {
+				// Pending = no _wc_estimate_status meta exists
+				$status_meta_query = array(
+					'key'     => '_wc_estimate_status',
+					'compare' => 'NOT EXISTS',
+				);
+			} else {
+				// Approved or rejected = has status meta
+				$status_meta_query = array(
+					'key'     => '_wc_estimate_status',
+					'value'   => sanitize_text_field( $status_slug ),
+					'compare' => '=',
+				);
+			}
+		}       
         // Add status meta query
         $args['meta_query'][] = $status_meta_query;
 

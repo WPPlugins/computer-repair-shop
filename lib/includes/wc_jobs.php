@@ -1641,6 +1641,7 @@
 						echo "<br>" . esc_html__( "Tax ID", "computer-repair-shop" ) . ": " . esc_html( $billing_tax );	
 					}
 				}	
+				do_action( 'wcrb_after_customer_column_data', $post_id );
 			break;
 			case 'device' :
 				$device_post_id	 = get_post_meta( $post_id, '_device_post_id', true );

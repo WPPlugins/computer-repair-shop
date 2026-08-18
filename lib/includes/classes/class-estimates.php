@@ -20,6 +20,9 @@ class WCRB_ESTIMATES {
 		add_action( 'wp_ajax_wc_rb_update_estimate_settings', array( $this, 'wc_rb_update_estimate_settings' ) );
 		add_action( 'wp_ajax_wcrb_generate_repair_order_from_estimate', array( $this, 'wcrb_generate_repair_order_from_estimate' ) );
 		add_action( 'wp_ajax_wcrb_send_estimate_to_customer', array( $this, 'wcrb_send_estimate_to_customer' ) );
+		// New Hooks for Filtering
+		add_filter( 'views_edit-rep_estimates', array( $this, 'wcrb_estimates_status_links' ) );
+		add_action( 'pre_get_posts', array( $this, 'wcrb_filter_estimates_query' ) );
 
 		$wcrb_turn_estimates_on = get_option( 'wcrb_turn_estimates_on' );
 
@@ -1492,6 +1495,7 @@ Thank you!';
 						echo "<br>" . esc_html__( "Tax ID", "computer-repair-shop" ) . ": " . esc_html( $billing_tax );	
 					}
 				}	
+				do_action( 'wcrb_after_customer_column_data', $post_id );
 			break;
 			case 'device' :
 				$device_post_id	 = get_post_meta( $post_id, '_device_post_id', true );
@@ -1847,4 +1851,166 @@ Thank you!';
 			return sprintf( esc_html__( 'Thank you for approving the estimate your job have been started. Please check status of your job below using %s.', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) . ' {' . $case_number . '}';
 		}
 	}
+
+    // Include this helper which you provided
+    function wcrb_get_user_estimates_meta_query( $user_id, $user_roles ) {
+        if ( in_array( 'customer', $user_roles ) ) {
+            return array( 'key' => '_customer', 'value' => (int) $user_id, 'compare' => '=', 'type' => 'NUMERIC' );
+        }
+        if ( in_array( 'technician', $user_roles ) ) {
+            return array(
+                'relation' => 'OR',
+                array( 'key' => '_technician', 'value' => (int) $user_id, 'compare' => '=', 'type' => 'NUMERIC' ),
+                array( 'key' => '_technician', 'value' => '"' . (int) $user_id . '"', 'compare' => 'LIKE' ),
+                array( 'key' => '_technician', 'value' => ':' . (int) $user_id . ';', 'compare' => 'LIKE' ),
+                array( 'key' => '_technician', 'value' => '^' . (int) $user_id . '$|^' . (int) $user_id . ',|,' . (int) $user_id . '$|,' . (int) $user_id . ',', 'compare' => 'REGEXP' ),
+            );
+        }
+        return null;
+    }
+
+	/**
+     * Generates the status links at the top of the Estimates list table.
+     */
+    function wcrb_estimates_status_links( $views ) {
+        $post_type = 'rep_estimates';
+        // Get current status from URL, default to 'pending'
+        $current_status = isset( $_GET['wc_estimate_status'] ) ? sanitize_text_field( $_GET['wc_estimate_status'] ) : 'pending';
+        $base_url = admin_url( 'edit.php?post_type=' . $post_type );
+
+        $status_config = array(
+            'pending'  => esc_html__( 'Pending', 'computer-repair-shop' ),
+            'approved' => esc_html__( 'Approved', 'computer-repair-shop' ),
+            'rejected' => esc_html__( 'Rejected', 'computer-repair-shop' ),
+            'all'      => esc_html__( 'All', 'computer-repair-shop' ),
+        );
+
+        $new_views = array();
+
+        foreach ( $status_config as $slug => $label ) {
+            // Call our fixed counter
+            $count = $this->wcrb_count_estimates_by_status( $slug, 'backend' );
+            
+            $class = ( $current_status === $slug ) ? 'current' : '';
+            $url   = add_query_arg( 'wc_estimate_status', $slug, $base_url );
+
+            $new_views[$slug] = sprintf( 
+                '<a href="%s" class="%s">%s <span class="count">(%d)</span></a>', 
+                esc_url( $url ), 
+                $class, 
+                $label, 
+                $count 
+            );
+        }
+
+        return $new_views;
+    }
+
+    /**
+     * The Main Query Filter
+     */
+    function wcrb_filter_estimates_query( $query ) {
+        if ( ! is_admin() || ! $query->is_main_query() || $query->get( 'post_type' ) !== 'rep_estimates' ) {
+            return;
+        }
+
+        $status = isset( $_GET['wc_estimate_status'] ) ? sanitize_text_field( $_GET['wc_estimate_status'] ) : 'pending';
+
+        if ( $status === 'all' ) {
+            return; 
+        }
+
+        $meta_query = array();
+
+        if ( $status === 'pending' ) {
+            $meta_query[] = array(
+                'key'     => '_wc_estimate_status',
+                'compare' => 'NOT EXISTS',
+            );
+        } else {
+            $meta_query[] = array(
+                'key'     => '_wc_estimate_status',
+                'value'   => $status,
+                'compare' => '=',
+            );
+        }
+
+        $query->set( 'meta_query', $meta_query );
+    }
+
+    function wcrb_count_estimates_by_status( $status_slug, $state = 'backend' ) {
+    if ( empty( $status_slug ) ) return 0;
+
+    global $wpdb;
+
+    $user_id    = get_current_user_id();
+    $user_roles = (function_exists('wc_get_user_roles_by_user_id')) ? wc_get_user_roles_by_user_id( $user_id ) : array();
+    $can_view_all = array_intersect( array( 'administrator', 'store_manager' ), $user_roles );
+
+    // Base SQL – count published posts of type 'rep_estimates'
+    $sql = "SELECT COUNT(*) FROM {$wpdb->posts} p";
+
+    // We'll build WHERE clauses
+    $where = array();
+
+    // 1. Post status
+    $post_statuses = array( 'publish', 'pending', 'draft', 'private', 'future' );
+    $where[] = "p.post_status IN ('" . implode( "','", array_map( 'esc_sql', $post_statuses ) ) . "')";
+    $where[] = "p.post_type = 'rep_estimates'";
+
+    // 2. Status filter (meta)
+    if ( $status_slug === 'pending' ) {
+        // Pending = meta key does NOT exist
+        $where[] = "NOT EXISTS (SELECT 1 FROM {$wpdb->postmeta} pm WHERE pm.post_id = p.ID AND pm.meta_key = '_wc_estimate_status')";
+    } elseif ( $status_slug !== 'all' ) {
+        // Approved / Rejected = meta key exists with that value
+        $where[] = $wpdb->prepare(
+            "EXISTS (SELECT 1 FROM {$wpdb->postmeta} pm WHERE pm.post_id = p.ID AND pm.meta_key = '_wc_estimate_status' AND pm.meta_value = %s)",
+            sanitize_text_field( $status_slug )
+        );
+    }
+    // 'all' requires no status filter
+
+    // 3. User permission filter (for technicians / customers)
+    if ( $state === 'frontend' || empty( $can_view_all ) ) {
+        $user_meta = $this->wcrb_get_user_estimates_meta_query( $user_id, $user_roles );
+        if ( $user_meta ) {
+            // Convert the meta_query array into SQL WHERE clauses
+            // This is a simplified version – you may need to handle nested arrays if they exist.
+            if ( isset( $user_meta['relation'] ) && $user_meta['relation'] === 'OR' ) {
+                $or_conditions = array();
+                foreach ( $user_meta as $key => $condition ) {
+                    if ( is_array( $condition ) && isset( $condition['key'] ) ) {
+                        $or_conditions[] = $wpdb->prepare(
+                            "EXISTS (SELECT 1 FROM {$wpdb->postmeta} pm2 WHERE pm2.post_id = p.ID AND pm2.meta_key = %s AND pm2.meta_value = %s)",
+                            $condition['key'],
+                            $condition['value']
+                        );
+                    }
+                }
+                if ( ! empty( $or_conditions ) ) {
+                    $where[] = "( " . implode( ' OR ', $or_conditions ) . " )";
+                }
+            } else {
+                // Simple single condition
+                if ( isset( $user_meta['key'] ) ) {
+                    $where[] = $wpdb->prepare(
+                        "EXISTS (SELECT 1 FROM {$wpdb->postmeta} pm2 WHERE pm2.post_id = p.ID AND pm2.meta_key = %s AND pm2.meta_value = %s)",
+                        $user_meta['key'],
+                        $user_meta['value']
+                    );
+                }
+            }
+        }
+    }
+
+    // Combine WHERE clauses
+    $where_sql = implode( ' AND ', $where );
+    $sql .= " WHERE " . $where_sql;
+
+    // Run the query
+    $count = (int) $wpdb->get_var( $sql );
+    return $count;
+}
+
 }

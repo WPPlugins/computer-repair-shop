@@ -781,6 +781,10 @@ endif;
 			// Store the user ID in the option
 			update_option( 'first_time_user_configured', 'yes' );
 			update_option( 'wcrb_default_customer', $user_id );
+
+			if ( ! get_option( 'wcrb_setup_completed' ) ) {
+				set_transient( 'wcrb_activation_redirect', true, 60 );
+			}
 		}
 	}
 
