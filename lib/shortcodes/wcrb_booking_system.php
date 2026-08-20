@@ -2861,7 +2861,7 @@ if ( ! function_exists( 'wcrb_booking_action_buttons' ) ) :
         //services
         $html .= '<div class="services-navigation bookingsummarynavigation">';
         if ( ! $_services ) {
-            $html .= '<button type="button" class="btn btn-secondary btnbk device_options_btn bookingaction">' . __( 'Back', 'computer-repair-sho' ) . '</button>';
+            $html .= '<button type="button" class="btn btn-secondary btnbk device_options_btn bookingaction">' . __( 'Back', 'computer-repair-shop' ) . '</button>';
         }
         $html .= '<button type="button" class="btn btn-primary btnfwd appointment_options_btn bookingaction">' . __( 'Appointment Options', 'computer-repair-shop' ) . '</button>';
         $html .= '</div>';

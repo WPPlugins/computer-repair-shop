@@ -101,6 +101,9 @@ tr.wcrb_payment_cancelled {
 .iti--inline-dropdown {
 	width:100%;
 }
+.signaturesdetails td {
+	width:50%;
+}
 .invoice-box.ticket-box div.titlelogo img.company_logo, 
 div.titlelogo img.company_logo {
 	max-height:55px;
@@ -1833,4 +1836,23 @@ th.price_head {
 .crs-mgmt-card a.classic-link:hover {
 	background: #063e70;
 	color: #FFF;
+}
+/* For the frontend field */
+input[name="phoneNumber_ol"] {
+    width: 100% !important; /* or a specific width, e.g. 100% of its container */
+}
+
+/* For the admin field */
+input.customer_phone_ol {
+    width: 100% !important;
+}
+
+/* Optionally target the intl-tel-input wrapper to ensure it also stretches */
+.iti {
+    display: block !important;
+    width: 100% !important;
+}
+
+.iti input {
+    width: 100% !important;
 }

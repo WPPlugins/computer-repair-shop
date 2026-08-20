@@ -50,29 +50,7 @@ if ( ! function_exists( 'wcrb_booking_system_register' ) ) :
         wp_register_style('rb_booking_system', WC_COMPUTER_REPAIR_DIR_URL . '/assets/css/booking_system.css', array(), WC_CR_SHOP_VERSION, 'all');
         wp_register_script('rb_booking_system_js', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/booking_system.js', array('jquery'), WC_CR_SHOP_VERSION, true);
 
-        // Combine all localized data into one object to avoid conflicts
-        wp_localize_script('rb_booking_system_js', 'wcrb_ajax', array(
-            'ajax_url' => admin_url('admin-ajax.php'),
-            'ajax_action_filter_brands' => 'wcrb_filter_brands_by_type',
-            'ajax_action_get_devices' => 'wcrb_get_devices_by_filters',
-            'ajax_action_get_device_fields' => 'wcrb_get_device_fields',
-            'ajax_action_get_device_services' => 'wcrb_get_device_services',
-            'ajax_action_submit_booking' => 'wc_cr_submit_booking_form', // Your existing submit action
-            'ajax_action_search' => 'wcrb_search_devices',
-            'search_nonce' => wp_create_nonce('wcrb_search_nonce'),
-            'booking_nonce' => wp_create_nonce('wcrb_booking_nonce'),
-            'texts' => array(
-                'continue' => __('Continue', 'computer-repair-shop'),
-                'back' => __('Back', 'computer-repair-shop'),
-                'continue_to_services' => __('Continue to Services', 'computer-repair-shop'),
-                'continue_to_details' => __('Continue to Details', 'computer-repair-shop'),
-                'device_type' => $_device_type_label,
-                'device_brand' => $_device_brand_label,
-                'device' => $_device_label,
-                'devices' => $_device_label_plural,
-                'select_device_first' => sprintf( __('Please select at least one %s first.', 'computer-repair-shop'), strtolower($_device_label) )
-            ),
-            'i18n' => array(
+        $i18n_array = array(
                 // Loading messages
                 'loading_time_slots' => __('Loading available time slots...', 'computer-repair-shop'),
                 'loading_resources' => __('Loading...', 'computer-repair-shop'),
@@ -157,8 +135,33 @@ if ( ! function_exists( 'wcrb_booking_system_register' ) ) :
                 // Other labels
                 'note_label' => $_note_label,
                 'pin_code_label' => $_pin_code_label
-            )
+            );
+
+        // Combine all localized data into one object to avoid conflicts
+        wp_localize_script('rb_booking_system_js', 'wcrb_ajax', array(
+            'ajax_url' => admin_url('admin-ajax.php'),
+            'ajax_action_filter_brands' => 'wcrb_filter_brands_by_type',
+            'ajax_action_get_devices' => 'wcrb_get_devices_by_filters',
+            'ajax_action_get_device_fields' => 'wcrb_get_device_fields',
+            'ajax_action_get_device_services' => 'wcrb_get_device_services',
+            'ajax_action_submit_booking' => 'wc_cr_submit_booking_form', // Your existing submit action
+            'ajax_action_search' => 'wcrb_search_devices',
+            'search_nonce' => wp_create_nonce('wcrb_search_nonce'),
+            'booking_nonce' => wp_create_nonce('wcrb_booking_nonce'),
+            'texts' => array(
+                'continue' => __('Continue', 'computer-repair-shop'),
+                'back' => __('Back', 'computer-repair-shop'),
+                'continue_to_services' => __('Continue to Services', 'computer-repair-shop'),
+                'continue_to_details' => __('Continue to Details', 'computer-repair-shop'),
+                'device_type' => $_device_type_label,
+                'device_brand' => $_device_brand_label,
+                'device' => $_device_label,
+                'devices' => $_device_label_plural,
+                'select_device_first' => sprintf( __('Please select at least one %s first.', 'computer-repair-shop'), strtolower($_device_label) )
+            ),
+            'i18n' => $i18n_array
         ));
+        wp_localize_script('rb_booking_system_js', 'wcrb_i18n', $i18n_array);
     }
     add_action('wp_enqueue_scripts', 'wcrb_booking_system_register');
 endif;
@@ -183,8 +186,8 @@ if ( ! function_exists( 'wc_comp_rep_register_foundation' ) ) :
         wp_register_script( 'select2', WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/js/select2.min.js', array( 'jquery' ),  '4.0.13', true );
 
         //intl-tel-input
-        wp_register_script( 'intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/js/intlTelInputWithUtils.min.js', array( 'jquery' ), '23.1.0', true );
-        wp_register_style( 'intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/css/intlTelInput.min.css', array(),'23.1.0','all' );
+        wp_register_script( 'intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/js/intlTelInputWithUtils.min.js', array( 'jquery' ), '29.2.3', true );
+        wp_register_style( 'intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/css/intlTelInput.min.css', array(),'29.2.3','all' );
 
         //Device Search Shortcode Assets
         wp_register_script( 'wcrb_devicesearch', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/_devicesearch.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );
@@ -209,11 +212,10 @@ endif;
 if ( ! function_exists( 'wcrb_intl_tel_input_script' ) ) : 
     function wcrb_intl_tel_input_script() { ?>
         <script defer type="text/javascript">
-			jQuery(document).ready(function(){
+            jQuery(document).ready(function(){
                 const input = document.querySelector('input[name="phoneNumber_ol"]');
                 
                 if (input) {
-                    // Store original value for backup
                     const originalValue = input.value;
                     
                     const iti = window.intlTelInput(input, {
@@ -222,127 +224,94 @@ if ( ! function_exists( 'wcrb_intl_tel_input_script' ) ) :
                             $_lang = explode( '-', get_bloginfo( 'language' ) );
                             $_lang = $_lang[0];
                         ?>
-                        i18n: "<?php echo esc_attr( $_lang ); ?>",
+                        uiTranslations: "<?php echo esc_attr( $_lang ); ?>",
                         initialCountry: "<?php echo esc_attr( $_country ); ?>",
-                        // Use your existing field name
-                        hiddenInput: () => ({
-                            phone: "phoneNumber",  // This creates hidden field named "phoneNumber"
+                        hiddenInputs: () => ({
+                            phone: "phoneNumber",
                             country: "country_code"
                         }),
                         separateDialCode: true,
-                        utilsScript: "<?php echo esc_url( WC_COMPUTER_REPAIR_DIR_URL ); ?>/assets/vendors/intl-tel-input/js/utils.js?1716383386062"
+                        loadUtils: () => import("<?php echo esc_url( WC_COMPUTER_REPAIR_DIR_URL ); ?>/assets/vendors/intl-tel-input/js/utils.js?1716383386062")
                     });
 
-                    // Initialize with existing value
-                    if (originalValue) {
-                        iti.setNumber(originalValue);
-                    }
+                    iti.promise.then(() => {
+                        if (originalValue) iti.setNumber(originalValue);
+                    });
 
-                    // Find the form
                     const form = input.closest('form');
-                    
-                    // Create hidden field if it doesn't exist
                     if (form) {
-                        let hiddenPhoneInput = form.querySelector('input[name="phoneNumber"]');
-                        if (!hiddenPhoneInput) {
-                            hiddenPhoneInput = document.createElement('input');
-                            hiddenPhoneInput.type = 'hidden';
-                            hiddenPhoneInput.name = 'phoneNumber';
-                            form.appendChild(hiddenPhoneInput);
+                        // Ensure hidden fields exist
+                        let hiddenPhone = form.querySelector('input[name="phoneNumber"]');
+                        if (!hiddenPhone) {
+                            hiddenPhone = document.createElement('input');
+                            hiddenPhone.type = 'hidden';
+                            hiddenPhone.name = 'phoneNumber';
+                            form.appendChild(hiddenPhone);
                         }
-                        
-                        // Also create country code field if needed
-                        let countryInput = form.querySelector('input[name="country_code"]');
-                        if (!countryInput) {
-                            countryInput = document.createElement('input');
-                            countryInput.type = 'hidden';
-                            countryInput.name = 'country_code';
-                            form.appendChild(countryInput);
+                        let hiddenCountry = form.querySelector('input[name="country_code"]');
+                        if (!hiddenCountry) {
+                            hiddenCountry = document.createElement('input');
+                            hiddenCountry.type = 'hidden';
+                            hiddenCountry.name = 'country_code';
+                            form.appendChild(hiddenCountry);
                         }
-                        
-                        // Initialize hidden field with current value
-                        if (iti.isValidNumber()) {
-                            hiddenPhoneInput.value = iti.getNumber();
-                            countryInput.value = iti.getSelectedCountryData().iso2;
-                        } else if (originalValue) {
-                            // If not valid but has original value, use that
-                            hiddenPhoneInput.value = originalValue;
-                        }
-                    }
 
-                    // Update hidden field on input change
-                    input.addEventListener('change', function() {
-                        if (iti.isValidNumber()) {
-                            const phoneNumber = iti.getNumber();
-                            const countryData = iti.getSelectedCountryData();
-                            
-                            // Update the visible input with national format
-                            input.value = iti.getNumber(intlTelInputUtils.numberFormat.NATIONAL);
-                            
-                            // Update hidden fields
-                            if (form) {
-                                const hiddenPhoneInput = form.querySelector('input[name="phoneNumber"]');
-                                const countryInput = form.querySelector('input[name="country_code"]');
-                                
-                                if (hiddenPhoneInput) {
-                                    hiddenPhoneInput.value = phoneNumber;
-                                }
-                                if (countryInput) {
-                                    countryInput.value = countryData.iso2;
-                                }
-                            }
-                        }
-                    });
-
-                    // Also update on blur (when user leaves the field)
-                    input.addEventListener('blur', function() {
-                        if (iti.isValidNumber()) {
-                            const phoneNumber = iti.getNumber();
-                            const countryData = iti.getSelectedCountryData();
-                            
-                            if (form) {
-                                const hiddenPhoneInput = form.querySelector('input[name="phoneNumber"]');
-                                const countryInput = form.querySelector('input[name="country_code"]');
-                                
-                                if (hiddenPhoneInput) {
-                                    hiddenPhoneInput.value = phoneNumber;
-                                }
-                                if (countryInput) {
-                                    countryInput.value = countryData.iso2;
-                                }
-                            }
-                        }
-                    });
-
-                    // Update before form submission
-                    const formElement = input.closest('form');
-                    if (formElement) {
-                        formElement.addEventListener('submit', function(e) {
+                        // Initial update
+                        iti.promise.then(() => {
                             if (iti.isValidNumber()) {
-                                const phoneNumber = iti.getNumber();
-                                const countryData = iti.getSelectedCountryData();
-                                
-                                // Update hidden fields before submission
-                                const hiddenPhoneInput = formElement.querySelector('input[name="phoneNumber"]');
-                                const countryInput = formElement.querySelector('input[name="country_code"]');
-                                
-                                if (hiddenPhoneInput) {
-                                    hiddenPhoneInput.value = phoneNumber;
-                                }
-                                if (countryInput) {
-                                    countryInput.value = countryData.iso2;
-                                }
-                            } else {
-                                // If invalid, use the visible input value
-                                const hiddenPhoneInput = formElement.querySelector('input[name="phoneNumber"]');
-                                if (hiddenPhoneInput) {
-                                    hiddenPhoneInput.value = input.value;
-                                }
+                                hiddenPhone.value = iti.getNumber();
+                                hiddenCountry.value = iti.getSelectedCountry().iso2;
+                            } else if (originalValue) {
+                                hiddenPhone.value = originalValue;
                             }
                         });
+
+                        // Update on change, blur, and input (for live updates)
+                        const updateHidden = () => {
+                            iti.promise.then(() => {
+                                if (iti.isValidNumber()) {
+                                    const number = iti.getNumber();
+                                    const country = iti.getSelectedCountry();
+                                    hiddenPhone.value = number;
+                                    hiddenCountry.value = country.iso2;
+                                    // Optionally format the visible input
+                                    input.value = iti.getNumber(intlTelInput.NUMBER_FORMAT.NATIONAL);
+                                } else {
+                                    // If invalid, store raw value in hidden (or clear)
+                                    hiddenPhone.value = input.value;
+                                }
+                            });
+                        };
+
+                        input.addEventListener('input', updateHidden);
+                        input.addEventListener('change', updateHidden);
+                        input.addEventListener('blur', updateHidden);
+
+                        // Before submit, ensure hidden fields are up to date
+                        form.addEventListener('submit', function(e) {
+                            updateHidden();
+                        });
                     }
+
+                    // Validation feedback (optional)
+                    input.addEventListener('blur', function() {
+                        iti.promise.then(() => {
+                            if (!iti.isValidNumber()) {
+                                const errorCode = iti.getValidationError();
+                                let msg = '<?php echo esc_html__( 'Invalid phone number', 'computer-repair-shop' ); ?>';
+                                const errors = {
+                                    'INVALID_COUNTRY_CODE': '<?php echo esc_html__( 'Invalid country code', 'computer-repair-shop' ); ?>',
+                                    'TOO_SHORT': '<?php echo esc_html__( 'Phone number is too short', 'computer-repair-shop' ); ?>',
+                                    'TOO_LONG': '<?php echo esc_html__( 'Phone number is too long', 'computer-repair-shop' ); ?>',
+                                    'NOT_A_NUMBER': '<?php echo esc_html__( 'Contains non-numeric characters', 'computer-repair-shop' ); ?>'
+                                };
+                                if (errors[errorCode]) msg = errors[errorCode];
+                                alert(msg);
+                            }
+                        });
+                    });
                 }
-			});
+            });
         </script>
     <?php }
 endif;
@@ -351,33 +320,102 @@ if ( ! function_exists( 'wcrb_intl_tel_input_script_admin' ) ) :
     function wcrb_intl_tel_input_script_admin() { ?>
         <script type="text/javascript">
             jQuery(document).ready(function(){
-                const phoneInputs   = document.querySelectorAll('input.customer_phone_ol');
-                const output        = document.querySelector('input[name="customer_phone"]');
-                
-                phoneInputs.forEach(function(input) {
+                const visibleInputs = document.querySelectorAll('input.customer_phone_ol');
+                // Find the hidden output field (may be multiple forms, but we'll handle each)
+                visibleInputs.forEach(function(input) {
+                    const form = input.closest('form');
+                    if (!form) return;
+
+                    // Get or create hidden fields inside this form
+                    let hiddenPhone = form.querySelector('input[name="customer_phone"]');
+                    if (!hiddenPhone) {
+                        hiddenPhone = document.createElement('input');
+                        hiddenPhone.type = 'hidden';
+                        hiddenPhone.name = 'customer_phone';
+                        form.appendChild(hiddenPhone);
+                    }
+                    let hiddenCountry = form.querySelector('input[name="country_code"]');
+                    if (!hiddenCountry) {
+                        hiddenCountry = document.createElement('input');
+                        hiddenCountry.type = 'hidden';
+                        hiddenCountry.name = 'country_code';
+                        form.appendChild(hiddenCountry);
+                    }
+
+                    // Initialize intl-tel-input
                     const iti = window.intlTelInput(input, {
                         <?php 
                             $_country = ( ! empty( get_option( 'wc_primary_country' ) ) ) ? strtolower( get_option( 'wc_primary_country' ) ) : "us";
-
                             $_lang = explode( '-', get_bloginfo( 'language' ) );
                             $_lang = $_lang[0];
                         ?>
-                        i18n: "<?php echo esc_attr( $_lang ); ?>",
+                        uiTranslations: "<?php echo esc_attr( $_lang ); ?>",
                         initialCountry: "<?php echo esc_attr( $_country ); ?>",
-                        hiddenInput: () => ({ phone: "customer_phone", country: "country_code" }),
+                        hiddenInputs: () => ({ phone: "customer_phone", country: "country_code" }),
                         separateDialCode: true,
-                        utilsScript: "<?php echo esc_url( WC_COMPUTER_REPAIR_DIR_URL ); ?>/assets/vendors/intl-tel-input/js/utils.js?1716383386062"
-                    });
-                    input.addEventListener('blur', function() {
-                        jQuery('input[name="customer_phone"]').val(iti.getNumber());
+                        loadUtils: () => import("<?php echo esc_url( WC_COMPUTER_REPAIR_DIR_URL ); ?>/assets/vendors/intl-tel-input/js/utils.js?1716383386062")
                     });
 
-                    input.onchange = () => {
-                        if (!iti.isValidNumber()) {
-                            alert( '<?php echo esc_html__( 'Invalid phone number', 'computer-repair-shop' ); ?>' );
-                            return false;
+                    // Initialise hidden fields with any existing value
+                    iti.promise.then(() => {
+                        if (hiddenPhone.value) {
+                            iti.setNumber(hiddenPhone.value);
+                        } else if (input.value) {
+                            iti.setNumber(input.value);
                         }
+                        // Update hidden fields
+                        if (iti.isValidNumber()) {
+                            hiddenPhone.value = iti.getNumber();
+                            hiddenCountry.value = iti.getSelectedCountry().iso2;
+                        } else {
+                            hiddenPhone.value = input.value;
+                        }
+                    });
+
+                    // Helper to update hidden fields
+                    const updateHidden = () => {
+                        iti.promise.then(() => {
+                            if (iti.isValidNumber()) {
+                                const number = iti.getNumber();
+                                const country = iti.getSelectedCountry();
+                                hiddenPhone.value = number;
+                                hiddenCountry.value = country.iso2;
+                                // Format visible input nicely
+                                input.value = iti.getNumber(intlTelInput.NUMBER_FORMAT.NATIONAL);
+                            } else {
+                                // If invalid, still store raw value
+                                hiddenPhone.value = input.value;
+                            }
+                        });
                     };
+
+                    // Update on various events
+                    input.addEventListener('input', updateHidden);
+                    input.addEventListener('change', updateHidden);
+                    input.addEventListener('blur', updateHidden);
+
+                    // Before form submit, ensure hidden fields are current
+                    form.addEventListener('submit', function(e) {
+                        updateHidden();
+                    });
+
+                    // Validation feedback on blur (optional)
+                    input.addEventListener('blur', function() {
+                        iti.promise.then(() => {
+                            if (!iti.isValidNumber()) {
+                                const errorCode = iti.getValidationError();
+                                let msg = '<?php echo esc_html__( 'Invalid phone number', 'computer-repair-shop' ); ?>';
+                                const errors = {
+                                    'INVALID_COUNTRY_CODE': '<?php echo esc_html__( 'Invalid country code', 'computer-repair-shop' ); ?>',
+                                    'TOO_SHORT': '<?php echo esc_html__( 'Phone number is too short', 'computer-repair-shop' ); ?>',
+                                    'TOO_LONG': '<?php echo esc_html__( 'Phone number is too long', 'computer-repair-shop' ); ?>',
+                                    'NOT_A_NUMBER': '<?php echo esc_html__( 'Contains non-numeric characters', 'computer-repair-shop' ); ?>'
+                                };
+                                if (errors[errorCode]) msg = errors[errorCode];
+                                alert(msg);
+                            }
+                        });
+                    });
                 });
             });
         </script>

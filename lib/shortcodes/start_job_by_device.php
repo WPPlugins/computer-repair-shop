@@ -13,7 +13,7 @@
 			if(!is_user_logged_in()) {
 				return "";
 				exit;
-			} 
+			}
 			wp_enqueue_style( 'foundation-css');
 	        wp_enqueue_style( 'plugin-styles-wc' );
 			wp_enqueue_script("intl-tel-input");
@@ -162,7 +162,7 @@
 				$content .= '</label>';
 
 				$content .= '<input name="form_type" type="hidden" value="wc_create_new_job_form" />';
-				$content .=  wp_nonce_field( 'wc_computer_repair_nonce', 'wc_add_job_nonce', $echo = false);
+				$content .=  wp_nonce_field( 'wcrb_addjobbydevicenonce', 'wcrb_addjob_by_device_nonce', $echo = false);
 
 				$content .= '<input type="submit" value="'.esc_html__("Create Job", "computer-repair-shop").'" class="button button-primary" /> ';
 				
@@ -184,8 +184,25 @@
 		function wc_cr_create_new_job() { 
 			global $wpdb;
 
-			if (!isset( $_POST['wc_add_job_nonce'] ) 
-				|| ! wp_verify_nonce( $_POST['wc_add_job_nonce'], 'wc_computer_repair_nonce' )) :
+			if ( ! is_user_logged_in() ) {
+				$values['message'] = esc_html__("Something is wrong with your submission!", "computer-repair-shop");
+				$values['success'] = "YES";
+				wp_die();
+			}
+
+			$user_id = get_current_user_id();
+			$user_roles = wc_get_user_roles_by_user_id( $user_id );
+
+			// Define allowed roles
+			$allowed_roles = array( 'administrator', 'technician', 'store_manager' );
+			if ( ! array_intersect( $allowed_roles, $user_roles ) ) {
+				$values['message'] = esc_html__("Something is wrong with your submission!", "computer-repair-shop");
+				$values['success'] = "YES";
+				wp_die();
+			}
+
+			if (!isset( $_POST['wcrb_addjob_by_device_nonce'] ) 
+				|| ! wp_verify_nonce( $_POST['wcrb_addjob_by_device_nonce'], 'wcrb_addjobbydevicenonce' )) :
 					$values['message'] = esc_html__("Something is wrong with your submission!", "computer-repair-shop");
 					$values['success'] = "YES";
 			else:
@@ -388,5 +405,4 @@
 			wp_die();
 		}
 		add_action( 'wp_ajax_wc_cr_create_new_job', 'wc_cr_create_new_job' );
-		add_action( 'wp_ajax_nopriv_wc_cr_create_new_job', 'wc_cr_create_new_job' );
 	endif;

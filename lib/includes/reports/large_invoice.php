@@ -335,6 +335,8 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
             }
         }
 
+        $content .= wcrb_get_signatures( $order_id );
+
         $content .= "<p class='text-center signatureblock'>";
         $content .= ( ! empty( get_option( 'wc_rb_io_thanks_msg' ) ) ) ? wp_unslash( get_option( 'wc_rb_io_thanks_msg' ) ) : esc_html__( 'Thanks for your business!', 'computer-repair-shop' );
         $content .= "</p>";
@@ -1632,6 +1634,8 @@ if ( ! function_exists( 'wc_print_thermal_invoice' ) ) :
                 $content .= '</div>';
             }
         }
+
+        $content .= wcrb_get_signatures( $order_id );
 
         // Thank you message
         $thanks_msg = get_option( 'wc_rb_ro_thanks_msg', esc_html__( 'Thanks for your business!', 'computer-repair-shop' ) );

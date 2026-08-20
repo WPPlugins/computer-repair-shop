@@ -734,7 +734,25 @@ ul.wc_service_radio li label span:last-child {
 .displayNone {
 	display:none !important;
 }
+/* For the frontend field */
+input[name="phoneNumber_ol"] {
+    width: 100% !important; /* or a specific width, e.g. 100% of its container */
+}
 
+/* For the admin field */
+input.customer_phone_ol {
+    width: 100% !important;
+}
+
+/* Optionally target the intl-tel-input wrapper to ensure it also stretches */
+.iti {
+    display: block !important;
+    width: 100% !important;
+}
+
+.iti input {
+    width: 100% !important;
+}
 .form-field.field-error .wp-editor-container {
     border: 1px solid #ef4444;
     border-radius: 4px;

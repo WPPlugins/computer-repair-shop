@@ -6090,3 +6090,54 @@
 			);
 		}
 	}//End of get_device_labels_array Function
+
+	if ( ! function_exists( 'wcrb_get_signatures' ) ) :
+		function wcrb_get_signatures( $post_id ) {
+			$wcrb_pickup_signature_on_invoice = get_option( 'wcrb_pickup_signature_on_invoice' );
+			$wcrb_delivery_signature_on_invoice = get_option( 'wcrb_delivery_signature_on_invoice' );
+			
+			if ( ( $wcrb_pickup_signature_on_invoice != 'on' ) && ( $wcrb_delivery_signature_on_invoice != 'on' ) ) {
+				return false;
+			}
+
+			$wc_job_extra_items = get_post_meta( $post_id, 'wc_job_extra_items', true );
+			$wc_job_extra_items = unserialize( $wc_job_extra_items );
+
+			$content = '';
+			if ( is_array( $wc_job_extra_items ) && ! empty( $wc_job_extra_items ) ) {
+				$pickupsignature = '';
+				$deliverysignature = '';
+
+				foreach( $wc_job_extra_items as $wc_job_extra_item ) {
+					$label      = ( isset( $wc_job_extra_item['label'] ) ) ? $wc_job_extra_item['label'] : '';
+					$detail     = ( isset( $wc_job_extra_item['detail'] ) ) ? $wc_job_extra_item['detail'] : '';
+					$type       = ( isset( $wc_job_extra_item['type'] ) ) ? $wc_job_extra_item['type'] : '';
+
+					if ( $detail == '' ) {
+						continue;
+					}
+
+					if ( $label == 'Pickup Signature' ) {
+						$pickupsignature = $label . ': <br><img src="' . esc_url( $detail ) . '"  />';
+					}
+					if ( $label == 'Delivery Signature' ) {
+						$deliverysignature = $label . ': <br><img src="' . esc_url( $detail ) . '"  />';
+					}
+				}
+
+				$pickupsignature 	= ( $wcrb_pickup_signature_on_invoice == 'on' ) ? $pickupsignature : '';
+				$deliverysignature  = ( $wcrb_delivery_signature_on_invoice == 'on' ) ? $deliverysignature : '';
+
+				if ( ! empty( $pickupsignature ) || ! empty( $deliverysignature ) ) {
+					$content .= '<table class="wc_table extrafieldstable signaturesdetails"><tbody>';
+					$content .= '<tr>';
+					$content .= '<td>'. $pickupsignature .'</td>'; // Empty cell for spacing
+					$content .= '<td>'. $deliverysignature .'</td>'; // Empty cell for spacing
+					$content .= '</tr>';
+					$content .= '</tbody></table>';
+				}
+			}
+
+			return $content;
+		}
+	endif;

@@ -2355,21 +2355,22 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
     function validateCustomerDetails() {
         let isValid = true;
         let errorMessage = '';
-        
+
         // Clear previous error styles
         $('.field-error').removeClass('field-error');
-        
+
         // Validate required fields
-        $('.customer-details-form [required]').each(function() {
+            $('.customer-details-form [required]').each(function() {
             const $field = $(this);
             const fieldId = $field.attr('id');
             const fieldName = $field.attr('name');
             const fieldValue = $field.val().trim();
             const fieldLabel = $field.closest('.form-field').find('label').text().replace('*', '').trim();
-            
+
             if (!fieldValue) {
                 if (fieldId === 'customer_phone' || fieldName === 'phoneNumber_ol' || $field.attr('type') === 'tel') {
                     errorMessage += wcrb_i18n.enter_phone_number + '\n';
+                    isValid = false; // FIX: mark invalid when phone is empty
                 } else {
                     errorMessage += wcrb_i18n.field_required + ' ' + fieldLabel + '\n';
                     isValid = false;
@@ -2377,7 +2378,7 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                 $field.addClass('field-error');
             } else {
                 $field.removeClass('field-error');
-                
+
                 // Email validation
                 if (fieldId === 'customer_email' || fieldName === 'userEmail' || $field.attr('type') === 'email') {
                     if (!isValidEmail(fieldValue)) {
@@ -2386,11 +2387,30 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                         $field.addClass('field-error');
                     }
                 }
-                
-                // Phone validation
+
+                // Phone validation – use intl-tel-input if available
                 if (fieldId === 'customer_phone' || fieldName === 'phoneNumber_ol' || $field.attr('type') === 'tel') {
-                    const phoneDigits = fieldValue.replace(/\D/g, '');
-                    if (phoneDigits.length < 10) {
+                    let isPhoneValid = false;
+
+                    // Try to get the iti instance for this field
+                    const phoneInput = document.querySelector('input[name="phoneNumber_ol"]');
+                    if (phoneInput && window.intlTelInput) {
+                        const iti = window.intlTelInput.getInstance(phoneInput);
+                        if (iti) {
+                            isPhoneValid = iti.isValidNumber();
+                        }
+                    }
+
+                    // Fallback: if the library isn't available, use a flexible digit count
+                    if (!isPhoneValid) {
+                        const phoneDigits = fieldValue.replace(/\D/g, '');
+                        // Minimum 7 digits covers almost all countries (Spain = 9, US = 10, etc.)
+                        if (phoneDigits.length >= 7) {
+                            isPhoneValid = true;
+                        }
+                    }
+
+                    if (!isPhoneValid) {
                         errorMessage += wcrb_i18n.valid_phone_required + '\n';
                         isValid = false;
                         $field.addClass('field-error');
@@ -2398,7 +2418,7 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                 }
             }
         });
-        
+
         // ========== Validate TinyMCE Editor (Job Details) ==========
         if (typeof tinymce !== 'undefined') {
             const editor = tinymce.get('job_details_editor');
@@ -2408,12 +2428,10 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
             } else {
                 editorContent = $('#job_details_editor').val().trim();
             }
-            
-            // Strip HTML tags to get plain text
+
             const plainText = editorContent.replace(/<[^>]*>/g, '').trim();
-            
+
             if (plainText === '') {
-                // Dynamically get the label text from the DOM
                 let labelText = $('label[for="job_details_editor"]').text().trim();
                 if (!labelText) {
                     labelText = 'Missing: problem, symptoms, or any special instructions.';
@@ -2421,8 +2439,7 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                 errorMessage += wcrb_i18n.field_required + ' ' + labelText + '\n';
                 isValid = false;
                 $('.form-field:has(#job_details_editor)').addClass('field-error');
-                
-                // Focus the editor
+
                 if (editor) {
                     editor.focus();
                 } else {
@@ -2432,11 +2449,9 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                 $('.form-field:has(#job_details_editor)').removeClass('field-error');
             }
         }
-        
-        // Show error message if validation failed
+
         if (!isValid) {
             alert(errorMessage);
-            // Scroll to first error field if not already focused on editor
             if ($('.field-error').length && !$('#job_details_editor').is(':focus')) {
                 $('.field-error').first().focus();
             }

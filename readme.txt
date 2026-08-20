@@ -6,7 +6,7 @@ Plugin URI: https://www.repairbuddycrm.com/
 Requires PHP: 8.1
 Requires at least: 5.0
 Tested up to: 7.0
-Stable tag: 4.1223
+Stable tag: 4.1224
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -331,6 +331,12 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 27. All-in-One Repair Shop Software for Phone, Computer, Jewelry, Watch, Drone, TV, Appliance & Auto Repair Businesses
 
 == Changelog ==
+=4.1224=
+* International phone numbers JS updated
+* Security issue fixed
+* Phone number problem in booking resolved
+* Pickup and Delivery Signatures on invoice 
+
 =4.1223=
 * Devices import export functionality
 * Services import export functionality
@@ -749,8 +755,8 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 * Initial Release.
 
 == Upgrade Notice ==
-=4.1223=
-* Devices import export functionality
-* Services import export functionality
-* Booking system, Handles Sub brands like Toyota main brand, Corolla Sub brand or Samsung parent brand A series child brand
-* Setup Wizard
+=4.1224=
+* International phone numbers JS updated
+* Security issue fixed
+* Phone number problem in booking resolved
+* Pickup and Delivery Signatures on invoice 
