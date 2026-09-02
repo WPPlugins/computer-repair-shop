@@ -1228,6 +1228,8 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
 
         $content .= '</table></div>';
 
+        $content .= wcrb_get_signatures( $order_id );
+
         $content .= "<p class='text-center signatureblock'>";
         $content .= ( ! empty( get_option( 'wc_rb_io_thanks_msg' ) ) ) ? wp_unslash( get_option( 'wc_rb_io_thanks_msg' ) ) : esc_html__( 'Thanks for your business!', 'computer-repair-shop' );
         $content .= "</p>";

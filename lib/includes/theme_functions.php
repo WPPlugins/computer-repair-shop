@@ -5264,8 +5264,11 @@
 				));
 
 				if ( $uploadInfo && ! isset( $uploadInfo['error'] ) ) {
-					//$values['message'] = get_home_url() . "/wp-content/repairbuddy_uploads/" . $directory_name . $uploadInfo['file'];
-					$values['message'] = ( isset( $uploadInfo['url'] ) && ! empty( $uploadInfo['url'] ) ) ? $uploadInfo['url'] : '';
+					$file_url = ( isset( $uploadInfo['url'] ) ) ? $uploadInfo['url'] : '';
+					$file_path = ( isset( $uploadInfo['file'] ) ) ? $uploadInfo['file'] : '';
+
+					// ★ THE BRIDGE: Send the URL and the local path to the addon
+					$values['message'] = apply_filters( 'wcrb_cloud_upload_bridge', $file_url, $file_path );
 				} else {
 					$values['error'] = esc_html__( 'Problem could not move file to destination.', 'computer-repair-shop' );
 					return $values;
@@ -6093,11 +6096,10 @@
 
 	if ( ! function_exists( 'wcrb_get_signatures' ) ) :
 		function wcrb_get_signatures( $post_id ) {
-			$wcrb_pickup_signature_on_invoice = get_option( 'wcrb_pickup_signature_on_invoice' );
-			$wcrb_delivery_signature_on_invoice = get_option( 'wcrb_delivery_signature_on_invoice' );
-			
-			if ( ( $wcrb_pickup_signature_on_invoice != 'on' ) && ( $wcrb_delivery_signature_on_invoice != 'on' ) ) {
-				return false;
+			$wcrb_pickup_signature_on_invoice = get_option( 'wcrb_disable_signatures_on_invoice' );
+
+			if ( $wcrb_pickup_signature_on_invoice == 'on' ) {
+				return '';
 			}
 
 			$wc_job_extra_items = get_post_meta( $post_id, 'wc_job_extra_items', true );
@@ -6105,34 +6107,23 @@
 
 			$content = '';
 			if ( is_array( $wc_job_extra_items ) && ! empty( $wc_job_extra_items ) ) {
-				$pickupsignature = '';
-				$deliverysignature = '';
+				$signature = '';
 
 				foreach( $wc_job_extra_items as $wc_job_extra_item ) {
 					$label      = ( isset( $wc_job_extra_item['label'] ) ) ? $wc_job_extra_item['label'] : '';
 					$detail     = ( isset( $wc_job_extra_item['detail'] ) ) ? $wc_job_extra_item['detail'] : '';
 					$type       = ( isset( $wc_job_extra_item['type'] ) ) ? $wc_job_extra_item['type'] : '';
 
-					if ( $detail == '' ) {
+					if ( $type != 'signature' ) {
 						continue;
 					}
-
-					if ( $label == 'Pickup Signature' ) {
-						$pickupsignature = $label . ': <br><img src="' . esc_url( $detail ) . '"  />';
-					}
-					if ( $label == 'Delivery Signature' ) {
-						$deliverysignature = $label . ': <br><img src="' . esc_url( $detail ) . '"  />';
-					}
+					$signature .= '<td>'. $label . ': <br><img src="' . esc_url( $detail ) . '"  /></td>';
 				}
 
-				$pickupsignature 	= ( $wcrb_pickup_signature_on_invoice == 'on' ) ? $pickupsignature : '';
-				$deliverysignature  = ( $wcrb_delivery_signature_on_invoice == 'on' ) ? $deliverysignature : '';
-
-				if ( ! empty( $pickupsignature ) || ! empty( $deliverysignature ) ) {
+				if ( ! empty( $signature ) ) {
 					$content .= '<table class="wc_table extrafieldstable signaturesdetails"><tbody>';
 					$content .= '<tr>';
-					$content .= '<td>'. $pickupsignature .'</td>'; // Empty cell for spacing
-					$content .= '<td>'. $deliverysignature .'</td>'; // Empty cell for spacing
+					$content .= $signature;
 					$content .= '</tr>';
 					$content .= '</tbody></table>';
 				}

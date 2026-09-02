@@ -78,21 +78,6 @@ class WCRB_SIGNATURE_WORKFLOW {
 		$setting_body .= esc_html__( 'Enable pickup signature request.', 'computer-repair-shop' );
 		$setting_body .= '</label></td></tr>';
 
-		$wcrb_pickup_signature_on_invoice = get_option( 'wcrb_pickup_signature_on_invoice' );
-		$wcrb_pickup_signature_on_invoice = ( $wcrb_pickup_signature_on_invoice == 'on' ) ? 'checked="checked"' : '';
-		
-		$setting_body .= '<tr>
-							<th scope="row">
-								<label for="wcrb_pickup_signature_on_invoice">
-									' . esc_html__( 'Pickup signature on invoice/pdf', 'computer-repair-shop' ) . '
-								</label>
-							</th>';
-		$setting_body .= '<td>';
-		$setting_body .= '<input type="checkbox" ' . esc_html( $wcrb_pickup_signature_on_invoice ) . ' name="wcrb_pickup_signature_on_invoice" id="wcrb_pickup_signature_on_invoice" />';
-		$setting_body .= '<label for="wcrb_pickup_signature_on_invoice">';
-		$setting_body .= esc_html__( 'Enable pickup signature request on invoice/pdf.', 'computer-repair-shop' );
-		$setting_body .= '</label></td></tr>';
-
 		// Pickup - Send Signature request when job enters to status
 		$pickup_signature_status = get_option( 'wcrb_pickup_signature_job_status', '' );
 		$setting_body .= '<tr>
@@ -189,21 +174,6 @@ class WCRB_SIGNATURE_WORKFLOW {
 		$setting_body .= '<input type="checkbox" ' . esc_html( $wcrb_delivery_signature_status ) . ' name="wcrb_delivery_signature_status" id="wcrb_delivery_signature_status" />';
 		$setting_body .= '<label for="wcrb_delivery_signature_status">';
 		$setting_body .= esc_html__( 'Enable delivery signature request.', 'computer-repair-shop' );
-		$setting_body .= '</label></td></tr>';
-
-		$wcrb_delivery_signature_on_invoice = get_option( 'wcrb_delivery_signature_on_invoice' );
-		$wcrb_delivery_signature_on_invoice = ( $wcrb_delivery_signature_on_invoice == 'on' ) ? 'checked="checked"' : '';
-		
-		$setting_body .= '<tr>
-							<th scope="row">
-								<label for="wcrb_delivery_signature_on_invoice">
-									' . esc_html__( 'Delivery signature on invoice/pdf', 'computer-repair-shop' ) . '
-								</label>
-							</th>';
-		$setting_body .= '<td>';
-		$setting_body .= '<input type="checkbox" ' . esc_html( $wcrb_delivery_signature_on_invoice ) . ' name="wcrb_delivery_signature_on_invoice" id="wcrb_delivery_signature_on_invoice" />';
-		$setting_body .= '<label for="wcrb_delivery_signature_on_invoice">';
-		$setting_body .= esc_html__( 'Enable delivery signature request on invoice/pdf.', 'computer-repair-shop' );
 		$setting_body .= '</label></td></tr>';
 
 		// Delivery - Send Signature request when job enters to status
@@ -317,7 +287,6 @@ class WCRB_SIGNATURE_WORKFLOW {
 			$submit_arr = array(
 				// Pickup Signature
                 'wcrb_pickup_signature_status',
-				'wcrb_pickup_signature_on_invoice',
 				'wcrb_pickup_signature_job_status',
 				'wcrb_pickup_signature_email_subject',
 				'wcrb_pickup_signature_email_template',
@@ -326,7 +295,6 @@ class WCRB_SIGNATURE_WORKFLOW {
 				
 				// Delivery Signature
                 'wcrb_delivery_signature_status',
-				'wcrb_delivery_signature_on_invoice',
 				'wcrb_delivery_signature_job_status',
 				'wcrb_delivery_signature_email_subject',
 				'wcrb_delivery_signature_email_template',

@@ -3633,6 +3633,10 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
                 $WCRB_EMAILS->booking_email_to_customer( $post_id, $user_email );
             }
 
+            //Booking SMS To customer
+            global $OBJ_SMS_SYSTEM;
+            $OBJ_SMS_SYSTEM->wc_rb_status_send_the_sms( $post_id, 'booking_confirmation' );
+
             wp_send_json_success(
                 array(
                     'booking_id'         => $post_id,

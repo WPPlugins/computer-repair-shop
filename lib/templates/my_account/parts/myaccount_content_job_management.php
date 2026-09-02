@@ -19,54 +19,72 @@
             <!-- Job Information Widget -->
             <div class="card job-widget">
                 <div class="widget-header">
-                    <h5 class="mb-0">
-                        <i class="bi bi-info-circle me-2 text-primary"></i>
-                        Job Information
-                        <button class="btn btn-sm btn-outline-primary float-end" data-bs-toggle="modal" data-bs-target="#editJobModal">
-                            <i class="bi bi-pencil"></i> Edit
-                        </button>
+                    <h5 class="mb-0 d-flex justify-content-between align-items-center clickable-header" 
+                        data-bs-toggle="collapse" 
+                        data-bs-target="#jobInfoCollapse" 
+                        role="button"
+                        aria-expanded="true" 
+                        aria-controls="jobInfoCollapse">
+                        <span>
+                            <i class="bi bi-info-circle me-2 text-primary"></i>
+                            <?php echo esc_html__( "Job Details", "computer-repair-shop" ); ?>
+                        </span>
+
+                        <!-- Visual Indicator Only -->
+                        <span class="text-primary">
+                            <i class="bi bi-chevron-up collapse-chevron"></i>
+                        </span>
                     </h5>
                 </div>
-                <div class="widget-body">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">Job Title</label>
-                            <input type="text" class="form-control" value="MacBook Pro Screen Replacement" id="jobTitle">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">Job Status</label>
-                            <select class="form-select" id="jobStatus">
-                                <option value="pending">Pending</option>
-                                <option value="in-progress" selected>In Progress</option>
-                                <option value="completed">Completed</option>
-                                <option value="on-hold">On Hold</option>
-                                <option value="cancelled">Cancelled</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold">Priority</label>
-                            <select class="form-select" id="jobPriority">
-                                <option value="low">Low</option>
-                                <option value="medium">Medium</option>
-                                <option value="high" selected>High</option>
-                                <option value="urgent">Urgent</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold">Created Date</label>
-                            <input type="date" class="form-control" value="2024-01-15" id="createdDate">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold">Due Date</label>
-                            <input type="date" class="form-control" value="2024-01-22" id="dueDate">
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label fw-semibold">Issue Description</label>
-                            <textarea class="form-control" rows="3" id="issueDescription">Screen is cracked and unresponsive. Customer reported accidental drop.</textarea>
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label fw-semibold">Technician Notes</label>
-                            <textarea class="form-control" rows="3" id="technicianNotes" placeholder="Add technical observations and repair notes...">Diagnosed screen damage. LCD replacement required. Check for additional internal damage.</textarea>
+                <div class="collapse show" id="jobInfoCollapse">
+                    <div class="widget-body">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold"><?php echo esc_html__( "Case #", "computer-repair-shop" ); ?>
+                                    <input type="text" class="form-control" value="" id="_case_number" readonly>
+                                </label>
+                            </div>
+
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Job Title</label>
+                                <input type="text" class="form-control" value="MacBook Pro Screen Replacement" id="jobTitle">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Job Status</label>
+                                <select class="form-select" id="jobStatus">
+                                    <option value="pending">Pending</option>
+                                    <option value="in-progress" selected>In Progress</option>
+                                    <option value="completed">Completed</option>
+                                    <option value="on-hold">On Hold</option>
+                                    <option value="cancelled">Cancelled</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Priority</label>
+                                <select class="form-select" id="jobPriority">
+                                    <option value="low">Low</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="high" selected>High</option>
+                                    <option value="urgent">Urgent</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Created Date</label>
+                                <input type="date" class="form-control" value="2024-01-15" id="createdDate">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Due Date</label>
+                                <input type="date" class="form-control" value="2024-01-22" id="dueDate">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Issue Description</label>
+                                <textarea class="form-control" rows="3" id="issueDescription">Screen is cracked and unresponsive. Customer reported accidental drop.</textarea>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Technician Notes</label>
+                                <textarea class="form-control" rows="3" id="technicianNotes" placeholder="Add technical observations and repair notes...">Diagnosed screen damage. LCD replacement required. Check for additional internal damage.</textarea>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -603,11 +603,22 @@ function wc_comp_repair_shop_main() {
 													<h3><?php esc_html_e( 'Print Invoice Settings', 'computer-repair-shop' ); ?></h3>
 												</th>
 											</tr>
+											<?php
+												$wcrb_disable_signatures_on_invoice = get_option( 'wcrb_disable_signatures_on_invoice' );
+												$wcrb_disable_signatures_on_invoice = ( $wcrb_disable_signatures_on_invoice == 'on' ) ? 'checked="checked"' : '';
+											?>
+											<tr>
+												<th scope="row"><label for="wcrb_disable_signatures_on_invoice"><?php echo esc_html__( "Disable Signatures on invoice", 'computer-repair-shop'); ?></label></th>
+												<td><input type="checkbox" <?php echo esc_html__( $wcrb_disable_signatures_on_invoice ); ?> name="wcrb_disable_signatures_on_invoice" id="wcrb_disable_signatures_on_invoice" />
+													<p class="description"><?php echo esc_html__( "Disable signatures on invoice.", "computer-repair-shop"); ?></p>
+												</td>
+											</tr>
 											
-											<tr><th scope="row"><label for="wcrb_add_invoice_qr_code"><?php echo esc_html__( "Add QR Code to invoice", 'computer-repair-shop'); ?></label></th>
-												<td><input type="checkbox" <?php echo esc_html__( $wcrb_add_invoice_qr_code ); ?> name="wcrb_add_invoice_qr_code" id="wcrb_add_invoice_qr_code" />
-													<p class="description"><?php echo esc_html__( "Add a QR code below invoice for status or history check page later.", "computer-repair-shop"); ?></p>
-												</td></tr>
+											
+												<tr><th scope="row"><label for="wcrb_add_invoice_qr_code"><?php echo esc_html__( "Add QR Code to invoice", 'computer-repair-shop'); ?></label></th>
+													<td><input type="checkbox" <?php echo esc_html__( $wcrb_add_invoice_qr_code ); ?> name="wcrb_add_invoice_qr_code" id="wcrb_add_invoice_qr_code" />
+														<p class="description"><?php echo esc_html__( "Add a QR code below invoice for status or history check page later.", "computer-repair-shop"); ?></p>
+													</td></tr>
 
 											<tr>
 												<th scope="row">
@@ -1110,6 +1121,7 @@ function wc_comp_repair_shop_main() {
 				$business_terms				= ( ! isset( $_POST['business_terms'] ) ) ? "" : sanitize_text_field($_POST['business_terms']);
 				$wc_rb_cr_display_add_on_ro = ( ! isset( $_POST['wc_rb_cr_display_add_on_ro'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_cr_display_add_on_ro'] );
 				$wcrb_add_invoice_qr_code   = ( ! isset( $_POST['wcrb_add_invoice_qr_code'] ) || empty( $_POST['wcrb_add_invoice_qr_code'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_add_invoice_qr_code'] );
+				$wcrb_disable_signatures_on_invoice = ( ! isset( $_POST['wcrb_disable_signatures_on_invoice'] ) || empty( $_POST['wcrb_disable_signatures_on_invoice'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_disable_signatures_on_invoice'] );
 				$wc_rb_cr_display_add_on_ro_cu = ( ! isset( $_POST['wc_rb_cr_display_add_on_ro_cu'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_cr_display_add_on_ro_cu'] );
 				$wc_rb_ro_thanks_msg		= ( ! isset( $_POST['wc_rb_ro_thanks_msg'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_ro_thanks_msg'] );
 				$wc_rb_io_thanks_msg		= ( ! isset( $_POST['wc_rb_io_thanks_msg'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_io_thanks_msg'] );
@@ -1119,6 +1131,7 @@ function wc_comp_repair_shop_main() {
 				update_option( 'show_nextservicedate', $_nextservicedate );
 
 				update_option( 'wcrb_invoice_disclaimer', $wcrb_invoice_disclaimer );
+				update_option( 'wcrb_disable_signatures_on_invoice', $wcrb_disable_signatures_on_invoice );
 				update_option( 'wb_rb_invoice_type', $wb_rb_invoice_type );
 				update_option( 'wc_repair_order_print_size', $wc_repair_order_print_size);
 				update_option( 'repair_order_type', $repair_order_type );

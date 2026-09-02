@@ -102,7 +102,7 @@ tr.wcrb_payment_cancelled {
 	width:100%;
 }
 .signaturesdetails td {
-	width:50%;
+	max-width:50%;
 }
 .invoice-box.ticket-box div.titlelogo img.company_logo, 
 div.titlelogo img.company_logo {

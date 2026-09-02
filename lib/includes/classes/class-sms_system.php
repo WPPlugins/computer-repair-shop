@@ -782,6 +782,50 @@ class WCRB_SMS_SYSTEM {
 			$message = str_replace( '{{order_balance}}', $order_balance, $message );
 		}
 
+		if ( $status == 'booking_confirmation' ) {
+			$_booking_sms = get_option( 'wcrb_disable_booking_sms' );
+			
+			if ( $_booking_sms == 'on' ) {
+				$proceed = 'No';
+			} else {
+				$message = get_option( 'wcrb_booking_sms_notification_message' );
+
+				if ( empty( $message ) ) {
+					$proceed = 'No';
+				} else {
+					// We have a message and it is not disabled, so set proceed to Yes
+					$proceed = 'Yes';
+
+					// 1. Get Customer Name
+					$user_info = get_userdata( $customer_id );
+					$user_name = ( $user_info ) ? $user_info->first_name . ' ' . $user_info->last_name : esc_html__( 'Customer', 'computer-repair-shop' );
+
+					// 2. Get Device Labels
+					$available_devices = '';
+					$current_devices = get_post_meta( $job_id, '_wc_device_data', true );
+					if ( ! empty( $current_devices ) && is_array( $current_devices ) ) {
+						foreach( $current_devices as $device_data ) {
+							$device_post_id = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
+							$available_devices .= ( ! empty( $available_devices ) ? ', ' : '' ) . return_device_label( $device_post_id );
+						}
+					}
+
+					// 3. Get Case Number and Status Link
+					$case_number = get_post_meta( $job_id, '_case_number', true );
+					$status_link = wc_rb_return_status_check_link( $job_id );
+
+					// 4. Replace All Keywords
+					$message = str_replace( '{{customer_full_name}}', $user_name, $message );
+					$message = str_replace( '{{customer_name}}', $user_name, $message );
+					$message = str_replace( '{{customer_device_label}}', $available_devices, $message );
+					$message = str_replace( '{{device_name}}', $available_devices, $message );
+					$message = str_replace( '{{case_number}}', $case_number, $message );
+					$message = str_replace( '{{job_id}}', $job_id, $message );
+					$message = str_replace( '{{status_check_link}}', $status_link, $message );
+				}
+			}
+		}
+
 		if ( empty ( $message ) ) {
 			$proceed = 'No';
 		}

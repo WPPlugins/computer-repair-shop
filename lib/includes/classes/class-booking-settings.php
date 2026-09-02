@@ -108,7 +108,33 @@ Thank you again for your business!';
 							<textarea id="booking_email_body_to_customer" name="booking_email_body_to_customer" rows="4">'. esc_textarea( $saved_message ) .'</textarea>
 						</label></div>';
 						
-						
+		//Setting Starts
+		$setting_body .= '<h2 class="cell">' . esc_html__( 'Booking SMS to customer', 'computer-repair-shop' ) . '</h2>';
+
+		// ★ NEW: Disable SMS Checkbox
+		$setting_body .= '<div class="medium-12 cell"><label for="wcrb_disable_booking_sms" style="display: flex; align-items: center; gap: 8px;">
+								<input type="checkbox" name="wcrb_disable_booking_sms" id="wcrb_disable_booking_sms" value="on" ' . checked( get_option( 'wcrb_disable_booking_sms' ), 'on', false ) . ' />
+								<strong>' . esc_html__( 'Disable the SMS to customer on Bookings?', 'computer-repair-shop' ) . '</strong>
+							</label></div>';
+
+		$setting_body .= '<div class="medium-12 cell topmargin-ten"><label for="wcrb_booking_sms_notification_message">
+								' . esc_html__( 'Send SMS to customer after booking', 'computer-repair-shop' ) . '
+							</label></div>';
+		$setting_body .= '<div class="medium-12 cell">';
+		$setting_body .= esc_html__( 'Available keywords', 'computer-repair-shop' );
+		$setting_body .= ' {{customer_full_name}} {{customer_device_label}} {{status_check_link}} {{job_id}} {{case_number}}' . '<br>';							
+
+		$_casenumberl = wcrb_get_label( 'casenumber', 'none' );
+		$saved_message = ( empty( get_option( 'wcrb_booking_sms_notification_message' ) ) ) ? '' : get_option( 'wcrb_booking_sms_notification_message' );
+
+		$message 	   = 'Hello {{customer_full_name}}, your repair job {{case_number}} has been received. You can check its status here: {{status_check_link}}. Thank you for choosing us!';
+		$saved_message = ( empty( $saved_message ) ) ? $message : $saved_message;
+		$setting_body .= '<textarea rows="3" name="wcrb_booking_sms_notification_message" id="wcrb_booking_sms_notification_message">' . esc_html( $saved_message ) . '</textarea>';
+
+		$setting_body .= '</div>';
+		//Setting Ends.
+
+
 		//Email to Administrator
 		$setting_body .= '<h2 class="cell">' . esc_html__( 'Booking email to administrator', 'computer-repair-shop' ) . '</h2>';
 		$value 		  = ( ! empty ( get_option( 'booking_email_subject_to_admin' ) ) ) ? get_option( 'booking_email_subject_to_admin' ) : 'You have new booking order | ' . $menu_name_p;
@@ -314,6 +340,10 @@ Job Details are listed below.
 			$wcrb_turn_off_idimei_booking 	   = ( ! isset( $_POST['wcrb_turn_off_idimei_booking'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_off_idimei_booking'] );
 			$wcrb_turn_off_captcha			   = ( ! isset( $_POST['wcrb_turn_off_captcha'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_off_captcha'] );
 			$wcrb_turn_off_booking_attachment  = ( ! isset( $_POST['wcrb_turn_off_booking_attachment'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_off_booking_attachment'] );
+			$wcrb_booking_sms_notification_message = ( ! isset( $_POST['wcrb_booking_sms_notification_message'] ) || empty( $_POST['wcrb_booking_sms_notification_message'] ) ) ? '' : sanitize_textarea_field( $_POST['wcrb_booking_sms_notification_message'] );
+			
+			// ★ NEW: Capture the disable SMS value
+			$wcrb_disable_booking_sms = ( ! isset( $_POST['wcrb_disable_booking_sms'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_disable_booking_sms'] );
 
 			update_option( 'wcrb_turn_off_booking_attachment', $wcrb_turn_off_booking_attachment );
 			update_option( 'wcrb_turn_booking_forms_to_jobs', 	$wcrb_turn_booking_forms_to_jobs );
@@ -329,6 +359,10 @@ Job Details are listed below.
 			update_option( 'wc_booking_default_type', 			$wc_booking_default_type );
 			update_option( 'wc_booking_default_brand', 			$wc_booking_default_brand );
 			update_option( 'wc_booking_default_device', 		$wc_booking_default_device );
+			update_option( 'wcrb_booking_sms_notification_message', $wcrb_booking_sms_notification_message );
+			
+			// ★ NEW: Update the option in database
+			update_option( 'wcrb_disable_booking_sms', $wcrb_disable_booking_sms );
 
 			$message = esc_html__( 'Settings updated!', 'computer-repair-shop' );
 		}

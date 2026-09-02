@@ -1200,3 +1200,27 @@ table.wcrb_payment_table tr td {
     position: fixed !important;
     z-index: 1060 !important;
 }
+
+/* Make the whole header look interactive */
+.clickable-header {
+    cursor: pointer;
+    user-select: none; /* Prevents text highlighting when double-clicking to toggle */
+    padding: 0.5rem 0; /* Optional: adds some padding to the click area */
+    transition: background-color 0.2s ease;
+}
+
+/* Subtle hover effect */
+.clickable-header:hover {
+    opacity: 0.8;
+}
+
+/* Icon Rotation Logic */
+.collapse-chevron {
+    transition: transform 0.3s ease;
+    display: inline-block;
+}
+
+/* When the target content is hidden, Bootstrap adds 'collapsed' class to the trigger */
+.clickable-header.collapsed .collapse-chevron {
+    transform: rotate(180deg);
+}
