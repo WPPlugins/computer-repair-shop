@@ -14,14 +14,12 @@
         if ( is_wp_error( $errors ) ) {
             $forgot_error = $errors->get_error_message();
         } else {
-            // Password reset email sent successfully - redirect with query string
             $redirect_url = ! empty( $_POST['redirect_to'] ) ? $_POST['redirect_to'] : add_query_arg( 'forgotmsg', 'sent', $current_url );
             wp_safe_redirect( $redirect_url );
             exit;
         }
     }
 
-    // Check for success message in URL
     if (isset($_GET['forgotmsg']) && $_GET['forgotmsg'] === 'sent') {
         $forgot_success = true;
     }
@@ -73,7 +71,6 @@
                                     $logoUrl = wc_rb_return_logo_url_with_img( 'shoplogo' );
                                     $brandlink = ( ! defined( 'REPAIRBUDDY_LOGO_URL' ) ) ? esc_url( WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/repair-buddy-logo.png' ) : REPAIRBUDDY_LOGO_URL;
                                     $content = ( ! empty( $logoUrl ) ) ? $logoUrl : '<img src="' . esc_url( $brandlink ) . '" alt="RepairBuddy CRM Logo" />';
-
                                     echo wp_kses_post( $content );
                                 ?>
                             </div>
@@ -90,6 +87,8 @@
                                         <i class="bi bi-person-plus me-2"></i><?php echo esc_html( 'Register', 'computer-repair-shop' ); ?>
                                     </button>
                                 </li>
+                                <!-- Hook for add‑on to insert extra tabs -->
+                                <?php do_action( 'wcrb_after_register_tab' ); ?>
                             </ul>
 
                             <!-- Tab Content -->
@@ -108,7 +107,6 @@
                                     </div>
 
                                     <?php
-                                    // Display login errors if any
                                     if ( ( isset( $forgot_error ) && ! empty( $forgot_error ) ) || ( isset($_GET['forgotmsg']) && $_GET['forgotmsg'] == 'sent' ) ): ?>
                                         <div class="alert alert-danger alert-dismissible fade show" role="alert">
                                             <i class="bi bi-exclamation-triangle me-2"></i>
@@ -118,7 +116,6 @@
                                     <?php endif; ?>
 
                                     <?php
-                                        // Custom login form with Bootstrap styling
                                         $login_args = array(
                                             'echo'            => true,
                                             'redirect'        => $current_url,
@@ -159,6 +156,9 @@
                                             <input type="hidden" name="redirect_to" value="<?php echo esc_url($login_args['redirect']); ?>">
                                         </div>
                                     </form>
+
+                                    <!-- Hook for add‑on to display content below the sign‑in form -->
+                                    <?php do_action( 'wcrb_after_login_form' ); ?>
 
                                     <div class="text-center">
                                         <a href="#" class="text-decoration-none" data-bs-toggle="modal" data-bs-target="#forgotPasswordModal">
@@ -270,7 +270,6 @@
                                             </div>
 
                                             <?php 
-                                            // Add CAPTCHA field if function exists
                                             if (function_exists('repairbuddy_booking_captcha_field')) {
                                                 echo '<div class="mb-3">';
                                                 echo repairbuddy_booking_captcha_field();
@@ -296,12 +295,15 @@
                                         </div>
                                     <?php endif; ?>
                                 </div>
-                            </div>
+                                <!-- ===== NEW HOOK FOR ADD‑ON TAB PANELS ===== -->
+                                <?php do_action( 'wcrb_after_register_tab_panel' ); ?>
+                            </div><!-- /tab-content -->
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+        <div id="clean-date-results" class="mt-4"></div>
     </div>
 
     <!-- Forgot Password Modal -->

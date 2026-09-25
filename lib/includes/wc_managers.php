@@ -122,7 +122,7 @@
 
 							$content .= '<td class="phone column-phone" data-colname="phone">';
 											if(!empty($phone_number)):
-												$content .= '<a href="tel:'.$phone_number.'">'.$phone_number.'</a>';
+												$content .= '<a href="tel:'.esc_attr($phone_number).'">'.esc_html($phone_number).'</a>';
 											endif;
 							$content .= '</td>';			
 							

@@ -1079,6 +1079,13 @@ class WCRB_APPOINTMENTS {
         $current_user = wp_get_current_user();
         $user_id      = $current_user->ID;
         $user_roles   = (array) $current_user->roles;
+
+        // Calendar is a staff-only screen; deny everyone else (e.g. subscribers).
+        if ( ! array_intersect( $user_roles, array( 'administrator', 'store_manager', 'technician' ) ) ) {
+            wp_send_json_error( array(
+                'message' => esc_html__( 'You do not have sufficient permissions to access this page.', 'computer-repair-shop' ),
+            ) );
+        }
         
         $events = array();
         

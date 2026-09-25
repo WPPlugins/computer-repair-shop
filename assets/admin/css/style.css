@@ -101,8 +101,23 @@ tr.wcrb_payment_cancelled {
 .iti--inline-dropdown {
 	width:100%;
 }
+/* Signature images on invoice: never exceed available width;
+   a single signature is capped at half width, extras wrap. */
+.signaturesdetails { display: block; width: 100%; }
+.signaturesdetails tbody,
+.signaturesdetails tr { display: block; width: 100%; }
 .signaturesdetails td {
-	max-width:50%;
+	display: inline-block;
+	width: 50%;
+	max-width: 50%;
+	box-sizing: border-box;
+	vertical-align: top;
+}
+.signaturesdetails img {
+	max-width: 100%;
+	width: auto;
+	height: auto;
+	display: block;
 }
 .invoice-box.ticket-box div.titlelogo img.company_logo, 
 div.titlelogo img.company_logo {

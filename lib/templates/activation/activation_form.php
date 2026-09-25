@@ -53,31 +53,85 @@ endif;
  * Verify purchase 
  * and save
  */
+if ( ! function_exists( 'wcrb_license_normalize_site_url' ) ) {
+	/**
+	 * Normalize a site URL for license domain comparison.
+	 * Keeps host + optional sub-directory path (+ non-standard port), strips www.
+	 */
+	function wcrb_license_normalize_site_url( $url ) {
+		$url = trim( (string) $url );
+		if ( empty( $url ) ) {
+			return '';
+		}
+		if ( ! preg_match( '#^[a-z][a-z0-9+.-]*://#i', $url ) ) {
+			$url = 'http://' . $url;
+		}
+		$parts = wp_parse_url( $url );
+		if ( empty( $parts['host'] ) ) {
+			return '';
+		}
+		$host = strtolower( $parts['host'] );
+		$host = preg_replace( '/^www\./', '', $host );
+		$path = ( isset( $parts['path'] ) ) ? rtrim( $parts['path'], '/' ) : '';
+		$port = ( isset( $parts['port'] ) && ! in_array( (int) $parts['port'], array( 80, 443 ), true ) ) ? ':' . (int) $parts['port'] : '';
+		return $host . $port . $path;
+	}
+}
+
+if ( ! function_exists( 'wcrb_license_is_dev_host' ) ) {
+	/**
+	 * Whether the given site url/domain is a local/dev/staging host.
+	 */
+	function wcrb_license_is_dev_host( $url ) {
+		$host = wcrb_license_normalize_site_url( $url );
+		$host = preg_replace( '#[:/].*$#', '', $host );
+		$host = preg_replace( '/^www\./', '', strtolower( $host ) );
+		if ( empty( $host ) ) {
+			return false;
+		}
+		if ( in_array( $host, array( 'localhost', '127.0.0.1', '::1', '0.0.0.0' ), true ) ) {
+			return true;
+		}
+		$patterns = array(
+			'*.local', '*.test', '*.localhost', '*.invalid',
+			'*.wpengine.com', '*.wpenginepowered.com', '*.kinsta.cloud',
+			'*.pantheonsite.io', '*.myftpupload.com', '*.cloudwaysapps.com',
+			'*.flywheelsites.com', '*.loca.lt', '*.trycloudflare.com',
+		);
+		foreach ( $patterns as $pattern ) {
+			$regex = '/^' . str_replace( '\*', '[^.]+', preg_quote( $pattern, '/' ) ) . '$/i';
+			if ( preg_match( $regex, $host ) ) {
+				return true;
+			}
+		}
+		return (bool) preg_match( '/^(staging|dev|test|local)\./i', $host );
+	}
+}
+
 if(!function_exists("wc_rs_verify_purchase")):
 function wc_rs_verify_purchase( $userEmail, $purchaseCode ) {
 
 	$purchase_arr = get_option( 'wc_cr_license_details' );
 	$licenseState = ( isset( $purchase_arr['license_state'] ) && ! empty( $purchase_arr['license_state'] ) ) ? $purchase_arr['license_state'] : '';
 
+	// If the site has moved / been copied to another domain, force an immediate re-check
+	// instead of trusting the cached "valid" state.
+	$current_domain = wcrb_license_normalize_site_url( home_url() );
+	$stored_domain  = ( is_array( $purchase_arr ) && ! empty( $purchase_arr['registered_domain'] ) ) ? $purchase_arr['registered_domain'] : '';
+	if ( ! empty( $stored_domain ) && $stored_domain !== $current_domain && ! wcrb_license_is_dev_host( $current_domain ) && $licenseState == 'valid' ) {
+		$licenseState = '';
+		update_option( '_last_license_checked', '' );
+	}
+
 	$checked_today = 'no';
-	if ( $licenseState == "valid" ) {
-		$_last_checked = get_option( '_last_license_checked' );
+	$_last_checked = get_option( '_last_license_checked' );
+	if ( ! empty( $_last_checked ) ) {
+		$_today     = time();
+		$datediff   = $_today - $_last_checked;
+		$difference = round( $datediff / (60 * 60 * 24) );
 
-		if ( empty( $_last_checked ) ) {
-			$checked_today = 'no';
-		} else {
-			$_today 	   = time();
-			//$your_date = strtotime( $_last_checked );
-			$datediff = $_today - $_last_checked;
-
-			$difference = round( $datediff / (60 * 60 * 24) );
-
-			if ( $difference > 2 ) {
-				$checked_today = 'no';
-				update_option( '_last_license_checked', $_today );
-			} else {
-				$checked_today = 'yes';
-			}
+		if ( $difference <= 2 ) {
+			$checked_today = 'yes';
 		}
 	}
 
@@ -113,6 +167,7 @@ function wc_rs_verify_purchase( $userEmail, $purchaseCode ) {
 			'body'        => array(
 				'user_email'     	=> $user_email,
 				'purchase_code' 	=> $purchase_code,
+				'domain'			=> home_url(),
 			),
 			'cookies'     => array()
 		);
@@ -131,21 +186,34 @@ function wc_rs_verify_purchase( $userEmail, $purchaseCode ) {
 			$product_id 	= (empty($response->product_id)) ? "" : $response->product_id;
 			$support_until 	= (empty($response->support_until)) ? "" : $response->support_until;
 			$license_state 	= (empty($response->license_state)) ? "" : $response->license_state; 
+			$registered_url = ( isset( $response->registered_url ) ) ? sanitize_text_field( $response->registered_url ) : '';
+			$reason         = ( isset( $response->reason ) ) ? sanitize_text_field( $response->reason ) : '';
+			$grace          = ( isset( $response->grace ) ) ? (bool) $response->grace : false;
 
 			if($license_state == "valid" && $product_id != "21") {
 				$license_state = esc_html__("Invalid Product", "computer-repair-shop");
 			}
 
 			$args = array(
-				"product_id" 	=> $product_id,
-				"support_until" => $support_until,
-				"license_state" => $license_state,
-				"user_email" 	=> $user_email,
-				"purchase_code" => $purchase_code
+				"product_id" 		=> $product_id,
+				"support_until" 	=> $support_until,
+				"license_state" 	=> $license_state,
+				"user_email" 		=> $user_email,
+				"purchase_code" 	=> $purchase_code,
+				"registered_domain" => $registered_url
 			);
 			update_option("wc_cr_license_details", $args);
-			if ( $license_state == 'valid' ) {
-				update_option( '_last_license_checked', time() );
+			// Remember when we last hit the license server, valid or not, so a blocked
+			// domain does not trigger a remote request on every page load.
+			update_option( '_last_license_checked', time() );
+
+			// License is locked to another domain.
+			if ( 'domain_mismatch' === $reason && ! empty( $registered_url ) ) {
+				return sprintf(
+					esc_html__( 'This license is already registered to %1$s. Please log in at %2$s and release the license, then verify again.', 'computer-repair-shop' ),
+					$registered_url,
+					'https://www.webfulcreations.com/members/'
+				);
 			}
 
 			return 'YES';
@@ -211,22 +279,35 @@ if(!function_exists("wc_rs_purchase_details")):
 		$licenseExpiry 	= (isset($purchase_arr["support_until"]) && !empty($purchase_arr["support_until"])) ? $purchase_arr["support_until"] : "";
 		$licenseExpiry 	= (!empty($licenseExpiry)) ? date_i18n(get_option('date_format'), strtotime($licenseExpiry)) : "";
 		$licenseState 	= (isset($purchase_arr["license_state"]) && !empty($purchase_arr["license_state"])) ? ucfirst($purchase_arr["license_state"]) : "";
+		$registeredDomain = (isset($purchase_arr["registered_domain"]) && !empty($purchase_arr["registered_domain"])) ? $purchase_arr["registered_domain"] : "";
 
 		$output = '<div class="cell medium-offset-3 medium-6"><div class="callout success">';
 		$output .= "<table>";
 		$output .= "<tr>
 						<th>".esc_html__("Licensed to", "computer-repair-shop")."</th>
-						<td>".$userEmail."</td>
+						<td>".esc_html($userEmail)."</td>
 					</tr>";
 		$output .= "<tr>
 					<th>".esc_html__("License Expiry", "computer-repair-shop")."</th>
-					<td>".$licenseExpiry."</td>
+					<td>".esc_html($licenseExpiry)."</td>
 				</tr>";
 		$output .= "<tr>
 					<th>".esc_html__("License State", "computer-repair-shop")."</th>
-					<td>".$licenseState."</td>
+					<td>".esc_html($licenseState)."</td>
+				</tr>";
+		$output .= "<tr>
+					<th>".esc_html__("Registered Domain", "computer-repair-shop")."</th>
+					<td>".esc_html($registeredDomain)."</td>
 				</tr>";
 		$output .= "</table>";
+
+		if ( ! empty( $registeredDomain ) ) {
+			$output .= '<p class="description" style="margin:10px 0 0;">' . sprintf(
+				esc_html__( 'This license is locked to the domain above. To move it to another domain, log in at %s, release the license, then verify again.', 'computer-repair-shop' ),
+				'<a href="https://www.webfulcreations.com/members/" target="_blank">webfulcreations.com/members</a>'
+			) . '</p>';
+		}
+
 		$output .= '</div></div>';
 
 		return $output;

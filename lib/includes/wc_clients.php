@@ -173,34 +173,34 @@ defined( 'ABSPATH' ) || exit;
 
 							$content .= '<td class="phone column-phone" data-colname="phone">';
 											if(!empty($phone_number)):
-												$content .= '<a href="tel:'.$phone_number.'">'.$phone_number.'</a>';
+												$content .= '<a href="tel:'.esc_attr($phone_number).'">'.esc_html($phone_number).'</a>';
 											endif;
 							$content .= '</td>';			
 							
 							$content .= '<td class="address column-address" data-colname="Address">';
 											if(!empty($address)) {
-												$content .= $address.", ";
+												$content .= esc_html( $address ).", ";
 											}
 											if(!empty($city)) {
-												$content .= $city.", ";	
+												$content .= esc_html( $city ).", ";	
 											}
 											if(!empty($zip_code)) {
-												$content .= $zip_code.",";
+												$content .= esc_html( $zip_code ).",";
 											}
 											if(!empty($state_province)) {
-												$content .= $state_province.",";
+												$content .= esc_html( $state_province ).",";
 											}
 											if(!empty($country)) {
-												$content .= $country;
+												$content .= esc_html( $country );
 											}
 							$content .= '</td>';
 
 							$content .= '<td class="company column-company" data-colname="Company">';
-							$content .= $company;
+							$content .= esc_html( $company );
 							$content .= '</td>';
 
 							$content .= '<td class="company column-tax" data-colname="taxid">';
-							$content .= $billing_tax;
+							$content .= esc_html( $billing_tax );
 							$content .= '</td>';
 			
 							$content .= '<td class="jobs column-jobs num" data-colname="Jobs">';

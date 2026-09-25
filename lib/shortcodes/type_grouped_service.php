@@ -12,13 +12,7 @@ defined( 'ABSPATH' ) || exit;
 
 if ( ! function_exists( 'WCRB_TYPE_GROUPED_SERVICE' ) ) {
     function WCRB_TYPE_GROUPED_SERVICE() {
-        wp_enqueue_script("foundation-js");
-        //wp_enqueue_script("wc-cr-js");
-        //wp_enqueue_script("select2");
-        wp_enqueue_style( 'foundation-css');
-        wp_enqueue_style( 'plugin-styles-wc' );
-        wp_enqueue_script("intl-tel-input");
-        wp_enqueue_style("intl-tel-input");
+        wcrb_enqueue_assets( 'wc_book_type_grouped_service' );
 
         add_action( 'wp_print_footer_scripts', 'wcrb_intl_tel_input_script' );
 

@@ -866,8 +866,7 @@ Thank you again for your business!';
 	}
 
 	function wcrb_display_reviews( $atts ) {
-		wp_enqueue_style( 'foundation-css');
-        wp_enqueue_style( 'plugin-styles-wc' );
+		wcrb_enqueue_assets( 'wcrb_display_reviews' );
 
 		$atts = shortcode_atts( array(
 			'columns' 			=> '2',
@@ -947,14 +946,9 @@ Thank you again for your business!';
 		return $post_output;
 	}
 
-	function wc_get_order_feedback() { 
-		wp_enqueue_style( 'foundation-css');
-        wp_enqueue_style( 'plugin-styles-wc' );
-		wp_enqueue_script("foundation-js");
-		wp_enqueue_script("wc-cr-js");
-		wp_enqueue_script("select2");
-
+	function wc_get_order_feedback() {
 		$content = '';
+		wcrb_enqueue_assets( 'wc_get_order_feedback' );
 
 		if ( isset( $_GET['review_id'] ) && isset( $_GET['case_number'] ) && isset( $_GET['job_id'] ) ) {
 			$_request_id = ( isset( $_GET['review_id'] ) && ! empty( $_GET['review_id'] ) ) ? sanitize_text_field( $_GET['review_id'] ) : '';
@@ -987,15 +981,15 @@ Thank you again for your business!';
 					$customer_company	= get_user_meta( $customer_id, 'billing_company', true);
 					$billing_tax	    = get_user_meta( $customer_id, 'billing_tax', true);
 					
-					$content .= ( ! empty( $customer_company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' : </strong>' . $customer_company . '<br>' : '';
-					$content .= ( ! empty( $billing_tax ) ) ? '<strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' : </strong>' . $billing_tax . '<br>' : '';
+					$content .= ( ! empty( $customer_company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' : </strong>' . esc_html( $customer_company ) . '<br>' : '';
+					$content .= ( ! empty( $billing_tax ) ) ? '<strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' : </strong>' . esc_html( $billing_tax ) . '<br>' : '';
 					$content .= ( ! empty( $customerLabel ) ) ? $customerLabel : '';
 
 					if(!empty($customer_phone)) {
-						$content .= "<br><strong>".esc_html__("Phone", "computer-repair-shop")." :</strong> ".$customer_phone;	
+						$content .= "<br><strong>".esc_html__("Phone", "computer-repair-shop")." :</strong> ".esc_html( $customer_phone );	
 					}
 					if(!empty($user_email)) {
-						$content .= "<br><strong>".esc_html__("Email", "computer-repair-shop")." :</strong> ".$user_email;	
+						$content .= "<br><strong>".esc_html__("Email", "computer-repair-shop")." :</strong> ".esc_html( $user_email );	
 					}
 				$content .= '</td>';
 
@@ -1076,15 +1070,15 @@ Thank you again for your business!';
 					$customer_company	= get_user_meta( $customer_id, 'billing_company', true);
 					$billing_tax	    = get_user_meta( $customer_id, 'billing_tax', true);
 					
-					$content .= ( ! empty( $customer_company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' : </strong>' . $customer_company . '<br>' : '';
-					$content .= ( ! empty( $billing_tax ) ) ? '<strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' : </strong>' . $billing_tax . '<br>' : '';
+					$content .= ( ! empty( $customer_company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' : </strong>' . esc_html( $customer_company ) . '<br>' : '';
+					$content .= ( ! empty( $billing_tax ) ) ? '<strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' : </strong>' . esc_html( $billing_tax ) . '<br>' : '';
 					$content .= ( ! empty( $customerLabel ) ) ? $customerLabel : '';
 
 					if(!empty($customer_phone)) {
-						$content .= "<br><strong>".esc_html__("Phone", "computer-repair-shop")." :</strong> ".$customer_phone;	
+						$content .= "<br><strong>".esc_html__("Phone", "computer-repair-shop")." :</strong> ".esc_html( $customer_phone );	
 					}
 					if(!empty($user_email)) {
-						$content .= "<br><strong>".esc_html__("Email", "computer-repair-shop")." :</strong> ".$user_email;	
+						$content .= "<br><strong>".esc_html__("Email", "computer-repair-shop")." :</strong> ".esc_html( $user_email );	
 					}
 				$content .= '</td>';
 

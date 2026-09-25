@@ -4,11 +4,10 @@
 //Linked to single product pages. 
 
 function wc_list_products() { 
-	wp_enqueue_style( 'foundation-css');
-    wp_enqueue_style( 'plugin-styles-wc' );
-	
 	$content = '';
 	$args = array( 'post_type' => 'rep_products' );
+
+	wcrb_enqueue_assets( 'wc_list_products' );
 		
 	$products_query = new WP_Query( $args );
 	

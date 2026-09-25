@@ -16,6 +16,7 @@
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-job_history_logs.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-dashboard.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-maintenance_reminder.php';
+	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-next-service-reminder.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-wcrb_taxes.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-parts.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-services.php';

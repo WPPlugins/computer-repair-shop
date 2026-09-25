@@ -129,7 +129,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         'wcrb-dashboard-charts', 'wcrb_timelog_script', 'wcrb-profile-edit', 
         'fullcalendar-core', 'fullcalendar-locales', 'frontend-calendar',
         'wcrb-expenses-script', 'wcrb-expense-categories-script', 'wcrb_ajax',
-        'rb_booking_system_js', 'intl-tel-input',
+        'rb_booking_system_js', 'intl-tel-input', 'wcrb-clean-date-js',
         
         // Your Styles
         'wcrb-bootstrap-css', 'bootstrap-icons', 'wcrb-dark-mode', 
@@ -176,7 +176,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         add_filter('show_admin_bar', '__return_false');
 
         // Only dequeue, don't deregister (less destructive)
-        $allowed_scripts = ['jquery', 'jquery-core', 'jquery-migrate', 'wp-i18n', 'wp-hooks', 'wp-util'];
+        $allowed_scripts = ['jquery', 'jquery-core', 'jquery-migrate', 'wp-i18n', 'wp-hooks', 'wp-util', 'wcrb-clean-date-js'];
         $allowed_styles = ['dashicons'];
 
         foreach ( wp_scripts()->queue as $handle ) {
@@ -280,7 +280,8 @@ class WCRB_MYACCOUNT_DASHBOARD {
             wp_enqueue_script( 'wcrb-profile-edit', MYACCOUNT_FOLDER_URL . '/js/profile-edit.js', ['jquery', 'wcrb-ajax'], WC_CR_SHOP_VERSION, true );
         }
 
-        if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'calendar' ) {
+        if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'calendar'
+            && array_intersect( (array) wp_get_current_user()->roles, array( 'administrator', 'store_manager', 'technician' ) ) ) {
             // Get next service date option
             $wcrb_next_service_date = get_option('wcrb_next_service_date');
             $_enable_next_service_d = ($wcrb_next_service_date == 'on') ? 'yes' : 'no';
@@ -364,6 +365,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         }
 
         if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'book-my-device' ) {
+            global $wp_locale;
             // Get custom labels from plugin settings with defaults
             $_note_label            = ( empty( get_option( 'wc_note_label' ) ) ) ? esc_html__( 'Note', 'computer-repair-shop' ) : get_option( 'wc_note_label' );
             $_pin_code_label        = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
@@ -381,8 +383,8 @@ class WCRB_MYACCOUNT_DASHBOARD {
             // Enqueue styles
             wp_enqueue_style('rb_booking_system', WC_COMPUTER_REPAIR_DIR_URL . '/assets/css/booking_system.css', array(), WC_CR_SHOP_VERSION, 'all');
             wp_enqueue_script('rb_booking_system_js', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/booking_system.js', ['jquery'], WC_CR_SHOP_VERSION, true);
-            wp_enqueue_script('intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/js/intlTelInputWithUtils.min.js', ['jquery'], '23.1.0', true);
-            wp_enqueue_style( 'intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/css/intlTelInput.min.css', array(), '23.1.0', 'all' );
+            wp_enqueue_script('intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/js/intlTelInputWithUtils.min.js', ['jquery'], '29.2.3', true);
+            wp_enqueue_style( 'intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/css/intlTelInput.min.css', array(), '29.2.3', 'all' );
 
             // Combine all localized data into one object to avoid conflicts
             wp_localize_script('rb_booking_system_js', 'wcrb_ajax', array(
@@ -395,6 +397,14 @@ class WCRB_MYACCOUNT_DASHBOARD {
                 'ajax_action_search' => 'wcrb_search_devices',
                 'search_nonce' => wp_create_nonce('wcrb_search_nonce'),
                 'booking_nonce' => wp_create_nonce('wcrb_booking_nonce'),
+                // Date/time formatting (follows WP Settings -> General)
+                'date_format' => get_option('date_format', 'F j, Y'),
+                'time_format' => get_option('time_format', 'g:i a'),
+                'am' => isset($wp_locale->meridiem['am']) ? $wp_locale->meridiem['am'] : 'am',
+                'pm' => isset($wp_locale->meridiem['pm']) ? $wp_locale->meridiem['pm'] : 'pm',
+                'AM' => isset($wp_locale->meridiem['AM']) ? $wp_locale->meridiem['AM'] : 'AM',
+                'PM' => isset($wp_locale->meridiem['PM']) ? $wp_locale->meridiem['PM'] : 'PM',
+                'today' => current_time('Y-m-d'),
                 'texts' => array(
                     'continue' => __('Continue', 'computer-repair-shop'),
                     'back' => __('Back', 'computer-repair-shop'),

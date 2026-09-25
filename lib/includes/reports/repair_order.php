@@ -93,20 +93,20 @@ defined( 'ABSPATH' ) || exit;
 
                     if ( ! empty( $customer_phone ) ) {
                         $content .= "<tr>";
-                        $content .= "<td><strong>".esc_html__("Phone", "computer-repair-shop")." :</strong></td><td>".$customer_phone;	
+                        $content .= "<td><strong>".esc_html__("Phone", "computer-repair-shop")." :</strong></td><td>".esc_html( $customer_phone );	
                         $content .= "</td></tr>";
                     }
 
                     if ( get_option("wc_rb_cr_display_add_on_ro_cu") == 'on' ) {
                         if ( ! empty( $user_email ) ) {
                             $content .= "<tr>";
-                            $content .= "<td colspan='2'><strong>" . esc_html__( "Email", "computer-repair-shop" ) . " :</strong> ".$user_email;	
+                            $content .= "<td colspan='2'><strong>" . esc_html__( "Email", "computer-repair-shop" ) . " :</strong> ".esc_html( $user_email );	
                             $content .= "</td></tr>";
                         }
                         if ( ! empty( $billing_tax ) ) {
                             $content .= "<tr>";
                             $content .= "<td>";
-                            $content .= '<strong>'. esc_html__( 'Tax ID', 'computer-repair-shop' ) .'</strong> : </td><td>' . $billing_tax . '</td></tr>';
+                            $content .= '<strong>'. esc_html__( 'Tax ID', 'computer-repair-shop' ) .'</strong> : </td><td>' . esc_html( $billing_tax ) . '</td></tr>';
                         }
                         if ( ! empty( $customer_company ) || ! empty( $customer_zip ) || ! empty( $customer_city ) || ! empty( $customer_address ) ) {
                             $content .= "<tr>";
@@ -114,11 +114,11 @@ defined( 'ABSPATH' ) || exit;
                             
                             $content .= "<strong>".esc_html__("Address", "computer-repair-shop")." :</strong> ";
     
-                            $content .= !empty( $customer_company ) ? $customer_company.", " : " ";
+                            $content .= !empty( $customer_company ) ? esc_html( $customer_company ).", " : " ";
                     
-                            $content .= !empty($customer_address) ? $customer_address.", " : " ";
-                            $content .= !empty($customer_city) ? $customer_city.", " : " ";
-                            $content .= !empty($customer_zip) ? $customer_zip : " ";
+                            $content .= !empty($customer_address) ? esc_html( $customer_address ).", " : " ";
+                            $content .= !empty($customer_city) ? esc_html( $customer_city ).", " : " ";
+                            $content .= !empty($customer_zip) ? esc_html( $customer_zip ) : " ";
                             $content .= "</td></tr>";
                         }
                     }

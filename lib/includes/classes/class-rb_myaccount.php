@@ -984,7 +984,11 @@ class WCRB_MY_ACCOUNT {
 			$tech_name = "";
 			if(!empty($technician)) : 
 				$tech_user 		= get_user_by( 'id', $technician );
-				$tech_name 		=  $tech_user->first_name . ' ' . $tech_user->last_name;
+				if ( $tech_user ) {
+					$_full_name    = ( ! empty( $tech_user->first_name ) ) ? $tech_user->first_name : '';
+					$_full_name   .= ( ! empty( $tech_user->last_name ) ) ? ' ' . $tech_user->last_name : '';
+					$tech_name 		=  $_full_name;
+				}
 			endif; 
 
 			$content .= '<tr>';

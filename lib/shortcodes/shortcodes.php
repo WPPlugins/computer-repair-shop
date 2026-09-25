@@ -32,6 +32,7 @@ if ( ! function_exists( 'wcrb_booking_system_register' ) ) :
      * To Enque within Shortcodes 
      */
     function wcrb_booking_system_register() {
+        global $wp_locale;
         // Get custom labels from plugin settings with defaults
         $_note_label            = ( empty( get_option( 'wc_note_label' ) ) ) ? esc_html__( 'Note', 'computer-repair-shop' ) : get_option( 'wc_note_label' );
         $_pin_code_label        = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
@@ -148,6 +149,14 @@ if ( ! function_exists( 'wcrb_booking_system_register' ) ) :
             'ajax_action_search' => 'wcrb_search_devices',
             'search_nonce' => wp_create_nonce('wcrb_search_nonce'),
             'booking_nonce' => wp_create_nonce('wcrb_booking_nonce'),
+            // Date/time formatting (follows WP Settings -> General)
+            'date_format' => get_option('date_format', 'F j, Y'),
+            'time_format' => get_option('time_format', 'g:i a'),
+            'am' => isset($wp_locale->meridiem['am']) ? $wp_locale->meridiem['am'] : 'am',
+            'pm' => isset($wp_locale->meridiem['pm']) ? $wp_locale->meridiem['pm'] : 'pm',
+            'AM' => isset($wp_locale->meridiem['AM']) ? $wp_locale->meridiem['AM'] : 'AM',
+            'PM' => isset($wp_locale->meridiem['PM']) ? $wp_locale->meridiem['PM'] : 'PM',
+            'today' => current_time('Y-m-d'),
             'texts' => array(
                 'continue' => __('Continue', 'computer-repair-shop'),
                 'back' => __('Back', 'computer-repair-shop'),
@@ -164,49 +173,6 @@ if ( ! function_exists( 'wcrb_booking_system_register' ) ) :
         wp_localize_script('rb_booking_system_js', 'wcrb_i18n', $i18n_array);
     }
     add_action('wp_enqueue_scripts', 'wcrb_booking_system_register');
-endif;
-
-if ( ! function_exists( 'wc_comp_rep_register_foundation' ) ) :
-    /**
-     * Register Scripts
-     * Register Styles
-     * 
-     * To Enque within Shortcodes 
-     */
-    function wc_comp_rep_register_foundation() {
-        
-        // enqueue foundation.min.
-		wp_register_style( 'foundation-css', WC_COMPUTER_REPAIR_DIR_URL . '/assets/css/foundation.min.css', array(), '6.5.3', 'all' );
-		wp_register_style( 'plugin-styles-wc', WC_COMPUTER_REPAIR_DIR_URL . '/assets/css/style.css', array(), WC_CR_SHOP_VERSION, 'all' );
-
-        wp_register_script( 'foundation-js', WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/js/foundation.min.js', array( 'jquery' ), '6.5.3', true );
-        wp_register_script( 'wc-cr-js', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/wc_cr_scripts.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );
-
-        wp_register_style( 'select2', WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/css/select2.min.css', array(),'4.0.13','all' );
-        wp_register_script( 'select2', WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/js/select2.min.js', array( 'jquery' ),  '4.0.13', true );
-
-        //intl-tel-input
-        wp_register_script( 'intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/js/intlTelInputWithUtils.min.js', array( 'jquery' ), '29.2.3', true );
-        wp_register_style( 'intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/css/intlTelInput.min.css', array(),'29.2.3','all' );
-
-        //Device Search Shortcode Assets
-        wp_register_script( 'wcrb_devicesearch', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/_devicesearch.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );
-        wp_register_style( 'wcrb_devicesearch', WC_COMPUTER_REPAIR_DIR_URL . '/assets/css/_devicesearch.css', array(), WC_CR_SHOP_VERSION,'all' );
-
-        //Ajax Scripts
-        wp_enqueue_script( 'ajax_script', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/ajax_scripts.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );
-		wp_localize_script( 'ajax_script', 'ajax_obj', array( 'ajax_url' => admin_url( 'admin-ajax.php' ) ) );
-
-        $post_types = array( 'rep_devices', 'rep_devices_other', 'rep_jobs', 'rep_products', 'rep_services', 'rep_reviews' );
-        if ( in_array( get_post_type(), $post_types ) || isset( $_GET['review_id'] ) || isset( $_GET['case_number'] ) ) {
-            wp_enqueue_style( 'foundation-css');
-            wp_enqueue_style( 'plugin-styles-wc' );
-			wp_enqueue_script("foundation-js");
-			wp_enqueue_script("wc-cr-js");
-			wp_enqueue_script("select2");
-		}
-    }// adding styles and scripts for wordpress admin.
-    add_action( 'wp_enqueue_scripts', 'wc_comp_rep_register_foundation' );
 endif;
 
 if ( ! function_exists( 'wcrb_intl_tel_input_script' ) ) : 
@@ -421,3 +387,163 @@ if ( ! function_exists( 'wcrb_intl_tel_input_script_admin' ) ) :
         </script>
     <?php }
 endif;
+
+
+/**
+ * 1. REGISTER ALL ASSETS & ATTACH INLINE SCRIPTS
+ * Runs on wp_enqueue_scripts. Only registers (does not enqueue).
+ */
+add_action( 'wp_enqueue_scripts', 'wcrb_register_all_plugin_assets' );
+function wcrb_register_all_plugin_assets() {
+
+    // --- STYLES ---
+    wp_register_style( 'foundation-css', WC_COMPUTER_REPAIR_DIR_URL . '/assets/css/foundation.min.css', array(), '6.5.3', 'all' );
+    wp_register_style( 'plugin-styles-wc', WC_COMPUTER_REPAIR_DIR_URL . '/assets/css/style.css', array(), WC_CR_SHOP_VERSION, 'all' );
+    wp_register_style( 'select2', WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/css/select2.min.css', array(), '4.0.13', 'all' );
+    wp_register_style( 'intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/css/intlTelInput.min.css', array(), '29.2.3', 'all' );
+    wp_register_style( 'wcrb_devicesearch', WC_COMPUTER_REPAIR_DIR_URL . '/assets/css/_devicesearch.css', array(), WC_CR_SHOP_VERSION, 'all' );
+    wp_register_style( 'rb_booking_system', WC_COMPUTER_REPAIR_DIR_URL . '/assets/css/booking_system.css', array(), WC_CR_SHOP_VERSION, 'all' );
+
+    // --- SCRIPTS (All set with in_footer = true) ---
+    wp_register_script( 'foundation-js', WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/js/foundation.min.js', array( 'jquery' ), '6.5.3', true );
+    wp_register_script( 'wc-cr-js', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/wc_cr_scripts.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );
+    wp_register_script( 'select2', WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/js/select2.min.js', array( 'jquery' ), '4.0.13', true );
+    wp_register_script( 'intl-tel-input', WC_COMPUTER_REPAIR_DIR_URL . '/assets/vendors/intl-tel-input/js/intlTelInputWithUtils.min.js', array( 'jquery' ), '29.2.3', true );
+    wp_register_script( 'wcrb_devicesearch', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/_devicesearch.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );
+    wp_register_script( 'rb_booking_system_js', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/booking_system.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );
+
+    // Global AJAX script if needed
+    wp_enqueue_script( 'ajax_script', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/ajax_scripts.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );
+    wp_localize_script( 'ajax_script', 'ajax_obj', array( 'ajax_url' => admin_url( 'admin-ajax.php' ) ) );
+
+    // Pre-enqueue in head if detected via post_content or WC endpoints (Prevents FOUC)
+    wcrb_detect_and_pre_enqueue();
+}
+
+/**
+ * 2. EXACT ASSET MAPPING FOR EACH SHORTCODE / CONTEXT
+ */
+function wcrb_enqueue_assets( $context ) {
+    switch ( $context ) {
+
+        case 'wcrb_search_and_book':
+            wp_enqueue_style( 'wcrb_devicesearch' );
+            wp_enqueue_script( 'wcrb_devicesearch' );
+            break;
+
+        case 'wcrb_booking_system':
+            wp_enqueue_style( 'rb_booking_system' );
+            wp_enqueue_style( 'intl-tel-input' );
+            wp_enqueue_script( 'intl-tel-input' );
+            wp_enqueue_script( 'rb_booking_system_js' );
+            wp_enqueue_script( 'select2' );
+            break;
+
+        case 'wc_book_my_warranty':
+        case 'wc_book_type_grouped_service':
+        case 'wc_book_my_service':
+        case 'rb-repair-estimates':
+        case 'rb-repair-orders':
+            wp_enqueue_style( 'foundation-css' );
+            wp_enqueue_style( 'plugin-styles-wc' );
+            wp_enqueue_style( 'intl-tel-input' );
+            wp_enqueue_script( 'foundation-js' );
+            wp_enqueue_script( 'intl-tel-input' );
+            break;
+
+        case 'wc_start_job_with_device':
+            wp_enqueue_style( 'foundation-css' );
+            wp_enqueue_style( 'plugin-styles-wc' );
+            wp_enqueue_style( 'intl-tel-input' );
+            wp_enqueue_style( 'select2' );
+            wp_enqueue_script( 'foundation-js' );
+            wp_enqueue_script( 'wc-cr-js' );
+            wp_enqueue_script( 'intl-tel-input' );
+            wp_enqueue_script( 'select2' );
+            break;
+
+        case 'wc_request_quote_form':
+            wp_enqueue_style( 'foundation-css' );
+            wp_enqueue_style( 'plugin-styles-wc' );
+            wp_enqueue_style( 'intl-tel-input' );
+            wp_enqueue_script( 'intl-tel-input' );
+            break;
+
+        case 'wc_order_status_form':
+        case 'wc_get_order_feedback':
+            wp_enqueue_style( 'foundation-css' );
+            wp_enqueue_style( 'plugin-styles-wc' );
+            wp_enqueue_script( 'foundation-js' );
+            wp_enqueue_script( 'wc-cr-js' );
+            wp_enqueue_script( 'select2' );
+            break;
+
+        case 'wc_cr_my_account_old':
+            wp_enqueue_style( 'foundation-css' );
+            wp_enqueue_style( 'plugin-styles-wc' );
+            wp_enqueue_style( 'intl-tel-input' );
+            wp_enqueue_script( 'foundation-js' );
+            wp_enqueue_script( 'wc-cr-js' );
+            wp_enqueue_script( 'select2' );
+            wp_enqueue_script( 'intl-tel-input' );
+            break;
+
+        case 'wc_list_services':
+        case 'wc_list_products':
+        case 'wcrb_display_reviews':
+            wp_enqueue_style( 'foundation-css' );
+            wp_enqueue_style( 'plugin-styles-wc' );
+            break;
+    }
+}
+
+/**
+ * 3. PRE-ENQUEUE IN HEADER WHEN DETECTABLE (Optional optimization for regular pages)
+ */
+function wcrb_detect_and_pre_enqueue() {
+    global $post;
+
+    // Check WooCommerce endpoints
+    if ( function_exists( 'is_wc_endpoint_url' ) ) {
+        if ( is_wc_endpoint_url( 'rb-repair-estimates' ) ) {
+            wcrb_enqueue_assets( 'rb-repair-estimates' );
+            return;
+        }
+        if ( is_wc_endpoint_url( 'rb-repair-orders' ) ) {
+            wcrb_enqueue_assets( 'rb-repair-orders' );
+            return;
+        }
+    }
+
+    // Check custom post types or URL params
+    $post_types = array( 'rep_devices', 'rep_devices_other', 'rep_jobs', 'rep_products', 'rep_services', 'rep_reviews' );
+    if ( in_array( get_post_type(), $post_types ) || isset( $_GET['review_id'] ) || isset( $_GET['case_number'] ) ) {
+        wcrb_enqueue_assets( 'wc_start_job_with_device' );
+        return;
+    }
+
+    // Check standard post content for shortcodes
+    if ( is_a( $post, 'WP_Post' ) ) {
+        $shortcodes = array(
+            'wcrb_search_and_book',
+            'wcrb_booking_system',
+            'wc_book_my_warranty',
+            'wc_book_type_grouped_service',
+            'wc_start_job_with_device',
+            'wc_request_quote_form',
+            'wc_order_status_form',
+            'wc_cr_my_account_old',
+            'wc_list_services',
+            'wc_list_products',
+            'wc_book_my_service',
+            'wc_get_order_feedback',
+            'wcrb_display_reviews',
+        );
+
+        foreach ( $shortcodes as $sc ) {
+            if ( has_shortcode( $post->post_content, $sc ) ) {
+                wcrb_enqueue_assets( $sc );
+            }
+        }
+    }
+}

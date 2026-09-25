@@ -355,6 +355,24 @@ div.titlelogo img.company_logo {
     padding-top: 15px !important;
     padding-bottom: 15px !important;
 }
+/* Signature images on invoice: never exceed available width;
+   a single signature is capped at half width, extras wrap. */
+.signaturesdetails { display: block; width: 100%; }
+.signaturesdetails tbody,
+.signaturesdetails tr { display: block; width: 100%; }
+.signaturesdetails td {
+    display: inline-block;
+    width: 50%;
+    max-width: 50%;
+    box-sizing: border-box;
+    vertical-align: top;
+}
+.signaturesdetails img {
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    display: block;
+}
 
 /* ===== Generic Helpers ===== */
 .mb-twenty {
@@ -476,7 +494,7 @@ p.label_box {
     $the_order_id = sanitize_text_field( $_GET['job_id'] );
 
     if ( isset( $_GET["email_customer"] ) && $_GET["email_customer"] == 'yes' ) {
-        wc_cr_send_customer_update_email( $the_order_id );
+        wc_cr_send_customer_update_email( $the_order_id, true );
         echo '<h2>' . esc_html__( 'Email have been sent to the customer.', 'computer-repair-shop' ) . '</h2>';
     }
     if ( isset( $_GET['rbtemplate'] ) && $_GET['rbtemplate'] == 'print-invoice' ) {
@@ -527,5 +545,359 @@ p.label_box {
 
         echo wp_kses( $generatedHTML, $allowedHTML );
     } //End template customer job add msg and timeline
+
+    //nextcleandate With Addon next clean date created by wcrb
+    if ( isset( $_GET['rbtemplate'] ) && $_GET['rbtemplate'] == 'nextcleandate' && function_exists( 'wcrb_find_customers_by_zip_address' ) ) { ?>
+    <style type="text/css">
+        /* ===== Next Clean Date Tags ===== */
+.wcrb_print_tags_wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    justify-content: flex-start;
+    padding: 20px;
+}
+
+.wcrb_clean_tag {
+    width: 380px;
+    min-height: 190px;
+    background: #ffffff;
+    border: 2px solid #000;
+    border-radius: 8px;
+    padding: 12px 14px;
+    box-sizing: border-box;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    position: relative;
+    color: #222;
+    font-size: 12px;
+    line-height: 1.35;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+.wcrb_tag_header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #000;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+}
+
+.wcrb_tag_title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.wcrb_tag_jobid {
+    font-size: 12px;
+    font-weight: 700;
+    background: #000;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+.wcrb_tag_body {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+.wcrb_tag_qr {
+    flex: 0 0 110px;
+    text-align: center;
+}
+
+.wcrb_tag_qr img {
+    width: 105px;
+    height: 105px;
+    display: block;
+    margin: 0 auto;
+}
+
+.wcrb_tag_qr_label {
+    font-size: 9px;
+    color: #555;
+    margin-top: 3px;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.wcrb_tag_info {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.wcrb_tag_line {
+    margin-bottom: 3px;
+    word-wrap: break-word;
+    overflow-wrap: anywhere;
+}
+
+.wcrb_tag_label {
+    color: #666;
+    font-weight: 600;
+}
+
+.wcrb_tag_device strong,
+.wcrb_tag_next strong {
+    font-size: 13px;
+    color: #000;
+}
+
+.wcrb_tag_next {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px dashed #ccc;
+}
+
+.wcrb_tag_footer {
+    position: absolute;
+    bottom: 6px;
+    right: 12px;
+    font-size: 10px;
+    color: #777;
+    letter-spacing: 0.5px;
+}
+
+/* Print behaviour */
+@media print {
+    .wcrb_print_tags_wrap {
+        display: block;
+        padding: 0;
+        gap: 0;
+    }
+    .wcrb_clean_tag {
+        width: 100%;
+        max-width: 100%;
+        margin-bottom: 12px;
+        box-shadow: none;
+        page-break-inside: avoid;
+        page-break-after: always;
+    }
+    .wcrb_clean_tag:last-child {
+        page-break-after: auto;
+    }
+    .hidden-print,
+    .hidden-print * {
+        display: none !important;
+    }
+}
+</style>
+<?php
+        $clean_zip     = isset( $_GET['clean_zip'] )     ? sanitize_text_field( $_GET['clean_zip'] )     : '';
+        $clean_address = isset( $_GET['clean_address'] ) ? sanitize_text_field( $_GET['clean_address'] ) : '';
+
+        if ( ! empty( $clean_zip ) && ! empty( $clean_address ) ) {
+
+            // Build the base URL for the QR code
+            $my_account_page_id = get_option( 'wc_rb_my_account_page_id' );
+            $my_account_url     = $my_account_page_id ? get_permalink( $my_account_page_id ) : home_url();
+
+            $qr_base_url = add_query_arg(
+                array(
+                    'clean_zip'     => $clean_zip,
+                    'clean_address' => $clean_address,
+                ),
+                $my_account_url
+            );
+
+            // Find customers matching zip + address
+            $customers = wcrb_find_customers_by_zip_address( $clean_zip, $clean_address );
+
+            if ( empty( $customers ) ) {
+                echo '<h2 class="text-center">' . esc_html__( 'No customers found for this address.', 'computer-repair-shop' ) . '</h2>';
+            } else {
+
+                $today    = current_time( 'Y-m-d' );
+                $max_days = 365;
+                $tags_html = '';
+                $tag_count = 0;
+
+                foreach ( $customers as $customer_id ) {
+
+                    $user = get_userdata( $customer_id );
+                    if ( ! $user ) {
+                        continue;
+                    }
+
+                    $first_name   = $user->first_name ?? '';
+                    $last_name    = $user->last_name  ?? '';
+                    $theFullName  = trim( $first_name . ' ' . $last_name );
+                    $email        = $user->user_email ?? '';
+                    $phone_number = get_user_meta( $customer_id, 'billing_phone', true );
+                    $company      = get_user_meta( $customer_id, 'billing_company', true );
+                    $tax          = get_user_meta( $customer_id, 'billing_tax', true );
+
+                    $customer_address = get_user_meta( $customer_id, 'billing_address_1', true );
+                    $customer_city    = get_user_meta( $customer_id, 'billing_city', true );
+                    $customer_zip     = get_user_meta( $customer_id, 'billing_postcode', true );
+                    $state            = get_user_meta( $customer_id, 'billing_state', true );
+                    $country          = get_user_meta( $customer_id, 'billing_country', true );
+
+                    // Full customer address for tag
+                    $full_address = trim(
+                        $customer_address . ', ' .
+                        $customer_zip
+                    );
+
+                    // Get jobs for this customer with a next_service_date
+                    $jobs = get_posts(
+                        array(
+                            'post_type'      => 'rep_jobs',
+                            'posts_per_page' => -1,
+                            'post_status'    => array( 'publish', 'pending', 'draft', 'private', 'future' ),
+                            'meta_query'     => array(
+                                array(
+                                    'key'     => '_customer',
+                                    'value'   => $customer_id,
+                                    'compare' => '=',
+                                ),
+                                array(
+                                    'key'     => '_next_service_date',
+                                    'compare' => 'EXISTS',
+                                ),
+                                array(
+                                    'key'     => '_next_service_date',
+                                    'value'   => '',
+                                    'compare' => '!=',
+                                ),
+                            ),
+                        )
+                    );
+
+                    if ( empty( $jobs ) ) {
+                        continue;
+                    }
+
+                    foreach ( $jobs as $job ) {
+
+                        $job_id       = $job->ID;
+                        $next_service = get_post_meta( $job_id, '_next_service_date', true );
+
+                        if ( empty( $next_service ) ) {
+                            continue;
+                        }
+
+                        // Only show if next service is within the next 365 days
+                        $diff = strtotime( $next_service ) - strtotime( $today );
+                        $days = round( $diff / DAY_IN_SECONDS );
+                        if ( $days < 0 || $days > $max_days ) {
+                            continue;
+                        }
+
+                        // Job display data
+                        $formatted_job_id = $job_id;
+                        if ( class_exists( 'WCRB_JOBS_MANAGER' ) ) {
+                            $jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+                            $job_data     = $jobs_manager->get_job_display_data( $job_id );
+                            if ( ! empty( $job_data['formatted_job_number'] ) ) {
+                                $formatted_job_id = $job_data['formatted_job_number'];
+                            }
+                        }
+
+                        $case_number = get_post_meta( $job_id, '_case_number', true );
+
+                        // Loop through devices
+                        $current_devices = get_post_meta( $job_id, '_wc_device_data', true );
+                        if ( ! is_array( $current_devices ) || empty( $current_devices ) ) {
+                            continue;
+                        }
+
+                        foreach ( $current_devices as $device_data ) {
+
+                            $device_post_id = isset( $device_data['device_post_id'] ) ? $device_data['device_post_id'] : 0;
+                            $device_label   = $device_post_id ? return_device_label( $device_post_id ) : esc_html__( 'Device', 'computer-repair-shop' );
+
+                            $next_service_display = date_i18n( get_option( 'date_format' ), strtotime( $next_service ) );
+
+                            // QR code points back to the Clean Date tab for this address
+                            $qr_text  = rawurlencode( $qr_base_url );
+                            $qr_image = 'https://quickchart.io/qr?text=' . $qr_text . '&size=150&margin=1';
+
+                            // Optional: QR code for the job status check link if available
+                            $status_check_link = '';
+                            if ( function_exists( 'wc_rb_return_status_check_link' ) ) {
+                                $status_check_link = wc_rb_return_status_check_link( $job_id );
+                            }
+
+                            // ---- Build the tag markup ----
+                            $tags_html .= '<div class="wcrb_clean_tag">';
+
+                            $tags_html .= '<div class="wcrb_tag_header">';
+                            $tags_html .= '<div class="wcrb_tag_title">' . esc_html__( 'Next Service Reminder', 'computer-repair-shop' ) . '</div>';
+                            $tags_html .= '<div class="wcrb_tag_jobid">' . esc_html( $formatted_job_id ) . '</div>';
+                            $tags_html .= '</div>';
+
+                            $tags_html .= '<div class="wcrb_tag_body">';
+
+                            // Left: QR code
+                            $tags_html .= '<div class="wcrb_tag_qr">';
+                            $tags_html .= '<img src="' . esc_url( $qr_image ) . '" alt="QR Code" />';
+                            $tags_html .= '<div class="wcrb_tag_qr_label">' . esc_html__( 'Scan for upcoming services', 'computer-repair-shop' ) . '</div>';
+                            $tags_html .= '</div>';
+
+                            // Right: details
+                            $tags_html .= '<div class="wcrb_tag_info">';
+
+                            if ( ! empty( $theFullName ) ) {
+                                $tags_html .= '<div class="wcrb_tag_line"><span class="wcrb_tag_label">' . esc_html__( 'Customer', 'computer-repair-shop' ) . ':</span> ' . esc_html( $theFullName ) . '</div>';
+                            }
+                            if ( ! empty( $company ) ) {
+                                $tags_html .= '<div class="wcrb_tag_line"><span class="wcrb_tag_label">' . esc_html__( 'Company', 'computer-repair-shop' ) . ':</span> ' . esc_html( $company ) . '</div>';
+                            }
+                            if ( ! empty( $full_address ) ) {
+                                $tags_html .= '<div class="wcrb_tag_line wcrb_tag_address"><span class="wcrb_tag_label">' . esc_html__( 'Address', 'computer-repair-shop' ) . ':</span> ' . esc_html( $full_address ) . '</div>';
+                            }
+
+                            $tags_html .= '<div class="wcrb_tag_line wcrb_tag_device"><span class="wcrb_tag_label">' . esc_html__( 'Appliance', 'computer-repair-shop' ) . ':</span> <strong>' . esc_html( $device_label ) . '</strong></div>';
+
+                            $tags_html .= '<div class="wcrb_tag_line wcrb_tag_next"><span class="wcrb_tag_label">' . esc_html__( 'Next Service Date', 'computer-repair-shop' ) . ':</span> <strong>' . esc_html( $next_service_display ) . '</strong></div>';
+
+                            if ( ! empty( $case_number ) ) {
+                                $tags_html .= '<div class="wcrb_tag_line"><span class="wcrb_tag_label">' . esc_html__( 'Case Number', 'computer-repair-shop' ) . ':</span> ' . esc_html( $case_number ) . '</div>';
+                            }
+
+                            $tags_html .= '</div>'; // .wcrb_tag_info
+                            $tags_html .= '</div>'; // .wcrb_tag_body
+
+                            $tags_html .= '<div class="wcrb_tag_footer">';
+                            $tags_html .= esc_html( get_bloginfo( 'name' ) );
+                            $tags_html .= '</div>';
+
+                            $tags_html .= '</div>'; // .wcrb_clean_tag
+
+                            $tag_count++;
+                        }
+                    }
+                }
+
+                // Output
+                if ( $tag_count > 0 ) {
+                    echo '<div class="wcrb_print_tags_wrap">';
+
+                    echo '<div class="hidden-print text-center mb-4">';
+                    echo '<button type="button" class="btn btn-primary btn-lg" onclick="window.print();">';
+                    echo '<i class="bi bi-printer"></i> ' . esc_html__( 'Print Tags', 'computer-repair-shop' );
+                    echo '</button>';
+                    echo '</div>';
+
+                    // Wrap output in wp_kses with a permissive tag list
+                    $allowed = ( function_exists( 'wc_return_allowed_tags' ) ) ? wc_return_allowed_tags() : array();
+                    echo wp_kses( $tags_html, $allowed );
+
+                    echo '</div>';
+                } else {
+                    echo '<h2 class="text-center">' . esc_html__( 'No upcoming service dates found for this address.', 'computer-repair-shop' ) . '</h2>';
+                }
+            }
+        } else {
+            echo '<h2 class="text-center">' . esc_html__( 'Missing zip code or address.', 'computer-repair-shop' ) . '</h2>';
+        }
+    }
+    //nextcleandate With Addon next clean date created by wcrb - Ends
 ?>
 </main>

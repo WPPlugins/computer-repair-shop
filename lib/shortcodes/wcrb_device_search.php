@@ -10,9 +10,7 @@ defined( 'ABSPATH' ) || exit;
 // ============================================
 if ( ! function_exists( 'wcrb_device_search' ) ) {
     function wcrb_device_search( $atts = array(), $content = null, $tag = '' ) {
-        wp_enqueue_script( 'wcrb_devicesearch' );
-        wp_enqueue_style( 'wcrb_devicesearch' );
-
+        wcrb_enqueue_assets( 'wcrb_search_and_book' );
         $_device_label = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 
         // Default attributes

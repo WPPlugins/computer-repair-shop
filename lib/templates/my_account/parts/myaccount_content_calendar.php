@@ -1,6 +1,11 @@
 <?php
     defined( 'ABSPATH' ) || exit;
 
+    if ( $role != 'store_manager' && $role != 'administrator' && $role != 'technician' ) {
+        echo esc_html__( "You do not have sufficient permissions to access this page.", "computer-repair-shop" );
+        exit;
+    }
+
     $wcrb_next_service_date = get_option('wcrb_next_service_date');
     $_enable_next_service_d = ($wcrb_next_service_date == 'on') ? 'yes' : 'no';
 ?>

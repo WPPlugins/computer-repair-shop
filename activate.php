@@ -2,7 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) { 
 	exit;
 }
-if ( ! function_exists( 'wc_computer_repair_shop_default_status_data' ) ):
+if ( ! function_exists( 'wc_computer_repair_shop_default_status_data' ) ) :
 	/***
 	 * Default Status Data
 	 * Being used in both updated.php and active.php
@@ -14,34 +14,40 @@ if ( ! function_exists( 'wc_computer_repair_shop_default_status_data' ) ):
 		 * Job Default Status Feature
 		 * Default Data
 		 *
-		 * @Since 3.1
+		 * @since 3.1
 		 */
 		$computer_repair_job_status = $wpdb->prefix . 'wc_cr_job_status';
 
-		$result = $wpdb->get_results("SELECT `status_id` from `".$computer_repair_job_status."` WHERE `status_id` IS NOT NULL"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		
-		if(count($result) == 0) {
+		$result = $wpdb->get_results( "SELECT `status_id` from `" . $computer_repair_job_status . "` WHERE `status_id` IS NOT NULL" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		if ( count( $result ) == 0 ) {
 			$order_status = array(
-				"new" 				=> esc_html__("New Order", "computer-repair-shop"),
-				"quote" 			=> esc_html__("Quote", "computer-repair-shop"),
-				"cancelled" 		=> esc_html__("Cancelled", "computer-repair-shop"),
-				"inprocess" 		=> esc_html__("In Process", "computer-repair-shop"),
-				"inservice" 		=> esc_html__("In Service", "computer-repair-shop"),
-				"ready_complete" 	=> esc_html__("Ready/Complete", "computer-repair-shop"),
-				"delivered"			=> esc_html__("Delivered", "computer-repair-shop")	
+				"new"            => esc_html__( "New Order", "computer-repair-shop" ),
+				"quote"          => esc_html__( "Quote", "computer-repair-shop" ),
+				"cancelled"      => esc_html__( "Cancelled", "computer-repair-shop" ),
+				"inprocess"      => esc_html__( "In Process", "computer-repair-shop" ),
+				"inservice"      => esc_html__( "In Service", "computer-repair-shop" ),
+				"ready_complete" => esc_html__( "Ready/Complete", "computer-repair-shop" ),
+				"delivered"      => esc_html__( "Delivered", "computer-repair-shop" ),
 			);
 
-			foreach( $order_status as $key=>$value ) {
+			foreach ( $order_status as $key => $value ) {
 				$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					$computer_repair_job_status, 
-					array( 
-						'status_id' 			=> "", 
-						'status_name' 			=> $value, 
-						'status_slug' 			=> $key,
-						'status_description' 	=> "",
-						'invoice_label' 		=> "Invoice",
-						'inventory_count'		=> "",
-						'status_status' 		=> "active",
+					$computer_repair_job_status,
+					array(
+						'status_name'              => $value,
+						'status_slug'              => $key,
+						'status_description'       => "",
+						'invoice_label'            => esc_html__( "Invoice", "computer-repair-shop" ),
+						'inventory_count'          => "",
+						'status_email_message'     => "",
+						'status_email_subject'     => "",
+						'status_email_footer'      => "",
+						'status_sms_message'       => "",
+						'signature_request_title'  => "",
+						'signature_request_status' => "inactive",
+						'status_notification'      => "email_sms",
+						'status_status'            => "active",
 					)
 				);
 			}
@@ -654,6 +660,12 @@ endif;
 			`status_email_message` varchar(600) NOT NULL,
 			`invoice_label` varchar(20) NOT NULL,
 			`inventory_count` varchar(100) NOT NULL,
+			`status_email_subject` varchar(255) NOT NULL,
+			`status_email_footer` longtext NOT NULL,
+			`status_sms_message` longtext NOT NULL,
+			`signature_request_status` varchar(20) NOT NULL,
+			`signature_request_title` varchar(250) NOT NULL,
+			`status_notification` varchar(40) NOT NULL,
 			`status_status` varchar(20) NOT NULL,
 			PRIMARY KEY (`status_id`)
 		) '.$charset_collate.';';	

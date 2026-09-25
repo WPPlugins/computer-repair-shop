@@ -1709,6 +1709,67 @@ Thank you again for your business!';
 		return $total ? (float)$total : 0;
 	}
 
+	/**
+	 * Return an invoice friendly payments received table for a job.
+	 *
+	 * Lists the same active payments that count toward the "Received" total.
+	 *
+	 * @param int $order_id The job/order ID.
+	 *
+	 * @return string HTML table or empty string when there are no payments.
+	 */
+	function wcrb_return_invoice_payments_table( $order_id ) {
+		global $wpdb;
+
+		if ( empty( $order_id ) || ! is_numeric( $order_id ) ) {
+			return '';
+		}
+
+		$job_id = (int) $order_id;
+		$table  = $wpdb->prefix . 'wc_cr_payments';
+
+		$query = "SELECT * FROM `{$table}`
+				WHERE order_id = %d
+					AND status = 'active'
+					AND NOT (method = 'woocommerce' AND payment_status = 'pending')
+				ORDER BY `date` ASC, `payment_id` ASC";
+
+		$payments = $wpdb->get_results( $wpdb->prepare( $query, $job_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		if ( empty( $payments ) ) {
+			return '';
+		}
+
+		$date_format = get_option( 'date_format' );
+
+		$content  = '<div class="wcrb_invoice_payments" style="clear:both;">';
+		$content .= '<table class="invoice-items mb-twenty">';
+		$content .= '<tr class="heading"><td colspan="4">' . esc_html__( 'Payments Received', 'computer-repair-shop' ) . '</td></tr>';
+		$content .= '<tr class="heading special_head">';
+		$content .= '<td>' . esc_html__( 'Date', 'computer-repair-shop' ) . '</td>';
+		$content .= '<td>' . esc_html__( 'Method', 'computer-repair-shop' ) . '</td>';
+		$content .= '<td>' . esc_html__( 'Transaction ID', 'computer-repair-shop' ) . '</td>';
+		$content .= '<td>' . esc_html__( 'Amount', 'computer-repair-shop' ) . '</td>';
+		$content .= '</tr>';
+
+		foreach ( $payments as $payment ) {
+			$date   = ( ! empty( $payment->date ) ) ? date_i18n( $date_format, strtotime( $payment->date ) ) : '';
+			$method = $this->wc_payment_method_label( $payment->method );
+			$method = ( ! empty( $method ) ) ? $method : $payment->method;
+
+			$content .= '<tr class="item-row">';
+			$content .= '<td>' . esc_html( $date ) . '</td>';
+			$content .= '<td>' . esc_html( $method ) . '</td>';
+			$content .= '<td>' . esc_html( $payment->transaction_id ) . '</td>';
+			$content .= '<td class="wc_price_total">' . wc_cr_currency_format( $payment->amount ) . '</td>';
+			$content .= '</tr>';
+		}
+
+		$content .= '</table></div>';
+
+		return $content;
+	}
+
 	function wc_payment_method_label( $returnFor ) {
 		if ( empty( $returnFor ) ) {
 			return;
@@ -2193,24 +2254,24 @@ Thank you again for your business!';
 			$customer_company	= get_user_meta( $customer_id, 'billing_company', true);
 			$billing_tax	    = get_user_meta( $customer_id, 'billing_tax', true);
 
-			$customerDetails .= ( ! empty( $customer_company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' : </strong><span>' . $customer_company . '</span>' : '';
-			$customerDetails .= ( ! empty( $billing_tax ) ) ? '<strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' : </strong><span>' . $billing_tax . '</span>' : '';
+			$customerDetails .= ( ! empty( $customer_company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' : </strong><span>' . esc_html( $customer_company ) . '</span>' : '';
+			$customerDetails .= ( ! empty( $billing_tax ) ) ? '<strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' : </strong><span>' . esc_html( $billing_tax ) . '</span>' : '';
 
 			if ( ! empty( $customer_zip ) || ! empty( $customer_city ) || ! empty( $customer_address ) ) {
 				$customerDetails .= "<strong>".esc_html__("Address", "computer-repair-shop")." :</strong><span>";
 
-				$customerDetails .= ! empty( $customer_address ) ? $customer_address.", " : " ";
-				$customerDetails .= ! empty( $customer_city ) ? ", ".$customer_city.", " : " ";
-				$customerDetails .= ! empty( $customer_zip ) ? $customer_zip.", " : " ";
-				$customerDetails .= ! empty( $state ) ? $state.", " : " ";
-				$customerDetails .= ! empty( $country ) ? $country : " ";
+				$customerDetails .= ! empty( $customer_address ) ? esc_html( $customer_address ).", " : " ";
+				$customerDetails .= ! empty( $customer_city ) ? ", ".esc_html( $customer_city ).", " : " ";
+				$customerDetails .= ! empty( $customer_zip ) ? esc_html( $customer_zip ).", " : " ";
+				$customerDetails .= ! empty( $state ) ? esc_html( $state ).", " : " ";
+				$customerDetails .= ! empty( $country ) ? esc_html( $country ) : " ";
 				$customerDetails .= '</span>';
 			}
 			if ( ! empty( $customer_phone )) {
-				$customerDetails .= "<strong>".esc_html__("Phone", "computer-repair-shop")." :</strong><span>".$customer_phone . '</span>';	
+				$customerDetails .= "<strong>".esc_html__("Phone", "computer-repair-shop")." :</strong><span>".esc_html( $customer_phone ) . '</span>';	
 			}
 			if ( ! empty( $user_email ) ) {
-				$customerDetails .= "<strong>".esc_html__("Email", "computer-repair-shop")." :</strong><span>".$user_email . '</span>';	
+				$customerDetails .= "<strong>".esc_html__("Email", "computer-repair-shop")." :</strong><span>".esc_html( $user_email ) . '</span>';	
 			}
 			
 			$paymentNote = $_payment_ob->note;

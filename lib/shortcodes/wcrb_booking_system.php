@@ -12,14 +12,9 @@ defined( 'ABSPATH' ) || exit;
 
 if ( ! function_exists( 'wcrb_booking_system' ) ) {
     function wcrb_booking_system( $atts = array(), $content = null, $tag = '' ) {
-        wp_enqueue_style( 'rb_booking_system' );
-        
-        wp_enqueue_style( "intl-tel-input" );
-        wp_enqueue_script( "intl-tel-input" );
+        wcrb_enqueue_assets( 'wcrb_booking_system' );
 
         add_action( 'wp_print_footer_scripts', 'wcrb_intl_tel_input_script' );
-        wp_enqueue_script( 'rb_booking_system_js' );
-        wp_enqueue_script( "select2" );
 
         wp_enqueue_editor();
 
@@ -1359,6 +1354,13 @@ if ( ! function_exists( 'wcrb_generate_services_html' ) ) :
         // If grouped, get services by service type
         $content = wcrb_render_services_grouped( $args );
         
+        // Fallback: if service_type groups are empty or none matched, show services ungrouped
+        if ( '' === trim( $content ) ) {
+            $services_query = new WP_Query( $query_args );
+            $content = wcrb_render_services_ungrouped( $services_query, $args );
+            wp_reset_postdata();
+        }
+        
         return $content;
     }
 endif;
@@ -1377,6 +1379,43 @@ if ( ! function_exists( 'wcrb_render_services_grouped' ) ) :
         ) );
         
         if ( is_wp_error( $service_groups ) || empty( $service_groups ) ) {
+            return '';
+        }
+        
+        // Build the group cards first so we can bail out if nothing renders
+        $groups_html  = '';
+        $has_rendered = false;
+        
+        foreach ( $service_groups as $group ) {
+            $group_services = wcrb_get_services_by_type( $group->term_id, $args );
+            
+            if ( ! empty( $group_services ) ) {
+                $has_rendered = true;
+                $groups_html .= '<div class="service-group-card">';
+                $groups_html .= '<div class="service-group-header" data-group-toggle="' . esc_attr( $group->slug ) . '">';
+                $groups_html .= '<h4 class="service-group-title">' . esc_html( $group->name ) . '</h4>';
+                $groups_html .= '<span class="service-group-count">' . count( $group_services ) . ' services</span>';
+                $groups_html .= '<svg class="group-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12.53 16.28a.75.75 0 01-1.06 0l-7.5-7.5a.75.75 0 011.06-1.06L12 14.69l6.97-6.97a.75.75 0 111.06 1.06l-7.5 7.5z" clip-rule="evenodd" /></svg>';
+                $groups_html .= '</div>';
+                
+                $groups_html .= '<div class="service-group-content" id="' . esc_attr( $group->slug ) . '_' . esc_attr( $args['identifier'] ) . '">';
+                $groups_html .= '<div class="services-grid">';
+                
+                foreach ( $group_services as $service ) {
+                    // Pass the device_unique_id to the service card renderer
+                    $service_args = $args;
+                    $service_args['device_unique_id'] = $args['device_unique_id'] ?? '';
+                    $groups_html .= wcrb_render_service_card( $service, $service_args );
+                }
+                
+                $groups_html .= '</div>'; // Close services-grid
+                $groups_html .= '</div>'; // Close service-group-content
+                $groups_html .= '</div>'; // Close service-group-card
+            }
+        }
+        
+        // No services rendered in any group -> let the caller fall back to the ungrouped list
+        if ( ! $has_rendered ) {
             return '';
         }
         
@@ -1399,33 +1438,7 @@ if ( ! function_exists( 'wcrb_render_services_grouped' ) ) :
         
         // Create accordion for grouped services
         $content .= '<div class="services-accordion" data-services-accordion>';
-        
-        foreach ( $service_groups as $group ) {
-            $group_services = wcrb_get_services_by_type( $group->term_id, $args );
-            
-            if ( ! empty( $group_services ) ) {
-                $content .= '<div class="service-group-card">';
-                $content .= '<div class="service-group-header" data-group-toggle="' . esc_attr( $group->slug ) . '">';
-                $content .= '<h4 class="service-group-title">' . esc_html( $group->name ) . '</h4>';
-                $content .= '<span class="service-group-count">' . count( $group_services ) . ' services</span>';
-                $content .= '<svg class="group-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12.53 16.28a.75.75 0 01-1.06 0l-7.5-7.5a.75.75 0 011.06-1.06L12 14.69l6.97-6.97a.75.75 0 111.06 1.06l-7.5 7.5z" clip-rule="evenodd" /></svg>';
-                $content .= '</div>';
-                
-                $content .= '<div class="service-group-content" id="' . esc_attr( $group->slug ) . '_' . esc_attr( $args['identifier'] ) . '">';
-                $content .= '<div class="services-grid">';
-                
-                foreach ( $group_services as $service ) {
-                    // Pass the device_unique_id to the service card renderer
-                    $service_args = $args;
-                    $service_args['device_unique_id'] = $args['device_unique_id'] ?? '';
-                    $content .= wcrb_render_service_card( $service, $service_args );
-                }
-                
-                $content .= '</div>'; // Close services-grid
-                $content .= '</div>'; // Close service-group-content
-                $content .= '</div>'; // Close service-group-card
-            }
-        }
+        $content .= $groups_html;
         
         // Add "Other Service" option if enabled
         if ( $args['show_other'] && wcrb_should_show_other_service() ) {
@@ -1952,7 +1965,10 @@ if ( ! function_exists( 'wcrb_ajax_filter_brands_by_type' ) ) :
             $html = '<div class="no-brands-message">' . esc_html__( 'No brands found for this device type.', 'computer-repair-shop' ) . '</div>';
         }
         
-        wp_send_json_success( array( 'html' => $html ) );
+        wp_send_json_success( array(
+            'html'       => $html,
+            'has_brands' => ! empty( $brands ) && ! is_wp_error( $brands ),
+        ) );
     }
 endif;
 
@@ -2711,7 +2727,12 @@ if ( ! function_exists( 'wcrb_generate_datetime_section' ) ) :
         $html .= '<div class="date-slider">';
         
         // Generate next 30 days
-        $today = new DateTime();
+        // Use the site timezone so the slider dates are not off by one (WP forces PHP to UTC)
+        if ( function_exists( 'wp_timezone' ) ) {
+            $today = new DateTime( 'now', wp_timezone() );
+        } else {
+            $today = new DateTime();
+        }
         $today->setTime(0, 0, 0); // Set to midnight to avoid time issues
         
         // Calculate the first available date based on lead time
@@ -2720,6 +2741,9 @@ if ( ! function_exists( 'wcrb_generate_datetime_section' ) ) :
         
         // Get timestamp for the first available date (for display)
         $first_available_timestamp = $first_available->getTimestamp();
+        
+        // Track the first enabled date so the initial label matches the selected slide
+        $first_enabled_timestamp = null;
         
         // Store working days data for JavaScript
         $working_days_data = array();
@@ -2764,17 +2788,23 @@ if ( ! function_exists( 'wcrb_generate_datetime_section' ) ) :
             // Logic for "Today" and "Selected"
             $actual_today_str = current_time('Y-m-d'); // Uses WordPress Timezone
             $is_real_today    = ($date_str === $actual_today_str);
-            $is_first_item    = ($i === 0);
             $is_disabled      = ($day_enabled != '1'); 
+            
+            // Remember the first enabled date (used for the initial label + selected state)
+            if ( ! $is_disabled && null === $first_enabled_timestamp ) {
+                $first_enabled_timestamp = $timestamp;
+            }
+            $is_first_enabled = ( $timestamp === $first_enabled_timestamp );
             
             $class = 'date-slide';
             if ($is_real_today) $class .= ' is_today';
-            if ($is_first_item && !$is_disabled) $class .= ' selected';
+            if ($is_first_enabled) $class .= ' selected';
             if ($is_disabled) $class .= ' disabled';
             
             $html .= '<div class="' . $class . '" 
                         data-date="' . $date_str . '" 
                         data-day="' . $day_of_week_key . '"
+                        data-full-date="' . esc_attr( date_i18n( get_option( 'date_format', 'F j, Y' ), $timestamp ) ) . '"
                         data-start-time="' . esc_attr($start_time) . '"
                         data-end-time="' . esc_attr($end_time) . '"';
             
@@ -2798,10 +2828,11 @@ if ( ! function_exists( 'wcrb_generate_datetime_section' ) ) :
         $html .= '</div>'; // Close date-slider
         $html .= '</div>'; // Close date-slider-container
         
-        // Date selected display - use the first available date
+        // Date selected display - use the first enabled date (fallback to first available)
+        $selected_date_timestamp = ( null !== $first_enabled_timestamp ) ? $first_enabled_timestamp : $first_available_timestamp;
         $html .= '<div class="selected-date-display">';
-        $html .= '<div class="selected-date-label">' . __('Selected Date:', 'computer-repair-shop') . '</div>';
-        $html .= '<div class="selected-date-value">' . date_i18n('l, F j, Y', $first_available_timestamp) . '</div>';
+        $html .= '<div class="selected-date-label">' . esc_html__( 'Selected Date:', 'computer-repair-shop' ) . '</div>';
+        $html .= '<div class="selected-date-value">' . esc_html( date_i18n( get_option( 'date_format', 'F j, Y' ), $selected_date_timestamp ) ) . '</div>';
         $html .= '</div>';
         
         $html .= '</div>'; // Close date-selection
@@ -2939,7 +2970,8 @@ if ( ! function_exists( 'wcrb_ajax_get_time_slots' ) ) :
             $slots[] = array(
                 'start' => date('H:i', $current),
                 'end' => date('H:i', $slot_end),
-                'display' => date('g:i A', $current) . ' - ' . date('g:i A', $slot_end)
+                // Timestamps here are wall-clock values encoded as UTC, so format with GMT=true
+                'display' => date_i18n( get_option( 'time_format', 'g:i a' ), $current, true ) . ' - ' . date_i18n( get_option( 'time_format', 'g:i a' ), $slot_end, true )
             );
             
             $current += ($slot_duration + $buffer_time) * 60;
@@ -2992,9 +3024,10 @@ if ( ! function_exists( 'wcrb_ajax_get_time_slots' ) ) :
             $slot_start = sprintf('%02d:%02d', $slot_start_hour, $slot_start_minute);
             $slot_end = sprintf('%02d:%02d', $slot_end_hour, $slot_end_minute);
             
-            // Create display format (12-hour with AM/PM)
-            $display_start = date('g:i A', strtotime($slot_start));
-            $display_end = date('g:i A', strtotime($slot_end));
+            // Create display format based on the site's time format (12h or 24h).
+            // Times are wall-clock values (no timezone), so format with GMT=true.
+            $display_start = date_i18n( get_option( 'time_format', 'g:i a' ), strtotime($slot_start), true );
+            $display_end = date_i18n( get_option( 'time_format', 'g:i a' ), strtotime($slot_end), true );
             
             $slots[] = array(
                 'start' => $slot_start,

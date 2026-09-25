@@ -379,10 +379,40 @@ Thank you,
 		return $delivery_email_template;
 	}
 
+	function get_custom_signature_email_template() {
+		return 'Hello {{customer_full_name}},
+
+Please sign the signature request for your device: {{customer_device_label}}
+
+Job ID: {{job_id}}
+Case Number: {{case_number}}
+
+Please click the link below to sign:
+{{signature_url}}
+
+Thank you,
+' . get_bloginfo( 'name' );
+	}
+
+	function get_custom_signature_sms_template() {
+		return 'Hello {{customer_full_name}}, please sign the signature request for your device {{customer_device_label}}. Signature link: {{signature_url}}';
+	}
+
     function send_signature_request( $job_status, $job_id ) {
+        global $wpdb;
+
         if ( empty( $job_status ) || empty( $job_id ) ) {
             return;
         } 
+
+        //Status based signature request (independent of email / SMS notification settings).
+        $computer_repair_job_status = $wpdb->prefix . 'wc_cr_job_status';
+        $wc_status_row              = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_job_status} WHERE `status_slug` = %s", $job_status ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+        if ( ! empty( $wc_status_row ) && 'active' === ( $wc_status_row->signature_request_status ?? 'inactive' ) ) {
+            $signature_label = ( ! empty( $wc_status_row->signature_request_title ) ) ? stripslashes( $wc_status_row->signature_request_title ) : esc_html__( 'Signature Requirement for Job', 'computer-repair-shop' );
+            $this->send_custom_signature_request( $job_id, $signature_label );
+        }
 
         $wcrb_delivery_signature_status = get_option( 'wcrb_delivery_signature_status' );
         $wcrb_pickup_signature_status   = get_option( 'wcrb_pickup_signature_status' );
@@ -535,6 +565,107 @@ Thank you,
 				"name" 			=> esc_html__( 'Delivery signature request sent to', 'computer-repair-shop' ), 
 				"type" 			=> 'public', 
 				"field" 		=> '_signature_sms_to_customer', 
+				"change_detail" => 'To : ' . $customer_phone
+			);
+			$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+			$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $args );
+		}
+	}
+
+	/**
+	 * Send a generic status based signature request to the customer.
+	 *
+	 * @param int    $job_id          The job/order ID.
+	 * @param string $signature_label Label for the signature request.
+	 */
+	function send_custom_signature_request( $job_id, $signature_label = '' ) {
+		global $WCRB_EMAILS, $OBJ_SMS_SYSTEM;
+
+		if ( empty( $job_id ) ) {
+			return;
+		}
+
+		if ( empty( $signature_label ) ) {
+			$signature_label = esc_html__( 'Signature Requirement for Job', 'computer-repair-shop' );
+		}
+
+		$customer_id = get_post_meta( $job_id, '_customer', true );
+		if ( empty( $customer_id ) ) {
+			return;
+		}
+
+		$customer = get_user_by( 'id', $customer_id );
+		if ( ! $customer ) {
+			return;
+		}
+
+		$mailto         = $customer->user_email;
+		$customer_phone = get_user_meta( $customer_id, 'billing_phone', true );
+
+		$customer_full_name = trim( $customer->first_name . ' ' . $customer->last_name );
+		$case_number        = get_post_meta( $job_id, '_case_number', true );
+
+		$customer_device_label = '';
+		$current_devices       = get_post_meta( $job_id, '_wc_device_data', true );
+		if ( ! empty( $current_devices ) && is_array( $current_devices ) ) {
+			foreach ( $current_devices as $device_data ) {
+				$device_post_id        = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
+				$customer_device_label = return_device_label( $device_post_id );
+			}
+		}
+
+		//Local keyword replacement (avoids generating pickup / delivery signature URLs as a side effect).
+		$replace_signature_keywords = function( $content ) use ( $customer_full_name, $customer_device_label, $job_id, $case_number ) {
+			$content = str_replace( '{{customer_full_name}}', $customer_full_name, $content );
+			$content = str_replace( '{{customer_device_label}}', $customer_device_label, $content );
+			$content = str_replace( '{{job_id}}', $job_id, $content );
+			$content = str_replace( '{{case_number}}', $case_number, $content );
+			return $content;
+		};
+
+		$signature_type = 'normal';
+		$signature_url  = $this->wcrb_generate_signature_url_with_verification( $signature_label, $signature_type, $job_id );
+
+		if ( empty( $signature_url ) ) {
+			return;
+		}
+
+		if ( ! empty( $mailto ) ) {
+			$subject       = sprintf( esc_html__( 'Signature Required: %s', 'computer-repair-shop' ), $signature_label ) . ' | ' . esc_html( get_option( 'blogname' ) );
+			$email_message = $this->get_custom_signature_email_template();
+			$email_message = $replace_signature_keywords( $email_message );
+			$email_message = str_replace( '{{signature_url}}', $signature_url, $email_message );
+
+			if ( ! empty( $email_message ) ) {
+				$body_message = nl2br( esc_textarea( $email_message ) );
+				$WCRB_EMAILS->send_email( $mailto, $subject, $body_message, '' );
+
+				//Add Job history
+				$args = array(
+					"job_id"        => $job_id,
+					"name"          => esc_html__( 'Signature request sent to', 'computer-repair-shop' ),
+					"type"          => 'public',
+					"field"         => '_signature_email_to_customer',
+					"change_detail" => 'To : ' . $mailto
+				);
+				$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+				$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $args );
+			}
+		}
+
+		$is_sms_active = get_option( 'wc_rb_sms_active' );
+		if ( $is_sms_active == 'YES' && ! empty( $customer_phone ) ) {
+			$message = $this->get_custom_signature_sms_template();
+			$message = $replace_signature_keywords( $message );
+			$message = str_replace( '{{signature_url}}', $signature_url, $message );
+			$OBJ_SMS_SYSTEM->send_sms( $customer_phone, $message, $job_id );
+
+			//Add Job history
+			$args = array(
+				"job_id"        => $job_id,
+				"name"          => esc_html__( 'Signature request sent to', 'computer-repair-shop' ),
+				"type"          => 'public',
+				"field"         => '_signature_sms_to_customer',
 				"change_detail" => 'To : ' . $customer_phone
 			);
 			$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();

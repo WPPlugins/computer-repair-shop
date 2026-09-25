@@ -6,7 +6,7 @@ Plugin URI: https://www.repairbuddycrm.com/
 Requires PHP: 8.1
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 4.1225
+Stable tag: 4.1227
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -331,6 +331,14 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 27. All-in-One Repair Shop Software for Phone, Computer, Jewelry, Watch, Drone, TV, Appliance & Auto Repair Businesses
 
 == Changelog ==
+=4.1227=
+* Signature request on status change
+* Deactivate notifications on certain statuses
+* Payments on invoice
+* Fixed customer portal booking module
+* Fixed security vulnerability
+* Update status email subject, header and footer
+
 =4.1225=
 * Send SMS for booking confirmation
 * Security issues Fixed
@@ -759,9 +767,10 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 * Initial Release.
 
 == Upgrade Notice ==
-=4.1224=
-* Send SMS on new booking
-* International phone numbers JS updated
-* Security issue fixed
-* Phone number problem in booking resolved
-* Pickup and Delivery Signatures on invoice 
+=4.1227=
+* Signature request on status change
+* Deactivate notifications on certain statuses
+* Payments on invoice
+* Fixed customer portal booking module
+* Fixed security vulnerability
+* Update status email subject, header and footer

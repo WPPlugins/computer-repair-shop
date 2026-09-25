@@ -419,6 +419,12 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 			`status_email_message` varchar(600) NOT NULL,
 			`invoice_label` varchar(100) NOT NULL,
 			`inventory_count` varchar(20) NOT NULL,
+			`status_email_subject` varchar(255) NOT NULL,
+			`status_email_footer` longtext NOT NULL,
+			`status_sms_message` longtext NOT NULL,
+			`signature_request_status` varchar(20) NOT NULL,
+			`signature_request_title` varchar(250) NOT NULL,
+			`status_notification` varchar(40) NOT NULL,
 			`status_status` varchar(20) NOT NULL,
 			PRIMARY KEY (`status_id`)
 		) '.$charset_collate.';';	
@@ -490,6 +496,54 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 
 		if ( empty( $row ) ){
 			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `invoice_label` varchar(100) NOT NULL AFTER `status_email_message`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+
+		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'status_email_subject'" );
+
+		if ( empty( $row ) ){
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_email_subject` varchar(255) NOT NULL AFTER `inventory_count`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+
+		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'status_email_footer'" );
+
+		if ( empty( $row ) ){
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_email_footer` longtext NOT NULL AFTER `status_email_subject`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+
+		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'status_sms_message'" );
+
+		if ( empty( $row ) ){
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_sms_message` longtext NOT NULL AFTER `status_email_footer`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+
+		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'signature_request_status'" );
+
+		if ( empty( $row ) ){
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `signature_request_status` varchar(20) NOT NULL AFTER `status_sms_message`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+
+		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'signature_request_title'" );
+
+		if ( empty( $row ) ){
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `signature_request_title` varchar(250) NOT NULL AFTER `signature_request_status`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+
+		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'status_notification'" );
+
+		if ( empty( $row ) ){
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_notification` varchar(40) NOT NULL AFTER `signature_request_title`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		}
 
 		//Payment table > Transaction ID

@@ -114,25 +114,25 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                                 $customer_company	= get_user_meta( $customer_id, 'billing_company', true);
                                 $billing_tax	    = get_user_meta( $customer_id, 'billing_tax', true);
                                 
-                                $content .= ( ! empty( $customer_company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' : </strong>' . $customer_company . '<br>' : '';
-                                $content .= ( ! empty( $billing_tax ) ) ? '<strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' : </strong>' . $billing_tax . '<br>' : '';
+                                $content .= ( ! empty( $customer_company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' : </strong>' . esc_html( $customer_company ) . '<br>' : '';
+                                $content .= ( ! empty( $billing_tax ) ) ? '<strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' : </strong>' . esc_html( $billing_tax ) . '<br>' : '';
                                 $content .= ( ! empty( $customerLabel ) ) ? $customerLabel : '';
 
 
                                 if ( ! empty( $customer_zip ) || ! empty( $customer_city ) || ! empty( $customer_address ) ) {
                                     $content .= "<br><strong>".esc_html__("Address", "computer-repair-shop")." :</strong> ";
 
-                                    $content .= ! empty( $customer_address ) ? $customer_address.", " : " ";
-                                    $content .= ! empty( $customer_city ) ? "<br>".$customer_city.", " : " ";
-                                    $content .= ! empty( $customer_zip ) ? $customer_zip.", " : " ";
-                                    $content .= ! empty( $state ) ? $state.", " : " ";
-                                    $content .= ! empty( $country ) ? $country : " ";
+                                    $content .= ! empty( $customer_address ) ? esc_html( $customer_address ).", " : " ";
+                                    $content .= ! empty( $customer_city ) ? "<br>".esc_html( $customer_city ).", " : " ";
+                                    $content .= ! empty( $customer_zip ) ? esc_html( $customer_zip ).", " : " ";
+                                    $content .= ! empty( $state ) ? esc_html( $state ).", " : " ";
+                                    $content .= ! empty( $country ) ? esc_html( $country ) : " ";
                                 }
                                 if ( ! empty( $customer_phone )) {
-                                    $content .= "<br><strong>".esc_html__("Phone", "computer-repair-shop")." :</strong> ".$customer_phone;	
+                                    $content .= "<br><strong>".esc_html__("Phone", "computer-repair-shop")." :</strong> ".esc_html( $customer_phone );	
                                 }
                                 if ( ! empty( $user_email ) ) {
-                                    $content .= "<br><strong>".esc_html__("Email", "computer-repair-shop")." :</strong> ".$user_email;	
+                                    $content .= "<br><strong>".esc_html__("Email", "computer-repair-shop")." :</strong> ".esc_html( $user_email );	
                                 }
                         $content .= '
                             </td>
@@ -324,6 +324,10 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
             $content .= '<tr class="paymentbttn"><td colspan="2">' . $paymentBtn . '</td></tr>';
         }
         $content .= '</table></div>';
+
+        if ( $postType != 'rep_estimates' && get_option( 'wcrb_disable_payments_on_invoice' ) != 'on' ) {
+            $content .= $PAYMENT_STATUS_OBJ->wcrb_return_invoice_payments_table( $order_id );
+        }
 
         if ( get_option( 'wcrb_add_invoice_qr_code' ) == 'on' ) {
             $status_check_link = wc_rb_return_status_check_link( $order_id );
@@ -1059,25 +1063,25 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
                                 $customer_company	= get_user_meta( $customer_id, 'billing_company', true);
                                 $billing_tax	    = get_user_meta( $customer_id, 'billing_tax', true);
                                 
-                                $content .= ( ! empty( $customer_company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' : </strong>' . $customer_company . '<br>' : '';
-                                $content .= ( ! empty( $billing_tax ) ) ? '<strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' : </strong>' . $billing_tax . '<br>' : '';
+                                $content .= ( ! empty( $customer_company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' : </strong>' . esc_html( $customer_company ) . '<br>' : '';
+                                $content .= ( ! empty( $billing_tax ) ) ? '<strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' : </strong>' . esc_html( $billing_tax ) . '<br>' : '';
                                 $content .= ( ! empty( $customerLabel ) ) ? $customerLabel : '';
 
 
                                 if ( ! empty( $customer_zip ) || ! empty( $customer_city ) || ! empty( $customer_address ) ) {
                                     $content .= "<br><strong>".esc_html__("Address", "computer-repair-shop")." :</strong> ";
 
-                                    $content .= ! empty( $customer_address ) ? $customer_address.", " : " ";
-                                    $content .= ! empty( $customer_city ) ? "<br>".$customer_city.", " : " ";
-                                    $content .= ! empty( $customer_zip ) ? $customer_zip.", " : " ";
-                                    $content .= ! empty( $state ) ? $state.", " : " ";
-                                    $content .= ! empty( $country ) ? $country : " ";
+                                    $content .= ! empty( $customer_address ) ? esc_html( $customer_address ).", " : " ";
+                                    $content .= ! empty( $customer_city ) ? "<br>".esc_html( $customer_city ).", " : " ";
+                                    $content .= ! empty( $customer_zip ) ? esc_html( $customer_zip ).", " : " ";
+                                    $content .= ! empty( $state ) ? esc_html( $state ).", " : " ";
+                                    $content .= ! empty( $country ) ? esc_html( $country ) : " ";
                                 }
                                 if ( ! empty( $customer_phone )) {
-                                    $content .= "<br><strong>".esc_html__("Phone", "computer-repair-shop")." :</strong> ".$customer_phone;	
+                                    $content .= "<br><strong>".esc_html__("Phone", "computer-repair-shop")." :</strong> ".esc_html( $customer_phone );	
                                 }
                                 if ( ! empty( $user_email ) ) {
-                                    $content .= "<br><strong>".esc_html__("Email", "computer-repair-shop")." :</strong> ".$user_email;	
+                                    $content .= "<br><strong>".esc_html__("Email", "computer-repair-shop")." :</strong> ".esc_html( $user_email );	
                                 }
                         $content .= '
                             </td>

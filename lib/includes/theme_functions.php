@@ -56,75 +56,90 @@
 	endif;
 
 	/*
-		* Add Status Form
-		* Ajax Form
+	* Add Status Form
+	* Ajax Form
 	*/
 	if ( ! function_exists( "wc_post_status" ) ) :
-		function wc_post_status() { 
+		function wc_post_status() {
 			global $wpdb;
 
 			if ( ! isset( $_POST['wcrb_nonce_jobstatus_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_jobstatus_field'], 'wcrb_nonce_jobstatus' ) ) {
 				$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 			} else {
-				$computer_repair_job_status = $wpdb->prefix.'wc_cr_job_status';
+				$computer_repair_job_status = $wpdb->prefix . 'wc_cr_job_status';
 
-				$form_type 			= sanitize_text_field( $_POST["form_type"] );
-				$status_name 		= sanitize_text_field( $_POST["status_name"] );
-				$status_slug 		= sanitize_text_field( $_POST["status_slug"] );
-				$status_description	= sanitize_textarea_field( $_POST["status_description"] );
-				$invoice_label		= sanitize_text_field( $_POST["invoice_label"] );
-				$status_status 		= sanitize_text_field($_POST["status_status"]);	
-				$status_email_msg 	= sanitize_textarea_field( $_POST["statusEmailMessage"] );
+				$form_type                = isset( $_POST["form_type"] ) ? sanitize_text_field( $_POST["form_type"] ) : '';
+				$status_name              = isset( $_POST["status_name"] ) ? sanitize_text_field( $_POST["status_name"] ) : '';
+				$status_slug              = isset( $_POST["status_slug"] ) ? sanitize_text_field( $_POST["status_slug"] ) : '';
+				$status_description       = isset( $_POST["status_description"] ) ? sanitize_textarea_field( $_POST["status_description"] ) : '';
+				$invoice_label            = isset( $_POST["invoice_label"] ) ? sanitize_text_field( $_POST["invoice_label"] ) : '';
+				$status_status            = isset( $_POST["status_status"] ) ? sanitize_text_field( $_POST["status_status"] ) : 'active';
+				$status_email_msg         = isset( $_POST["statusEmailMessage"] ) ? sanitize_textarea_field( $_POST["statusEmailMessage"] ) : '';
+				$status_email_subject     = isset( $_POST["statusEmailSubject"] ) ? sanitize_text_field( $_POST["statusEmailSubject"] ) : '';
+				$status_sms_message       = isset( $_POST["statusSmsMessage"] ) ? sanitize_textarea_field( $_POST["statusSmsMessage"] ) : '';
+				$status_email_footer      = isset( $_POST["statusEmailFooter"] ) ? sanitize_textarea_field( $_POST["statusEmailFooter"] ) : '';
+				$signature_request_title  = isset( $_POST["signatureRequestTitle"] ) ? sanitize_text_field( $_POST["signatureRequestTitle"] ) : '';
+				$signature_request_status = isset( $_POST["signatureRequestStatus"] ) ? sanitize_text_field( $_POST["signatureRequestStatus"] ) : 'inactive';
 
+				$status_notification = isset( $_POST["statusNotification"] ) ? sanitize_text_field( $_POST["statusNotification"] ) : 'email_sms';
+				if ( ! in_array( $status_notification, array( 'email_sms', 'disable_email', 'disable_sms', 'disable_email_sms' ), true ) ) {
+					$status_notification = 'email_sms';
+				}
+
+				$update_form = null;
 				if ( isset( $_POST["form_type_status"] ) && $_POST["form_type_status"] == "update" ) {
 					if ( isset( $_POST["status_id"] ) && is_numeric( $_POST["status_id"] ) ) {
-						$update_form = sanitize_text_field($_POST["status_id"]);
+						$update_form = sanitize_text_field( $_POST["status_id"] );
 					}
 				}
 
 				if ( $form_type == "status_form" ) {
-					//Process form
-					if(empty($status_name)) {
-						$message = esc_html__("Name required", "computer-repair-shop");
-					} elseif(empty($status_slug)) {
-						$message = esc_html__("Slug is required", "computer-repair-shop");
+					if ( empty( $status_name ) ) {
+						$message = esc_html__( "Name required", "computer-repair-shop" );
+					} elseif ( empty( $status_slug ) ) {
+						$message = esc_html__( "Slug is required", "computer-repair-shop" );
 					} else {
 
-						if(isset($update_form) && is_numeric($update_form)) {
-							//Update functionality
-							$data 	= array(
-								"status_name" 			=> $status_name,
-								"status_slug" 			=> $status_slug,
-								"status_description" 	=> $status_description,
-								"invoice_label" 		=> $invoice_label,
-								"status_email_message" 	=> $status_email_msg,
-								"status_status" 		=> $status_status, 
-							); 
-							$where 	= ['status_id' 	=> $update_form];
+						$data = array(
+							"status_name"              => $status_name,
+							"status_slug"              => $status_slug,
+							"status_description"       => $status_description,
+							"invoice_label"            => $invoice_label,
+							"status_email_message"     => $status_email_msg,
+							"status_email_subject"     => $status_email_subject,
+							"status_email_footer"      => $status_email_footer,
+							"status_sms_message"       => $status_sms_message,
+							"signature_request_title"  => $signature_request_title,
+							"signature_request_status" => $signature_request_status,
+							"status_notification"      => $status_notification,
+							"status_status"            => $status_status,
+						);
 
-							$update_row = $wpdb->update($computer_repair_job_status, $data, $where); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						if ( ! empty( $update_form ) && is_numeric( $update_form ) ) {
+							// Update
+							$where  = array( 'status_id' => $update_form );
+							$wpdb->update( $computer_repair_job_status, $data, $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 							$message = esc_html__( 'Settings updated!', 'computer-repair-shop' );
 						} else {
-							$insert_query =  "INSERT INTO `{$computer_repair_job_status}` VALUES( NULL, %s, %s, %s, %s, %s, '', %s )";
-			
-							$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-									$wpdb->prepare( $insert_query, $status_name, $status_slug, $status_description, $status_email_msg, $invoice_label, $status_status )
-							);
+							// Insert
+							$data['inventory_count'] = '';
+
+							$wpdb->insert( $computer_repair_job_status, $data ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 							$status_id = $wpdb->insert_id;
-							$message = esc_html__( 'Settings updated!', 'computer-repair-shop' ) . $invoice_label;
+							$message   = esc_html__( 'Settings updated!', 'computer-repair-shop' ) . ' ' . $invoice_label;
 						}
 					}
 				} else {
-					$message = esc_html__("Invalid Form", "computer-repair-shop");	
+					$message = esc_html__( "Invalid Form", "computer-repair-shop" );
 				}
 			}
 
 			$values['message'] = $message;
 			$values['success'] = "YES";
 
-			wp_send_json($values);
+			wp_send_json( $values );
 			wp_die();
 		}
 		add_action( 'wp_ajax_wc_post_status', 'wc_post_status' );
@@ -2279,81 +2294,89 @@
 
 	/***
 	 * @since 3.2
-	 * 
+	 *
 	 * Adds Post Status form in footer.
-	*/
+	 */
 	function wc_add_status_form() {
-		$status_name = $status_slug = $status_description = $invoice_label = $status_status = $status_email_message = "";
-		$button_label = $modal_label = esc_html__("Add new", "computer-repair-shop");
-		$update_mode = false;
+		$status_name              = $status_slug = $status_description = $invoice_label = $status_status = $status_email_message = "";
+		$status_email_subject     = $status_email_footer = $status_sms_message = "";
+		$signature_request_title  = "";
+		$signature_request_status = "inactive";
+		$status_notification      = "email_sms";
 
-		if(isset($_GET["update_status"]) && !empty($_GET["update_status"])):
+		$button_label = $modal_label = esc_html__( "Add new", "computer-repair-shop" );
+		$update_mode  = false;
+		$update_status = '';
+
+		if ( isset( $_GET["update_status"] ) && ! empty( $_GET["update_status"] ) ) :
 			global $wpdb;
 
-			$update_mode = true;
+			$update_mode   = true;
+			$update_status = sanitize_text_field( $_GET["update_status"] );
+			$button_label  = $modal_label = esc_html__( "Update", "computer-repair-shop" );
 
-			$update_status = sanitize_text_field($_GET["update_status"]);
-			$button_label = $modal_label = esc_html__("Update", "computer-repair-shop");
+			$status_id = sanitize_text_field( $_GET["update_status"] );
 
-			$status_id = sanitize_text_field($_GET["update_status"]);
+			$computer_repair_job_status = $wpdb->prefix . 'wc_cr_job_status';
+			$wc_status_row              = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_job_status} WHERE `status_id` = %d", $status_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
-			$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
-			$wc_status_row					= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_job_status} WHERE `status_id` = %d", $status_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			
-			$status_name 			= $wc_status_row->status_name ?? '';
-			$status_slug 			= $wc_status_row->status_slug ?? '';
-			$status_description		= $wc_status_row->status_description ?? '';
-			$invoice_label			= $wc_status_row->invoice_label ?? '';      // Safe default
-			$status_status			= $wc_status_row->status_status ?? 'active';
-			$status_email_message 	= stripslashes( $wc_status_row->status_email_message ?? '' ); // Pass empty string if missing
+			$status_name              = $wc_status_row->status_name ?? '';
+			$status_slug              = $wc_status_row->status_slug ?? '';
+			$status_description       = $wc_status_row->status_description ?? '';
+			$invoice_label            = $wc_status_row->invoice_label ?? '';
+			$status_status            = $wc_status_row->status_status ?? 'active';
+			$status_email_message     = stripslashes( $wc_status_row->status_email_message ?? '' );
+			$status_email_subject     = stripslashes( $wc_status_row->status_email_subject ?? '' );
+			$status_email_footer      = stripslashes( $wc_status_row->status_email_footer ?? '' );
+			$status_sms_message       = stripslashes( $wc_status_row->status_sms_message ?? '' );
+			$signature_request_title  = stripslashes( $wc_status_row->signature_request_title ?? '' );
+			$signature_request_status = $wc_status_row->signature_request_status ?? 'inactive';
+			$status_notification      = ! empty( $wc_status_row->status_notification ) ? $wc_status_row->status_notification : 'email_sms';
 		endif;
 
 		$invoice_label = ( empty( $invoice_label ) ) ? 'Invoice' : $invoice_label;
 		?>
 		<!-- Modal for Post Entry /-->
 		<div class="small reveal" id="statusFormReveal" data-reveal>
-			<h2><?php echo esc_html($modal_label)." ".esc_html__("Status", "computer-repair-shop"); ?></h2>
-	
+			<h2><?php echo esc_html( $modal_label ) . " " . esc_html__( "Status", "computer-repair-shop" ); ?></h2>
+
 			<div class="form-message"></div>
-	
+
 			<form data-async data-abide class="needs-validation" name="status_form_sync" novalidate method="post">
 				<div class="grid-x grid-margin-x">
 					<div class="cell">
 						<div data-abide-error class="alert callout" style="display: none;">
-							<p><i class="fi-alert"></i> <?php echo esc_html__("There are some errors in your form.", "computer-repair-shop"); ?></p>
+							<p><i class="fi-alert"></i> <?php echo esc_html__( "There are some errors in your form.", "computer-repair-shop" ); ?></p>
 						</div>
 					</div>
 				</div>
-	
-				<!-- Login Form Starts /-->
+
+				<!-- Basic info -->
 				<div class="grid-x grid-margin-x">
-	
 					<div class="cell medium-6">
-						<label><?php echo esc_html__("Status Name", "computer-repair-shop"); ?>*
+						<label><?php echo esc_html__( "Status Name", "computer-repair-shop" ); ?>*
 							<input name="status_name" type="text" class="form-control login-field"
-									value="<?php echo esc_html($status_name); ?>" required id="status_name"/>
+									value="<?php echo esc_html( $status_name ); ?>" required id="status_name"/>
 							<span class="form-error">
-								<?php echo esc_html__("Name the status to recognize.", "computer-repair-shop"); ?>
+								<?php echo esc_html__( "Name the status to recognize.", "computer-repair-shop" ); ?>
 							</span>
 						</label>
 					</div>
-	
+
 					<div class="cell medium-6">
-						<label><?php echo esc_html__("Status Slug", "computer-repair-shop"); ?>*
+						<label><?php echo esc_html__( "Status Slug", "computer-repair-shop" ); ?>*
 							<input name="status_slug" type="text" class="form-control login-field"
-									value="<?php echo esc_html($status_slug); ?>" required id="status_slug"/>
+									value="<?php echo esc_html( $status_slug ); ?>" required id="status_slug"/>
 							<span class="form-error">
-								<?php echo esc_html__("Slug is required to recognize the status make sure to not change it.", "computer-repair-shop"); ?>
-							</span>	   
+								<?php echo esc_html__( "Slug is required to recognize the status make sure to not change it.", "computer-repair-shop" ); ?>
+							</span>
 						</label>
 					</div>
-	
 				</div>
-	
+
 				<div class="grid-x grid-margin-x">
-	
 					<div class="cell medium-6">
-						<label><?php echo esc_html__("Description", "computer-repair-shop"); ?>
+						<label><?php echo esc_html__( "Description", "computer-repair-shop" ); ?>
 							<input name="status_description" type="text" class="form-control login-field"
 									value="<?php echo esc_html( $status_description ); ?>" id="status_description" />
 						</label>
@@ -2365,63 +2388,113 @@
 									value="<?php echo esc_html( $invoice_label ); ?>" id="invoice_label" />
 						</label>
 					</div>
-	
+
 					<div class="cell medium-6">
-						<label><?php echo esc_html__("Status", "computer-repair-shop"); ?>
+						<label><?php echo esc_html__( "Status", "computer-repair-shop" ); ?>
 							<select class="form-control" name="status_status">
 								<?php $theStatusAc = ( $status_status == 'active' ) ? "selected" : ""; ?>
 								<?php $theStatusIn = ( $status_status == 'inactive' ) ? "selected" : ""; ?>
-								<option <?php echo esc_html( $theStatusAc ); ?> value="active"><?php echo esc_html__("Active", "computer-repair-shop"); ?>
-								<option <?php echo esc_html( $theStatusIn ); ?> value="inactive"><?php echo esc_html__("Inactive", "computer-repair-shop"); ?>
+								<option <?php echo esc_html( $theStatusAc ); ?> value="active"><?php echo esc_html__( "Active", "computer-repair-shop" ); ?></option>
+								<option <?php echo esc_html( $theStatusIn ); ?> value="inactive"><?php echo esc_html__( "Inactive", "computer-repair-shop" ); ?></option>
 							</select>
 						</label>
 					</div>
-	
-				</div>
 
-				<div class="grid-x grid-margin-x">
-	
-					<div class="cell medium-12">
-						<label><?php echo esc_html__( 'Status Email Message', 'computer-repair-shop' ); ?> <small><?php echo esc_html__( 'Can be used in other mediums of notifications like SMS if used. Available keywords brackets required {{KEYWORDHERE}}', 'computer-repair-shop' ); ?><pre> {{device_name}} {{customer_name}} {{order_total}} {{order_balance}}</pre></small>
-							<textarea rows="5" placeholder="<?php echo esc_html__("This message would be sent when a job status is changed to this.", "computer-repair-shop"); ?>" name="statusEmailMessage"><?php echo esc_textarea( $status_email_message ); ?></textarea>
+					<div class="cell medium-6">
+						<label><?php echo esc_html__( "Notification", "computer-repair-shop" ); ?>
+							<select class="form-control" name="statusNotification">
+								<option value="email_sms" <?php selected( $status_notification, 'email_sms' ); ?>><?php echo esc_html__( "Active Email & SMS", "computer-repair-shop" ); ?></option>
+								<option value="disable_email" <?php selected( $status_notification, 'disable_email' ); ?>><?php echo esc_html__( "Disable Email", "computer-repair-shop" ); ?></option>
+								<option value="disable_sms" <?php selected( $status_notification, 'disable_sms' ); ?>><?php echo esc_html__( "Disable SMS", "computer-repair-shop" ); ?></option>
+								<option value="disable_email_sms" <?php selected( $status_notification, 'disable_email_sms' ); ?>><?php echo esc_html__( "Disable Email and SMS", "computer-repair-shop" ); ?></option>
+							</select>
 						</label>
 					</div>
-	
 				</div>
-				<!-- Login Form Ends /-->
-	
-				<!-- Login Form Ends /-->
+
+				<!-- Email / SMS -->
+				<div class="grid-x grid-margin-x">
+					<div class="cell medium-12">
+						<label><?php echo esc_html__( 'Status Email Subject', 'computer-repair-shop' ); ?>
+							<input name="statusEmailSubject" type="text" class="form-control login-field"
+									value="<?php echo esc_attr( $status_email_subject ); ?>"
+									placeholder="<?php echo esc_attr__( 'Subject line for the email notification.', 'computer-repair-shop' ); ?>" />
+						</label>
+					</div>
+
+					<div class="cell medium-12">
+						<label><?php echo esc_html__( 'Status Email Message', 'computer-repair-shop' ); ?> <small><?php echo esc_html__( 'Can be used in other mediums of notifications like SMS if used. Available keywords brackets required {{KEYWORDHERE}}', 'computer-repair-shop' ); ?><pre> {{device_name}} {{customer_name}} {{order_total}} {{order_balance}}</pre></small>
+							<textarea rows="3" placeholder="<?php echo esc_attr__( "This message would be sent when a job status is changed to this.", "computer-repair-shop" ); ?>" name="statusEmailMessage"><?php echo esc_textarea( $status_email_message ); ?></textarea>
+						</label>
+					</div>
+
+					<div class="cell medium-12">
+						<label><?php echo esc_html__( 'Status Email Footer', 'computer-repair-shop' ); ?> <small><?php echo esc_html__( 'Available keywords: {{device_name}} {{customer_name}} {{order_total}} {{order_balance}}', 'computer-repair-shop' ); ?></small>
+							<textarea rows="2" name="statusEmailFooter"
+									placeholder="<?php echo esc_attr__( 'Footer appended to the email notification.', 'computer-repair-shop' ); ?>"><?php echo esc_textarea( $status_email_footer ); ?></textarea>
+						</label>
+					</div>
+
+					<div class="cell medium-12">
+						<label><?php echo esc_html__( 'Status SMS Message', 'computer-repair-shop' ); ?> <small><?php echo esc_html__( 'Available keywords: {{device_name}} {{customer_name}} {{order_total}} {{order_balance}}', 'computer-repair-shop' ); ?></small>
+							<textarea rows="2" name="statusSmsMessage"
+									placeholder="<?php echo esc_attr__( 'Message sent by SMS when status changes.', 'computer-repair-shop' ); ?>"><?php echo esc_textarea( $status_sms_message ); ?></textarea>
+						</label>
+					</div>
+				</div>
+
+				<!-- Signature request -->
+				<div class="grid-x grid-margin-x">
+					<div class="cell medium-6">
+						<label><?php echo esc_html__( 'Signature Request Title', 'computer-repair-shop' ); ?>
+							<input name="signatureRequestTitle" type="text" class="form-control login-field"
+									value="<?php echo esc_attr( $signature_request_title ); ?>"
+									placeholder="<?php echo esc_attr__( 'e.g. Please sign the repair authorization', 'computer-repair-shop' ); ?>" />
+						</label>
+					</div>
+
+					<div class="cell medium-6">
+						<label><?php echo esc_html__( 'Signature Request Status', 'computer-repair-shop' ); ?>
+							<select class="form-control" name="signatureRequestStatus">
+								<option value="inactive" <?php selected( $signature_request_status, 'inactive' ); ?>><?php echo esc_html__( 'Inactive', 'computer-repair-shop' ); ?></option>
+								<option value="active"   <?php selected( $signature_request_status, 'active' ); ?>><?php echo esc_html__( 'Active', 'computer-repair-shop' ); ?></option>
+								<option value="pending"  <?php selected( $signature_request_status, 'pending' ); ?>><?php echo esc_html__( 'Pending', 'computer-repair-shop' ); ?></option>
+							</select>
+						</label>
+					</div>
+				</div>
+
 				<input name="form_type" type="hidden" value="status_form" />
 
-				<?php 
+				<?php
 					if ( ! wc_rs_license_state() && ! $update_mode ) :
-						echo '<div class="callout success">'. esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) .'</div>';
+						echo '<div class="callout success">' . esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) . '</div>';
 					else :
 						wp_nonce_field( 'wcrb_nonce_jobstatus', 'wcrb_nonce_jobstatus_field', true, true );
-						if ( ! empty( $update_status ) ): 
+						if ( ! empty( $update_status ) ) :
 				?>
 					<input name="form_type_status" type="hidden" value="update" />
-					<input name="status_id" type="hidden" value="<?php echo esc_html($update_status); ?>" />
-					<?php else: ?>
+					<input name="status_id" type="hidden" value="<?php echo esc_html( $update_status ); ?>" />
+					<?php else : ?>
 						<input name="form_type_status" type="hidden" value="add" />
 					<?php endif; ?>
 
 					<div class="grid-x grid-margin-x">
 						<fieldset class="cell medium-6">
-							<button class="button" type="submit"><?php echo esc_html($button_label); ?></button>
+							<button class="button" type="submit"><?php echo esc_html( $button_label ); ?></button>
 						</fieldset>
 						<small>
-							<?php echo esc_html__("(*) fields are required", "computer-repair-shop"); ?>
-						</small>	
+							<?php echo esc_html__( "(*) fields are required", "computer-repair-shop" ); ?>
+						</small>
 					</div>
 					<?php endif; ?>
 			</form>
-	
+
 			<button class="close-button" data-close aria-label="Close modal" type="button">
 				<span aria-hidden="true">&times;</span>
 			</button>
 		</div>
-	<?php
+		<?php
 		if ( ! empty( $update_status ) ) {
 			echo "<div id='updateStatus'></div>";
 		}
@@ -3406,7 +3479,7 @@
 		* Sends Job Status Email
 	*/
 	if ( ! function_exists( "wc_cr_send_customer_update_email" ) ) :
-		function wc_cr_send_customer_update_email( $job_id ) {
+		function wc_cr_send_customer_update_email( $job_id, $bypass_status_settings = false ) {
 			global $wpdb, $WCRB_EMAILS;
 
 			if ( empty( $job_id ) ) {
@@ -3425,12 +3498,31 @@
 			$ext_message = "";
 			$wc_order_status = wc_return_status_id( $wc_order_status );
 
+			$message                  = '';
+			$status_email_subject     = '';
+			$status_email_footer      = '';
+			$signature_request_status = 'inactive';
+			$signature_request_title  = '';
+			$status_notification      = 'email_sms';
+
 			if(!empty($wc_order_status) && is_numeric($wc_order_status)) {
 				$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
 				$wc_status_row 					= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_job_status} WHERE `status_id` = %d", $wc_order_status ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
-				$status_name 			= $wc_status_row->status_name;
-				$message 				= stripslashes( $wc_status_row->status_email_message );
+				if ( ! empty( $wc_status_row ) ) {
+					$status_name              = $wc_status_row->status_name;
+					$message                  = stripslashes( $wc_status_row->status_email_message );
+					$status_email_subject     = stripslashes( $wc_status_row->status_email_subject ?? '' );
+					$status_email_footer      = stripslashes( $wc_status_row->status_email_footer ?? '' );
+					$signature_request_status = $wc_status_row->signature_request_status ?? 'inactive';
+					$signature_request_title  = stripslashes( $wc_status_row->signature_request_title ?? '' );
+					$status_notification      = ! empty( $wc_status_row->status_notification ) ? $wc_status_row->status_notification : 'email_sms';
+				}
+			}
+
+			//Respect the per-status notification setting for automatic notifications.
+			if ( ! $bypass_status_settings && in_array( $status_notification, array( 'disable_email', 'disable_email_sms' ), true ) ) {
+				return;
 			}
 
 			if ( empty( $customer_id ) ) {
@@ -3457,26 +3549,36 @@
 			
 			$body .= '<h2>' . esc_html__( 'Your Job Status Is Updated.', 'computer-repair-shop' ) . '</h2>';
 
-			if ( ! empty( $message ) ) {
-				//Replace here.
-				$order_total 	= wc_order_grand_total( $job_id, 'grand_total' );
-				$order_total	= wc_cr_currency_format( $order_total );
-				$order_balance	= wc_order_grand_total( $job_id, 'balance' );
-				$order_balance  = wc_cr_currency_format( $order_balance );
+			//Build replacement values once for subject / message / footer.
+			$order_total 	= wc_order_grand_total( $job_id, 'grand_total' );
+			$order_total	= wc_cr_currency_format( $order_total );
+			$order_balance	= wc_order_grand_total( $job_id, 'balance' );
+			$order_balance  = wc_cr_currency_format( $order_balance );
 
-				$available_devices = '';
-				$current_devices = get_post_meta( $job_id, '_wc_device_data', true );
+			$available_devices = '';
+			$current_devices = get_post_meta( $job_id, '_wc_device_data', true );
 
-				if ( ! empty( $current_devices )  && is_array( $current_devices ) ) {
-					foreach( $current_devices as $device_data ) {
-						$device_post_id = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
-						$available_devices .= ' - ' . return_device_label( $device_post_id );
-					}
+			if ( ! empty( $current_devices )  && is_array( $current_devices ) ) {
+				foreach( $current_devices as $device_data ) {
+					$device_post_id = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
+					$available_devices .= ' - ' . return_device_label( $device_post_id );
 				}
-				$message = str_replace( '{{customer_name}}', $user_name, $message );
-				$message = str_replace( '{{device_name}}', $available_devices, $message );
-				$message = str_replace( '{{order_total}}', $order_total, $message );
-				$message = str_replace( '{{order_balance}}', $order_balance, $message );
+			}
+
+			$wc_replace_keywords = function( $content ) use ( $user_name, $available_devices, $order_total, $order_balance ) {
+				$content = str_replace( '{{customer_name}}', $user_name, $content );
+				$content = str_replace( '{{device_name}}', $available_devices, $content );
+				$content = str_replace( '{{order_total}}', $order_total, $content );
+				$content = str_replace( '{{order_balance}}', $order_balance, $content );
+				return $content;
+			};
+
+			if ( ! empty( $status_email_subject ) ) {
+				$subject = $wc_replace_keywords( $status_email_subject );
+			}
+
+			if ( ! empty( $message ) ) {
+				$message = $wc_replace_keywords( $message );
 				//Replaced Msg
 				$body		.= '<p>' . wpautop( esc_textarea( $message ) ) . '</p>';
 			} else {
@@ -3491,6 +3593,11 @@
 			}
 
 			$body .= '<div class="repair_box">' . wc_add_outlook_styles( wc_print_order_invoice( $job_id, 'email' ) ) . '</div>';
+
+			if ( ! empty( $status_email_footer ) ) {
+				$status_email_footer = $wc_replace_keywords( $status_email_footer );
+				$body .= '<div class="repair_box">' . wpautop( esc_textarea( $status_email_footer ) ) . '</div>';
+			}
 
 			$_arguments = array( 'attach_pdf_invoice' => $job_id );
 			$WCRB_EMAILS->send_email( $to, $subject, $body, $_arguments );
@@ -3670,13 +3777,8 @@
 		add_action( 'woocommerce_account_rb-repair-orders_endpoint', 'wc_rb_repair_orders_endpoint_woo' );
 		function wc_rb_repair_orders_endpoint_woo() {
 			global $WCRB_MY_ACCOUNT;
-			wp_enqueue_script("foundation-js");
-			//wp_enqueue_script("wc-cr-js");
-			//wp_enqueue_script("select2");
-			wp_enqueue_style( 'foundation-css');
-			wp_enqueue_style( 'plugin-styles-wc' );
-			wp_enqueue_style("intl-tel-input");
-			wp_enqueue_script("intl-tel-input");
+
+			wcrb_enqueue_assets( 'rb-repair-orders' );
 
 			$current_user 	= wp_get_current_user();
 			$customer_id	= $current_user->ID;
@@ -3718,13 +3820,8 @@
 		add_action( 'woocommerce_account_rb-repair-estimates_endpoint', 'wc_rb_repair_estimates_endpoint_woo' );
 		function wc_rb_repair_estimates_endpoint_woo() {
 			global $WCRB_MY_ACCOUNT;
-			wp_enqueue_script("foundation-js");
-			//wp_enqueue_script("wc-cr-js");
-			//wp_enqueue_script("select2");
-			wp_enqueue_style( 'foundation-css');
-			wp_enqueue_style( 'plugin-styles-wc' );
-			wp_enqueue_style("intl-tel-input");
-			wp_enqueue_script("intl-tel-input");
+
+			wcrb_enqueue_assets( 'rb-repair-estimates' );
 			
 			$current_user 	= wp_get_current_user();
 			$customer_id	= $current_user->ID;
@@ -4786,7 +4883,49 @@
 			'span' => array( 'class' => array() ),
 			'br' => array(), 'hr' => array(), 'pre' => array(),
 			'style' => array( 'type' => array() ), 'head' => array(), 'body' => array(), 'html' => array(),
+
+			// SVG elements used for icons across the plugin UI (e.g. the booking wizard).
+			'svg' => array(
+				'class' => array(), 'id' => array(), 'style' => array(),
+				'xmlns' => array(), 'viewbox' => array(), 'width' => array(), 'height' => array(),
+				'fill' => array(), 'stroke' => array(), 'stroke-width' => array(),
+				'stroke-linecap' => array(), 'stroke-linejoin' => array(),
+				'role' => array(), 'aria-hidden' => array(), 'focusable' => array(),
+				'preserveaspectratio' => array(),
+			),
+			'path' => array(
+				'class' => array(), 'id' => array(), 'style' => array(),
+				'd' => array(), 'fill' => array(), 'fill-rule' => array(), 'clip-rule' => array(),
+				'stroke' => array(), 'stroke-width' => array(), 'stroke-linecap' => array(),
+				'stroke-linejoin' => array(), 'opacity' => array(),
+			),
+			'line' => array(
+				'class' => array(), 'id' => array(), 'style' => array(),
+				'x1' => array(), 'y1' => array(), 'x2' => array(), 'y2' => array(),
+				'stroke' => array(), 'stroke-width' => array(), 'stroke-linecap' => array(),
+				'stroke-linejoin' => array(),
+			),
+			'circle' => array(
+				'class' => array(), 'id' => array(), 'style' => array(),
+				'cx' => array(), 'cy' => array(), 'r' => array(),
+				'fill' => array(), 'stroke' => array(), 'stroke-width' => array(),
+			),
+			'polyline' => array(
+				'class' => array(), 'id' => array(), 'style' => array(),
+				'points' => array(), 'fill' => array(), 'stroke' => array(),
+				'stroke-width' => array(), 'stroke-linecap' => array(), 'stroke-linejoin' => array(),
+			),
 		);
+
+			// Allow data-* attributes on every allowed element. WordPress only keeps a
+			// data-* attribute when the element's allowed list contains the "data-*"
+			// wildcard, and much of the plugin UI (booking wizard, calendars, panels)
+			// relies on them.
+			foreach ( $allowed_tags as $tag_name => $tag_attrs ) {
+				if ( is_array( $tag_attrs ) && ! isset( $tag_attrs['data-*'] ) ) {
+					$allowed_tags[ $tag_name ]['data-*'] = true;
+				}
+			}
 
 			return $allowed_tags;
 		}
@@ -5608,23 +5747,23 @@
 				$state            = get_user_meta( $user_value, 'billing_state', true );
 				$country          = get_user_meta( $user_value, 'billing_country', true );
 
-				$content = ( ! empty( $theFullName ) ) ? $theFullName . '<br>' : '';
+				$content = ( ! empty( $theFullName ) ) ? esc_html( $theFullName ) . '<br>' : '';
 
-				$eprow = ( ! empty( $email ) ) ? '<strong>E :</strong> ' . $email . ' ' : '';
-				$eprow .= ( ! empty( $phone_number ) ) ? '<strong>P :</strong> ' . $phone_number . '' : '';
+				$eprow = ( ! empty( $email ) ) ? '<strong>E :</strong> ' . esc_html( $email ) . ' ' : '';
+				$eprow .= ( ! empty( $phone_number ) ) ? '<strong>P :</strong> ' . esc_html( $phone_number ) . '' : '';
 				$content .= ( ! empty( $eprow ) ) ? $eprow . '<br>' : '';
 
-				$ctrow = ( ! empty( $company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' :</strong> ' . $company . ' ' : '';
-				$ctrow .= ( ! empty( $tax ) ) ? '<strong> ' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' :</strong> ' . $tax . '' : '';
+				$ctrow = ( ! empty( $company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' :</strong> ' . esc_html( $company ) . ' ' : '';
+				$ctrow .= ( ! empty( $tax ) ) ? '<strong> ' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' :</strong> ' . esc_html( $tax ) . '' : '';
 				$content .= ( ! empty( $ctrow ) ) ? $ctrow . '<br>' : '';
 
 				if ( ! empty( $customer_zip ) || ! empty( $customer_city ) || ! empty( $customer_address ) ) {
 					$content .= "<strong>" . esc_html__( "Address", "computer-repair-shop" ) . " :</strong> ";
-					$content .= ! empty( $customer_address ) ? $customer_address . ", " : "";
-					$content .= ! empty( $customer_city ) ? $customer_city . ", " : "";
-					$content .= ! empty( $customer_zip ) ? $customer_zip . ", " : "";
-					$content .= ! empty( $state ) ? $state . ", " : "";
-					$content .= ! empty( $country ) ? $country : "";
+					$content .= ! empty( $customer_address ) ? esc_html( $customer_address ) . ", " : "";
+					$content .= ! empty( $customer_city ) ? esc_html( $customer_city ) . ", " : "";
+					$content .= ! empty( $customer_zip ) ? esc_html( $customer_zip ) . ", " : "";
+					$content .= ! empty( $state ) ? esc_html( $state ) . ", " : "";
+					$content .= ! empty( $country ) ? esc_html( $country ) : "";
 				}
 
 				$values['message'] = $content;

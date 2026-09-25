@@ -694,18 +694,18 @@
         selectedDate = $(this).data('date');
         selectedDayOfWeek = $(this).data('day');
         
-        // FIX: Parse date in local timezone to avoid UTC offset issues
-        const dateParts = selectedDate.split('-');
-        // Create date using local timezone (month is 0-indexed, so subtract 1)
-        const dateObj = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
-        
-        const formattedDate = dateObj.toLocaleDateString('en-US', {
-            weekday: 'long',
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
-        $('.selected-date-value').text(formattedDate);
+        // Use the pre-formatted (translated, WP date format) label rendered by PHP so the
+        // initial and post-click labels always match.
+        const fullDate = $(this).attr('data-full-date');
+        if (fullDate) {
+            $('.selected-date-value').text(fullDate);
+        } else {
+            // Fallback: parse date in local timezone to avoid UTC offset issues
+            const dateParts = selectedDate.split('-');
+            // Create date using local timezone (month is 0-indexed, so subtract 1)
+            const dateObj = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+            $('.selected-date-value').text(dateObj.toLocaleDateString());
+        }
         
         loadTimeSlotsForDate(selectedDate, selectedDayOfWeek);
     });
@@ -784,7 +784,10 @@
         }
         
         const now = new Date();
-        const today = new Date().toISOString().split('T')[0];
+        // Prefer the server (site timezone) date so it matches the selected data-date
+        const today = (window.wcrb_ajax && window.wcrb_ajax.today)
+            ? window.wcrb_ajax.today
+            : now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
         
         for (let i = 0; i < maxSlots; i++) {
             const slotStartMinutes = startMinutes + (i * totalSlotTime);
@@ -932,11 +935,50 @@
         return hours.toString().padStart(2, '0') + ':' + mins.toString().padStart(2, '0');
     }
     
+    // Get localized time format settings (WP Settings -> General -> Time Format)
+    function getTimeFormatting() {
+        const ajaxData = window.wcrb_ajax || {};
+        return {
+            format: ajaxData.time_format || 'g:i a',
+            am: ajaxData.am || 'am',
+            pm: ajaxData.pm || 'pm',
+            AM: ajaxData.AM || 'AM',
+            PM: ajaxData.PM || 'PM'
+        };
+    }
+
+    // Format an internal 24-hour HH:mm value using the site's time format (12h or 24h)
     function formatTimeForDisplay(timeStr) {
-        const [hours, minutes] = timeStr.split(':').map(Number);
-        const ampm = hours >= 12 ? 'PM' : 'AM';
-        const displayHours = hours % 12 || 12;
-        return displayHours + ':' + minutes.toString().padStart(2, '0') + ' ' + ampm;
+        const parts = timeStr.split(':');
+        const hours24 = parseInt(parts[0], 10) || 0;
+        const minutes = parseInt(parts[1], 10) || 0;
+
+        const fmt = getTimeFormatting();
+        const pad = (n) => String(n).padStart(2, '0');
+
+        const tokens = {
+            'g': (hours24 % 12) || 12,          // 12-hour without leading zero
+            'G': hours24,                        // 24-hour without leading zero
+            'h': pad((hours24 % 12) || 12),      // 12-hour with leading zero
+            'H': pad(hours24),                   // 24-hour with leading zero
+            'i': pad(minutes),                   // minutes with leading zero
+            'a': hours24 >= 12 ? fmt.pm : fmt.am,
+            'A': hours24 >= 12 ? fmt.PM : fmt.AM
+        };
+
+        let output = '';
+        for (let i = 0; i < fmt.format.length; i++) {
+            const ch = fmt.format[i];
+            if (ch === '\\' && i + 1 < fmt.format.length) {
+                output += fmt.format[i + 1];
+                i++;
+            } else if (Object.prototype.hasOwnProperty.call(tokens, ch)) {
+                output += tokens[ch];
+            } else {
+                output += ch;
+            }
+        }
+        return output;
     }
     
     function checkIfSlotBooked(date, startTime, endTime) {
@@ -1924,6 +1966,13 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
             },
             success: function(response) {
                 if (response.success) {
+                    // Top-level type with no brands -> skip brands and load devices by type only
+                    if (parentId == 0 && response.data.has_brands === false) {
+                        $('.sectiontypes[data-section="brands"]').hide();
+                        loadDevicesByTypeAndBrand('', typeId);
+                        return;
+                    }
+
                     $('.sectiontypes[data-section="brands"] .categories-grid').remove();
                     $('.sectiontypes[data-section="brands"] .section-header').after(response.data.html);
                     // Re-bind click events for the new cards

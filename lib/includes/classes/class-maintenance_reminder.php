@@ -912,6 +912,24 @@ class WCRB_MAINTENANCE_REMINDER {
 					$body = '<div class="repair_box">' . $email_body . '</div>';
 	
 					$WCRB_EMAILS->send_email( $to, $subject, $body, '' );
+
+					// Record job history
+					if ( class_exists( 'WCRB_JOB_HISTORY_LOGS' ) ) {
+						$history_args = array(
+							'job_id'        => $job_id,
+							'name'          => __( 'Maintenance Reminder Email Sent', 'computer-repair-shop' ),
+							'type'          => 'public',
+							'field'         => '_maintenance_reminder',
+							'change_detail' => sprintf(
+								__( 'Reminder ID: %d | To: %s | Subject: %s', 'computer-repair-shop' ),
+								$reminder_id,
+								$to,
+								$subject
+							),
+						);
+						$history = WCRB_JOB_HISTORY_LOGS::getInstance();
+						$history->wc_record_job_history( $history_args );
+					}
 	
 					//Let's log the email now
 					$arguments = array( 'customer_id' => $customer_id, 'job_id' => $job_id, 'reminder_id' => $reminder_id, 'email_to' => $to, 'sms_to' => '', 'status' => 'sent' );
@@ -1002,6 +1020,24 @@ class WCRB_MAINTENANCE_REMINDER {
 					$sms_body = str_replace( '{{unsubscribe_device}}', $unsubURL, $sms_body );
 	
 					$OBJ_SMS_SYSTEM->send_sms( $phone_number, $sms_body, $job_id );
+
+					// Record job history
+					if ( class_exists( 'WCRB_JOB_HISTORY_LOGS' ) ) {
+						$history_args = array(
+							'job_id'        => $job_id,
+							'name'          => __( 'Maintenance Reminder SMS Sent', 'computer-repair-shop' ),
+							'type'          => 'public',
+							'field'         => '_maintenance_reminder',
+							'change_detail' => sprintf(
+								__( 'Reminder ID: %d | To: %s | Message: %s', 'computer-repair-shop' ),
+								$reminder_id,
+								$phone_number,
+								$sms_body
+							),
+						);
+						$history = WCRB_JOB_HISTORY_LOGS::getInstance();
+						$history->wc_record_job_history( $history_args );
+					}
 	
 					//Let's log the email now
 					$arguments = array( 'customer_id' => $customer_id, 'job_id' => $job_id, 'reminder_id' => $reminder_id, 'email_to' => '', 'sms_to' => $phone_number, 'status' => 'sent' );

@@ -715,7 +715,7 @@ class WCRB_SMS_SYSTEM {
 		wp_die();
 	}
 
-	function wc_rb_status_send_the_sms( $job_id, $status ) {
+	function wc_rb_status_send_the_sms( $job_id, $status, $bypass_status_settings = false ) {
 		global $wpdb;
 
 		if ( empty( $job_id ) || empty ( $status ) ) {
@@ -754,8 +754,23 @@ class WCRB_SMS_SYSTEM {
 			$computer_repair_job_status = $wpdb->prefix.'wc_cr_job_status';
 			$wc_status_row 				= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_job_status} WHERE `status_id` = %d", $wc_order_status ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
-			$status_name 			= $wc_status_row->status_name;
-			$message 				= stripslashes( $wc_status_row->status_email_message );
+			if ( ! empty( $wc_status_row ) ) {
+				$status_name        = $wc_status_row->status_name;
+				$status_sms_message = stripslashes( $wc_status_row->status_sms_message ?? '' );
+
+				//Respect the per-status notification setting for automatic notifications.
+				$status_notification = ! empty( $wc_status_row->status_notification ) ? $wc_status_row->status_notification : 'email_sms';
+				if ( ! $bypass_status_settings && in_array( $status_notification, array( 'disable_sms', 'disable_email_sms' ), true ) ) {
+					return;
+				}
+
+				//Prefer the dedicated status SMS message, otherwise fall back to the email message.
+				if ( ! empty( $status_sms_message ) ) {
+					$message = $status_sms_message;
+				} else {
+					$message = stripslashes( $wc_status_row->status_email_message );
+				}
+			}
 
 			$order_total 	= wc_order_grand_total( $job_id, 'grand_total' );
 			$order_total	= wc_cr_currency_format( $order_total );

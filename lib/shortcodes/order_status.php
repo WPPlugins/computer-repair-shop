@@ -15,11 +15,7 @@
 		function wc_order_status_form() { 
 			global $WCRB_ESTIMATES_OBJ;
 
-			wp_enqueue_style( 'foundation-css');
-	        wp_enqueue_style( 'plugin-styles-wc' );
-			wp_enqueue_script("foundation-js");
-			wp_enqueue_script("wc-cr-js");
-			wp_enqueue_script("select2");
+			wcrb_enqueue_assets( 'wc_order_status_form' );
 
 			$content = '';
 

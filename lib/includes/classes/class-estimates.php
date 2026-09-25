@@ -640,24 +640,24 @@ Thank you!';
 		$state		        = get_user_meta( $user_value, 'billing_state', true );
 		$country		    = get_user_meta( $user_value, 'billing_country', true );
 
-		$content .= ( ! empty( $theFullName ) ) ? $theFullName . '<br>' : '';
+		$content .= ( ! empty( $theFullName ) ) ? esc_html( $theFullName ) . '<br>' : '';
 		
-		$eprow = ( ! empty( $email ) ) ? '<strong>E :</strong> ' . $email . ' ' : '';
-		$eprow .= ( ! empty( $phone_number ) ) ? '<strong>P :</strong> ' . $phone_number . '' : '';
+		$eprow = ( ! empty( $email ) ) ? '<strong>E :</strong> ' . esc_html( $email ) . ' ' : '';
+		$eprow .= ( ! empty( $phone_number ) ) ? '<strong>P :</strong> ' . esc_html( $phone_number ) . '' : '';
 		$content .= ( ! empty( $eprow ) ) ? $eprow . '<br>' : '';
 
-		$ctrow = ( ! empty( $company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' :</strong> ' . $company . ' ' : '';
-		$ctrow .= ( ! empty( $tax ) ) ? '<strong> ' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' :</strong> ' . $tax . '' : '';
+		$ctrow = ( ! empty( $company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' :</strong> ' . esc_html( $company ) . ' ' : '';
+		$ctrow .= ( ! empty( $tax ) ) ? '<strong> ' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' :</strong> ' . esc_html( $tax ) . '' : '';
 		$content .= ( ! empty( $ctrow ) ) ? $ctrow . '<br>' : '';
 
 			if(!empty($customer_zip) || !empty($customer_city) || !empty($customer_address)) {
 				$content .= "<strong>".esc_html__("Address", "computer-repair-shop")." :</strong> ";
 
-				$content .= ! empty( $customer_address ) ? $customer_address.", " : " ";
-				$content .= ! empty( $customer_city ) ? " ".$customer_city.", " : " ";
-				$content .= ! empty( $customer_zip ) ? $customer_zip.", " : " ";
-				$content .= ! empty( $state ) ? $state.", " : " ";
-				$content .= ! empty( $country ) ? $country : " ";
+				$content .= ! empty( $customer_address ) ? esc_html( $customer_address ).", " : " ";
+				$content .= ! empty( $customer_city ) ? " ".esc_html( $customer_city ).", " : " ";
+				$content .= ! empty( $customer_zip ) ? esc_html( $customer_zip ).", " : " ";
+				$content .= ! empty( $state ) ? esc_html( $state ).", " : " ";
+				$content .= ! empty( $country ) ? esc_html( $country ) : " ";
 			}
 		endif;
 		$content .= '</div>';

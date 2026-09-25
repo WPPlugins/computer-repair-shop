@@ -14,10 +14,8 @@
 				return "";
 				exit;
 			}
-			wp_enqueue_style( 'foundation-css');
-	        wp_enqueue_style( 'plugin-styles-wc' );
-			wp_enqueue_script("intl-tel-input");
-			wp_enqueue_style("intl-tel-input");
+			wcrb_enqueue_assets( 'wc_start_job_with_device' );
+			
 
 			add_action( 'wp_print_footer_scripts', 'wcrb_intl_tel_input_script' );
 
@@ -29,12 +27,6 @@
 			$content = '';
 
 			if(in_array("administrator", $user_role) || in_array("technician", $user_role) || in_array("store_manager", $user_role)) :
-				wp_enqueue_script("foundation-js");
-				wp_enqueue_script("wc-cr-js");
-
-				wp_enqueue_style("select2");
-				wp_enqueue_script("select2");
-
 				$content .= '<button class="button" data-open="WCstartJob">'.esc_html__("Start a Job", "computer-repair-shop").'</button>';
 
 				$content .= '<div class="reveal large" id="WCstartJob" data-reveal><div class="startNewJob">';

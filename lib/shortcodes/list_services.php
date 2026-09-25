@@ -7,8 +7,7 @@
 	function wc_list_services() { 
 		global $WCRB_DEVICE_SERVICES;
 
-		wp_enqueue_style( 'foundation-css');
-        wp_enqueue_style( 'plugin-styles-wc' );
+		wcrb_enqueue_assets( 'wc_list_services' );
 
 		$content = '';
 		$args = array( 'post_type' => 'rep_services' );

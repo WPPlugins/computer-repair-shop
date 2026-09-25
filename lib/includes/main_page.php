@@ -587,6 +587,7 @@ function wc_comp_repair_shop_main() {
 									$wc_rb_cr_display_add_on_ro 	= ( get_option( 'wc_rb_cr_display_add_on_ro' ) == "on" ) ? 'checked="checked"' : '';
 									$wc_rb_cr_display_add_on_ro_cu  = ( get_option( 'wc_rb_cr_display_add_on_ro_cu' ) == "on" ) ? 'checked="checked"' : '';
 									$wcrb_add_invoice_qr_code       = ( get_option( 'wcrb_add_invoice_qr_code' ) == 'on' ) ? 'checked="checked"' : '';
+									$wcrb_disable_payments_on_invoice = ( get_option( 'wcrb_disable_payments_on_invoice' ) == 'on' ) ? 'checked="checked"' : '';
 								?>
 								<div class="wrap">
 									<h2><?php esc_html_e("Reports & Invoices Settings", "computer-repair-shop"); ?></h2>
@@ -618,6 +619,11 @@ function wc_comp_repair_shop_main() {
 												<tr><th scope="row"><label for="wcrb_add_invoice_qr_code"><?php echo esc_html__( "Add QR Code to invoice", 'computer-repair-shop'); ?></label></th>
 													<td><input type="checkbox" <?php echo esc_html__( $wcrb_add_invoice_qr_code ); ?> name="wcrb_add_invoice_qr_code" id="wcrb_add_invoice_qr_code" />
 														<p class="description"><?php echo esc_html__( "Add a QR code below invoice for status or history check page later.", "computer-repair-shop"); ?></p>
+													</td></tr>
+
+												<tr><th scope="row"><label for="wcrb_disable_payments_on_invoice"><?php echo esc_html__( "Disable Payments Table from Invoice", 'computer-repair-shop'); ?></label></th>
+													<td><input type="checkbox" <?php echo esc_html__( $wcrb_disable_payments_on_invoice ); ?> name="wcrb_disable_payments_on_invoice" id="wcrb_disable_payments_on_invoice" />
+														<p class="description"><?php echo esc_html__( "Disable the payments received table shown on the invoice.", "computer-repair-shop"); ?></p>
 													</td></tr>
 
 											<tr>
@@ -829,6 +835,8 @@ function wc_comp_repair_shop_main() {
 												<th><?php echo esc_html__("Slug", "computer-repair-shop"); ?></th>
 												<th><?php echo esc_html__("Description", "computer-repair-shop"); ?></th>
 												<th><?php echo esc_html__("Invoice Label", "computer-repair-shop"); ?></th>
+												<th class="column-id"><?php echo esc_html__("Signature Request", "computer-repair-shop"); ?></th>
+												<th class="column-id"><?php echo esc_html__("Notification", "computer-repair-shop"); ?></th>
 
 												<?php
 													if(wc_inventory_management_status() == true) :
@@ -862,6 +870,34 @@ function wc_comp_repair_shop_main() {
 
 													$invoice_label = ( empty( $result->invoice_label ) ) ? 'Invoice' : $result->invoice_label;
 													$output .= '<td>' . esc_html( $invoice_label ) . '</td>';
+
+													// Signature Request column — empty is treated as inactive
+													$sig_status = ! empty( $result->signature_request_status ) ? $result->signature_request_status : 'inactive';
+													if ( $sig_status === 'active' ) {
+														$sig_label = '<span style="color:#46b450;font-weight:600;">' . esc_html__( 'Active', 'computer-repair-shop' ) . '</span>';
+													} elseif ( $sig_status === 'pending' ) {
+														$sig_label = '<span style="color:#f0ad4e;font-weight:600;">' . esc_html__( 'Pending', 'computer-repair-shop' ) . '</span>';
+													} else {
+														$sig_label = '<span style="color:#999;">' . esc_html__( 'Inactive', 'computer-repair-shop' ) . '</span>';
+													}
+													$output .= '<td>' . $sig_label . '</td>';
+
+													// Notification column
+													$status_notification = ! empty( $result->status_notification ) ? $result->status_notification : 'email_sms';
+													switch ( $status_notification ) {
+														case 'disable_email':
+															$notification_label = '<span style="color:#0073aa;font-weight:600;">' . esc_html__( 'Disable Email', 'computer-repair-shop' ) . '</span>';
+															break;
+														case 'disable_sms':
+															$notification_label = '<span style="color:#0073aa;font-weight:600;">' . esc_html__( 'Disable SMS', 'computer-repair-shop' ) . '</span>';
+															break;
+														case 'disable_email_sms':
+															$notification_label = '<span style="color:#dc3232;font-weight:600;">' . esc_html__( 'Disable Email and SMS', 'computer-repair-shop' ) . '</span>';
+															break;
+														default:
+															$notification_label = '<span style="color:#46b450;font-weight:600;">' . esc_html__( 'Active Email & SMS', 'computer-repair-shop' ) . '</span>';
+													}
+													$output .= '<td>' . $notification_label . '</td>';
 													
 													if(wc_inventory_management_status() == true) :
 														if(empty($result->inventory_count) || $result->inventory_count == "off"): 
@@ -1121,6 +1157,7 @@ function wc_comp_repair_shop_main() {
 				$business_terms				= ( ! isset( $_POST['business_terms'] ) ) ? "" : sanitize_text_field($_POST['business_terms']);
 				$wc_rb_cr_display_add_on_ro = ( ! isset( $_POST['wc_rb_cr_display_add_on_ro'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_cr_display_add_on_ro'] );
 				$wcrb_add_invoice_qr_code   = ( ! isset( $_POST['wcrb_add_invoice_qr_code'] ) || empty( $_POST['wcrb_add_invoice_qr_code'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_add_invoice_qr_code'] );
+				$wcrb_disable_payments_on_invoice = ( ! isset( $_POST['wcrb_disable_payments_on_invoice'] ) || empty( $_POST['wcrb_disable_payments_on_invoice'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_disable_payments_on_invoice'] );
 				$wcrb_disable_signatures_on_invoice = ( ! isset( $_POST['wcrb_disable_signatures_on_invoice'] ) || empty( $_POST['wcrb_disable_signatures_on_invoice'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_disable_signatures_on_invoice'] );
 				$wc_rb_cr_display_add_on_ro_cu = ( ! isset( $_POST['wc_rb_cr_display_add_on_ro_cu'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_cr_display_add_on_ro_cu'] );
 				$wc_rb_ro_thanks_msg		= ( ! isset( $_POST['wc_rb_ro_thanks_msg'] ) ) ? '' : sanitize_text_field( $_POST['wc_rb_ro_thanks_msg'] );
@@ -1140,6 +1177,7 @@ function wc_comp_repair_shop_main() {
 				update_option( 'wc_rb_io_thanks_msg', $wc_rb_io_thanks_msg );
 				update_option( 'does_this_workd', 'yes worked' );
 				update_option( 'wcrb_add_invoice_qr_code', $wcrb_add_invoice_qr_code );
+				update_option( 'wcrb_disable_payments_on_invoice', $wcrb_disable_payments_on_invoice );
 				update_option( 'wc_rb_cr_display_add_on_ro', $wc_rb_cr_display_add_on_ro);
 				update_option( 'wc_rb_cr_display_add_on_ro_cu', $wc_rb_cr_display_add_on_ro_cu);
 

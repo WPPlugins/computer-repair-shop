@@ -8,10 +8,7 @@
 
 	if(!function_exists("wc_request_quote_form()")):
 	function wc_request_quote_form() { 
-		wp_enqueue_style( 'foundation-css');
-        wp_enqueue_style( 'plugin-styles-wc' );
-		wp_enqueue_script("intl-tel-input");
-		wp_enqueue_style("intl-tel-input");
+		wcrb_enqueue_assets( 'wc_request_quote_form' );
 
 		add_action( 'wp_print_footer_scripts', 'wcrb_intl_tel_input_script' );
 
