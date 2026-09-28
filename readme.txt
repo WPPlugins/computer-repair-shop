@@ -6,7 +6,7 @@ Plugin URI: https://www.repairbuddycrm.com/
 Requires PHP: 8.1
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 4.1227
+Stable tag: 4.1228
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -331,6 +331,10 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 27. All-in-One Repair Shop Software for Phone, Computer, Jewelry, Watch, Drone, TV, Appliance & Auto Repair Businesses
 
 == Changelog ==
+=4.1228=
+* Next service repair tag
+* Ability on my account page to view next service dates
+
 =4.1227=
 * Signature request on status change
 * Deactivate notifications on certain statuses
@@ -767,7 +771,9 @@ You can report issues via the Patchstack Vulnerability Disclosure Program. [Repo
 * Initial Release.
 
 == Upgrade Notice ==
-=4.1227=
+=4.1228=
+* Next service repair tag
+* Ability on my account page to view next service dates
 * Signature request on status change
 * Deactivate notifications on certain statuses
 * Payments on invoice

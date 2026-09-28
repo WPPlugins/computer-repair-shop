@@ -1833,6 +1833,10 @@ function wcrb_ajax_get_category() {
         wp_send_json_error(array('message' => __('Security check failed', 'computer-repair-shop')));
     }
 
+    if ( ! wc_rs_license_state() ) {
+        wp_send_json_error(array('message' => __('Activation of plugin is required to manage expense categories.', 'computer-repair-shop')));
+    }
+
     $category_id = intval($_POST['category_id']);
     $expense_manager = WC_CR_EXPENSE_MANAGEMENT();
     $category = $expense_manager->get_category($category_id);
@@ -1867,7 +1871,11 @@ function wcrb_ajax_update_category() {
     if ( $current_role != 'administrator' && $current_role != 'store_manager' ) {
         wp_send_json_error(array('message' => __('Security check failed', 'computer-repair-shop')));
     }
-    
+
+    if ( ! wc_rs_license_state() ) {
+        wp_send_json_error(array('message' => __('Activation of plugin is required to manage expense categories.', 'computer-repair-shop')));
+    }
+
     $category_id = intval($_POST['category_id'] ?? 0);
     $category_name = sanitize_text_field($_POST['category_name'] ?? '');
     $category_description = sanitize_textarea_field($_POST['category_description'] ?? '');
@@ -1945,6 +1953,10 @@ if ( ! function_exists( 'wcrb_ajax_add_expense_category' ) ) :
         $current_role = wcrb_current_user_role();
         if ( $current_role != 'administrator' && $current_role != 'technician' && $current_role != 'store_manager' ) {
             return;
+        }
+
+        if ( ! wc_rs_license_state() ) {
+            wp_send_json_error( array( 'message' => __( 'Activation of plugin is required to manage expense categories.', 'computer-repair-shop' ) ) );
         }
         
         // Get and sanitize data
@@ -2025,6 +2037,10 @@ if ( ! function_exists( 'wcrb_ajax_delete_category' ) ) :
         $current_role = wcrb_current_user_role();
         if ( $current_role != 'administrator' && $current_role != 'store_manager' ) {
             return;
+        }
+
+        if ( ! wc_rs_license_state() ) {
+            wp_send_json_error( array( 'message' => __( 'Activation of plugin is required to manage expense categories.', 'computer-repair-shop' ) ) );
         }
 
         $category_id      = intval($_POST['category_id']);

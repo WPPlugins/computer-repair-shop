@@ -6,19 +6,32 @@
         exit;
     }
 
+    $is_active       = wc_rs_license_state();
+
     $expense_manager = WC_CR_EXPENSE_MANAGEMENT();
     $categories      = $expense_manager->get_categories( 'expense', false );
 ?>
     <!-- Categories Content -->
     <main class="dashboard-content container-fluid py-4">
+        <?php if ( ! $is_active ) : ?>
+            <div class="alert alert-warning text-center" role="alert">
+                <i class="bi bi-lock me-1"></i>
+                <?php esc_html_e('Pro feature! Plugin activation required.', 'computer-repair-shop'); ?>
+                <a href="https://www.repairbuddycrm.com/pricing/" target="_blank" class="alert-link">
+                    <?php esc_html_e('Upgrade Now', 'computer-repair-shop'); ?>
+                </a>
+            </div>
+        <?php endif; ?>
         <!-- Header -->
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h4 class="mb-0"></h4>
+            <?php if ( $is_active ) : ?>
             <button type="button" class="btn btn-primary btn-sm" 
                     data-bs-toggle="modal" data-bs-target="#addCategoryModal">
                 <i class="bi bi-plus-circle me-1"></i>
                 <?php esc_html_e('Add Category', 'computer-repair-shop'); ?>
             </button>
+            <?php endif; ?>
         </div>
 
         <!-- Categories Grid -->
@@ -62,6 +75,7 @@
                                             <?php endif; ?>
                                         </div>
                                     </div>
+                                    <?php if ( $is_active ) : ?>
                                     <div class="dropdown">
                                         <button class="btn btn-sm btn-outline-secondary dropdown-toggle" 
                                                 type="button" data-bs-toggle="dropdown">
@@ -85,6 +99,7 @@
                                             </li>
                                         </ul>
                                     </div>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </div>

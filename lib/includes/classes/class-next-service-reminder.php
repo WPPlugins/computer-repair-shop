@@ -19,11 +19,34 @@ class WCRB_NEXT_SERVICE_REMINDER {
         add_action( 'admin_init', array( $this, 'schedule_cron' ) );
     }
 
+    /**
+     * Configured device label (singular, lower case fallback).
+     *
+     * @return string
+     */
+    private function device_label() {
+        return empty( get_option( 'wc_device_label' ) ) ? __( 'device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
+    }
+
+    /**
+     * Configured next service date label.
+     *
+     * @param string $capital all|first|none.
+     * @return string
+     */
+    private function next_service_label( $capital = 'first' ) {
+        if ( function_exists( 'wcrb_get_label' ) ) {
+            return wcrb_get_label( 'nextservice_date', $capital );
+        }
+        return __( 'Next service date', 'computer-repair-shop' );
+    }
+
     public function add_menu_item() {
         $active = '';
+        $next_service_label = $this->next_service_label( 'first' );
         $menu_output = '<li class="tabs-title' . esc_attr( $active ) . '" role="presentation">';
         $menu_output .= '<a href="#' . esc_attr( $this->TABID ) . '" role="tab" aria-controls="' . esc_attr( $this->TABID ) . '" aria-selected="true" id="' . esc_attr( $this->TABID ) . '-label">';
-        $menu_output .= '<h2>' . esc_html__( 'Next Service Reminders', 'computer-repair-shop' ) . '</h2>';
+        $menu_output .= '<h2>' . esc_html( sprintf( __( '%s Reminders', 'computer-repair-shop' ), $next_service_label ) ) . '</h2>';
         $menu_output .= '</a>';
         $menu_output .= '</li>';
         echo wp_kses_post( $menu_output );
@@ -33,16 +56,19 @@ class WCRB_NEXT_SERVICE_REMINDER {
         $active = '';
         $license_active = wc_rs_license_state();
         $disabled_attr = $license_active ? '' : 'disabled="disabled"';
-        $disabled_note = $license_active ? '' : '<p class="help-text">' . esc_html__( 'Upgrade to Pro to customise these email templates.', 'computer-repair-shop' ) . '</p>';
+        $disabled_note = $license_active ? '' : '<p class="help-text">' . esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) . '</p>';
+
+        $next_service_label    = $this->next_service_label( 'first' );
+        $next_service_label_lc = $this->next_service_label( 'none' );
+        $device_label_lc       = strtolower( $this->device_label() );
 
         $setting_body = '<div class="tabs-panel team-wrap' . esc_attr( $active ) . '" id="' . esc_attr( $this->TABID ) . '" role="tabpanel" aria-hidden="true" aria-labelledby="' . esc_attr( $this->TABID ) . '-label">';
         $setting_body .= '<div class="wc-rb-manage-devices">';
-        $setting_body .= '<h2>' . esc_html__( 'Next Service Reminders', 'computer-repair-shop' ) . '</h2>';
-        $setting_body .= '<p>' . esc_html__( 'Send notifications to customers before their next service date.', 'computer-repair-shop' ) . '</p>';
+        $setting_body .= '<h2>' . esc_html( sprintf( __( '%s Reminders', 'computer-repair-shop' ), $next_service_label ) ) . '</h2>';
+        $setting_body .= '<p>' . esc_html( sprintf( __( 'Send notifications to customers before their %s.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</p>';
 
         if ( ! $license_active ) {
-            $setting_body .= '<h2>' . esc_html__( 'Activation of plugin is required to customise email templates. Notifications will still be sent using the default templates.', 'computer-repair-shop' ) . '</h2>';
-            $setting_body .= wc_cr_new_purchase_link( '' );
+            $setting_body .= wcrb_pro_required_notice();
         }
 
         $setting_body .= '<div class="next_service_success_msg"></div>';
@@ -54,10 +80,10 @@ class WCRB_NEXT_SERVICE_REMINDER {
         $enabled = get_option( 'wcrb_enable_next_service_reminders', 'yes' );
         $checked = ( $enabled === 'yes' ) ? 'checked="checked"' : '';
         $setting_body .= '<tr>
-            <th scope="row"><label for="wcrb_enable_next_service_reminders">' . esc_html__( 'Enable Next Service Reminders', 'computer-repair-shop' ) . '</label></th>
+            <th scope="row"><label for="wcrb_enable_next_service_reminders">' . esc_html( sprintf( __( 'Enable %s Reminders', 'computer-repair-shop' ), $next_service_label ) ) . '</label></th>
             <td>
                 <input type="checkbox" ' . $checked . ' name="wcrb_enable_next_service_reminders" id="wcrb_enable_next_service_reminders" value="yes" />
-                <label for="wcrb_enable_next_service_reminders">' . esc_html__( 'Enable automatic notifications based on next service date.', 'computer-repair-shop' ) . '</label>
+                <label for="wcrb_enable_next_service_reminders">' . esc_html( sprintf( __( 'Enable automatic notifications based on %s.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</label>
             </td>
         </tr>';
 
@@ -70,7 +96,7 @@ class WCRB_NEXT_SERVICE_REMINDER {
                     <option value="0">' . esc_html__( 'Disabled', 'computer-repair-shop' ) . '</option>
                     ' . $this->generate_days_options( $first_days ) . '
                 </select>
-                <label>' . esc_html__( 'Send first reminder this many days before the next service date.', 'computer-repair-shop' ) . '</label>
+                <label>' . esc_html( sprintf( __( 'Send first reminder this many days before the %s.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</label>
             </td>
         </tr>';
 
@@ -83,12 +109,12 @@ class WCRB_NEXT_SERVICE_REMINDER {
                     <option value="0">' . esc_html__( 'Disabled', 'computer-repair-shop' ) . '</option>
                     ' . $this->generate_days_options( $second_days ) . '
                 </select>
-                <label>' . esc_html__( 'Send second reminder this many days before the next service date.', 'computer-repair-shop' ) . '</label>
+                <label>' . esc_html( sprintf( __( 'Send second reminder this many days before the %s.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</label>
             </td>
         </tr>';
 
         // Customer Email Subject – disabled if no license
-        $subject = get_option( 'wcrb_next_service_customer_email_subject', __( 'Upcoming service reminder for your device', 'computer-repair-shop' ) );
+        $subject = get_option( 'wcrb_next_service_customer_email_subject', sprintf( __( 'Upcoming %1$s reminder for your %2$s', 'computer-repair-shop' ), $next_service_label_lc, $device_label_lc ) );
         $setting_body .= '<tr>
             <th scope="row"><label for="wcrb_next_service_customer_email_subject">' . esc_html__( 'Customer Email Subject', 'computer-repair-shop' ) . '</label></th>
             <td>
@@ -157,7 +183,13 @@ class WCRB_NEXT_SERVICE_REMINDER {
         $setting_body .= '<input type="hidden" name="form_type" value="wcrb_update_settings_form" />';
         $setting_body .= '<input type="hidden" name="form_action" value="wcrb_save_next_service_settings" />';
         $setting_body .= wp_nonce_field( 'wcrb_nonce_next_service', 'wcrb_nonce_next_service_field', true, false );
-        $setting_body .= '<button type="submit" class="button button-primary">' . esc_html__( 'Save Settings', 'computer-repair-shop' ) . '</button>';
+
+        // Pro notice next to the save button so the settings cannot be saved until activated.
+        if ( $license_active ) {
+            $setting_body .= '<button type="submit" class="button button-primary">' . esc_html__( 'Save Settings', 'computer-repair-shop' ) . '</button>';
+        } else {
+            $setting_body .= wcrb_pro_required_notice();
+        }
 
         $setting_body .= '</form>';
         $setting_body .= '</div><!-- .wc-rb-manage-devices -->';
@@ -181,11 +213,20 @@ class WCRB_NEXT_SERVICE_REMINDER {
     }
 
     private function get_default_email_body() {
-        return __( "Hello {{customer_name}},\n\nThis is a friendly reminder that your device {{device_name}} is due for its next service on {{next_service_date}}. Please contact us to schedule an appointment.\n\nThank you for your business!", 'computer-repair-shop' );
+        return sprintf(
+            __( "Hello {{customer_name}},\n\nThis is a friendly reminder that your %1\$s {{device_name}} is due for its %2\$s on {{next_service_date}}. Please contact us to schedule an appointment.\n\nThank you for your business!", 'computer-repair-shop' ),
+            $this->device_label(),
+            $this->next_service_label( 'none' )
+        );
     }
 
     private function get_default_admin_body() {
-        return __( "A next service reminder has been sent to {{customer_name}} for job #{{job_id}} ({{case_number}}).\n\nDevice: {{device_name}}\nNext service date: {{next_service_date}}", 'computer-repair-shop' );
+        return sprintf(
+            __( "A %1\$s reminder has been sent to {{customer_name}} for job #{{job_id}} ({{case_number}}).\n\n%2\$s: {{device_name}}\n%3\$s: {{next_service_date}}", 'computer-repair-shop' ),
+            $this->next_service_label( 'none' ),
+            ucfirst( $this->device_label() ),
+            $this->next_service_label( 'first' )
+        );
     }
 
     /**
@@ -193,7 +234,11 @@ class WCRB_NEXT_SERVICE_REMINDER {
      * but SMS sending is controlled by the separate checkbox.
      */
     private function get_default_sms() {
-        return __( "Hello {{customer_name}}, your device {{device_name}} is due for service on {{next_service_date}}. Please call us to book an appointment.", 'computer-repair-shop' );
+        return sprintf(
+            __( "Hello {{customer_name}}, your %1\$s {{device_name}} is due for %2\$s on {{next_service_date}}. Please call us to book an appointment.", 'computer-repair-shop' ),
+            $this->device_label(),
+            $this->next_service_label( 'none' )
+        );
     }
 
     public function save_settings() {
@@ -412,7 +457,7 @@ class WCRB_NEXT_SERVICE_REMINDER {
             if ( ! empty( $admin_body ) ) {
                 $admin_email = get_option( 'admin_email' );
                 $admin_body_parsed = str_replace( array_keys( $placeholders ), array_values( $placeholders ), $admin_body );
-                $admin_subject = sprintf( __( 'Next Service Reminder sent for Job #%d', 'computer-repair-shop' ), $job_id );
+                $admin_subject = sprintf( __( '%1$s Reminder sent for Job #%2$d', 'computer-repair-shop' ), $this->next_service_label( 'first' ), $job_id );
                 $WCRB_EMAILS->send_email( $admin_email, $admin_subject, nl2br( $admin_body_parsed ), $headers );
 
                 $wpdb->insert(
@@ -449,7 +494,9 @@ class WCRB_NEXT_SERVICE_REMINDER {
         if ( ! class_exists( 'WCRB_JOB_HISTORY_LOGS' ) ) {
             return;
         }
-        $name = ( $type === 'first' ) ? __( 'First Next Service Reminder Sent', 'computer-repair-shop' ) : __( 'Second Next Service Reminder Sent', 'computer-repair-shop' );
+        $name = ( $type === 'first' )
+            ? sprintf( __( 'First %s Reminder Sent', 'computer-repair-shop' ), $this->next_service_label( 'first' ) )
+            : sprintf( __( 'Second %s Reminder Sent', 'computer-repair-shop' ), $this->next_service_label( 'first' ) );
         $change_detail = sprintf(
             __( 'Channel: %1$s | Recipient: %2$s | Detail: %3$s', 'computer-repair-shop' ),
             $channel,

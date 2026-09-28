@@ -37,6 +37,8 @@ class WCRB_STYLING {
 	function add_wcrb_styling_body() {
         $active = '';
 
+		$is_active = wc_rs_license_state();
+
 		$setting_body = '<div class="tabs-panel team-wrap' . esc_attr( $active ) . '" 
         id="' . esc_attr( $this->TABID ) . '" 
         role="tabpanel" 
@@ -107,7 +109,12 @@ class WCRB_STYLING {
 		$setting_body .= '<input type="hidden" name="form_action" value="wcrb_submit_styling_settings" />';
 		$setting_body .= wp_nonce_field( 'rbqb_nonce_styling', 'rbqb_nonce_styling_field', true, false );
 
-		$setting_body .= '<button type="submit" class="button button-primary" data-type="rbssubmitdevices">' . esc_html__( 'Update Options', 'computer-repair-shop' ) . '</button></form>';
+		if ( $is_active ) {
+			$setting_body .= '<button type="submit" class="button button-primary" data-type="rbssubmitdevices">' . esc_html__( 'Update Options', 'computer-repair-shop' ) . '</button>';
+		} else {
+			$setting_body .= wcrb_pro_required_notice();
+		}
+		$setting_body .= '</form>';
 
 		$setting_body .= '</div><!-- wc rb Devices /-->';
 		$setting_body .= '</div><!-- Tabs Panel /-->';
@@ -119,6 +126,13 @@ class WCRB_STYLING {
 	function wcrb_submit_styling_settings() {
 		$message = '';
 		$success = 'NO';
+
+		if ( ! wc_rs_license_state() ) {
+			$values['message'] = esc_html__( 'Activation of plugin is required to customize styling and labels.', 'computer-repair-shop' );
+			$values['success'] = 'NO';
+			wp_send_json( $values );
+			wp_die();
+		}
 
 		if ( ! isset( $_POST['rbqb_nonce_styling_field'] ) || ! wp_verify_nonce( $_POST['rbqb_nonce_styling_field'], 'rbqb_nonce_styling' ) ) {
 			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );

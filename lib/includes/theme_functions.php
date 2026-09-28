@@ -164,6 +164,13 @@
 			} else {
 				if(isset($_POST["recordID"]) && isset($_POST["recordType"])) {
 
+					if ( in_array( $_POST["recordType"], array( 'tax', 'paymentStatus' ), true ) && ! wc_rs_license_state() ) {
+						$values['message'] = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
+						$values['success'] = 'YES';
+						wp_send_json( $values );
+						wp_die();
+					}
+
 					if ( $_POST["recordType"] == "tax" ) {
 						$recordId = sanitize_text_field( $_POST["recordID"] );
 						
@@ -2468,7 +2475,7 @@
 
 				<?php
 					if ( ! wc_rs_license_state() && ! $update_mode ) :
-						echo '<div class="callout success">' . esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) . '</div>';
+						echo wcrb_pro_required_notice();
 					else :
 						wp_nonce_field( 'wcrb_nonce_jobstatus', 'wcrb_nonce_jobstatus_field', true, true );
 						if ( ! empty( $update_status ) ) :
@@ -4113,6 +4120,17 @@
 			if ( $licenseState != "valid" ) {
 				return FALSE;
 			}
+
+			// The registered domain must match this site exactly (host + subdirectory),
+			// so each multisite subsite requires its own license. Dev/staging hosts are exempt.
+			$registered_domain = ( isset( $purchase_arr['registered_domain'] ) && ! empty( $purchase_arr['registered_domain'] ) ) ? $purchase_arr['registered_domain'] : '';
+			if ( ! empty( $registered_domain ) ) {
+				$current_domain = wcrb_license_normalize_site_url( home_url() );
+				if ( ! wcrb_license_is_dev_host( $current_domain ) && wcrb_license_normalize_site_url( $registered_domain ) !== $current_domain ) {
+					return FALSE;
+				}
+			}
+
 			$licenseExpiry 	= ( isset( $purchase_arr['support_until'] ) && ! empty( $purchase_arr['support_until'] ) ) ? $purchase_arr['support_until'] : '';
 
 			$licenseExpiry 	= ( ! empty( $licenseExpiry ) ) ? date( 'Y-m-d', strtotime( $licenseExpiry ) ) : '';
@@ -4673,6 +4691,20 @@
 		}
 	endif;
 
+	if ( ! function_exists( 'wcrb_pro_required_notice' ) ) {
+		/**
+		 * Strongly-styled, framework-independent notice shown in place of a
+		 * Pro-only action. Inline styles so it looks the same on the admin
+		 * (Foundation) and the customer portal (Bootstrap).
+		 */
+		function wcrb_pro_required_notice( $text = '' ) {
+			if ( '' === $text ) {
+				$text = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
+			}
+			return '<div class="wcrb-pro-required-notice" style="display:block;background:#f0ad4e;color:#ffffff;border-left:5px solid #b9770e;border-radius:4px;padding:12px 16px;margin:12px 0;font-weight:700;font-size:14px;line-height:1.45;">' . $text . '</div>';
+		}
+	}
+
 	if(!function_exists("wc_cr_new_purchase_link")) {
 		function wc_cr_new_purchase_link( $screen ) {
 			$pro_url = ( ! defined( 'REPAIRBUDDY_PRO_URL' ) ) ? esc_url( 'https://www.webfulcreations.com/products/computer-repair-shop-crm-wordpress-plugin/' ) : REPAIRBUDDY_PRO_URL;
@@ -4685,7 +4717,7 @@
 				$output .= '<p>'.esc_html__("Please check email for your account details to get your purchase code after buying plugin.", "computer-repair-shop").'</p>';
 				$output .= '</div>';
 			} else {
-				$output = '<h2>Print and This detail is available only in Premium Version. <a href="' . esc_url( $pro_url ) . '" class="button btn-primary primary-btn primary" style="color:#FFF;background:orange;text-transform:uppercase;border:0px;" target="_blank">Check Details</a></h2>';
+				$output = wcrb_pro_required_notice();
 			}
 			return $output;
 		}
@@ -4880,7 +4912,7 @@
 			'ul' => array( 'class' => array(), 'id' => array(), 'data-accordion'	=> array(), 'data-multi-expand'	=> array(), 'data-allow-all-closed' => array(), ),
 			'ol' => array(), 'li' => array( 'class' => array(), 'id' => array(), 'data-accordion-item' => array(), ), 'p' => array( 'class' => array() ), 'br' => array(), 'em' => array(), 'em' => array(), 'hr' => array(), 'pre' => array(),
 			'strong' => array( 'class' => array(), 'title' => array(), 'id' => array() ), 
-			'span' => array( 'class' => array() ),
+			'span' => array( 'class' => array(), 'style' => array() ),
 			'br' => array(), 'hr' => array(), 'pre' => array(),
 			'style' => array( 'type' => array() ), 'head' => array(), 'body' => array(), 'html' => array(),
 

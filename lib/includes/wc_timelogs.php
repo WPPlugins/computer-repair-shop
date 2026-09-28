@@ -280,6 +280,15 @@ function wcrb_get_time_logs_data() {
  * Admin page to view all time logs (read-only)
  */
 function wcrb_view_time_logs() {
+    if ( ! wc_rs_license_state() ) {
+        echo '<div class="wrap">';
+        echo '<h1 class="wp-heading-inline"><i class="dashicons dashicons-clock" style="vertical-align: middle; margin-right: 10px;"></i>' . esc_html__( 'Time Logs', 'computer-repair-shop' ) . '</h1>';
+        echo '<hr class="wp-header-end">';
+        echo wcrb_pro_required_notice();
+        echo '</div>';
+        return;
+    }
+
     $data = wcrb_get_time_logs_data();
     
     if (isset($data['error'])) {

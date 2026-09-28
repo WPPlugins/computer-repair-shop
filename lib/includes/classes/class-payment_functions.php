@@ -173,13 +173,17 @@ class WCRB_PAYMENT_METHODS {
 				$output .= wp_nonce_field( 'wcrb_nonce_add_payment', 'wcrb_nonce_add_payment_field', true, false );
 				
 				$output .= '<input type="hidden" name="wcrb_job_id" value="' . esc_html( $_jl_payment_id ) . '" />';
-				$output .= '<table class="form-table widthfifty">
-								<tr><td>
-									<button class="button button-primary expanded btn btn-primary btn-sm" type="submit" value="Submit">' . esc_html__( 'Add Payment', 'computer-repair-shop' ) . '</button>
-								</td><td>
-								</fieldset><small>' . esc_html__( '(*) fields are required', 'computer-repair-shop' ) . '</small>
-								</td></tr>
-							</table>';
+				if ( wc_rs_license_state() ) {
+					$output .= '<table class="form-table widthfifty">
+									<tr><td>
+										<button class="button button-primary expanded btn btn-primary btn-sm" type="submit" value="Submit">' . esc_html__( 'Add Payment', 'computer-repair-shop' ) . '</button>
+									</td><td>
+									</fieldset><small>' . esc_html__( '(*) fields are required', 'computer-repair-shop' ) . '</small>
+									</td></tr>
+								</table>';
+				} else {
+					$output .= wcrb_pro_required_notice();
+				}
 
 				$allowedHTML = wc_return_allowed_tags(); 
 				$message = wp_kses( $output, $allowedHTML );
@@ -331,11 +335,15 @@ class WCRB_PAYMENT_METHODS {
 		$output .= wp_nonce_field( 'wcrb_nonce_add_payment', 'wcrb_nonce_add_payment_field', true, false );
 		
 		$output .= '<input type="hidden" name="wcrb_job_id" value="' . $theJobId . '" />';
-		$output .= '<div class="grid-x grid-margin-x">
-						<fieldset class="cell medium-6">
-							<button class="button button-primary expanded" type="submit" value="Submit">' . esc_html__( 'Add Payment', 'computer-repair-shop' ) . '</button>
-						</fieldset><small>' . esc_html__( '(*) fields are required', 'computer-repair-shop' ) . '</small>
-					</div>';
+		if ( wc_rs_license_state() ) {
+			$output .= '<div class="grid-x grid-margin-x">
+							<fieldset class="cell medium-6">
+								<button class="button button-primary expanded" type="submit" value="Submit">' . esc_html__( 'Add Payment', 'computer-repair-shop' ) . '</button>
+							</fieldset><small>' . esc_html__( '(*) fields are required', 'computer-repair-shop' ) . '</small>
+						</div>';
+		} else {
+			$output .= wcrb_pro_required_notice();
+		}
 		
 		$output .= '</form>';
 
@@ -370,17 +378,23 @@ class WCRB_PAYMENT_METHODS {
             $active = ' is-active';
         }
 
+		$is_active = wc_rs_license_state();
+
 		$setting_body = '<div class="tabs-panel team-wrap' . esc_attr($active) . '" 
         id="wc_rb_payment_status" 
         role="tabpanel" 
         aria-hidden="true" 
         aria-labelledby="wc_rb_payment_status-label">';
 
-        $setting_body .= '<p class="help-text">
+        if ( $is_active ) {
+            $setting_body .= '<p class="help-text">
                                 <a class="button button-primary button-small" data-open="paymentStatusFormReveal">'.
                                      esc_html__("Add New Payment Status", "computer-repair-shop")
                                 .'</a></p>';
-        add_filter( 'admin_footer', array( $this, 'wc_add_payment_status_form' ) );
+            add_filter( 'admin_footer', array( $this, 'wc_add_payment_status_form' ) );
+        } else {
+            $setting_body .= wcrb_pro_required_notice();
+        }
 
         $setting_body .= '<div id="payment_status_wrapper">
         <table id="paymentStatus_poststuff" class="wp-list-table widefat fixed striped posts">
@@ -408,9 +422,14 @@ class WCRB_PAYMENT_METHODS {
             $output .= '<td><strong>' . $result->status_name . '</strong></td>';
             $output .= '<td>' . $result->status_slug . '</td>';
             $output .= '<td>' . $result->status_description . '</td>';
-            $output .= '<td><a href="#" title="'.esc_html__("Change Status", "computer-repair-shop").'" class="change_tax_status"  data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" data-type="paymentStatus" data-value="'.esc_attr($result->status_id).'">'.$result->status_status.'</a></td>';
-            $output .= '<td><a href="'.esc_url( add_query_arg( 'update_payment_status', $result->status_id, remove_query_arg( 'update_status' ) ) ).'" class="update_tax_status" data-type="status" data-value="'.esc_attr($result->status_id).'">'.esc_html__("Edit", "computer-repair-shop").'</a>';
-            $output .= '</td></tr>';
+            if ( $is_active ) {
+                $output .= '<td><a href="#" title="'.esc_html__("Change Status", "computer-repair-shop").'" class="change_tax_status"  data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" data-type="paymentStatus" data-value="'.esc_attr($result->status_id).'">'.$result->status_status.'</a></td>';
+                $output .= '<td><a href="'.esc_url( add_query_arg( 'update_payment_status', $result->status_id, remove_query_arg( 'update_status' ) ) ).'" class="update_tax_status" data-type="status" data-value="'.esc_attr($result->status_id).'">'.esc_html__("Edit", "computer-repair-shop").'</a>';
+                $output .= '</td></tr>';
+            } else {
+                $output .= '<td>' . $result->status_status . '</td>';
+                $output .= '<td><span style="background:#f0ad4e;color:#fff;padding:2px 8px;border-radius:3px;font-weight:600;font-size:12px;">' . esc_html__( 'Pro feature!', 'computer-repair-shop' ) . '</span></td></tr>';
+            }
         }
         $setting_body .= $output;
         
@@ -540,7 +559,12 @@ Thank you again for your business!';
 		$setting_body .= '<input type="hidden" name="form_type" value="wc_rb_update_methods_ac" />';
 		$setting_body .= wp_nonce_field( 'wcrb_nonce_adrepairbuddy', 'wcrb_nonce_adrepairbuddy_field', true, false );
 
-		$setting_body .= '<button type="submit" class="button button-primary" data-type="rbsubmitmethods">' . esc_html__( 'Update Methods', 'computer-repair-shop' ) . '</button></form>';
+		if ( $is_active ) {
+			$setting_body .= '<button type="submit" class="button button-primary" data-type="rbsubmitmethods">' . esc_html__( 'Update Methods', 'computer-repair-shop' ) . '</button>';
+		} else {
+			$setting_body .= wcrb_pro_required_notice();
+		}
+		$setting_body .= '</form>';
 
 		$setting_body .= '<div class="methods_success_msg"></div>';
 		$setting_body .= '</div><!-- wc rb payment methods /-->';
@@ -556,6 +580,13 @@ Thank you again for your business!';
 
 	function wc_post_payment_status() { 
 		global $wpdb;
+
+		if ( ! wc_rs_license_state() ) {
+			$values['message'] = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
+			$values['success'] = 'YES';
+			wp_send_json( $values );
+			wp_die();
+		}
 
 		if ( ! isset( $_POST['wcrb_nonce_paymentstatus_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_paymentstatus_field'], 'wcrb_nonce_paymentstatus' ) ) {
 			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
@@ -1064,6 +1095,13 @@ Thank you again for your business!';
 	}
 
 	function wc_rb_update_payment_methods() {
+		if ( ! wc_rs_license_state() ) {
+			$values['message'] = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
+			$values['success'] = 'YES';
+			wp_send_json( $values );
+			wp_die();
+		}
+
 		if ( ! isset( $_POST['wcrb_nonce_adrepairbuddy_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_adrepairbuddy_field'], 'wcrb_nonce_adrepairbuddy' ) ) {
 			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 		} else {
@@ -1138,6 +1176,13 @@ Thank you again for your business!';
 	function wc_rb_add_payment_into_job() {
 		$message = '';
 		$success = 'NO';
+
+		if ( ! wc_rs_license_state() ) {
+			$values['message'] = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
+			$values['success'] = 'NO';
+			wp_send_json( $values );
+			wp_die();
+		}
 
 		if ( ! isset( $_POST['wcrb_nonce_add_payment_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_add_payment_field'], 'wcrb_nonce_add_payment' ) ) {
 			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );

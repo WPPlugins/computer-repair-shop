@@ -6,7 +6,9 @@ function wcrb_manage_hourly_rates() {
         wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'computer-repair-shop' ) );
     }
 
-    if ( isset( $_POST['update_hourly_rate'] ) && isset( $_POST['user_id'] ) ) {
+    $is_active = wc_rs_license_state();
+
+    if ( $is_active && isset( $_POST['update_hourly_rate'] ) && isset( $_POST['user_id'] ) ) {
         $user_id = intval( $_POST['user_id'] );
         $technician_rate = isset( $_POST['technician_hourly_rate'] ) ? sanitize_text_field( $_POST['technician_hourly_rate'] ) : '';
         $client_rate = isset( $_POST['client_hourly_rate'] ) ? sanitize_text_field( $_POST['client_hourly_rate'] ) : '';
@@ -55,6 +57,10 @@ function wcrb_manage_hourly_rates() {
         <p>
             <?php echo esc_html__( "Manage store managers, administrators, and technicians hourly rates.", "computer-repair-shop" ); ?>
         </p>
+
+        <?php if ( ! $is_active ) : ?>
+            <?php echo wcrb_pro_required_notice(); ?>
+        <?php endif; ?>
 
         <br class="clear" />
         <?php
@@ -147,6 +153,8 @@ function wcrb_manage_hourly_rates() {
                                         </a>
                                     </td>';
 
+                        $rate_disabled = ( $is_active ) ? '' : ' disabled';
+
                         $content .= '<td class="hourly-rate column-hourly-rate" data-colname="Hourly Rate">';
                         $content .= '<form method="post" class="hourly-rate-form" style="display: inline-block;">';
                         $content .= wp_nonce_field( 'update_hourly_rate_' . $userdata->ID, '_wpnonce', true, false );
@@ -156,17 +164,19 @@ function wcrb_manage_hourly_rates() {
                         $content .= '<table class="ratetable">';
                         $content .= '<tr>';
                         $content .= '<td style="padding-top:0px;padding-bottom:0px;"><label style="display: block; font-size: 11px; color: #666;">' . esc_html__( 'Tech Rate', 'computer-repair-shop' ) . '</label></td>';
-                        $content .= '<td style="padding-top:0px;padding-bottom:0px;"><input type="number" name="technician_hourly_rate" value="' . esc_attr( $hourly_rate ) . '" class="small-text" style="width: 100px;" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></td>';
+                        $content .= '<td style="padding-top:0px;padding-bottom:0px;"><input type="number" name="technician_hourly_rate" value="' . esc_attr( $hourly_rate ) . '" class="small-text" style="width: 100px;" step="0.01" min="0" inputmode="decimal" placeholder="0.00"' . $rate_disabled . '></td>';
                         $content .= '</tr>';
 
                         // Client Charge Rate (what the client is charged)
                         $client_charge_rate = get_user_meta( $userdata->ID, 'client_hourly_rate', true );
                         $content .= '<tr>';
                         $content .= '<td style="padding-top:0px;padding-bottom:0px;"><label style="display: block; font-size: 11px; color: #666;">' . esc_html__( 'Client Rate', 'computer-repair-shop' ) . '</label></td>';
-                        $content .= '<td style="padding-top:0px;padding-bottom:0px;"><input type="number" name="client_hourly_rate" value="' . esc_attr( $client_charge_rate ) . '" class="small-text" style="width: 100px;" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></td>';
+                        $content .= '<td style="padding-top:0px;padding-bottom:0px;"><input type="number" name="client_hourly_rate" value="' . esc_attr( $client_charge_rate ) . '" class="small-text" style="width: 100px;" step="0.01" min="0" inputmode="decimal" placeholder="0.00"' . $rate_disabled . '></td>';
                         $content .= '</tr>';
 
-                        $content .= '<tr><td></td><td style="padding-top:0px;padding-bottom:0px;">&nbsp;<button type="submit" name="update_hourly_rate" class="button button-small" style="margin-top: 5px;">' . esc_html__( 'Update', 'computer-repair-shop' ) . '</button></td></tr>';
+                        if ( $is_active ) {
+                            $content .= '<tr><td></td><td style="padding-top:0px;padding-bottom:0px;">&nbsp;<button type="submit" name="update_hourly_rate" class="button button-small" style="margin-top: 5px;">' . esc_html__( 'Update', 'computer-repair-shop' ) . '</button></td></tr>';
+                        }
                         $content .= '</table>';
                         $content .= '</form>';
                         $content .= '</td>';

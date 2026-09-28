@@ -136,7 +136,7 @@ class WCRB_CUSTOMERS_MANAGEMENT {
         $setting_body .= '<h3>' . esc_html__( 'Additional Customer Fields', 'computer-repair-shop' ) . '</h3>';
         
         if ( ! wc_rs_license_state() ) {
-            $setting_body .= '<div class="callout success">' . esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) . '</div>';
+            $setting_body .= wcrb_pro_required_notice();
         } else {
             $setting_body .= '<div class="wcrb_additional_customer_fields_wrap clearfix">';
             $setting_body .= '<table class="form-table border"><tbody>';

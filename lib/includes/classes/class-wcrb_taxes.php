@@ -39,6 +39,8 @@ class WCRB_TAXES {
 	function add_tax_tab_in_settings_body() {
 		global $wpdb;
 
+		$is_active = wc_rs_license_state();
+
 		$computer_repair_taxes 	= $wpdb->prefix.'wc_cr_taxes';
 
 		//Use Taxes
@@ -56,12 +58,15 @@ class WCRB_TAXES {
         aria-hidden="true" 
         aria-labelledby="' . esc_attr( $this->TABID ) . '-label">';
 
+		if ( $is_active ) {
+			$setting_body .= '<p class="help-text"><a class="button button-primary button-small" data-open="taxFormReveal">';
+			$setting_body .= esc_html__( 'Add New Tax', 'computer-repair-shop' );
+			$setting_body .= '</a></p>';
 
-		$setting_body .= '<p class="help-text"><a class="button button-primary button-small" data-open="taxFormReveal">';
-		$setting_body .= esc_html__( 'Add New Tax', 'computer-repair-shop' );
-		$setting_body .= '</a></p>';
-
-		add_filter( 'admin_footer', array( $this, 'wc_add_tax_form' ) );
+			add_filter( 'admin_footer', array( $this, 'wc_add_tax_form' ) );
+		} else {
+			$setting_body .= wcrb_pro_required_notice();
+		}
 
 		$setting_body .= '<div id="poststuff_wrapper">';
 		$setting_body .= '<table id="poststuff" class="wp-list-table widefat fixed striped posts">';
@@ -87,10 +92,14 @@ class WCRB_TAXES {
 				$output .= '<td>'.$result->tax_description.'</td>';
 				$output .= '<td>'.$result->tax_rate.'</td>';
 				$output .= '<td>'.$result->tax_status.'</td>';
-				$output .= '<td><a href="#" class="change_tax_status" data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" data-type="tax" data-value="'.esc_attr($result->tax_id).'">'.esc_html__("Change Status", "computer-repair-shop").'</a></td></tr>';
+				if ( $is_active ) {
+					$output .= '<td><a href="#" class="change_tax_status" data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" data-type="tax" data-value="'.esc_attr($result->tax_id).'">'.esc_html__("Change Status", "computer-repair-shop").'</a></td></tr>';
+				} else {
+					$output .= '<td><span style="background:#f0ad4e;color:#fff;padding:2px 8px;border-radius:3px;font-weight:600;font-size:12px;">' . esc_html__( 'Pro feature!', 'computer-repair-shop' ) . '</span></td></tr>';
+				}
 			}
 		} else {
-			$output .= 'Please add a tax rate by clicking add new tax button above';
+			$output .= ( $is_active ) ? esc_html__( 'Please add a tax rate by clicking add new tax button above', 'computer-repair-shop' ) : esc_html__( 'No tax rates found.', 'computer-repair-shop' );
 		}
 		$setting_body .= $output;
 		$setting_body .= '</tbody></table></div><!-- Post Stuff/-->';
@@ -135,7 +144,12 @@ class WCRB_TAXES {
 		$setting_body .= '<input type="hidden" name="form_type" value="wc_rb_update_sett_taxes" />';
 		$setting_body .= wp_nonce_field( 'wcrb_nonce_setting_taxes', 'wcrb_nonce_setting_taxes_field', true, false );
 
-		$setting_body .= '<button type="submit" class="button button-primary" data-type="rbssubmitdevices">' . esc_html__( 'Update Options', 'computer-repair-shop' ) . '</button></form>';
+		if ( $is_active ) {
+			$setting_body .= '<button type="submit" class="button button-primary" data-type="rbssubmitdevices">' . esc_html__( 'Update Options', 'computer-repair-shop' ) . '</button>';
+		} else {
+			$setting_body .= wcrb_pro_required_notice();
+		}
+		$setting_body .= '</form>';
 
 		$setting_body .= '</div><!-- wc rb Devices /-->';
 		$setting_body .= '</div><!-- Tabs Panel /-->';
@@ -227,6 +241,13 @@ class WCRB_TAXES {
 	function wc_post_taxes() { 
 		global $wpdb;
 
+		if ( ! wc_rs_license_state() ) {
+			$values['message'] = esc_html__( 'Activation of plugin is required to manage taxes.', 'computer-repair-shop' );
+			$values['success'] = 'NO';
+			wp_send_json( $values );
+			wp_die();
+		}
+
 		if ( ! isset( $_POST['wcrb_tax_setting_nonce_field'] ) || ! wp_verify_nonce( sanitize_key( $_POST['wcrb_tax_setting_nonce_field'] ), 'wcrb_tax_setting_nonce' ) ) {
 			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
 		} else {
@@ -268,6 +289,13 @@ class WCRB_TAXES {
 	function wc_rb_update_tax_settings() {
 		$message = '';
 		$success = 'NO';
+
+		if ( ! wc_rs_license_state() ) {
+			$values['message'] = esc_html__( 'Activation of plugin is required to manage taxes.', 'computer-repair-shop' );
+			$values['success'] = 'NO';
+			wp_send_json( $values );
+			wp_die();
+		}
 
 		if ( ! isset( $_POST['wcrb_nonce_setting_taxes_field'] ) || ! wp_verify_nonce( sanitize_key( $_POST['wcrb_nonce_setting_taxes_field'] ), 'wcrb_nonce_setting_taxes' ) ) {
 			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );

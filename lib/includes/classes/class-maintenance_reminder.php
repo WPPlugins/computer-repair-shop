@@ -391,6 +391,13 @@ class WCRB_MAINTENANCE_REMINDER {
 		$error   = 0;
 		$success = 'NO';
 
+		if ( ! wc_rs_license_state() ) {
+			$values['message'] = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
+			$values['success'] = 'NO';
+			wp_send_json( $values );
+			wp_die();
+		}
+
 		$computer_repair_maint_reminders = $wpdb->prefix.'wc_cr_maint_reminders';
 		
 		if ( ! isset( $_POST['wcrb_nonce_maintenance_reminder_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_maintenance_reminder_field'], 'wcrb_nonce_maintenance_reminder' ) ) {
@@ -803,7 +810,11 @@ class WCRB_MAINTENANCE_REMINDER {
 
 				<div class="grid-x grid-margin-x">
 					<fieldset class="cell medium-6">
-						<button class="button" type="submit"><?php echo esc_html( $button_label ); ?></button>
+						<?php if ( wc_rs_license_state() ) : ?>
+							<button class="button" type="submit"><?php echo esc_html( $button_label ); ?></button>
+						<?php else : ?>
+							<?php echo wcrb_pro_required_notice(); ?>
+						<?php endif; ?>
 					</fieldset>
 					<small>(*) <?php echo esc_html__( 'fields are required', 'computer-repair-shop' ); ?></small>	
 				</div>

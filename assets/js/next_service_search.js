@@ -1,0 +1,126 @@
+/**
+ * Next Service Search - My Account guest tab.
+ *
+ * Searches customers by zip + address and renders upcoming next service dates.
+ * Wording is supplied by the server through the wcrbNextService object.
+ */
+jQuery( function ( $ ) {
+
+    if ( ! window.wcrbNextService ) {
+        return;
+    }
+
+    var i18n = wcrbNextService.i18n ? wcrbNextService.i18n : {};
+
+    /**
+     * Get or create the outer results container (full width, outside the card).
+     *
+     * @return {jQuery}
+     */
+    function getResultsContainer() {
+        var $container = $( '#next-service-results-outer' );
+
+        if ( $container.length === 0 ) {
+            $container = $( '<div id="next-service-results-outer" class="container-fluid mt-4"></div>' );
+
+            var $card = $( '.auth-card' );
+            if ( $card.length ) {
+                $card.closest( '.container' ).after( $container );
+            } else {
+                $( 'body' ).append( $container );
+            }
+        }
+
+        return $container;
+    }
+
+    /**
+     * Perform the AJAX search.
+     *
+     * @param {string} zip     Zip code.
+     * @param {string} address Street address.
+     */
+    function performSearch( zip, address ) {
+        var $btn = $( '#next-service-search-btn' );
+        $btn.prop( 'disabled', true ).html(
+            '<span class="spinner-border spinner-border-sm"></span> ' + ( i18n.searching || '' )
+        );
+
+        var $container = getResultsContainer();
+        $container.html(
+            '<div class="text-center p-4"><div class="spinner-border text-primary" role="status">' +
+            '<span class="visually-hidden">Loading...</span></div></div>'
+        );
+
+        $.post( wcrbNextService.ajax_url, {
+            action: 'wcrb_next_service_search',
+            nonce: wcrbNextService.nonce,
+            zip: zip,
+            address: address
+        }, function ( response ) {
+            $btn.prop( 'disabled', false ).html( '<i class="bi bi-search me-2"></i>' + ( i18n.search || '' ) );
+
+            if ( response.success ) {
+                $container.html( '<div class="next-service-results-wrapper">' + response.data.html + '</div>' );
+                $container[ 0 ].scrollIntoView( { behavior: 'smooth', block: 'start' } );
+            } else {
+                $container.html( '<div class="alert alert-danger">' + response.data.message + '</div>' );
+            }
+        } ).fail( function () {
+            $btn.prop( 'disabled', false ).html( '<i class="bi bi-search me-2"></i>' + ( i18n.search || '' ) );
+            $container.html( '<div class="alert alert-danger">' + ( i18n.error || '' ) + '</div>' );
+        } );
+    }
+
+    // Handle form submit.
+    $( '#next-service-search-form' ).on( 'submit', function ( e ) {
+        e.preventDefault();
+
+        var zip = $( '#next_service_zip' ).val();
+        var address = $( '#next_service_address' ).val();
+
+        if ( ! zip || ! address ) {
+            alert( i18n.fill_fields || '' );
+            return;
+        }
+
+        performSearch( zip, address );
+    } );
+
+    // Toggle the full width class on the card when the next service tab is shown.
+    document.addEventListener( 'shown.bs.tab', function ( e ) {
+        var card = document.querySelector( '.auth-card' );
+        if ( ! card ) {
+            return;
+        }
+
+        if ( e.target.id === 'next-service-tab' ) {
+            card.classList.add( 'next-service-full-width' );
+        } else {
+            card.classList.remove( 'next-service-full-width' );
+        }
+    } );
+
+    // Auto-search when query strings are present.
+    var urlParams = new URLSearchParams( window.location.search );
+    var zipParam = urlParams.get( 'clean_zip' );
+    var addressParam = urlParams.get( 'clean_address' );
+
+    if ( zipParam && addressParam ) {
+        $( '#next_service_zip' ).val( zipParam );
+        $( '#next_service_address' ).val( addressParam );
+
+        var triggerEl = document.querySelector( '#next-service-tab' );
+        if ( triggerEl ) {
+            if ( typeof bootstrap !== 'undefined' && bootstrap.Tab ) {
+                new bootstrap.Tab( triggerEl ).show();
+            } else {
+                triggerEl.click();
+            }
+        }
+
+        setTimeout( function () {
+            performSearch( zipParam, addressParam );
+        }, 500 );
+    }
+} );

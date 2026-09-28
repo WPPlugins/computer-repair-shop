@@ -33,6 +33,13 @@ class WCRB_DUPLICATE_JOB {
 		$redirect_url = 'NO';
 		$message = '';
 
+		if ( ! wc_rs_license_state() ) {
+			$values['message']      = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
+			$values['redirect_url'] = 'NO';
+			wp_send_json( $values );
+			wp_die();
+		}
+
 		$dashboard = WCRB_MYACCOUNT_DASHBOARD::getInstance();
 
 		// Verify that the nonce is valid.
@@ -345,13 +352,17 @@ class WCRB_DUPLICATE_JOB {
 			$output .= wp_nonce_field( 'wcrb_nonce_duplicate_job', 'wcrb_nonce_duplicate_job_field', true, false );
 			
 			$output .= '<input type="hidden" name="wcrb_job_id" value="' . esc_html( $curr_job_id ) . '" />';
-			$output .= '<table class="form-table widthfifty">
-							<tr><td>
-								<button class="button button-primary btn btn-primary expanded" type="submit" value="Submit">' . esc_html__( 'Duplicate Job', 'computer-repair-shop' ) . '</button>
-							</td><td>
-							</fieldset><small>' . esc_html__( '(*) fields are required', 'computer-repair-shop' ) . '</small>
-							</td></tr>
-						</table>';
+			if ( wc_rs_license_state() ) {
+				$output .= '<table class="form-table widthfifty">
+								<tr><td>
+									<button class="button button-primary btn btn-primary expanded" type="submit" value="Submit">' . esc_html__( 'Duplicate Job', 'computer-repair-shop' ) . '</button>
+								</td><td>
+								</fieldset><small>' . esc_html__( '(*) fields are required', 'computer-repair-shop' ) . '</small>
+								</td></tr>
+							</table>';
+			} else {
+				$output .= wcrb_pro_required_notice();
+			}
 
 			$allowedHTML = wc_return_allowed_tags(); 
 			$message = wp_kses( $output, $allowedHTML );

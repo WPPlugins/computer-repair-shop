@@ -171,7 +171,7 @@ class WCRB_MANAGE_DEVICES {
 
 		if ( is_array( $extra_device_fields ) && ! empty( $extra_device_fields ) ) {
 			if ( ! wc_rs_license_state() ) :
-				$setting_body .= '<div class="callout success">'. esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) .'</div>';
+				$setting_body .= wcrb_pro_required_notice();
 			endif;
 
 			$setting_body .= '<table class="form-table border"><tbody>';
@@ -242,7 +242,7 @@ class WCRB_MANAGE_DEVICES {
 		$setting_body .= '<h2>' . esc_html__( 'Evaluation Items', 'computer-repair-shop' ) . '</h2>';
 		$setting_body .= '<div class="wcrb_evaluation_items_wrap clearfix">';
 		if ( ! wc_rs_license_state() ) :
-			$setting_body .= '<div class="callout success">'. esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) .'</div>';
+			$setting_body .= wcrb_pro_required_notice();
 		endif;
 		$setting_body .= '<p>' . esc_html__( 'Enter each evaluation item on a new line. These will appear in Pre‑Repair and Post‑Repair forms.', 'computer-repair-shop' ) . '</p>';
 

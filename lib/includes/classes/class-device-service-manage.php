@@ -349,7 +349,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
 
     function taxonomy_modals_html() {
         $is_pro = $this->is_pro();
-        $pro_msg = '<div class="callout success">'. esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) .'</div>';
+        $pro_msg = wcrb_pro_required_notice();
 
         $output = '<div class="reveal small" id="add-taxonomy-modal" data-reveal><h3>'.__('Add Term', 'computer-repair-shop').'</h3><form id="add-taxonomy-form"><input type="hidden" name="taxonomy" id="add-term-taxonomy"><input type="hidden" id="add-term-nonce" value="'.wp_create_nonce('crs_add_taxonomy').'"><label>'.__('Term Name', 'computer-repair-shop').'<input type="text" id="add-term-name" required></label><button class="button primary expanded">'.__('Add Term', 'computer-repair-shop').'</button></form><button class="close-button" data-close type="button"><span>&times;</span></button></div>';
         
@@ -363,7 +363,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
 
     function device_modals_html() {
         $is_pro = $this->is_pro();
-        $pro_msg = '<div class="callout success">'. esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) .'</div>';
+        $pro_msg = wcrb_pro_required_notice();
         $types = get_terms(array('taxonomy'=>'device_type','hide_empty'=>false));
         $brands = get_terms(array('taxonomy'=>'device_brand','hide_empty'=>false));
 
@@ -428,7 +428,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
 
     function service_modals_html() {
         $is_pro = $this->is_pro();
-        $pro_msg = '<div class="callout success">'. esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) .'</div>';
+        $pro_msg = wcrb_pro_required_notice();
         $types = get_terms(array('taxonomy'=>'service_type','hide_empty'=>false));
 
         $output = '<div class="reveal small" id="add-service-modal" data-reveal><h3 id="service-modal-title">'.__('Add Service', 'computer-repair-shop').'</h3>';

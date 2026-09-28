@@ -400,10 +400,10 @@
                                 <i class="bi bi-lock me-2"></i><?php echo esc_html__( 'Pro Feature', 'computer-repair-shop' ); ?>
                             </span></li>
                             <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item text-success" href="https://www.webfulcreations.com/repairbuddy-wordpress-plugin/pricing/" target="_blank" data-bs-toggle="modal" data-bs-target="#upgradeModal">
+                            <li><a class="dropdown-item text-success" href="https://www.repairbuddycrm.com/pricing/" target="_blank" data-bs-toggle="modal" data-bs-target="#upgradeModal">
                                 <i class="bi bi-star me-2"></i><?php echo esc_html__( 'Upgrade Now', 'computer-repair-shop' ); ?>
                             </a></li>
-                            <li><a class="dropdown-item text-info" href="https://www.webfulcreations.com/repairbuddy-wordpress-plugin/repairbuddy-features/" target="_blank">
+                            <li><a class="dropdown-item text-info" href="https://www.repairbuddycrm.com/repairbuddy-features/" target="_blank">
                                 <i class="bi bi-info-circle me-2"></i><?php echo esc_html__( 'View Features', 'computer-repair-shop' ); ?>
                             </a></li>
                         </ul>
@@ -771,7 +771,7 @@
                         <i class="bi bi-info-circle-fill me-2"></i>
                         <div>
                             <?php echo esc_html__( 'Pro feature ', 'computer-repair-shop' ); ?>
-                            <a href="https://www.webfulcreations.com/repairbuddy-wordpress-plugin/pricing/" target="_blank" class="alert-link">
+                            <a href="https://www.repairbuddycrm.com/pricing/" target="_blank" class="alert-link">
                                 <?php echo esc_html__( 'Upgrade to Pro', 'computer-repair-shop' ); ?>
                             </a>
                         </div>
@@ -809,7 +809,7 @@
                         <i class="bi bi-info-circle-fill me-2"></i>
                         <div>
                             <?php echo esc_html__( 'Pro feature ', 'computer-repair-shop' ); ?>
-                            <a href="https://www.webfulcreations.com/repairbuddy-wordpress-plugin/pricing/" target="_blank" class="alert-link">
+                            <a href="https://www.repairbuddycrm.com/pricing/" target="_blank" class="alert-link">
                                 <?php echo esc_html__( 'Upgrade to Pro', 'computer-repair-shop' ); ?>
                             </a>
                         </div>

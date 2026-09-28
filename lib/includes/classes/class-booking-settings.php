@@ -36,6 +36,8 @@ class WCRB_MANAGE_BOOKING {
         global $wpdb, $WCRB_MANAGE_DEVICES;
 
         $active = '';
+
+        $is_active = wc_rs_license_state();
 		
 		$wc_device_brand_label 	= ( empty( get_option( 'wc_device_brand_label' ) ) ) ? esc_html__( 'Device Brand', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label' );
 		$wc_device_type_label 	= ( empty( get_option( 'wc_device_type_label' ) ) ) ? esc_html__( 'Device Type', 'computer-repair-shop' ) : get_option( 'wc_device_type_label' );
@@ -309,7 +311,12 @@ Job Details are listed below.
 		$setting_body .= wp_nonce_field( 'wcrb_nonce_setting_booking', 'wcrb_nonce_setting_booking_field', true, false );
 
 		$setting_body .= '<div class="booking_success_msg"></div>';
-		$setting_body .= '<button type="submit" class="button button-primary" data-type="rbssubmitdevices">' . esc_html__( 'Update Options', 'computer-repair-shop' ) . '</button></form>';
+		if ( $is_active ) {
+			$setting_body .= '<button type="submit" class="button button-primary" data-type="rbssubmitdevices">' . esc_html__( 'Update Options', 'computer-repair-shop' ) . '</button>';
+		} else {
+			$setting_body .= wcrb_pro_required_notice();
+		}
+		$setting_body .= '</form>';
 
 		$setting_body .= '</div><!-- wc rb Devices /-->';
 		$setting_body .= '</div><!-- Tabs Panel /-->';
@@ -321,6 +328,13 @@ Job Details are listed below.
 	function wc_rb_update_booking_settings() {
 		$message = '';
 		$success = 'NO';
+
+		if ( ! wc_rs_license_state() ) {
+			$values['message'] = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
+			$values['success'] = 'NO';
+			wp_send_json( $values );
+			wp_die();
+		}
 
 		if ( ! isset( $_POST['wcrb_nonce_setting_booking_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_setting_booking_field'], 'wcrb_nonce_setting_booking' ) ) {
 			$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );

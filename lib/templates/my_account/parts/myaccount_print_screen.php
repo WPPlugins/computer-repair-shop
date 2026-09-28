@@ -546,10 +546,10 @@ p.label_box {
         echo wp_kses( $generatedHTML, $allowedHTML );
     } //End template customer job add msg and timeline
 
-    //nextcleandate With Addon next clean date created by wcrb
+    //Next service date tags (integrated next service search tab).
     if ( isset( $_GET['rbtemplate'] ) && $_GET['rbtemplate'] == 'nextcleandate' && function_exists( 'wcrb_find_customers_by_zip_address' ) ) { ?>
     <style type="text/css">
-        /* ===== Next Clean Date Tags ===== */
+        /* ===== Next Service Date Tags ===== */
 .wcrb_print_tags_wrap {
     display: flex;
     flex-wrap: wrap;
@@ -691,6 +691,16 @@ p.label_box {
         $clean_zip     = isset( $_GET['clean_zip'] )     ? sanitize_text_field( $_GET['clean_zip'] )     : '';
         $clean_address = isset( $_GET['clean_address'] ) ? sanitize_text_field( $_GET['clean_address'] ) : '';
 
+        // Use the configured labels so the tags match the rest of the plugin.
+        $wc_device_label       = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
+        $next_service_label    = ( function_exists( 'wcrb_get_label' ) ) ? wcrb_get_label( 'nextservice_date', 'first' ) : esc_html__( 'Next service date', 'computer-repair-shop' );
+        $next_service_label_lc = ( function_exists( 'wcrb_get_label' ) ) ? wcrb_get_label( 'nextservice_date', 'none' ) : esc_html__( 'next service date', 'computer-repair-shop' );
+
+        // Show the Pro activation banner on the tags until the plugin is activated.
+        $wcrb_tag_pro_banner = ( function_exists( 'wc_rs_license_state' ) && ! wc_rs_license_state() )
+            ? wcrb_pro_required_notice( esc_html__( 'Pro Feature Plugin Activation Required', 'computer-repair-shop' ) )
+            : '';
+
         if ( ! empty( $clean_zip ) && ! empty( $clean_address ) ) {
 
             // Build the base URL for the QR code
@@ -827,8 +837,13 @@ p.label_box {
                             // ---- Build the tag markup ----
                             $tags_html .= '<div class="wcrb_clean_tag">';
 
+                            // Pro activation banner on top of the tag.
+                            if ( ! empty( $wcrb_tag_pro_banner ) ) {
+                                $tags_html .= $wcrb_tag_pro_banner;
+                            }
+
                             $tags_html .= '<div class="wcrb_tag_header">';
-                            $tags_html .= '<div class="wcrb_tag_title">' . esc_html__( 'Next Service Reminder', 'computer-repair-shop' ) . '</div>';
+                            $tags_html .= '<div class="wcrb_tag_title">' . esc_html( sprintf( __( '%s Reminder', 'computer-repair-shop' ), $next_service_label ) ) . '</div>';
                             $tags_html .= '<div class="wcrb_tag_jobid">' . esc_html( $formatted_job_id ) . '</div>';
                             $tags_html .= '</div>';
 
@@ -853,9 +868,9 @@ p.label_box {
                                 $tags_html .= '<div class="wcrb_tag_line wcrb_tag_address"><span class="wcrb_tag_label">' . esc_html__( 'Address', 'computer-repair-shop' ) . ':</span> ' . esc_html( $full_address ) . '</div>';
                             }
 
-                            $tags_html .= '<div class="wcrb_tag_line wcrb_tag_device"><span class="wcrb_tag_label">' . esc_html__( 'Appliance', 'computer-repair-shop' ) . ':</span> <strong>' . esc_html( $device_label ) . '</strong></div>';
+                            $tags_html .= '<div class="wcrb_tag_line wcrb_tag_device"><span class="wcrb_tag_label">' . esc_html( $wc_device_label ) . ':</span> <strong>' . esc_html( $device_label ) . '</strong></div>';
 
-                            $tags_html .= '<div class="wcrb_tag_line wcrb_tag_next"><span class="wcrb_tag_label">' . esc_html__( 'Next Service Date', 'computer-repair-shop' ) . ':</span> <strong>' . esc_html( $next_service_display ) . '</strong></div>';
+                            $tags_html .= '<div class="wcrb_tag_line wcrb_tag_next"><span class="wcrb_tag_label">' . esc_html( $next_service_label ) . ':</span> <strong>' . esc_html( $next_service_display ) . '</strong></div>';
 
                             if ( ! empty( $case_number ) ) {
                                 $tags_html .= '<div class="wcrb_tag_line"><span class="wcrb_tag_label">' . esc_html__( 'Case Number', 'computer-repair-shop' ) . ':</span> ' . esc_html( $case_number ) . '</div>';
@@ -891,13 +906,13 @@ p.label_box {
 
                     echo '</div>';
                 } else {
-                    echo '<h2 class="text-center">' . esc_html__( 'No upcoming service dates found for this address.', 'computer-repair-shop' ) . '</h2>';
+                    echo '<h2 class="text-center">' . esc_html( sprintf( __( 'No upcoming %s found for this address.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</h2>';
                 }
             }
         } else {
             echo '<h2 class="text-center">' . esc_html__( 'Missing zip code or address.', 'computer-repair-shop' ) . '</h2>';
         }
     }
-    //nextcleandate With Addon next clean date created by wcrb - Ends
+    //Next service date tags - End
 ?>
 </main>

@@ -57,7 +57,9 @@ class WCRB_TIME_MANAGEMENT {
 	
 	function add_timelog_tab_in_settings_body() {
         $active = '';
-		
+
+		$is_active = wc_rs_license_state();
+
 		$setting_body = '<div class="tabs-panel team-wrap' . esc_attr( $active ) . '" 
         id="' . esc_attr( $this->TABID ) . '" 
         role="tabpanel" 
@@ -149,7 +151,12 @@ class WCRB_TIME_MANAGEMENT {
 		
 		$setting_body .= wp_nonce_field( 'wcrb_nonce_timelog', 'wcrb_nonce_timelog_field', true, false );
 
-		$setting_body .= '<button type="submit" class="button button-primary" data-type="rbssubmitdevices">' . esc_html__( 'Update Options', 'computer-repair-shop' ) . '</button></form>';
+		if ( $is_active ) {
+			$setting_body .= '<button type="submit" class="button button-primary" data-type="rbssubmitdevices">' . esc_html__( 'Update Options', 'computer-repair-shop' ) . '</button>';
+		} else {
+			$setting_body .= wcrb_pro_required_notice();
+		}
+		$setting_body .= '</form>';
 
 		$setting_body .= '</div><!-- wc rb Devices /-->';
 
@@ -164,6 +171,13 @@ class WCRB_TIME_MANAGEMENT {
 	function wcrb_update_timelog_settings() {
 		$message = '';
 		$success = 'NO';
+
+		if ( ! wc_rs_license_state() ) {
+			$values['message'] = esc_html__( 'Activation of plugin is required to configure Time Logs.', 'computer-repair-shop' );
+			$values['success'] = 'NO';
+			wp_send_json( $values );
+			wp_die();
+		}
 
 		$form_type = ( isset( $_POST['form_type'] ) ) ? sanitize_text_field( $_POST['form_type'] ) : '';
         $wc_rb_job_status_include = sanitize_text_field( serialize( $_POST['wc_rb_job_status_include'] ) );

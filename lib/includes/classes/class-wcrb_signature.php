@@ -45,6 +45,8 @@ class WCRB_SIGNATURE_WORKFLOW {
 
     function add_tab_in_settings_body() {
         $active = '';
+
+        $is_active = wc_rs_license_state();
 		
 		$setting_body = '<div class="tabs-panel team-wrap' . esc_attr( $active ) . '" 
         id="' . esc_attr( $this->TABID ) . '" 
@@ -259,7 +261,12 @@ class WCRB_SIGNATURE_WORKFLOW {
 		
 		$setting_body .= wp_nonce_field( 'wcrb_nonce_reviews', 'wcrb_nonce_reviews_field', true, false );
 
-		$setting_body .= '<button type="submit" class="button button-primary" data-type="rbssubmitdevices">' . esc_html__( 'Update Options', 'computer-repair-shop' ) . '</button></form>';
+		if ( $is_active ) {
+			$setting_body .= '<button type="submit" class="button button-primary" data-type="rbssubmitdevices">' . esc_html__( 'Update Options', 'computer-repair-shop' ) . '</button>';
+		} else {
+			$setting_body .= wcrb_pro_required_notice();
+		}
+		$setting_body .= '</form>';
 
 		$setting_body .= '<div class="'. esc_html( $this->success_class ) .'"></div>';
 		$setting_body .= '</div><!-- wc rb Devices /-->';
@@ -276,6 +283,13 @@ class WCRB_SIGNATURE_WORKFLOW {
     function wcrb_update_settings() {
         $message = '';
 		$success = 'NO';
+
+		if ( ! wc_rs_license_state() ) {
+			$values['message'] = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
+			$values['success'] = 'NO';
+			wp_send_json( $values );
+			wp_die();
+		}
 
 		$form_type = ( isset( $_POST['form_type'] ) ) ? sanitize_text_field( $_POST['form_type'] ) : '';
 				

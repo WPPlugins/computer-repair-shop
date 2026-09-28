@@ -795,10 +795,10 @@ function wc_comp_repair_shop_main() {
 												</td>
 											</tr>
 
-											<tr><td><input 
+											<tr><td><?php if ( wc_rs_license_state() ) : ?><input 
 														class="button button-primary" 
 														type="Submit"  
-														value="<?php echo esc_html__("Save Changes", "computer-repair-shop"); ?>"/>
+														value="<?php echo esc_html__("Save Changes", "computer-repair-shop"); ?>"/><?php else : ?><?php echo wcrb_pro_required_notice(); ?><?php endif; ?>
 												</td>
 												<td>
 													<div class="report_setting_success_class"></div>
@@ -1140,6 +1140,13 @@ function wc_comp_repair_shop_main() {
 	if ( ! function_exists( 'wc_rep_shop_report_labels_submission' ) ) {
 		function wc_rep_shop_report_labels_submission() {
 			global $wpdb;
+
+			if ( ! wc_rs_license_state() ) {
+				$values['message'] = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
+				$values['success'] = '';
+				wp_send_json( $values );
+				wp_die();
+			}
 
 			if ( ! isset( $_POST['wcrb_report_setting_nonce_field'] ) || ! wp_verify_nonce( $_POST['wcrb_report_setting_nonce_field'], 'wcrb_report_setting_nonce' ) ) {
 				$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );

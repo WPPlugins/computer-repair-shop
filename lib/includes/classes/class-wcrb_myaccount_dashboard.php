@@ -129,7 +129,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         'wcrb-dashboard-charts', 'wcrb_timelog_script', 'wcrb-profile-edit', 
         'fullcalendar-core', 'fullcalendar-locales', 'frontend-calendar',
         'wcrb-expenses-script', 'wcrb-expense-categories-script', 'wcrb_ajax',
-        'rb_booking_system_js', 'intl-tel-input', 'wcrb-clean-date-js',
+        'rb_booking_system_js', 'intl-tel-input', 'wcrb-next-service-js',
         
         // Your Styles
         'wcrb-bootstrap-css', 'bootstrap-icons', 'wcrb-dark-mode', 
@@ -176,7 +176,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         add_filter('show_admin_bar', '__return_false');
 
         // Only dequeue, don't deregister (less destructive)
-        $allowed_scripts = ['jquery', 'jquery-core', 'jquery-migrate', 'wp-i18n', 'wp-hooks', 'wp-util', 'wcrb-clean-date-js'];
+        $allowed_scripts = ['jquery', 'jquery-core', 'jquery-migrate', 'wp-i18n', 'wp-hooks', 'wp-util', 'wcrb-next-service-js'];
         $allowed_styles = ['dashicons'];
 
         foreach ( wp_scripts()->queue as $handle ) {
@@ -1990,7 +1990,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
             'id'     => 'support',
             'title'  => __( 'Support', 'computer-repair-shop' ),
             'icon'   => 'bi bi-life-preserver',
-            'url'    => 'https://www.webfulcreations.com/repairbuddy-wordpress-plugin/contact/',
+            'url'    => 'https://www.repairbuddycrm.com/contact/',
             'access' => array( 'administrator', 'store_manager' ),
             'target' => '_blank',
         );

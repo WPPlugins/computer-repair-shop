@@ -39,16 +39,13 @@ class WCRB_SMS_SYSTEM {
 
         $active = '';
 
+		$is_active = wc_rs_license_state();
+
 		$setting_body = '<div class="tabs-panel team-wrap' . esc_attr( $active ) . '" 
         id="' . $this->identifier . '" 
         role="tabpanel" 
         aria-hidden="true" 
         aria-labelledby="' . $this->identifier . '-label">';
-
-		if ( ! wc_rs_license_state() ) {
-			$setting_body .= '<h2>' . esc_html__( 'Activation of plugin is required to send SMS. However you can still add and gateways reminders', 'computer-repair-shop' ) . '</h2>';
-			$setting_body .= wc_cr_new_purchase_link("");
-		}
 
 		$setting_body .= '<div class="wrap"><div class="form-message"></div>';
 		$setting_body .= '<h3>' . esc_html__( 'Select your SMS Gateway and enter its API codes.', 'computer-repair-shop' ) . '</h3>';
@@ -128,7 +125,11 @@ class WCRB_SMS_SYSTEM {
 				<input name="form_type" type="hidden" 
 								value="submit_the_sms_configuration_form" />';
 
-		$setting_body .= '<tr><td colspan="2"><button class="button button-primary" type="submit">' . esc_html__( 'Submit', 'computer-repair-shop' ) . '</button></td></tr>';
+		if ( $is_active ) {
+			$setting_body .= '<tr><td colspan="2"><button class="button button-primary" type="submit">' . esc_html__( 'Submit', 'computer-repair-shop' ) . '</button></td></tr>';
+		} else {
+			$setting_body .= '<tr><td colspan="2">' . wcrb_pro_required_notice() . '</td></tr>';
+		}
 
 		$setting_body .= '</tbody>';
 		$setting_body .= '</table>';
@@ -146,7 +147,9 @@ class WCRB_SMS_SYSTEM {
 		$setting_body .= '<input type="text" class="regular-text" name="wcrb_send_phone" value="" placeholder="' . esc_html__( 'Phone number', 'computer-repair-shop' ) . '" />';
 		$setting_body .= '<textarea class="regular-text" name="wcrb_send_message" placeholder="' . esc_html__( 'Message', 'computer-repair-shop' ) . '"></textarea>';
 		$setting_body .=  wp_nonce_field( 'wcrb_send_sms_nonce', 'wcrb_send_sms_nonce_post', true, false);
-		$setting_body .= '<input type="submit" class="button-primary" value="' . esc_html__( 'Send Message', 'computer-repair-shop' ) . '" />';
+		if ( $is_active ) {
+			$setting_body .= '<input type="submit" class="button-primary" value="' . esc_html__( 'Send Message', 'computer-repair-shop' ) . '" />';
+		}
 		$setting_body .= '</form>';
 		$setting_body .= '</div>';
 
@@ -654,6 +657,13 @@ class WCRB_SMS_SYSTEM {
 
 	function wc_post_sms_configuration_index() {
 		global $wpdb;
+
+		if ( ! wc_rs_license_state() ) {
+			$values['message'] = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
+			$values['success'] = 'YES';
+			wp_send_json( $values );
+			wp_die();
+		}
 
 		$form_type 			      = sanitize_text_field( $_POST['form_type'] );
 		$wc_rb_sms_gateway 	      = sanitize_text_field( $_POST['wc_rb_sms_gateway'] );

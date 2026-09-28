@@ -15,7 +15,7 @@
     }
 
     if ( ! wc_rs_license_state() ) {
-        echo esc_html__( 'This is a pro feature please activate your license.', 'computer-repair-shop' );
+        echo wcrb_pro_required_notice();
         return;
     }
 

@@ -112,15 +112,24 @@ if(!function_exists("wc_rs_verify_purchase")):
 function wc_rs_verify_purchase( $userEmail, $purchaseCode ) {
 
 	$purchase_arr = get_option( 'wc_cr_license_details' );
-	$licenseState = ( isset( $purchase_arr['license_state'] ) && ! empty( $purchase_arr['license_state'] ) ) ? $purchase_arr['license_state'] : '';
 
-	// If the site has moved / been copied to another domain, force an immediate re-check
-	// instead of trusting the cached "valid" state.
-	$current_domain = wcrb_license_normalize_site_url( home_url() );
-	$stored_domain  = ( is_array( $purchase_arr ) && ! empty( $purchase_arr['registered_domain'] ) ) ? $purchase_arr['registered_domain'] : '';
-	if ( ! empty( $stored_domain ) && $stored_domain !== $current_domain && ! wcrb_license_is_dev_host( $current_domain ) && $licenseState == 'valid' ) {
-		$licenseState = '';
-		update_option( '_last_license_checked', '' );
+	// Force an immediate re-check (bypassing the 2-day cache) whenever the locally stored
+	// registered domain does not match this site. This covers both a site that moved to a
+	// new domain AND a domain that has never been registered on the license server yet
+	// (empty registered_domain). Without this an unregistered domain would only be sent
+	// again after the full 2-day interval. Forced checks are themselves throttled so a
+	// license genuinely locked to another domain cannot hit the server on every load.
+	$current_domain  = wcrb_license_normalize_site_url( home_url() );
+	$stored_domain   = ( is_array( $purchase_arr ) && ! empty( $purchase_arr['registered_domain'] ) ) ? $purchase_arr['registered_domain'] : '';
+	$stored_domain   = wcrb_license_normalize_site_url( $stored_domain );
+	$has_credentials = ! empty( get_option( 'wc_cr_purchase_code' ) ) || ( is_array( $purchase_arr ) && ! empty( $purchase_arr['purchase_code'] ) );
+
+	if ( ! wcrb_license_is_dev_host( $current_domain ) && $has_credentials && $stored_domain !== $current_domain ) {
+		$last_force = (int) get_option( '_last_license_force_checked' );
+		if ( empty( $last_force ) || ( time() - $last_force ) > 2 * HOUR_IN_SECONDS ) {
+			update_option( '_last_license_checked', '' );
+			update_option( '_last_license_force_checked', time() );
+		}
 	}
 
 	$checked_today = 'no';
@@ -192,6 +201,15 @@ function wc_rs_verify_purchase( $userEmail, $purchaseCode ) {
 
 			if($license_state == "valid" && $product_id != "21") {
 				$license_state = esc_html__("Invalid Product", "computer-repair-shop");
+			}
+
+			// A key that is valid but locked to a different site (including another
+			// multisite subsite) must not be stored as valid on this domain.
+			if ( ! wcrb_license_is_dev_host( $current_domain ) ) {
+				$normalized_registered = wcrb_license_normalize_site_url( $registered_url );
+				if ( 'domain_mismatch' === $reason || ( ! empty( $normalized_registered ) && $normalized_registered !== $current_domain ) ) {
+					$license_state = 'invalid';
+				}
 			}
 
 			$args = array(

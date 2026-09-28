@@ -87,7 +87,7 @@
                                         <i class="bi bi-person-plus me-2"></i><?php echo esc_html( 'Register', 'computer-repair-shop' ); ?>
                                     </button>
                                 </li>
-                                <!-- Hook for add‑on to insert extra tabs -->
+                                <!-- Hook for extra tabs (e.g. next service search) -->
                                 <?php do_action( 'wcrb_after_register_tab' ); ?>
                             </ul>
 
@@ -295,7 +295,7 @@
                                         </div>
                                     <?php endif; ?>
                                 </div>
-                                <!-- ===== NEW HOOK FOR ADD‑ON TAB PANELS ===== -->
+                                <!-- Hook for extra tab panels (e.g. next service search) -->
                                 <?php do_action( 'wcrb_after_register_tab_panel' ); ?>
                             </div><!-- /tab-content -->
                         </div>
@@ -303,7 +303,6 @@
                 </div>
             </div>
         </div>
-        <div id="clean-date-results" class="mt-4"></div>
     </div>
 
     <!-- Forgot Password Modal -->

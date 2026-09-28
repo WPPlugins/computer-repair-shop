@@ -544,6 +544,14 @@ function wcrb_add_weekly_report_preview_page() {
  */
 function wcrb_render_weekly_report_preview() {
 
+    if ( ! wc_rs_license_state() ) {
+        echo '<div class="wrap">';
+        echo '<h1>' . esc_html__( 'Weekly Report Preview', 'computer-repair-shop' ) . '</h1>';
+        echo wcrb_pro_required_notice();
+        echo '</div>';
+        return;
+    }
+
     $report = new WCRB_WEEKLY_ANALYTICS();
 
     // Set date range for preview (e.g., last week)

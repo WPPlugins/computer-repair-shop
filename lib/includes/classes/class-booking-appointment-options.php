@@ -53,7 +53,7 @@ class WCRB_MANAGE_APPOINTMENT_OPTIONS {
 		$setting_body .= '<h2>' . esc_html__( 'Appointment Options', 'computer-repair-shop' ) . '</h2>';
 		
 		$setting_body .= '<div class="' . esc_html( $this->success_class ) . '"></div>';
-				
+
 		$setting_body .= '<form data-async data-abide class="needs-validation" novalidate method="post" data-success-class=".' . esc_html( $this->success_class ) . '">';
 
         // Two column layout using Foundation grid

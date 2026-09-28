@@ -127,7 +127,7 @@ function wc_computer_repair_print_functionality( $return = false ) {
 			} else {
 				$argus = array_map( 'sanitize_text_field', $_GET );
 				if ( ! wc_rs_license_state() ) :
-					echo '<div class="callout success">'. esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) .'</div>';
+					echo wcrb_pro_required_notice();
 				else :
 					wc_generate_sale_report( $argus );
 				endif;
@@ -141,7 +141,7 @@ function wc_computer_repair_print_functionality( $return = false ) {
 			} else {
 				$argus = array_map( 'sanitize_text_field', $_GET );
 				if ( ! wc_rs_license_state() ) :
-					echo '<div class="callout success">'. esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) .'</div>';
+					echo wcrb_pro_required_notice();
 				else :
 					$REPORTS_TECHNICIANS->wc_generate_technician_report( $argus );
 				endif;
@@ -155,7 +155,7 @@ function wc_computer_repair_print_functionality( $return = false ) {
 			} else {
 				$argus = array_map( 'sanitize_text_field', $_GET );
 				if ( ! wc_rs_license_state() ) :
-					echo '<div class="callout success">'. esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) .'</div>';
+					echo wcrb_pro_required_notice();
 				else :
 					$REPORTS_TECHNICIANS->wc_generate_technicians_summary( $argus );
 				endif;
@@ -169,7 +169,7 @@ function wc_computer_repair_print_functionality( $return = false ) {
 			} else {
 				$argus = array_map( 'sanitize_text_field', $_GET );
 				if ( ! wc_rs_license_state() ) :
-					echo '<div class="callout success">'. esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) .'</div>';
+					echo wcrb_pro_required_notice();
 				else :
 					$REPORTS_CUSTOMERS->wc_generate_customer_report( $argus );
 				endif;
@@ -183,7 +183,7 @@ function wc_computer_repair_print_functionality( $return = false ) {
 			} else {
 				$argus = array_map( 'sanitize_text_field', $_GET );
 				if ( ! wc_rs_license_state() ) :
-					echo '<div class="callout success">'. esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) .'</div>';
+					echo wcrb_pro_required_notice();
 				else :
 					$REPORTS_CUSTOMERS->wc_generate_customers_summary( $argus );
 				endif;
@@ -345,7 +345,7 @@ function wc_print_evaluation_report( $job_id, $_printing = true ) {
     // Start device evaluation section
     $content .= '<table><tr><td>';
 	if ( ! wc_rs_license_state() ) :
-		$content .= '<div class="callout success">'. esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) .'</div>';
+		$content .= wcrb_pro_required_notice();
 	else :
 		foreach ( $devices as $device ) {
 			$device_post_id = isset( $device['device_post_id'] ) ? $device['device_post_id'] : 0;
