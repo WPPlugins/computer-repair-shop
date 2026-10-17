@@ -1,10 +1,9 @@
 <?php
     defined( 'ABSPATH' ) || exit;
 
-    if ( isset( $_GET['rbtemplate'] ) && $_GET['rbtemplate'] == 'print_label' ) {
-        require_once MYACCOUNT_TEMP_DIR . 'parts/label_generator.php';
-        exit;
-    }
+    // rbtemplate=print_label is rendered as a standalone page (no dashboard chrome)
+    // by myaccount_dashboard.php before this template is reached, so there is no
+    // print_label branch here.
 
     // Get current user data
     $user_id = $current_user->ID;
@@ -494,8 +493,19 @@ p.label_box {
     $the_order_id = sanitize_text_field( $_GET['job_id'] );
 
     if ( isset( $_GET["email_customer"] ) && $_GET["email_customer"] == 'yes' ) {
-        wc_cr_send_customer_update_email( $the_order_id, true );
-        echo '<h2>' . esc_html__( 'Email have been sent to the customer.', 'computer-repair-shop' ) . '</h2>';
+        // Estimates send their own email (estimate template + approve/reject
+        // links). The job-status sender refuses rep_estimates, which is why this
+        // screen used to say "sent" while nothing went out.
+        if ( 'rep_estimates' === get_post_type( $the_order_id ) && ! empty( $GLOBALS['WCRB_ESTIMATES_OBJ'] ) ) {
+            $email_result = $GLOBALS['WCRB_ESTIMATES_OBJ']->wcrb_send_estimate_email( $the_order_id );
+            $email_notice = $email_result['message'];
+        } else {
+            $email_sent   = wc_cr_send_customer_update_email( $the_order_id, true );
+            $email_notice = $email_sent
+                ? esc_html__( 'Email have been sent to the customer.', 'computer-repair-shop' )
+                : esc_html__( 'Email could not be sent. Please check the mail settings.', 'computer-repair-shop' );
+        }
+        echo '<h2>' . esc_html( $email_notice ) . '</h2>';
     }
     if ( isset( $_GET['rbtemplate'] ) && $_GET['rbtemplate'] == 'print-invoice' ) {
         if ( isset( $_GET['print_size'] ) && $_GET['print_size'] == 'thermal_invoice' ) {
@@ -511,6 +521,88 @@ p.label_box {
             $WCRB_PDF_MAKER->generate_repair_estimate_invoice( $the_order_id, '' );
         }
         echo wp_kses( $generatedHTML, $allowedHTML );
+    }
+
+    if ( isset( $_GET['rbtemplate'] ) && $_GET['rbtemplate'] == 'work-order' ) {
+        // Repair Order route (mirrors admin.php?page=wc_computer_repair_print&print_type=repair_order).
+        // repair_order_type=invoice_type renders the invoice-style work order, anything
+        // else (pos_type / thermal) renders the customer-signed Job Contract.
+        $allowed = wc_return_allowed_tags();
+        $repair_order_type = get_option( 'repair_order_type' );
+        $repair_order_type = isset( $_GET['repair_order_type'] ) ? sanitize_text_field( $_GET['repair_order_type'] ) : $repair_order_type;
+
+        // Download the work order as a PDF (invoice-type work order only — the
+        // contract has no PDF render). Streams and exits.
+        if ( 'invoice_type' === $repair_order_type
+            && isset( $_GET['dl_pdf'] ) && 'yes' === $_GET['dl_pdf']
+            && class_exists( 'WCRB_PDF_MAKER' ) ) {
+            WCRB_PDF_MAKER::getInstance()->generate_repair_estimate_invoice( $the_order_id, '', 'work_order' );
+        }
+
+        if ( 'invoice_type' === $repair_order_type && function_exists( 'wcrb_print_large_work_order' ) ) {
+            $generatedHTML = wcrb_print_large_work_order( $the_order_id, 'print' );
+        } elseif ( function_exists( 'wc_print_repair_order' ) ) {
+            $generatedHTML = wc_print_repair_order( $the_order_id );
+        } else {
+            $generatedHTML = '';
+        }
+
+        echo wp_kses( $generatedHTML, $allowed );
+        // No extra Print button here: both work-order renderers already output their
+        // own #btnPrint (bound in wcrb_ajax.js), so appending another duplicated it.
+    }
+
+    if ( isset( $_GET['rbtemplate'] ) && $_GET['rbtemplate'] == 'print-ticket' ) {
+        // Repair Ticket (mirrors admin.php?page=wc_computer_repair_print&print_type=repair_ticket).
+        $allowed = wc_return_allowed_tags();
+
+        if ( class_exists( 'WCRB_REPAIR_TICKET' ) ) {
+            $ticket_obj    = WCRB_REPAIR_TICKET::getInstance();
+            $generatedHTML = $ticket_obj->print_repair_ticket( $the_order_id );
+            echo wp_kses( $generatedHTML, $allowed );
+            // No extra Print button here: print_repair_ticket() already outputs its own
+            // #btnPrint (bound in wcrb_ajax.js), so appending another duplicated it.
+        }
+    }
+
+    if ( isset( $_GET['rbtemplate'] ) && $_GET['rbtemplate'] == 'evaluation_report' ) {
+        $eval_action   = ( isset( $_GET['eval_action'] ) && $_GET['eval_action'] === 'email' ) ? 'email' : 'print';
+        $generatedHTML = wc_print_evaluation_report( $the_order_id, 'print' === $eval_action );
+        echo wp_kses( $generatedHTML, $allowedHTML );
+    }
+
+    if ( isset( $_GET['rbtemplate'] ) && $_GET['rbtemplate'] == 'payment_receipt' ) {
+        global $wpdb, $WCRB_EMAILS, $PAYMENT_STATUS_OBJ;
+
+        $payment_id     = isset( $_GET['payment_id'] ) ? intval( $_GET['payment_id'] ) : 0;
+        $receipt_action = ( isset( $_GET['receipt'] ) && $_GET['receipt'] === 'email' ) ? 'email' : 'print';
+
+        $payment_row = $payment_id
+            ? $wpdb->get_row( $wpdb->prepare( "SELECT order_id FROM {$wpdb->prefix}wc_cr_payments WHERE payment_id = %d", $payment_id ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+            : null;
+
+        if ( $payment_row && (int) $payment_row->order_id === (int) $the_order_id && $PAYMENT_STATUS_OBJ ) {
+            $receipt_html = $PAYMENT_STATUS_OBJ->print_reciept( $payment_id );
+
+            if ( 'email' === $receipt_action ) {
+                $customer_id = get_post_meta( $the_order_id, '_customer', true );
+                $user        = $customer_id ? get_user_by( 'id', $customer_id ) : false;
+                $user_email  = $user ? $user->user_email : '';
+
+                if ( ! empty( $user_email ) ) {
+                    $WCRB_EMAILS->send_email( $user_email, esc_html__( 'Thank you for your payment', 'computer-repair-shop' ), wp_kses( $receipt_html, $allowedHTML ), '' );
+                    echo wp_kses( $receipt_html, $allowedHTML );
+                    echo '<h2>' . esc_html__( 'Email sent', 'computer-repair-shop' ) . '</h2>';
+                } else {
+                    echo esc_html__( 'No email found for the customer.', 'computer-repair-shop' );
+                }
+            } else {
+                echo wp_kses( $receipt_html, $allowedHTML );
+                echo '<div style="max-width:800px;margin:auto;padding:15px;"><button id="btnPrint" class="hidden-print btn btn-primary" onclick="window.print();">' . esc_html__( 'Print', 'computer-repair-shop' ) . '</button></div>';
+            }
+        } else {
+            echo esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
+        }
     }
 
     if ( isset( $_GET['rbtemplate'] ) && $_GET['rbtemplate'] == 'customer_job' ) {

@@ -1,805 +1,699 @@
 <?php
-    defined( 'ABSPATH' ) || exit;
+/**
+ * Front-end label printer (screen=print-screen & rbtemplate=print_label).
+ *
+ * Standalone page (no dashboard chrome) so the browser prints just the label.
+ * Data comes from the real job; the printer list comes from the shop-wide
+ * presets and each user's choice is remembered in user meta.
+ *
+ * @package Computer Repair Shop
+ */
+defined( 'ABSPATH' ) || exit;
 
-    // Get current user data
-    $user_id = $current_user->ID;
+$current_user = wp_get_current_user();
+$job_id       = ( isset( $_GET['job_id'] ) ) ? absint( $_GET['job_id'] ) : 0;
 
-    if ( ! isset( $user_id ) || empty( $user_id ) || ! isset( $_GET['data-security'] ) || ! wp_verify_nonce( $_GET['data-security'], 'wcrb_nonce_printscreen' ) ) {
-        echo esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
-        exit();
-    }
-    //$dasboard     = WCRB_MYACCOUNT_DASHBOARD::getInstance();
-    if ( ! isset( $_GET['job_id'] ) || ! $dasboard->have_job_access( sanitize_text_field( $_GET['job_id'] ) ) ) {
-        echo esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
-        exit();
-    }
+$has_access = ( $job_id && class_exists( 'WCRB_MYACCOUNT_DASHBOARD' ) )
+	? WCRB_MYACCOUNT_DASHBOARD::getInstance()->have_job_access( $job_id )
+	: false;
+
+/*
+ * Free installs: the Pro note is printed inside .wcrb_label_body (in the details column)
+ * and takes the place of the printed date, which is absolutely positioned bottom-right.
+ */
+$wcrb_label_is_pro = ( function_exists( 'wc_rs_license_state' ) && wc_rs_license_state() );
+
+/*
+ * Access model
+ * ------------
+ * The label is a read-only view, so it is gated on "signed in" plus
+ * have_job_access() (staff, or a technician assigned to the job) — the same rule
+ * the job editor uses. The `wcrb_nonce_printscreen` token is deliberately NOT
+ * required to render: it is bound to the user's session token, so a bookmarked or
+ * shared URL starts failing as soon as the session rolls over. Nothing is written
+ * on this view, and the settings save carries its own nonce.
+ *
+ * Failures must render a visible notice: wp_die() produces an empty body on this
+ * theme (a blank HTTP 500 page), which is what made this screen look broken.
+ */
+$notice = '';
+if ( empty( $current_user->ID ) ) {
+	$notice = esc_html__( 'Please sign in to print this label.', 'computer-repair-shop' );
+} elseif ( ! $has_access ) {
+	$notice = esc_html__( 'You do not have permission to view this label.', 'computer-repair-shop' );
+}
+
+// The jobs-list links carry wc_case_number for permission checks; only enforce it
+// when the job actually stores a case number (get_print_screen_url() falls back to
+// the post title when the meta is empty).
+$case_meta = get_post_meta( $job_id, '_case_number', true );
+$case_get  = ( isset( $_GET['wc_case_number'] ) ) ? sanitize_text_field( wp_unslash( $_GET['wc_case_number'] ) ) : '';
+
+if ( '' === $notice && '' !== $case_meta && '' !== $case_get && $case_meta !== $case_get ) {
+	$notice = esc_html__( 'You do not have permission to view this record.', 'computer-repair-shop' );
+}
+
+if ( '' !== $notice ) {
+	// Self-contained page: no wp_head()/theme CSS, so the message is always visible.
+	?>
+	<!DOCTYPE html>
+	<html lang="<?php echo esc_attr( get_bloginfo( 'language' ) ); ?>">
+	<head>
+		<meta charset="<?php echo esc_attr( get_bloginfo( 'charset' ) ); ?>">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<meta name="robots" content="noindex,nofollow">
+		<title><?php echo esc_html( get_bloginfo( 'name' ) ); ?></title>
+	</head>
+	<body style="margin:0;padding:0;background:#eef1f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+		<div style="max-width:520px;margin:12vh auto;padding:28px;background:#fff;border:1px solid #dcdcde;border-radius:10px;text-align:center;color:#222;">
+			<p style="font-size:16px;line-height:1.5;margin:0 0 16px;"><?php echo esc_html( $notice ); ?></p>
+			<p style="margin:0;">
+				<a style="color:#2271b1;" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Go back', 'computer-repair-shop' ); ?></a>
+				<?php if ( empty( $current_user->ID ) ) : ?>
+					&nbsp;|&nbsp;
+					<a style="color:#2271b1;" href="<?php echo esc_url( wp_login_url() ); ?>"><?php esc_html_e( 'Sign in', 'computer-repair-shop' ); ?></a>
+				<?php endif; ?>
+			</p>
+		</div>
+	</body>
+	</html>
+	<?php
+	exit;
+}
+
+// ---- Job data ------------------------------------------------------------
+$job_number = $job_id;
+if ( class_exists( 'WCRB_JOBS_MANAGER' ) ) {
+	$jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+	$job_data     = $jobs_manager->get_job_display_data( $job_id );
+	if ( ! empty( $job_data['formatted_job_number'] ) ) {
+		$job_number = $job_data['formatted_job_number'];
+	}
+}
+
+$case_number = ( '' !== $case_meta ) ? $case_meta : get_the_title( $job_id );
+
+// Customer.
+$customer_id    = get_post_meta( $job_id, '_customer', true );
+$customer_name  = '';
+$customer_phone = '';
+if ( ! empty( $customer_id ) ) {
+	$customer_user = get_userdata( $customer_id );
+	if ( $customer_user ) {
+		$customer_name = trim( $customer_user->first_name . ' ' . $customer_user->last_name );
+		if ( '' === $customer_name ) {
+			$customer_name = $customer_user->display_name;
+		}
+		$customer_phone = (string) get_user_meta( $customer_id, 'billing_phone', true );
+	}
+}
+
+// Devices (one card per device, matching the backend label behaviour).
+$device_label_setting = get_option( 'wc_device_label' ) ?: esc_html__( 'Device', 'computer-repair-shop' );
+$imei_label_setting   = get_option( 'wc_device_id_imei_label' ) ?: esc_html__( 'ID/IMEI', 'computer-repair-shop' );
+
+$stored_devices = get_post_meta( $job_id, '_wc_device_data', true );
+$stored_devices = is_array( $stored_devices ) ? $stored_devices : array();
+
+$label_devices = array();
+foreach ( $stored_devices as $device_data ) {
+	$device_post_id = isset( $device_data['device_post_id'] ) ? $device_data['device_post_id'] : 0;
+	$device_serial  = isset( $device_data['device_id'] ) ? $device_data['device_id'] : '';
+
+	if ( empty( $device_post_id ) && empty( $device_serial ) ) {
+		continue;
+	}
+
+	$label_devices[] = array(
+		'name'   => $device_post_id ? return_device_label( $device_post_id ) : '',
+		'serial' => $device_serial,
+	);
+}
+
+if ( empty( $label_devices ) ) {
+	$label_devices[] = array( 'name' => '', 'serial' => '' );
+}
+
+// QR: the same status-check short link the invoice / ticket / tags use.
+$status_link = function_exists( 'wc_rb_return_status_check_link' ) ? wc_rb_return_status_check_link( $job_id ) : '';
+$qr_image    = ( ! empty( $status_link ) )
+	? 'https://quickchart.io/qr?text=' . rawurlencode( $status_link ) . '&size=200&margin=1'
+	: '';
+
+$printed_on = wp_date( get_option( 'date_format' ) );
+
+// ---- Printers + this user's saved settings -------------------------------
+$printers = wcrb_get_label_printers();
+if ( empty( $printers ) ) {
+	$printers = wcrb_default_label_printers();
+}
+
+$printer_ids     = array_keys( $printers );
+$default_printer = reset( $printer_ids );
+
+$saved_settings = get_user_meta( $current_user->ID, '_wcrb_label_settings', true );
+$saved_settings = is_array( $saved_settings ) ? $saved_settings : array();
+
+$active_printer = isset( $saved_settings['printer'] ) ? sanitize_key( $saved_settings['printer'] ) : '';
+if ( ! isset( $printers[ $active_printer ] ) ) {
+	$active_printer = $default_printer;
+}
+
+$active_copies = isset( $saved_settings['copies'] ) ? max( 1, min( 50, intval( $saved_settings['copies'] ) ) ) : 1;
+
+$active_width  = (float) $printers[ $active_printer ]['width'];
+$active_height = (float) $printers[ $active_printer ]['height'];
+
+$label_config = array(
+	'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
+	'nonce'    => wp_create_nonce( 'wcrb_dashboard_nonce' ),
+	'printers' => $printers,
+	'i18n'     => array(
+		'saving'     => esc_html__( 'Saving…', 'computer-repair-shop' ),
+		'saved'      => esc_html__( 'Settings saved', 'computer-repair-shop' ),
+		'saveFailed' => esc_html__( 'Could not save settings', 'computer-repair-shop' ),
+	),
+);
 ?>
-<style>
-        .content {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 30px;
-            margin-bottom: 40px;
-        }
-        
-        .form-section {
-            flex: 1;
-            min-width: 350px;
-            background-color: white;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
-        }
-        
-        .preview-section {
-            flex: 1;
-            min-width: 350px;
-            background-color: white;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
-        }
-        
-        .form-group {
-            margin-bottom: 25px;
-        }
-        
-        label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
-            color: #444;
-        }
-        
-        input[type="text"], select, textarea {
-            width: 100%;
-            padding: 12px 15px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-size: 16px;
-            transition: border 0.3s;
-        }
-        
-        input[type="text"]:focus, select:focus, textarea:focus {
-            border-color: #2575fc;
-            outline: none;
-            box-shadow: 0 0 0 3px rgba(37, 117, 252, 0.1);
-        }
-        
-        .label-preview {
-            border: 2px dashed #ccc;
-            min-height: 350px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 30px;
-            border-radius: 8px;
-            margin-bottom: 25px;
-            background-color: #f9f9f9;
-            position: relative;
-        }
-        
-        .qrcode-container {
-            margin-bottom: 25px;
-        }
-        
-        .label-data {
-            text-align: center;
-            font-family: 'Courier New', monospace;
-        }
-        
-        .case-number {
-            font-size: 24px;
-            font-weight: bold;
-            margin-bottom: 10px;
-            color: #2575fc;
-        }
-        
-        .job-number {
-            font-size: 20px;
-            color: #333;
-        }
-        
-        .print-options {
-            margin-top: 30px;
-        }
-        
-        .print-options h3 {
-            margin-bottom: 15px;
-            color: #444;
-        }
-        
-        .option-group {
-            display: flex;
-            gap: 15px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-        }
-        
-        .option-item {
-            flex: 1;
-            min-width: 140px;
-        }
-        
-       
-        footer {
-            text-align: center;
-            margin-top: 40px;
-            color: #666;
-            font-size: 14px;
-            padding-top: 20px;
-            border-top: 1px solid #eaeaea;
-        }
-        
-        .printer-settings {
-            background-color: #f8f9fa;
-            padding: 20px;
-            border-radius: 8px;
-            margin-top: 20px;
-        }
-        
-        .printer-settings h4 {
-            margin-bottom: 15px;
-            color: #495057;
-        }
-        
-        .setting-item {
-            margin-bottom: 12px;
-            font-size: 14px;
-        }
-        
-        .setting-label {
-            font-weight: 600;
-            color: #495057;
-            display: inline-block;
-            width: 120px;
-        }
-        
-        .setting-value {
-            color: #6c757d;
-        }
-        
-        .compatibility-note {
-            background-color: #e7f3ff;
-            padding: 15px;
-            border-radius: 8px;
-            margin-top: 20px;
-            font-size: 14px;
-            color: #0c5460;
-            border-left: 4px solid #2575fc;
-        }
-        
-        .print-section {
-            display: none;
-        }
-        
-        @media print {
-            body * {
-                visibility: hidden;
-            }
-            
-            .print-section, .print-section * {
-                visibility: visible;
-            }
-            
-            .print-section {
-                position: fixed;
-                left: 0;
-                top: 0;
-                width: 100%;
-                height: 100%;
-                display: block;
-                background: white;
-                z-index: 9999;
-                padding: 0;
-                margin: 0;
-            }
-            
-            .print-label {
-                box-sizing: border-box;
-                page-break-inside: avoid;
-            }
-            
-            .no-print {
-                display: none !important;
-            }
-        }
-        
-        @media (max-width: 768px) {
-            .content {
-                flex-direction: column;
-            }
-            .form-section, .preview-section {
-                width: 100%;
-                min-width: 100%;
-            }
-        }
-        
-        .loading {
-            display: none;
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            text-align: center;
-        }
-        
-        .loading-spinner {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #3498db;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 10px;
-        }
-        
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-    </style>
-<main class="dashboard-content container-fluid py-4">
-        
-        <div class="content">
-            <div class="form-section">
-                <h2>Label Information</h2>
-                
-                <div class="form-group">
-                    <label for="printerType">Selected Printer</label>
-                    <select id="printerType">
-                        <option value="argox">Argox Printer</option>
-                        <option value="zebra">Zebra Printer</option>
-                        <option value="brother">Brother Printer</option>
-                        <option value="dymo">DYMO Printer</option>
-                        <option value="generic">Generic/Other Printer</option>
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label for="caseNumber">Case Number</label>
-                    <input type="text" id="caseNumber" placeholder="Enter case number (e.g., CASE-2024-001)">
-                </div>
-                
-                <div class="form-group">
-                    <label for="jobNumber">Job Number</label>
-                    <input type="text" id="jobNumber" placeholder="Enter job number (e.g., JOB-7890)">
-                </div>
-                
-                <div class="form-group">
-                    <label for="qrContent">QR Code Content (URL or Text)</label>
-                    <input type="text" id="qrContent" placeholder="Enter URL or text for QR code">
-                </div>
-                
-                <div class="form-group">
-                    <label for="labelWidth">Label Width (inches)</label>
-                    <select id="labelWidth">
-                        <option value="1">1 inch (25mm)</option>
-                        <option value="2">2 inches (50mm)</option>
-                        <option value="3" selected>3 inches (76mm)</option>
-                        <option value="4">4 inches (102mm)</option>
-                        <option value="4.645">4.645 inches (118mm - Argox Max)</option>
-                        <option value="custom">Custom Width</option>
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label for="labelHeight">Label Height (inches)</label>
-                    <select id="labelHeight">
-                        <option value="1">1 inch (25mm)</option>
-                        <option value="2" selected>2 inches (50mm)</option>
-                        <option value="3">3 inches (76mm)</option>
-                        <option value="4">4 inches (102mm)</option>
-                        <option value="6">6 inches (152mm)</option>
-                        <option value="custom">Custom Height</option>
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label for="printTechnology">Print Technology</label>
-                    <select id="printTechnology">
-                        <option value="thermal_transfer">Thermal Transfer (with ribbon)</option>
-                        <option value="direct_thermal">Direct Thermal (no ribbon)</option>
-                        <option value="laser">Laser/Inkjet (standard paper)</option>
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label for="additionalData">Additional Data (optional)</label>
-                    <textarea id="additionalData" rows="3" placeholder="Add any additional text to appear on label"></textarea>
-                </div>
-                
-                <button class="btn btn-generate" id="generateBtn">Generate Label</button>
-            </div>
-            
-            <div class="preview-section">
-                <h2>Label Preview</h2>
-                
-                <div class="printer-settings">
-                    <h4>Current Printer Settings</h4>
-                    <div class="setting-item">
-                        <span class="setting-label">Printer:</span>
-                        <span class="setting-value" id="currentPrinter">Argox Printer</span>
-                    </div>
-                    <div class="setting-item">
-                        <span class="setting-label">Label Size:</span>
-                        <span class="setting-value" id="currentSize">3" x 2"</span>
-                    </div>
-                    <div class="setting-item">
-                        <span class="setting-label">Technology:</span>
-                        <span class="setting-value" id="currentTech">Thermal Transfer</span>
-                    </div>
-                </div>
-                
-                <div class="label-preview" id="labelPreview">
-                    <div class="loading" id="loading">
-                        <div class="loading-spinner"></div>
-                        <div>Generating QR Code...</div>
-                    </div>
-                    <div class="qrcode-container" id="qrcodeContainer">
-                        <!-- QR code will be inserted here -->
-                    </div>
-                    <div class="label-data">
-                        <div class="case-number" id="previewCaseNumber">CASE-2024-001</div>
-                        <div class="job-number" id="previewJobNumber">JOB-7890</div>
-                        <div id="previewAdditional" style="margin-top: 10px; font-size: 14px; color: #666;"></div>
-                    </div>
-                </div>
-                
-                <div class="compatibility-note">
-                    <strong>Note:</strong> This label is optimized for your selected printer type. Ensure your printer is properly configured for the selected label size.
-                </div>
-                
-                <div class="print-options">
-                    <h3>Print Settings</h3>
-                    <div class="option-group">
-                        <div class="option-item">
-                            <label for="copies">Copies</label>
-                            <select id="copies">
-                                <option value="1">1</option>
-                                <option value="2">2</option>
-                                <option value="3">3</option>
-                                <option value="5">5</option>
-                                <option value="10">10</option>
-                            </select>
-                        </div>
-                        
-                        <div class="option-item">
-                            <label for="orientation">Orientation</label>
-                            <select id="orientation">
-                                <option value="portrait">Portrait</option>
-                                <option value="landscape">Landscape</option>
-                            </select>
-                        </div>
-                    </div>
-                    
-                    <div class="option-group">
-                        <div class="option-item">
-                            <label for="printQuality">Print Quality</label>
-                            <select id="printQuality">
-                                <option value="normal">Normal</option>
-                                <option value="high" selected>High</option>
-                                <option value="draft">Draft</option>
-                            </select>
-                        </div>
-                        
-                        <div class="option-item">
-                            <label for="margin">Margin (inches)</label>
-                            <select id="margin">
-                                <option value="0.1">0.1" (Small)</option>
-                                <option value="0.25" selected>0.25" (Medium)</option>
-                                <option value="0.5">0.5" (Large)</option>
-                                <option value="0">0" (No Margin)</option>
-                            </select>
-                        </div>
-                    </div>
-                    
-                    <button class="btn btn-print" id="printBtn">Print Label</button>
-                </div>
-            </div>
-        </div>
-        
-        
-        <footer>
-            <p>Universal Barcode Label Generator | Compatible with most label printers via standard browser printing</p>
-            <p>For industrial printers, check if your printer supports ZPL, EPL, or CPCL for direct printing commands</p>
-        </footer>
-</main>
-    
-<!-- Print Section (hidden until printing) - FIXED -->
-<div id="printSection" class="print-section"></div>
+<!DOCTYPE html>
+<html lang="<?php echo esc_attr( get_bloginfo( 'language' ) ); ?>">
+<head>
+	<meta charset="<?php echo esc_attr( get_bloginfo( 'charset' ) ); ?>">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="robots" content="noindex,nofollow">
+	<title><?php echo esc_html( sprintf( /* translators: %s: job number */ __( 'Label %s', 'computer-repair-shop' ), $job_number ) ); ?></title>
+	<?php
+		// wp_head() would print a second <title> (the page title); this page is standalone.
+		remove_action( 'wp_head', '_wp_render_title_tag', 1 );
+		wp_head();
+	?>
+	<style type="text/css">
+		/* ===== Label page ===== */
+		html, body.wcrb-label-body {
+			margin: 0;
+			padding: 0;
+			background: #eef1f5;
+			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+			color: #222;
+		}
+		.wcrb-label-page {
+			min-height: 100vh;
+			margin: 0;
+			padding: 0 0 30px;
+			background: #eef1f5;
+		}
+		/*
+		 * Safety net. The dashboard stylesheet (dequeued on this page) contains
+		 *   body > *:not(.dashboard-wrapper):not(.auth-container):not(.select2-container) {
+		 *       display: none !important; visibility: hidden !important; ... }
+		 * which hides every <body> child and blanked this page. Repeating the class
+		 * three times matches that selector's specificity, so the label stays visible
+		 * even if the dashboard stylesheet is ever loaded here again.
+		 */
+		body > .wcrb-label-page.wcrb-label-page.wcrb-label-page {
+			display: block !important;
+			visibility: visible !important;
+			opacity: 1 !important;
+			height: auto !important;
+			width: auto !important;
+			overflow: visible !important;
+			position: relative !important;
+			z-index: auto !important;
+			pointer-events: auto !important;
+		}
+		.wcrb_label_toolbar {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 14px;
+			align-items: flex-end;
+			background: #fff;
+			border-bottom: 1px solid #dcdcde;
+			padding: 14px 18px;
+			margin-bottom: 22px;
+			box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+		}
+		.wcrb_label_toolbar .wcrb_label_field {
+			display: flex;
+			flex-direction: column;
+			gap: 5px;
+			min-width: 160px;
+		}
+		.wcrb_label_toolbar label {
+			font-size: 12px;
+			font-weight: 600;
+			color: #444;
+		}
+		.wcrb_label_toolbar select,
+		.wcrb_label_toolbar input {
+			padding: 7px 9px;
+			border: 1px solid #c3c4c7;
+			border-radius: 5px;
+			font-size: 14px;
+			background: #fff;
+		}
+		.wcrb_label_toolbar .wcrb_label_readonly {
+			padding: 7px 0;
+			font-size: 14px;
+			font-weight: 600;
+			color: #1d2327;
+		}
+		.wcrb_label_toolbar .wcrb_label_actions {
+			display: flex;
+			flex-direction: column;
+			gap: 5px;
+		}
+		.wcrb_label_print_btn {
+			background: #2271b1;
+			border: 1px solid #2271b1;
+			color: #fff;
+			border-radius: 5px;
+			padding: 9px 22px;
+			font-size: 14px;
+			font-weight: 600;
+			cursor: pointer;
+		}
+		.wcrb_label_print_btn:hover {
+			background: #135e96;
+			border-color: #135e96;
+		}
+		.wcrb_label_saved {
+			font-size: 12px;
+			color: #2e7d32;
+			min-height: 16px;
+		}
+		.wcrb_label_saved.is-saving {
+			color: #757575;
+		}
+		.wcrb_label_back {
+			margin-left: auto;
+			font-size: 13px;
+			color: #2271b1;
+			text-decoration: none;
+			align-self: center;
+		}
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // DOM Elements
-            const printerTypeSelect = document.getElementById('printerType');
-            const caseNumberInput = document.getElementById('caseNumber');
-            const jobNumberInput = document.getElementById('jobNumber');
-            const qrContentInput = document.getElementById('qrContent');
-            const labelWidthSelect = document.getElementById('labelWidth');
-            const labelHeightSelect = document.getElementById('labelHeight');
-            const printTechnologySelect = document.getElementById('printTechnology');
-            const additionalDataTextarea = document.getElementById('additionalData');
-            const generateBtn = document.getElementById('generateBtn');
-            const printBtn = document.getElementById('printBtn');
-            
-            const previewCaseNumber = document.getElementById('previewCaseNumber');
-            const previewJobNumber = document.getElementById('previewJobNumber');
-            const previewAdditional = document.getElementById('previewAdditional');
-            const qrcodeContainer = document.getElementById('qrcodeContainer');
-            const labelPreview = document.getElementById('labelPreview');
-            const printSection = document.getElementById('printSection');
-            const loadingElement = document.getElementById('loading');
-            
-            const currentPrinterSpan = document.getElementById('currentPrinter');
-            const currentSizeSpan = document.getElementById('currentSize');
-            const currentTechSpan = document.getElementById('currentTech');
-            
-            const copiesSelect = document.getElementById('copies');
-            const orientationSelect = document.getElementById('orientation');
-            const printQualitySelect = document.getElementById('printQuality');
-            const marginSelect = document.getElementById('margin');
-            
-            let currentPrinter = 'argox';
-            
-            // Printer configurations
-            const printerConfigs = {
-                argox: {
-                    name: 'Argox Printer',
-                    maxWidth: 4.645,
-                    minWidth: 0.787,
-                    defaultWidth: 3,
-                    defaultHeight: 2,
-                    tech: 'thermal_transfer',
-                    instructions: 'Supports both thermal transfer and direct thermal media.'
-                },
-                zebra: {
-                    name: 'Zebra Printer',
-                    maxWidth: 4.1,
-                    minWidth: 0.5,
-                    defaultWidth: 3,
-                    defaultHeight: 2,
-                    tech: 'thermal_transfer',
-                    instructions: 'Industry standard. Use ZPL for production environments.'
-                },
-                brother: {
-                    name: 'Brother Printer',
-                    maxWidth: 4.1,
-                    minWidth: 0.5,
-                    defaultWidth: 2.3,
-                    defaultHeight: 1.5,
-                    tech: 'direct_thermal',
-                    instructions: 'Common for office and light industrial use.'
-                },
-                dymo: {
-                    name: 'DYMO Printer',
-                    maxWidth: 4.25,
-                    minWidth: 0.75,
-                    defaultWidth: 2.1,
-                    defaultHeight: 1.3,
-                    tech: 'direct_thermal',
-                    instructions: 'Popular for desktop labeling and shipping labels.'
-                },
-                generic: {
-                    name: 'Generic/Other Printer',
-                    maxWidth: 8.5,
-                    minWidth: 0.5,
-                    defaultWidth: 3,
-                    defaultHeight: 2,
-                    tech: 'laser',
-                    instructions: 'Adjust settings to match your printer capabilities.'
-                }
-            };
-            
-            // Set default values
-            caseNumberInput.value = "CASE-2024-001";
-            jobNumberInput.value = "JOB-7890";
-            qrContentInput.value = "http://127.0.0.1/wordpress/s/status_B_G1765597406";
-            
-            // Initialize
-            initializePrinter('argox');
-            generateLabel();
-            
-            // Printer type select change
-            printerTypeSelect.addEventListener('change', function() {
-                const printerType = this.value;
-                currentPrinter = printerType;
-               
-                // Initialize with selected printer
-                initializePrinter(printerType);
-            });
-            
-            // Initialize printer settings
-            function initializePrinter(printerType) {
-                const config = printerConfigs[printerType];
-                
-                // Update display
-                currentPrinterSpan.textContent = config.name;
-                currentTechSpan.textContent = printTechnologySelect.options[printTechnologySelect.selectedIndex].text;
-                
-                // Set default dimensions
-                labelWidthSelect.value = config.defaultWidth;
-                labelHeightSelect.value = config.defaultHeight;
-                
-                // Set default technology
-                printTechnologySelect.value = config.tech;
-                
-                // Update size display
-                updateSizeDisplay();
-                
-                // Update label preview size
-                updateLabelSize();
-            }
-            
-            // Update size display
-            function updateSizeDisplay() {
-                const width = labelWidthSelect.value;
-                const height = labelHeightSelect.value;
-                currentSizeSpan.textContent = `${width}" x ${height}"`;
-            }
-            
-            // Update label size in preview
-            function updateLabelSize() {
-                const widthInches = parseFloat(labelWidthSelect.value);
-                const heightInches = parseFloat(labelHeightSelect.value);
-                
-                // Convert inches to pixels for display (assuming 96 DPI for screens)
-                const widthPx = widthInches * 96;
-                const heightPx = heightInches * 96;
-                
-                // Limit maximum display size
-                const maxDisplayWidth = 500;
-                const maxDisplayHeight = 400;
-                
-                let displayWidth = widthPx;
-                let displayHeight = heightPx;
-                
-                // Scale down if too large
-                if (displayWidth > maxDisplayWidth || displayHeight > maxDisplayHeight) {
-                    const scale = Math.min(maxDisplayWidth / displayWidth, maxDisplayHeight / displayHeight);
-                    displayWidth *= scale;
-                    displayHeight *= scale;
-                }
-                
-                // Apply to preview
-                labelPreview.style.width = `${displayWidth}px`;
-                labelPreview.style.height = `${displayHeight}px`;
-                
-                // Update size display
-                updateSizeDisplay();
-            }
-            
-            // Generate QR code using QuickChart.io
-            async function generateQRCode(text) {
-                if (!text) {
-                    text = "http://127.0.0.1/wordpress/s/status_B_G1765597406";
-                }
-                
-                // URL encode the text
-                const encodedText = encodeURIComponent(text);
-                
-                // QuickChart.io QR code URL
-                const qrCodeUrl = `https://quickchart.io/qr?text=${encodedText}&size=150`;
-                
-                // Return the image URL
-                return qrCodeUrl;
-            }
-            
-            // Generate label function
-            async function generateLabel() {
-                // Show loading
-                loadingElement.style.display = 'block';
-                qrcodeContainer.innerHTML = '';
-                
-                const caseNumber = caseNumberInput.value || "CASE-2024-001";
-                const jobNumber = jobNumberInput.value || "JOB-7890";
-                const qrContent = qrContentInput.value || "http://127.0.0.1/wordpress/s/status_B_G1765597406";
-                const additionalData = additionalDataTextarea.value;
-                
-                // Update preview text
-                previewCaseNumber.textContent = caseNumber;
-                previewJobNumber.textContent = jobNumber;
-                
-                if (additionalData) {
-                    previewAdditional.textContent = additionalData;
-                    previewAdditional.style.display = 'block';
-                } else {
-                    previewAdditional.style.display = 'none';
-                }
-                
-                // Generate QR code
-                try {
-                    const qrCodeUrl = await generateQRCode(qrContent);
-                    
-                    // Create QR code image
-                    const qrImage = document.createElement('img');
-                    qrImage.src = qrCodeUrl;
-                    qrImage.alt = "QR Code";
-                    qrImage.style.maxWidth = "100%";
-                    qrImage.style.height = "auto";
-                    
-                    // Add to container
-                    qrcodeContainer.appendChild(qrImage);
-                    
-                    // Hide loading
-                    loadingElement.style.display = 'none';
-                    
-                } catch (error) {
-                    console.error("Error generating QR code:", error);
-                    qrcodeContainer.innerHTML = '<div style="color: #dc3545; text-align: center;">Failed to generate QR code. Please check your URL.</div>';
-                    loadingElement.style.display = 'none';
-                }
-                
-                // Update label size
-                updateLabelSize();
-                
-                // Update technology display
-                currentTechSpan.textContent = printTechnologySelect.options[printTechnologySelect.selectedIndex].text;
-            }
-            
-            // Print function - FIXED
-            async function printLabels() {
-                const caseNumber = caseNumberInput.value || "CASE-2024-001";
-                const jobNumber = jobNumberInput.value || "JOB-7890";
-                const qrContent = qrContentInput.value || "http://127.0.0.1/wordpress/s/status_B_G1765597406";
-                const additionalData = additionalDataTextarea.value;
-                const copies = parseInt(copiesSelect.value);
-                const orientation = orientationSelect.value;
-                const margin = marginSelect.value;
-                const printerType = currentPrinter;
-                
-                // Clear print section
-                printSection.innerHTML = '';
-                
-                // Set print section dimensions
-                const widthInches = parseFloat(labelWidthSelect.value);
-                const heightInches = parseFloat(labelHeightSelect.value);
-                
-                // Generate QR code URL for printing
-                const encodedText = encodeURIComponent(qrContent);
-                const qrCodeUrl = `https://quickchart.io/qr?text=${encodedText}&size=200`;
-                
-                // Create label copies for printing
-                for (let i = 0; i < copies; i++) {
-                    const printLabel = document.createElement('div');
-                    printLabel.className = 'print-label';
-                    printLabel.style.cssText = `
-                        width: ${widthInches}in;
-                        height: ${heightInches}in;
-                        display: flex;
-                        flex-direction: column;
-                        align-items: center;
-                        justify-content: center;
-                        padding: ${margin}in;
-                        margin: 0;
-                        font-family: 'Courier New', monospace;
-                        border: 1px solid #000;
-                        box-sizing: border-box;
-                    `;
-                    
-                    // Create QR code for print
-                    const printQrImg = document.createElement('img');
-                    printQrImg.src = qrCodeUrl;
-                    printQrImg.alt = "QR Code";
-                    printQrImg.style.width = '1.5in';
-                    printQrImg.style.height = '1.5in';
-                    printQrImg.style.marginBottom = '0.1in';
-                    
-                    // Create text for print
-                    const printText = document.createElement('div');
-                    printText.style.textAlign = 'center';
-                    printText.style.marginTop = '0.1in';
-                    
-                    const caseText = document.createElement('div');
-                    caseText.textContent = caseNumber;
-                    caseText.style.fontSize = '0.3in';
-                    caseText.style.fontWeight = 'bold';
-                    caseText.style.color = '#000000';
-                    caseText.style.marginBottom = '0.05in';
-                    
-                    const jobText = document.createElement('div');
-                    jobText.textContent = jobNumber;
-                    jobText.style.fontSize = '0.25in';
-                    jobText.style.color = '#000000';
-                    jobText.style.marginBottom = '0.05in';
-                    
-                    printText.appendChild(caseText);
-                    printText.appendChild(jobText);
-                    
-                    // Add additional data if present
-                    if (additionalData) {
-                        const additionalText = document.createElement('div');
-                        additionalText.textContent = additionalData;
-                        additionalText.style.fontSize = '0.2in';
-                        additionalText.style.color = '#000000';
-                        additionalText.style.marginTop = '0.05in';
-                        printText.appendChild(additionalText);
-                    }
-                    
-                    printLabel.appendChild(printQrImg);
-                    printLabel.appendChild(printText);
-                    printSection.appendChild(printLabel);
-                    
-                    // Add page break after each label
-                    if (i < copies - 1) {
-                        const pageBreak = document.createElement('div');
-                        pageBreak.style.pageBreakAfter = 'always';
-                        printSection.appendChild(pageBreak);
-                    }
-                }
-                
-                // Set print styling
-                const style = document.createElement('style');
-                style.innerHTML = `
-                    @media print {
-                        @page {
-                            size: ${widthInches}in ${heightInches}in;
-                            margin: 0;
-                        }
-                        body {
-                            margin: 0;
-                            padding: 0;
-                        }
-                        .print-section {
-                            display: block !important;
-                        }
-                        .print-label {
-                            border: none !important;
-                        }
-                    }
-                `;
-                document.head.appendChild(style);
-                
-                // Trigger print after a short delay to ensure content is loaded
-                setTimeout(() => {
-                    window.print();
-                    // Remove the style after printing
-                    document.head.removeChild(style);
-                }, 300);
-            }
-            
-            // Event listeners
-            generateBtn.addEventListener('click', generateLabel);
-            printBtn.addEventListener('click', printLabels);
-            
-            // Auto-update when inputs change
-            caseNumberInput.addEventListener('input', generateLabel);
-            jobNumberInput.addEventListener('input', generateLabel);
-            qrContentInput.addEventListener('input', generateLabel);
-            additionalDataTextarea.addEventListener('input', generateLabel);
-            
-            labelWidthSelect.addEventListener('change', function() {
-                if (this.value === 'custom') {
-                    const customWidth = prompt('Enter custom width in inches (e.g., 2.5):', '2.5');
-                    if (customWidth && !isNaN(customWidth)) {
-                        this.innerHTML = `<option value="${customWidth}">${customWidth} inches (custom)</option>` + 
-                                         this.innerHTML.replace(`<option value="custom">Custom Width</option>`, '');
-                        this.value = customWidth;
-                    } else {
-                        this.value = '3';
-                    }
-                }
-                generateLabel();
-            });
-            
-            labelHeightSelect.addEventListener('change', function() {
-                if (this.value === 'custom') {
-                    const customHeight = prompt('Enter custom height in inches (e.g., 1.75):', '1.75');
-                    if (customHeight && !isNaN(customHeight)) {
-                        this.innerHTML = `<option value="${customHeight}">${customHeight} inches (custom)</option>` + 
-                                         this.innerHTML.replace(`<option value="custom">Custom Height</option>`, '');
-                        this.value = customHeight;
-                    } else {
-                        this.value = '2';
-                    }
-                }
-                generateLabel();
-            });
-            
-            printTechnologySelect.addEventListener('change', generateLabel);
-            
-            // Initialize
-            generateLabel();
-        });
-    </script>
+		.wcrb_label_wrap {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 18px;
+			padding: 0 18px 30px;
+			align-items: flex-start;
+		}
+
+		/* ===== The label card (mirrors the Next Service tag styling) ===== */
+		.wcrb_label_card {
+			--wcrb-lw: 3in;
+			--wcrb-lh: 2in;
+			--wcrb-qr: 0.95in;
+			width: var(--wcrb-lw);
+			height: var(--wcrb-lh);
+			box-sizing: border-box;
+			background: #fff;
+			border: 2px solid #000;
+			border-radius: 8px;
+			padding: 0.09in 0.11in;
+			position: relative;
+			color: #222;
+			font-size: 11px;
+			line-height: 1.32;
+			box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+			overflow: hidden;
+		}
+		.wcrb_label_head {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			border-bottom: 2px solid #000;
+			padding-bottom: 4px;
+			margin-bottom: 6px;
+		}
+		.wcrb_label_title {
+			font-size: 12px;
+			font-weight: 700;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+		}
+		.wcrb_label_jobid {
+			font-size: 11px;
+			font-weight: 700;
+			background: #000;
+			color: #fff;
+			padding: 2px 7px;
+			border-radius: 4px;
+			white-space: nowrap;
+		}
+		.wcrb_label_body {
+			display: flex;
+			gap: 8px;
+			align-items: flex-start;
+			height: calc(100% - 34px);
+		}
+		.wcrb_label_qr {
+			flex: 0 0 var(--wcrb-qr);
+			text-align: center;
+		}
+		.wcrb_label_qr img {
+			width: var(--wcrb-qr);
+			height: var(--wcrb-qr);
+			display: block;
+			margin: 0 auto;
+		}
+		.wcrb_label_qr_missing {
+			width: var(--wcrb-qr);
+			height: var(--wcrb-qr);
+			border: 1px dashed #999;
+			border-radius: 5px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 8px;
+			color: #777;
+			text-align: center;
+			padding: 3px;
+			box-sizing: border-box;
+		}
+		.wcrb_label_qr_label {
+			font-size: 8px;
+			color: #555;
+			margin-top: 3px;
+			line-height: 1.15;
+		}
+		.wcrb_label_info {
+			flex: 1 1 auto;
+			min-width: 0;
+		}
+		.wcrb_label_line {
+			margin-bottom: 2px;
+			word-wrap: break-word;
+			overflow-wrap: anywhere;
+		}
+		.wcrb_label_k {
+			color: #666;
+			font-weight: 600;
+		}
+		.wcrb_label_device_name strong {
+			font-size: 12px;
+			color: #000;
+		}
+		.wcrb_label_foot {
+			position: absolute;
+			bottom: 5px;
+			right: 11px;
+			font-size: 9px;
+			color: #777;
+			letter-spacing: 0.4px;
+		}
+
+		/* ===== Print ===== */
+		@media print {
+			html, body.wcrb-label-body {
+				margin: 0 !important;
+				padding: 0 !important;
+				background: #fff !important;
+			}
+			body > *:not(.wcrb-label-page) {
+				display: none !important;
+			}
+			.wcrb-label-page {
+				min-height: 0 !important;
+				padding: 0 !important;
+				background: #fff !important;
+			}
+			.wcrb_label_wrap {
+				display: block !important;
+				padding: 0 !important;
+				gap: 0 !important;
+			}
+			.wcrb_label_toolbar {
+				display: none !important;
+			}
+			.wcrb_label_card {
+				width: var(--wcrb-lw) !important;
+				height: var(--wcrb-lh) !important;
+				border-radius: 0 !important;
+				box-shadow: none !important;
+				margin: 0 !important;
+				page-break-inside: avoid;
+				break-inside: avoid;
+				page-break-after: always;
+				break-after: page;
+			}
+			.wcrb_label_card:last-child {
+				page-break-after: auto;
+				break-after: auto;
+			}
+		}
+	</style>
+	<style type="text/css" id="wcrb_label_page_style">@page { size: <?php echo esc_html( $active_width ); ?>in <?php echo esc_html( $active_height ); ?>in; margin: 0; }</style>
+</head>
+<body class="wcrb-label-body">
+	<div class="wcrb-label-page">
+	<div class="wcrb_label_toolbar">
+		<div class="wcrb_label_field">
+			<label for="wcrb_label_printer"><?php esc_html_e( 'Printer', 'computer-repair-shop' ); ?></label>
+			<select id="wcrb_label_printer">
+				<?php foreach ( $printers as $printer_id => $printer ) : ?>
+					<option value="<?php echo esc_attr( $printer_id ); ?>" <?php selected( $printer_id, $active_printer ); ?>>
+						<?php echo esc_html( $printer['name'] ); ?>
+					</option>
+				<?php endforeach; ?>
+			</select>
+		</div>
+
+		<div class="wcrb_label_field">
+			<label><?php esc_html_e( 'Label size', 'computer-repair-shop' ); ?></label>
+			<div class="wcrb_label_readonly" id="wcrb_label_size">
+				<?php echo esc_html( $active_width . '" x ' . $active_height . '"' ); ?>
+			</div>
+		</div>
+
+		<div class="wcrb_label_field" style="min-width:110px;">
+			<label for="wcrb_label_copies"><?php esc_html_e( 'Copies', 'computer-repair-shop' ); ?></label>
+			<select id="wcrb_label_copies">
+				<?php foreach ( array( 1, 2, 3, 4, 5, 10, 20 ) as $copy_count ) : ?>
+					<option value="<?php echo esc_attr( $copy_count ); ?>" <?php selected( $copy_count, $active_copies ); ?>><?php echo esc_html( $copy_count ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		</div>
+
+		<div class="wcrb_label_actions">
+			<button type="button" class="wcrb_label_print_btn" id="wcrb_label_print"><?php esc_html_e( 'Print Label', 'computer-repair-shop' ); ?></button>
+			<span class="wcrb_label_saved" id="wcrb_label_saved"></span>
+		</div>
+
+		<a class="wcrb_label_back" href="<?php echo esc_url( add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $job_id ), get_permalink( get_option( 'wc_rb_my_account_page_id' ) ) ) ); ?>">
+			<?php esc_html_e( 'Back to job', 'computer-repair-shop' ); ?>
+		</a>
+	</div>
+
+	<div class="wcrb_label_wrap" id="wcrb_label_wrap" style="--wcrb-lw:<?php echo esc_attr( $active_width ); ?>in;--wcrb-lh:<?php echo esc_attr( $active_height ); ?>in;--wcrb-qr:<?php echo esc_attr( min( $active_height * 0.55, $active_width * 0.32 ) ); ?>in;">
+		<?php foreach ( $label_devices as $label_device ) : ?>
+			<div class="wcrb_label_card">
+				<div class="wcrb_label_head">
+					<div class="wcrb_label_title"><?php esc_html_e( 'Repair Label', 'computer-repair-shop' ); ?></div>
+					<div class="wcrb_label_jobid"><?php echo esc_html( $job_number ); ?></div>
+				</div>
+
+				<div class="wcrb_label_body">
+					<div class="wcrb_label_qr">
+						<?php if ( ! empty( $qr_image ) ) : ?>
+							<img src="<?php echo esc_url( $qr_image ); ?>" alt="<?php esc_attr_e( 'Status QR code', 'computer-repair-shop' ); ?>">
+							<div class="wcrb_label_qr_label"><?php esc_html_e( 'Scan for details', 'computer-repair-shop' ); ?></div>
+						<?php else : ?>
+							<div class="wcrb_label_qr_missing"><?php esc_html_e( 'Status link not configured', 'computer-repair-shop' ); ?></div>
+						<?php endif; ?>
+					</div>
+
+					<div class="wcrb_label_info">
+						<div class="wcrb_label_line">
+							<span class="wcrb_label_k"><?php esc_html_e( 'Case #:', 'computer-repair-shop' ); ?></span>
+							<strong><?php echo esc_html( $case_number ); ?></strong>
+						</div>
+
+						<?php if ( '' !== $customer_name ) : ?>
+							<div class="wcrb_label_line">
+								<span class="wcrb_label_k"><?php esc_html_e( 'Customer:', 'computer-repair-shop' ); ?></span>
+								<?php echo esc_html( $customer_name ); ?>
+							</div>
+						<?php endif; ?>
+
+						<?php if ( '' !== $customer_phone ) : ?>
+							<div class="wcrb_label_line">
+								<span class="wcrb_label_k"><?php esc_html_e( 'Phone:', 'computer-repair-shop' ); ?></span>
+								<?php echo esc_html( $customer_phone ); ?>
+							</div>
+						<?php endif; ?>
+
+						<?php if ( '' !== $label_device['name'] || '' !== $label_device['serial'] ) : ?>
+							<div class="wcrb_label_line wcrb_label_device_name">
+								<span class="wcrb_label_k"><?php echo esc_html( $device_label_setting . ':' ); ?></span>
+								<strong><?php echo esc_html( $label_device['name'] ); ?></strong>
+							</div>
+							<?php if ( '' !== $label_device['serial'] ) : ?>
+								<div class="wcrb_label_line">
+									<span class="wcrb_label_k"><?php echo esc_html( $imei_label_setting . ':' ); ?></span>
+									<?php echo esc_html( $label_device['serial'] ); ?>
+								</div>
+							<?php endif; ?>
+						<?php endif; ?>
+
+						<?php if ( ! $wcrb_label_is_pro ) : ?>
+						<?php
+						/**
+						 * Free installs: the Pro note sits in the details column — i.e. inside
+						 * .wcrb_label_body — rather than after it, so it cannot overlap the
+						 * absolutely-positioned printed date, and it prints with the label.
+						 */
+						?>
+						<div class="wcrb-print-pro-notice" style="margin-top:2px;padding:0 1px;">
+							<div style="background:#f0ad4e;color:#ffffff;border-radius:3px;padding:3px 4px;font-size:7px;line-height:1.25;font-weight:700;text-align:center;">
+								<?php esc_html_e( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ); ?>
+							</div>
+						</div>
+						<?php endif; ?>
+					</div>
+				</div>
+
+				<?php if ( $wcrb_label_is_pro ) : ?>
+				<div class="wcrb_label_foot"><?php echo esc_html( $printed_on ); ?></div>
+				<?php endif; ?>
+			</div>
+		<?php endforeach; ?>
+	</div>
+	</div><!-- .wcrb-label-page -->
+
+	<script type="text/javascript">
+		window.wcrbLabelConfig = <?php echo wp_json_encode( $label_config ); ?>;
+		(function () {
+			var cfg     = window.wcrbLabelConfig || {};
+			var wrap    = document.getElementById('wcrb_label_wrap');
+			var select  = document.getElementById('wcrb_label_printer');
+			var copies  = document.getElementById('wcrb_label_copies');
+			var badge   = document.getElementById('wcrb_label_saved');
+			var sizeOut = document.getElementById('wcrb_label_size');
+			var pageCss = document.getElementById('wcrb_label_page_style');
+			var printBt = document.getElementById('wcrb_label_print');
+
+			if ( ! wrap ) {
+				return;
+			}
+
+			function applyPrinter( id ) {
+				var printer = ( cfg.printers || {} )[ id ];
+				if ( ! printer ) {
+					return;
+				}
+				var w = parseFloat( printer.width ) || 3;
+				var h = parseFloat( printer.height ) || 2;
+
+				wrap.style.setProperty( '--wcrb-lw', w + 'in' );
+				wrap.style.setProperty( '--wcrb-lh', h + 'in' );
+				wrap.style.setProperty( '--wcrb-qr', Math.min( h * 0.55, w * 0.32 ) + 'in' );
+
+				if ( pageCss ) {
+					pageCss.textContent = '@page { size: ' + w + 'in ' + h + 'in; margin: 0; }';
+				}
+				if ( sizeOut ) {
+					sizeOut.textContent = w + '" x ' + h + '"';
+				}
+			}
+
+			function setBadge( text, muted ) {
+				if ( ! badge ) {
+					return;
+				}
+				badge.textContent = text;
+				badge.classList.toggle( 'is-saving', !! muted );
+			}
+
+			function saveSettings() {
+				if ( ! cfg.ajaxUrl ) {
+					return;
+				}
+				setBadge( ( cfg.i18n || {} ).saving || '', true );
+
+				var body = 'action=wcrb_save_label_settings'
+					+ '&nonce=' + encodeURIComponent( cfg.nonce || '' )
+					+ '&printer=' + encodeURIComponent( select ? select.value : '' )
+					+ '&copies=' + encodeURIComponent( copies ? copies.value : '1' );
+
+				fetch( cfg.ajaxUrl, {
+					method: 'POST',
+					credentials: 'same-origin',
+					headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+					body: body
+				} ).then( function ( response ) {
+					return response.json();
+				} ).then( function ( result ) {
+					if ( result && result.success ) {
+						setBadge( ( cfg.i18n || {} ).saved || '', false );
+					} else {
+						setBadge( ( cfg.i18n || {} ).saveFailed || '', false );
+					}
+				} ).catch( function () {
+					setBadge( ( cfg.i18n || {} ).saveFailed || '', false );
+				} );
+			}
+
+			function waitForImages() {
+				var images = Array.prototype.slice.call( wrap.querySelectorAll( 'img' ) );
+				return Promise.all( images.map( function ( image ) {
+					if ( image.complete ) {
+						return Promise.resolve();
+					}
+					return new Promise( function ( resolve ) {
+						image.addEventListener( 'load', resolve );
+						image.addEventListener( 'error', resolve );
+					} );
+				} ) );
+			}
+
+			function printLabels() {
+				var count = parseInt( copies ? copies.value : '1', 10 );
+				count = isNaN( count ) ? 1 : Math.max( 1, count );
+
+				var cards  = Array.prototype.slice.call( wrap.querySelectorAll( '.wcrb_label_card' ) );
+				var clones = [];
+
+				if ( count > 1 ) {
+					cards.forEach( function ( card ) {
+						for ( var i = 1; i < count; i++ ) {
+							var clone = card.cloneNode( true );
+							wrap.appendChild( clone );
+							clones.push( clone );
+						}
+					} );
+				}
+
+				waitForImages().then( function () {
+					window.print();
+					clones.forEach( function ( clone ) {
+						if ( clone.parentNode ) {
+							clone.parentNode.removeChild( clone );
+						}
+					} );
+				} );
+			}
+
+			if ( select ) {
+				select.addEventListener( 'change', function () {
+					applyPrinter( this.value );
+					saveSettings();
+				} );
+			}
+			if ( copies ) {
+				copies.addEventListener( 'change', saveSettings );
+			}
+			if ( printBt ) {
+				printBt.addEventListener( 'click', function ( event ) {
+					event.preventDefault();
+					printLabels();
+				} );
+			}
+
+			applyPrinter( select ? select.value : '' );
+		})();
+	</script>
+	<?php wp_footer(); ?>
+</body>
+</html>

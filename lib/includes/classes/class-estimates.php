@@ -14,6 +14,14 @@ class WCRB_ESTIMATES {
 
 	private $TABID = "wcrb_estimates_tab";
 
+	/**
+	 * URL the status page should send the customer to after a choice was
+	 * received (currently: the signature screen required to approve).
+	 *
+	 * @var string
+	 */
+	private $last_estimate_redirect = '';
+
 	function __construct() {
         add_action( 'wc_rb_settings_tab_menu_item', array( $this, 'add_estimate_tab_in_settings_menu' ), 10, 2 );
         add_action( 'wc_rb_settings_tab_body', array( $this, 'add_estimate_tab_in_settings_body' ), 10, 2 );
@@ -151,6 +159,28 @@ Thank you again for your business!';
 		$setting_body .= esc_html__( 'Send booking forms & quote forms to jobs instead of estimates ', 'computer-repair-shop' );
 		$setting_body .= '</label></td></tr>';
 
+		// Customer approval signature (default: inactive). When enabled, approving an estimate
+		// routes the customer through the signature screen first; the estimate is only approved
+		// once the signature is captured, so an abandoned approval leaves it pending.
+		$setting_body .= '<tr>
+							<th scope="row">
+								<label for="wcrb_estimate_signature_approval">
+									' . esc_html__( 'Estimate approval', 'computer-repair-shop' ) . '
+								</label>
+							</th>';
+		$setting_body .= '<td>';
+
+		$wcrb_estimate_signature_approval = get_option( 'wcrb_estimate_signature_approval' );
+		$wcrb_estimate_signature_approval = ( $wcrb_estimate_signature_approval == 'on' ) ? 'checked="checked"' : '';
+
+		$setting_body .= '<input type="checkbox" ' . esc_html( $wcrb_estimate_signature_approval ) . ' name="wcrb_estimate_signature_approval" id="wcrb_estimate_signature_approval" />';
+
+		$setting_body .= '<label for="wcrb_estimate_signature_approval">';
+		$setting_body .= esc_html__( 'Require signature on Approval (rejection stays signature-free, with an optional reason)', 'computer-repair-shop' );
+		$setting_body .= '</label>';
+		$setting_body .= '<p class="description">' . esc_html__( 'When enabled, a customer approving an estimate is taken to a signature screen first; until they sign, the estimate stays pending.', 'computer-repair-shop' ) . '</p>';
+		$setting_body .= '</td></tr>';
+
 		$setting_body .= '<tr><td colspan="2">'. esc_html__( 'You should have set the page with status check shortcode in Pages Setup menu for Select Status Check Page, for estimate approval and rejection links to be sent in email and work.', 'computer-repair-shop' ) .'</td></tr>';
 
 		$setting_body .= '</tbody></table>';
@@ -212,13 +242,15 @@ Estimate you sent to {{customer_full_name}} have been rejected by customer.
 
 Estimate ID : {{estimate_id}}
 
+Rejection reason : {{rejection_reason}}
+
 Thank you!';
 							
 		$saved_message = ( empty( $saved_message ) ) ? $message : $saved_message;					
 
 		$setting_body .= '<div class="medium-12 cell"><label for="estimate_reject_email_body_to_admin">
 							'. esc_html__( 'Email body', 'computer-repair-shop' ) .'<br>
-							'. esc_html__( 'Available Keywords', 'computer-repair-shop' ) .' {{customer_full_name}} {{customer_device_label}} {{order_invoice_details}} {{estimate_id}} {{case_number}}
+							'. esc_html__( 'Available Keywords', 'computer-repair-shop' ) .' {{customer_full_name}} {{customer_device_label}} {{order_invoice_details}} {{estimate_id}} {{case_number}} {{rejection_reason}}
 							<textarea id="estimate_reject_email_body_to_admin" name="estimate_reject_email_body_to_admin" rows="4">'. esc_textarea( $saved_message ) .'</textarea>
 						</label></div>';
 		
@@ -264,6 +296,9 @@ Thank you!';
 			$wcrb_turn_estimates_on = ( ! isset( $_POST['wcrb_turn_estimates_on'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_estimates_on'] );
 			$wcrb_turn_booking_forms_to_jobs = ( ! isset( $_POST['wcrb_turn_booking_forms_to_jobs'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_booking_forms_to_jobs'] );
 
+			// Require a customer signature before an estimate is approved (default: inactive).
+			$wcrb_estimate_signature_approval = ( ! isset( $_POST['wcrb_estimate_signature_approval'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_estimate_signature_approval'] );
+
 			$estimate_email_subject_to_customer = ( ! isset( $_POST['estimate_email_subject_to_customer'] ) || empty( $_POST['estimate_email_subject_to_customer'] ) ) ? '' : sanitize_text_field( wp_unslash( $_POST['estimate_email_subject_to_customer'] ) );
 			$estimate_email_body_to_customer	= ( ! isset( $_POST['estimate_email_body_to_customer'] ) || empty( $_POST['estimate_email_body_to_customer'] ) ) ? '' : sanitize_textarea_field( $_POST['estimate_email_body_to_customer'] );
 
@@ -280,6 +315,7 @@ Thank you!';
 			update_option( 'estimate_reject_email_body_to_admin', $estimate_reject_email_body_to_admin );
 
 			update_option( 'wcrb_turn_estimates_on', 			 $wcrb_turn_estimates_on );
+			update_option( 'wcrb_estimate_signature_approval',   $wcrb_estimate_signature_approval );
 			update_option( 'estimate_email_subject_to_customer', $estimate_email_subject_to_customer );
 			update_option( 'estimate_email_body_to_customer', 	 $estimate_email_body_to_customer );
 			update_option( 'wcrb_turn_booking_forms_to_jobs', 	 $wcrb_turn_booking_forms_to_jobs );
@@ -488,7 +524,7 @@ Thank you!';
 
 		$content .= ' <a style="color:#FFF;width:100%;margin-top:10px;" class="button expanded button-primary button-large" target="_blank" href="admin.php?page=wc_computer_repair_print&order_id=' . esc_html( $post->ID ) . '&dl_pdf=yes">'.esc_html__("Download Estimate", "computer-repair-shop").'</a>';
 		
-		$content .= ' <a id="emailcustomer" style="color:#FFF;width:100%;margin-top:10px;" class="button success expanded button-primary button-large" recordid="'. esc_html( $post->ID ) .'" target="wcrb_send_estimate_to_customer">'.esc_html__("Send Estimate Email", "computer-repair-shop").'</a>';
+		$content .= ' <a id="emailcustomer" style="color:#FFF;width:100%;margin-top:10px;" class="button success expanded button-primary button-large" recordid="'. esc_html( $post->ID ) .'" data-security="'. esc_attr( wp_create_nonce( 'wcrb_nonce_adrepairbuddy' ) ) .'" target="wcrb_send_estimate_to_customer">'.esc_html__("Send Estimate Email", "computer-repair-shop").'</a>';
 		$content .= '<p>' . esc_html__( 'If you have set job status page, estimate email will include links for approve or reject estimate by customer.', 'computer-repair-shop' ) . '</p>';
 		$content .= "</div></div>";
 	
@@ -534,6 +570,12 @@ Thank you!';
 				$content .= $job_link;
 			} else {
 				$content .= '<p>' . esc_html__( 'You can create a new estimate as this one have been rejecte.', 'computer-repair-shop' ) . '</p>';
+
+				$rejection_reason = get_post_meta( $post->ID, '_wc_estimate_rejection_reason', true );
+
+				if ( ! empty( $rejection_reason ) ) {
+					$content .= '<p><strong>' . esc_html__( 'Rejection reason', 'computer-repair-shop' ) . ':</strong><br>' . nl2br( esc_html( $rejection_reason ) ) . '</p>';
+				}
 			}
 			
 			$content .= '</div>';
@@ -1224,19 +1266,24 @@ Thank you!';
 			}
 		}
 
-		$user 			= get_user_by('id', sanitize_text_field($_POST["customer"]));
+		// Guarded: estimates have no status control, so a front-end save does not
+		// post wc_order_status / customer (it used to log undefined-key warnings).
+		$customer_posted = ( isset( $_POST['customer'] ) ) ? sanitize_text_field( wp_unslash( $_POST['customer'] ) ) : '';
+		$user            = ( '' !== $customer_posted ) ? get_user_by( 'id', $customer_posted ) : false;
 
-		$first_name		= empty($user->first_name)? "" : $user->first_name;
-		$last_name 		= empty($user->last_name)? "" : $user->last_name;
+		$first_name		= ( $user && ! empty( $user->first_name ) ) ? $user->first_name : "";
+		$last_name 		= ( $user && ! empty( $user->last_name ) ) ? $user->last_name : "";
 
 		$insert_user 	= $first_name. ' ' .$last_name ;
 
 		update_post_meta( $post_id, '_customer_label', $insert_user );
 		
 		update_post_meta( $post_id, '_order_id', $post_id );
-		
-		$order_status = wc_return_status_name(sanitize_text_field($_POST["wc_order_status"]));		
-		update_post_meta( $post_id, '_wc_order_status_label', $order_status );
+
+		if ( isset( $_POST['wc_order_status'] ) && '' !== $_POST['wc_order_status'] ) {
+			$order_status = wc_return_status_name( sanitize_text_field( wp_unslash( $_POST['wc_order_status'] ) ) );
+			update_post_meta( $post_id, '_wc_order_status_label', $order_status );
+		}
 		
 	
 		//Let's delete the data if that already exists. 
@@ -1587,18 +1634,30 @@ Thank you!';
 		wp_die();
 	}
 
-	function wcrb_send_estimate_to_customer() {
+	/**
+	 * Sends the estimate email (estimate template + approve/reject links) to the
+	 * customer on file for an estimate.
+	 *
+	 * Kept separate from the AJAX handler so the admin/front-end print-screen
+	 * "email_customer=yes" links send the same estimate email instead of the job
+	 * status email (which silently does nothing for rep_estimates).
+	 *
+	 * @param int $estimate_id Estimate post ID.
+	 * @return array { sent: bool, message: string }
+	 */
+	function wcrb_send_estimate_email( $estimate_id ) {
 		global $WCRB_EMAILS;
-		
-		if ( ! isset( $_POST['wcrb_submit_type'] ) || $_POST['wcrb_submit_type'] != 'send_the_email' ) {
-			return;
-		}
-		if ( ! isset( $_POST['wcrb_estimate_id'] ) || empty( $_POST['wcrb_estimate_id'] ) ) {
-			return;
-		}
 
-		//Estimate id to bring details.
-		$_est_id = sanitize_text_field( $_POST['wcrb_estimate_id'] );
+		$result = array(
+			'sent'    => false,
+			'message' => esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ),
+		);
+
+		$estimate_id = absint( $estimate_id );
+
+		if ( empty( $estimate_id ) || 'rep_estimates' !== get_post_type( $estimate_id ) ) {
+			return $result;
+		}
 
 		$saved_message = ( empty( get_option( 'estimate_email_body_to_customer' ) ) ) ? '' : get_option( 'estimate_email_body_to_customer' );
 
@@ -1618,37 +1677,84 @@ Approve/Reject the Estimate
 {{order_invoice_details}}
 
 Thank you again for your business!';
-							
-		$email_body = ( empty( $saved_message ) ) ? $message : $saved_message;		
 
-		$args = array( 'job_id' => $_est_id, 'email_message' => $email_body );
+		$email_body = ( empty( $saved_message ) ) ? $message : $saved_message;
+
+		$args = array( 'job_id' => $estimate_id, 'email_message' => $email_body );
 
 		$email_body = $WCRB_EMAILS->return_body_replacing_keywords( $args );
-	
-		$customer_id = get_post_meta( $_est_id, "_customer", true );
 
-		if ( ! empty( $customer_id ) ) {
-			$user_info 	= get_userdata( $customer_id );
-			$user_email = $user_info->user_email;
+		$customer_id = get_post_meta( $estimate_id, "_customer", true );
 
-			if ( ! empty( $user_email ) ) {
-				if ( ! empty( $email_body ) ) {
-					$to = $user_email;
-					$menu_name_p 	= get_option( 'blogname' );
-					$subject 		= ( ! empty ( get_option( 'estimate_email_subject_to_customer' ) ) ) ? get_option( 'estimate_email_subject_to_customer' ) : 'You have received an estimate! | ' . $menu_name_p;
-					
-					$_arguments = array( 'attach_pdf_invoice' => $_est_id );
-
-					$WCRB_EMAILS->send_email( $to, $subject, $email_body, $_arguments );
-				}
-			}
-			$message = esc_html__( 'Email have been sent to the customer.', 'computer-repair-shop' );
-		} else {
-			$message = esc_html__( 'Customer not set for this job', 'computer-repair-shop' );
+		if ( empty( $customer_id ) ) {
+			$result['message'] = esc_html__( 'Customer not set for this job', 'computer-repair-shop' );
+			return $result;
 		}
 
-		$values['message'] = $message;
-		$values['success'] = "YES";
+		$user_info  = get_userdata( $customer_id );
+		$user_email = ( ! empty( $user_info ) ) ? $user_info->user_email : '';
+
+		if ( empty( $user_email ) ) {
+			$result['message'] = esc_html__( 'Customer email address is missing.', 'computer-repair-shop' );
+			return $result;
+		}
+
+		if ( empty( $email_body ) ) {
+			$result['message'] = esc_html__( 'Estimate email template is empty.', 'computer-repair-shop' );
+			return $result;
+		}
+
+		$menu_name_p = get_option( 'blogname' );
+		$subject     = ( ! empty( get_option( 'estimate_email_subject_to_customer' ) ) ) ? get_option( 'estimate_email_subject_to_customer' ) : 'You have received an estimate! | ' . $menu_name_p;
+
+		$_arguments = array( 'attach_pdf_invoice' => $estimate_id );
+
+		$sent = $WCRB_EMAILS->send_email( $user_email, $subject, $email_body, $_arguments );
+
+		$result['sent']    = (bool) $sent;
+		$result['message'] = $sent
+			? esc_html__( 'Email have been sent to the customer.', 'computer-repair-shop' )
+			: esc_html__( 'Email could not be sent. Please check the mail settings.', 'computer-repair-shop' );
+
+		return $result;
+	}
+
+	function wcrb_send_estimate_to_customer() {
+		global $WCRB_EMAILS;
+		
+		if ( ! isset( $_POST['wcrb_submit_type'] ) || $_POST['wcrb_submit_type'] != 'send_the_email' ) {
+			return;
+		}
+
+		// Security: this endpoint used to be callable by any logged-in user.
+		// It now requires the same nonce the "Convert to Repair Job" action uses.
+		if ( ! isset( $_POST['wcrb_nonce_adrepairbuddy_field'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wcrb_nonce_adrepairbuddy_field'] ) ), 'wcrb_nonce_adrepairbuddy' ) ) {
+			wp_send_json( array( 'message' => esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ), 'success' => '' ) );
+			wp_die();
+		}
+
+		if ( ! isset( $_POST['wcrb_estimate_id'] ) || empty( $_POST['wcrb_estimate_id'] ) ) {
+			wp_send_json( array( 'message' => esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ), 'success' => '' ) );
+			wp_die();
+		}
+
+		//Estimate id to bring details.
+		$_est_id = sanitize_text_field( $_POST['wcrb_estimate_id'] );
+
+		// Only staff who can edit this estimate may email it.
+		$wcrb_estimate_editor_ok = ( class_exists( 'WCRB_JOB_EDITOR' ) )
+			? WCRB_JOB_EDITOR::getInstance()->user_can_edit_estimate( $_est_id )
+			: false;
+
+		if ( ! current_user_can( 'edit_post', $_est_id ) && ! $wcrb_estimate_editor_ok ) {
+			wp_send_json( array( 'message' => esc_html__( 'You do not have permission to send this estimate.', 'computer-repair-shop' ), 'success' => '' ) );
+			wp_die();
+		}
+
+		$result = $this->wcrb_send_estimate_email( $_est_id );
+
+		$values['message'] = $result['message'];
+		$values['success'] = $result['sent'] ? 'YES' : '';
 
 		wp_send_json( $values );
 		wp_die();
@@ -1778,7 +1884,7 @@ Thank you again for your business!';
 		endif;
 	}
 
-	function admin_email_on_estimate_reject_or_approve( $estimate_id, $choice ) {
+	function admin_email_on_estimate_reject_or_approve( $estimate_id, $choice, $rejection_reason = '' ) {
 		global $WCRB_EMAILS;
 
 		if ( empty( $estimate_id ) || empty( $choice ) ) {
@@ -1797,6 +1903,8 @@ $message = 'Hello,
 Estimate you sent to {{customer_full_name}} have been rejected by customer.
 
 Estimate ID : {{estimate_id}}
+
+Rejection reason : {{rejection_reason}}
 
 Thank you!';
 							
@@ -1821,21 +1929,130 @@ Thank you!';
 		$admin_email = wcrb_admin_email( '' );
 
 		if ( ! empty( $subject ) || ! empty( $email_body ) || ! empty( $admin_email ) ) {
+			$reason_for_email = ( ! empty( $rejection_reason ) ) ? $rejection_reason : esc_html__( 'Not provided', 'computer-repair-shop' );
+			$had_reason_tag   = ( ! empty( $email_body ) && false !== strpos( $email_body, '{{rejection_reason}}' ) );
+
+			// On approval the estimate has already been converted, so the email
+			// should name the new job (the shared replacer would use the estimate ID).
+			if ( 'approved' === $choice ) {
+				$created_job_id = get_post_meta( $estimate_id, '_wc_estimate_ticket_id', true );
+
+				if ( ! empty( $created_job_id ) ) {
+					$email_body = str_replace( '{{job_id}}', $created_job_id, $email_body );
+				}
+			}
+
 			$args = array( 'job_id' => $estimate_id, 'email_message' => $email_body );
 			$email_body = $WCRB_EMAILS->return_body_replacing_keywords( $args );
+
+			// {{rejection_reason}} is not one of the shared keywords: fill it here.
+			$email_body = str_replace( '{{rejection_reason}}', nl2br( esc_html( $reason_for_email ) ), $email_body );
+
+			// Make sure the reason reaches the admin even when the saved template
+			// does not use the keyword.
+			if ( 'rejected' === $choice && ! empty( $rejection_reason ) && ! $had_reason_tag ) {
+				$email_body .= '<br><br><strong>' . esc_html__( 'Rejection reason', 'computer-repair-shop' ) . ':</strong><br>' . nl2br( esc_html( $rejection_reason ) );
+			}
 
 			$WCRB_EMAILS->send_email( $admin_email, $subject, $email_body, '' );
 		}
 	}
 
-	function process_estimate_choice( $estimate_id, $case_number, $choice ) {
-	
+	/**
+	 * URL the status-check page should redirect to after processing a choice.
+	 *
+	 * @return string
+	 */
+	function get_last_estimate_redirect() {
+		return $this->last_estimate_redirect;
+	}
+
+	/**
+	 * Generates (or reuses) the signature request used to approve an estimate.
+	 *
+	 * @param int $estimate_id Estimate post ID.
+	 * @return string Signature URL, or '' when it cannot be created.
+	 */
+	function wcrb_prepare_estimate_approval_signature( $estimate_id ) {
+		if ( empty( $estimate_id ) || 'rep_estimates' !== get_post_type( $estimate_id ) ) {
+			return '';
+		}
+
+		$WCRB_SIGNATURE_WORKFLOW = WCRB_SIGNATURE_WORKFLOW::getInstance();
+		$signature_label         = esc_html__( 'Estimate Approval', 'computer-repair-shop' );
+
+		$signature_url = $WCRB_SIGNATURE_WORKFLOW->wcrb_generate_signature_url_with_verification(
+			$signature_label,
+			'estimate_approval',
+			$estimate_id
+		);
+
+		if ( empty( $signature_url ) ) {
+			return '';
+		}
+
+		update_post_meta( $estimate_id, '_wc_estimate_signature_approval_requested', current_time( 'mysql' ) );
+
+		return $signature_url;
+	}
+
+	/**
+	 * Rejection form shown before an estimate is actually rejected, so the
+	 * customer can tell the shop why.
+	 *
+	 * @param int    $estimate_id Estimate post ID.
+	 * @param string $case_number Case number from the link.
+	 * @return string HTML.
+	 */
+	function wcrb_return_estimate_rejection_form( $estimate_id, $case_number ) {
+		$estimate_id = absint( $estimate_id );
+
+		if ( empty( $estimate_id ) || 'rep_estimates' !== get_post_type( $estimate_id ) ) {
+			return '<div class="callout alert">' . esc_html__( 'Incomplete submission', 'computer-repair-shop' ) . '</div>';
+		}
+
+		$db_case_number = get_post_meta( $estimate_id, '_case_number', true );
+
+		if ( (string) $db_case_number !== (string) $case_number ) {
+			return '<div class="callout alert">' . esc_html__( 'Incomplete submission', 'computer-repair-shop' ) . '</div>';
+		}
+
+		if ( ! empty( get_post_meta( $estimate_id, '_wc_estimate_status', true ) ) ) {
+			return '<div class="callout alert">' . esc_html__( 'Already accepted or rejected.', 'computer-repair-shop' ) . '</div>';
+		}
+
+		$content  = '<div class="wc_order_status_form wcrb_estimate_rejection_form">';
+		$content .= '<h2>' . esc_html__( 'Reject this estimate', 'computer-repair-shop' ) . '</h2>';
+		$content .= '<p>' . esc_html__( 'Before we mark this estimate as rejected, please tell us the reason. The shop will receive it with the rejection notice.', 'computer-repair-shop' ) . '</p>';
+		$content .= '<form method="post">';
+		$content .= wp_nonce_field( 'wcrb_estimate_rejection_reason', 'wcrb_estimate_rejection_reason_nonce', true, false );
+		$content .= '<input type="hidden" name="estimate_id" value="' . esc_attr( $estimate_id ) . '" />';
+		$content .= '<input type="hidden" name="case_number" value="' . esc_attr( $case_number ) . '" />';
+		$content .= '<label>' . esc_html__( 'Reason for rejection', 'computer-repair-shop' ) . ' <span class="description">' . esc_html__( '(optional)', 'computer-repair-shop' ) . '</span>';
+		$content .= '<textarea name="wcrb_rejection_reason" rows="4" placeholder="' . esc_attr__( 'Too expensive, found another shop, changed my mind…', 'computer-repair-shop' ) . '"></textarea>';
+		$content .= '</label>';
+		$content .= '<input type="submit" class="button button-primary primary" value="' . esc_attr__( 'Reject Estimate', 'computer-repair-shop' ) . '" />';
+		$content .= '</form>';
+		$content .= '</div>';
+
+		return $content;
+	}
+
+	function process_estimate_choice( $estimate_id, $case_number, $choice, $context = array() ) {
+
+		$this->last_estimate_redirect = '';
+		$context = is_array( $context ) ? $context : array();
+
 		if ( empty( $estimate_id ) || empty( $case_number ) || empty( $choice ) ) {
 			return esc_html__( 'Incomplete submission', 'computer-repair-shop' );
 		}
 
 		if ( $choice != 'approved' && $choice != 'rejected' ) {
 			return esc_html__( 'Unknown choice', 'computer-repair-shop' );
+		}
+
+		if ( 'rep_estimates' !== get_post_type( $estimate_id ) ) {
+			return esc_html__( 'Incomplete submission', 'computer-repair-shop' );
 		}
 
 		$wc_estimate_status = get_post_meta( $estimate_id, '_wc_estimate_status', true );
@@ -1851,13 +2068,47 @@ Thank you!';
 		}
 
 		if ( $choice == 'rejected' ) {
-			update_post_meta( $estimate_id, '_wc_estimate_status', 'rejected' );
+			$rejection_reason = isset( $context['rejection_reason'] ) ? sanitize_textarea_field( $context['rejection_reason'] ) : '';
 
-			$this->admin_email_on_estimate_reject_or_approve( $estimate_id, $choice );
+			update_post_meta( $estimate_id, '_wc_estimate_status', 'rejected' );
+			update_post_meta( $estimate_id, '_wc_estimate_rejected_at', current_time( 'mysql' ) );
+
+			if ( '' !== $rejection_reason ) {
+				update_post_meta( $estimate_id, '_wc_estimate_rejection_reason', $rejection_reason );
+			}
+
+			// Keep the reason in the estimate's own history as well.
+			if ( class_exists( 'WCRB_JOB_HISTORY_LOGS' ) ) {
+				$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+				$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( array(
+					'job_id'        => $estimate_id,
+					'name'          => esc_html__( 'Estimate rejected by customer', 'computer-repair-shop' ),
+					'type'          => 'public',
+					'field'         => '_wc_estimate_status',
+					'change_detail' => ( '' !== $rejection_reason ) ? $rejection_reason : esc_html__( 'No rejection reason provided.', 'computer-repair-shop' ),
+				) );
+			}
+
+			$this->admin_email_on_estimate_reject_or_approve( $estimate_id, $choice, $rejection_reason );
 
 			return esc_html__( 'We are sorry to know you have rejected our estimate. Please get in touch to find a better way.', 'computer-repair-shop' );
 		}
+
 		if ( $choice == 'approved' ) {
+			$already_signed = ! empty( $context['signed'] );
+
+			// Signature required on approval: send the customer to the signature
+			// screen and keep the estimate pending until that signature arrives.
+			if ( ! $already_signed && 'on' === get_option( 'wcrb_estimate_signature_approval' ) ) {
+				$signature_url = $this->wcrb_prepare_estimate_approval_signature( $estimate_id );
+
+				if ( ! empty( $signature_url ) ) {
+					$this->last_estimate_redirect = $signature_url;
+
+					return esc_html__( 'Please sign below to approve this estimate. Your estimate stays pending until the signature is submitted.', 'computer-repair-shop' );
+				}
+			}
+
 			$this->wcrb_generate_repair_order_return_id( $estimate_id );
 
 			$this->admin_email_on_estimate_reject_or_approve( $estimate_id, $choice );

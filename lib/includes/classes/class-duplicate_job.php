@@ -50,13 +50,18 @@ class WCRB_DUPLICATE_JOB {
 		} else {
 			$_old_job_id = sanitize_text_field( $_POST['wcrb_job_id'] );
 
+			// Duplicating an estimate must produce another ESTIMATE. The same modal
+			// and handler serve the estimate editor, so the source post type decides.
+			$is_estimate_copy = ( 'rep_estimates' === get_post_type( $_old_job_id ) );
+
 			//Create a new job first. 
 			$new_case_number = wc_generate_random_case_num();
 			
 			$my_post = array(
 							'post_title'    => $new_case_number,
 							'post_status'   => 'publish',
-							'post_type' 	=> 'rep_jobs'
+							'post_type' 	=> $is_estimate_copy ? 'rep_estimates' : 'rep_jobs',
+							'post_author'   => get_current_user_id()
 						);
 			// Insert the post into the database
 			$new_job_id = wp_insert_post( $my_post );
@@ -98,13 +103,15 @@ class WCRB_DUPLICATE_JOB {
 			$wc_order_note = get_post_meta( $_old_job_id, '_wc_order_note', true );
 			update_post_meta( $new_job_id, '_wc_order_note', $wc_order_note );
 
-			update_post_meta( $new_job_id, '_wc_order_status', 'neworder' );
-			$order_status =  wc_return_status_name( 'neworder' );
-			update_post_meta( $new_job_id, '_wc_order_status_label', $order_status );
+			if ( ! $is_estimate_copy ) {
+				update_post_meta( $new_job_id, '_wc_order_status', 'neworder' );
+				$order_status =  wc_return_status_name( 'neworder' );
+				update_post_meta( $new_job_id, '_wc_order_status_label', $order_status );
 
-			//Signature request
-			$WCRB_SIGNATURE_WORKFLOW = WCRB_SIGNATURE_WORKFLOW::getInstance();
-			$WCRB_SIGNATURE_WORKFLOW->send_signature_request( 'neworder', $new_job_id );
+				//Signature request
+				$WCRB_SIGNATURE_WORKFLOW = WCRB_SIGNATURE_WORKFLOW::getInstance();
+				$WCRB_SIGNATURE_WORKFLOW->send_signature_request( 'neworder', $new_job_id );
+			}
 
 			update_post_meta( $new_job_id, '_order_id', $new_job_id );
 
@@ -124,7 +131,7 @@ class WCRB_DUPLICATE_JOB {
 			}
 			
 			$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
-			if ( isset( $_POST['c_history_log'] ) && $_POST['c_history_log'] == 'YES' ) {
+			if ( ! $is_estimate_copy && isset( $_POST['c_history_log'] ) && $_POST['c_history_log'] == 'YES' ) {
 				//Copy Logs
 				$WCRB_JOB_HISTORY_LOGS->copy_history_logs_to_other_job( $_old_job_id, $new_job_id );
 			}
@@ -146,22 +153,31 @@ class WCRB_DUPLICATE_JOB {
 				$this->copy_order_items( $_old_job_id, $new_job_id, 'extras' );
 			}
 			
-			$args = array(
-				"job_id" 		=> $new_job_id, 
-				"name" 			=> esc_html__( "Job copied from another job id", "computer-repair-shop" ), 
-				"type" 			=> 'public', 
-				"field" 		=> '_job_copied_from_id', 
-				"change_detail" => $_old_job_id
-			);
-			$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $args );
+			if ( ! $is_estimate_copy ) {
+				$args = array(
+					"job_id" 		=> $new_job_id, 
+					"name" 			=> esc_html__( "Job copied from another job id", "computer-repair-shop" ), 
+					"type" 			=> 'public', 
+					"field" 		=> '_job_copied_from_id', 
+					"change_detail" => $_old_job_id
+				);
+				$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $args );
+			}
 
-			if ( isset( $_POST['wcrb_redirect_to'] ) && ! empty( $_POST['wcrb_redirect_to'] ) ) {
+			if ( $is_estimate_copy ) {
+				// Estimates live on the front end: open the copy in the estimate editor.
+				$redirect_url = ( class_exists( 'WCRB_JOB_EDITOR' ) )
+					? WCRB_JOB_EDITOR::getInstance()->get_estimate_editor_url( $new_job_id )
+					: admin_url( 'post.php?post=' . $new_job_id . '&action=edit' );
+				$message = esc_html__( 'Estimate duplicated!', 'computer-repair-shop' );
+			} elseif ( isset( $_POST['wcrb_redirect_to'] ) && ! empty( $_POST['wcrb_redirect_to'] ) ) {
 				//$redirect_url = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $new_job_id ), sanitize_url( $_POST['wcrb_redirect_to'] ) );
 				$redirect_url = admin_url( 'post.php?post=' . $new_job_id . '&action=edit' );
+				$message = esc_html__( 'Record updated!', 'computer-repair-shop' );
 			} else {
 				$redirect_url = admin_url( 'post.php?post=' . $new_job_id . '&action=edit' );
+				$message = esc_html__( 'Record updated!', 'computer-repair-shop' );
 			}
-			$message = esc_html__( 'Record updated!', 'computer-repair-shop' );
 		}
 
 		$values['message'] = $message;
@@ -282,6 +298,7 @@ class WCRB_DUPLICATE_JOB {
 
 		if ( isset( $_POST['recordID'] ) && ! empty ( $_POST['recordID'] ) && $dashboard->have_job_access( absint( $_POST["recordID"] ) ) ) :
 			$curr_job_id = sanitize_text_field( $_POST['recordID'] );
+			$is_estimate = ( 'rep_estimates' === get_post_type( $curr_job_id ) );
 
 			$_case_number = get_the_title( $curr_job_id );
 			$customer 	  = get_post_meta( $curr_job_id, '_customer', true );
@@ -294,11 +311,19 @@ class WCRB_DUPLICATE_JOB {
 				$customerName =  ' { ' . esc_html__( 'Customer', 'computer-repair-shop' ) . ': ' . $first_name. ' ' .$last_name . ' } ';
 			}
 
-			$wc_order_status = get_post_meta( $curr_job_id, '_wc_order_status', true );
-			$wc_order_status = ( empty( $wc_order_status ) ) ? 'new' : $wc_order_status;
+			// Estimates have no order status — show their own customer status instead.
+			if ( $is_estimate ) {
+				$estimate_status = get_post_meta( $curr_job_id, '_wc_estimate_status', true );
+				$estimate_status = ( empty( $estimate_status ) ) ? 'pending' : $estimate_status;
+				$status_line     = esc_html__( 'Estimate Status', 'computer-repair-shop' ) . ': ' . ucfirst( $estimate_status );
+			} else {
+				$wc_order_status = get_post_meta( $curr_job_id, '_wc_order_status', true );
+				$wc_order_status = ( empty( $wc_order_status ) ) ? 'new' : $wc_order_status;
+				$status_line     = esc_html__( 'Job Status', 'computer-repair-shop' ) . ': ' . ucfirst( $wc_order_status );
+			}
 
 			$output = '<div class="duplicate_page_return_message"></div>
-			<p>{ ' . wcrb_get_label( 'casenumber', 'first' ) . ' - ' . esc_html( $_case_number ) . ' }' . $customerName . ' { ' . esc_html__( 'Job Status', 'computer-repair-shop' ) . ': ' . ucfirst( $wc_order_status ) . ' }</p>';
+			<p>{ ' . wcrb_get_label( 'casenumber', 'first' ) . ' - ' . esc_html( $_case_number ) . ' }' . $customerName . ' { ' . $status_line . ' }</p>';
 
 
 			$output .= '<div class="wcrb_the_payment_note"><table class="form-table">';
@@ -341,11 +366,15 @@ class WCRB_DUPLICATE_JOB {
 			$output .= '<tr><td><label for="c_extras">' . esc_html__( 'Copy', 'computer-repair-shop' ) . ' - ' . esc_html__( 'Extras', 'computer-repair-shop' ) . '</label></td><td>';
 			$output .= '<input type="checkbox" checked id="c_extras" name="c_extras" value="YES" /></td></tr>';
 
-			$output .= '<tr><td><label for="c_history_log">' . esc_html__( 'Copy', 'computer-repair-shop' ) . ' - ' . esc_html__( 'History log', 'computer-repair-shop' ) . '</label></td><td>';
-			$output .= '<input type="checkbox" id="c_history_log" name="c_history_log" value="YES" /></td></tr>';
+			// History logs and reviews/feedback are job-only: estimates have neither a
+			// History tab nor a Feedback tab, so those options are not offered.
+			if ( ! $is_estimate ) {
+				$output .= '<tr><td><label for="c_history_log">' . esc_html__( 'Copy', 'computer-repair-shop' ) . ' - ' . esc_html__( 'History log', 'computer-repair-shop' ) . '</label></td><td>';
+				$output .= '<input type="checkbox" id="c_history_log" name="c_history_log" value="YES" /></td></tr>';
 
-			$output .= '<tr><td><label for="c_reviews">' . esc_html__( 'Copy', 'computer-repair-shop' ) . ' - ' . esc_html__( 'Reviews', 'computer-repair-shop' ) . '</label></td><td>';
-			$output .= '<input type="checkbox" id="c_reviews" name="c_reviews" value="YES" /></td></tr>';
+				$output .= '<tr><td><label for="c_reviews">' . esc_html__( 'Copy', 'computer-repair-shop' ) . ' - ' . esc_html__( 'Reviews', 'computer-repair-shop' ) . '</label></td><td>';
+				$output .= '<input type="checkbox" id="c_reviews" name="c_reviews" value="YES" /></td></tr>';
+			}
 
 			$output .= '</table></div><!-- the_payment_note /-->';
 
@@ -355,7 +384,7 @@ class WCRB_DUPLICATE_JOB {
 			if ( wc_rs_license_state() ) {
 				$output .= '<table class="form-table widthfifty">
 								<tr><td>
-									<button class="button button-primary btn btn-primary expanded" type="submit" value="Submit">' . esc_html__( 'Duplicate Job', 'computer-repair-shop' ) . '</button>
+									<button class="button button-primary btn btn-primary expanded" type="submit" value="Submit">' . ( $is_estimate ? esc_html__( 'Duplicate Estimate', 'computer-repair-shop' ) : esc_html__( 'Duplicate Job', 'computer-repair-shop' ) ) . '</button>
 								</td><td>
 								</fieldset><small>' . esc_html__( '(*) fields are required', 'computer-repair-shop' ) . '</small>
 								</td></tr>

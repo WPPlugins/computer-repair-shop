@@ -695,7 +695,7 @@
 	});
 
 	$("form[data-async]").on("forminvalid.zf.abide", function(e,target) {
-	  console.log("form is invalid");
+	  // no-op (kept so Foundation has a handler for this event)
 	});
 
 	$("form[data-async]").on("formvalid.zf.abide", function(e,target) {
@@ -749,6 +749,8 @@
 			$perform_act = "wc_rep_shop_settings_submission";
 		} else if ($input.val() == 'wcrb_currency_setting_form') {
 			$perform_act = "wc_cr_submit_currency_options";
+		} else if ($input.val() == 'wcrb_label_printers_form') {
+			$perform_act = "wcrb_save_label_printers";
 		} else if ($input.val() == 'wcrb_report_setting_form') {
 			$perform_act = "wc_rep_shop_report_labels_submission";
 			useEditorData = true;
@@ -761,6 +763,8 @@
 			} else {
 				editorContent = $('#wcrb_invoice_disclaimer').val();
 			}
+		} else if ($input.val() == 'wcrb_repair_flow_form') {
+			$perform_act = "wcrb_save_repair_flow_settings";
 		} else {
 			$perform_act = $(this).find("input[name=form_action]").val();
 			if (typeof $perform_act === "undefined") {
@@ -826,6 +830,10 @@
 						$('select#select_rep_services').val(service_id);
 						$('select#select_rep_services').trigger('change');
 					});
+				} else if ($perform_act == "wcrb_save_repair_flow_settings") {
+					// Repair Flow settings saved — message is already shown, nothing to refresh.
+				} else if ($perform_act == "wcrb_save_label_printers") {
+					// Label printer list saved — message is already shown, nothing to refresh.
 				} else {
 					$("#poststuff_wrapper").load(window.location + " #poststuff");
 				}
@@ -1931,6 +1939,7 @@
 		e.preventDefault();
 
 		var $wcRB_job_ID = $(this).attr('recordid');
+		var wcrb_nonce_adrepairbuddy_field = $(this).attr('data-security');
 
 		$.ajax({
 			type: 'POST',
@@ -1938,6 +1947,7 @@
 				'action': 'wcrb_send_estimate_to_customer',
 				'wcrb_submit_type': 'send_the_email',
 				'wcrb_estimate_id': $wcRB_job_ID,
+				'wcrb_nonce_adrepairbuddy_field': wcrb_nonce_adrepairbuddy_field,
 			},
 			url: ajax_obj.ajax_url,
 			dataType: 'json',
@@ -2226,7 +2236,9 @@
 				data: {
 					'action': 'wcrb_delete_job_est_extra_field',
 					'array_index': $array_index,
-					'post_id':$post_value 
+					'post_id':$post_value,
+					// Security (CWE-862): the handler now requires this nonce + job access.
+					'wcrb_nonce_adrepairbuddy_field': $('#wcrb_nonce_adrepairbuddy_field').val() || ''
 				},
 				url: ajax_obj.ajax_url,
 				dataType: 'json',

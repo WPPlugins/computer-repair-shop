@@ -47,6 +47,17 @@ if ( ! function_exists( 'wcrb_render_myaccount_screen_page' ) ) :
 		echo '<h1>' . esc_html( $label ) . '</h1>';
 
 		if ( empty( $url ) ) {
+			// Is there already a page carrying the dashboard shortcode? That decides
+			// whether the guidance is "select it" or "create it".
+			$has_shortcode_page = (bool) get_posts( array(
+				'post_type'      => 'page',
+				'post_status'    => 'publish',
+				'posts_per_page' => 1,
+				's'              => '[wc_cr_my_account]',
+				'fields'         => 'ids',
+				'no_found_rows'  => true,
+			) );
+
 			echo '<div class="notice notice-warning"><p>';
 			printf(
 				/* translators: %s: screen label */
@@ -54,7 +65,13 @@ if ( ! function_exists( 'wcrb_render_myaccount_screen_page' ) ) :
 				'<strong>' . esc_html( $label ) . '</strong>'
 			);
 			echo '</p><p>';
-			esc_html_e( 'Go to Settings and set "Select Dashboard Page" to the page that contains the [wc_cr_my_account] shortcode.', 'computer-repair-shop' );
+
+			if ( $has_shortcode_page ) {
+				esc_html_e( 'Go to Settings and set "Select Dashboard Page" to the page that contains the [wc_cr_my_account] shortcode.', 'computer-repair-shop' );
+			} else {
+				esc_html_e( 'Create a new page containing the [wc_cr_my_account] shortcode, then set "Select Dashboard Page" to it in Settings.', 'computer-repair-shop' );
+			}
+
 			echo '</p><p><a href="' . esc_url( $settings_url ) . '" class="button button-primary">' . esc_html__( 'Open Pages Setup', 'computer-repair-shop' ) . '</a>';
 			if ( ! empty( $legacy_url ) ) {
 				echo ' <a href="' . esc_url( $legacy_url ) . '" class="button">' . esc_html__( 'Old backend view', 'computer-repair-shop' ) . '</a>';
@@ -151,33 +168,6 @@ function wc_add_comp_rep_pages() {
 			500 );
 	}
 	add_submenu_page( 
-		'wc-computer-rep-shop-handle', 
-		__( 'Payments', 'computer-repair-shop' ), 
-		__( 'Payments', 'computer-repair-shop' ), 
-		'delete_posts', 
-		'wc-computer-rep-shop-payments', 
-		'wc_comp_rep_shop_payments', 
-		600 );
-	
-	
-	add_submenu_page( 
-		'wc-computer-rep-shop-handle', 
-		__( 'Reports', 'computer-repair-shop' ), 
-		__( 'Reports', 'computer-repair-shop' ), 
-		'manage_options', 
-		'wc-computer-rep-reports', 
-		'wc_computer_rep_reports', 
-		700 );
-	add_submenu_page( 
-		'wc-computer-rep-shop-handle', 
-		__( 'Reminder Logs', 'computer-repair-shop' ), 
-		__( 'Reminder Logs', 'computer-repair-shop' ), 
-		'manage_options', 
-		'wcrb_reminder_logs', 
-		'wcrb_display_reminder_logs', 
-		800 );
-	
-	add_submenu_page( 
 		'wc-computer-rep-shop-handle', __( 'Technicians', 'computer-repair-shop' ), 
 		__( 'Technicians', 'computer-repair-shop' ), 'delete_posts', 
 		'wc-computer-rep-shop-technicians', 'wc_comp_rep_shop_technicians', 1300 );
@@ -203,6 +193,31 @@ function wc_add_comp_rep_pages() {
 			'wc-computer-repshop-hourlyrates', 'wcrb_manage_hourly_rates', 1400 );	
 	}
 
+	// Payments runs on the front-end My Account page now: this entry is the landing
+	// page that links to it (the old table stays available behind crs_legacy_view).
+	// WordPress orders submenus by registration order (not by the position arg), so
+	// this is registered here to sit directly above Expenses, with the other
+	// front-end screens.
+	add_submenu_page( 
+		'wc-computer-rep-shop-handle', 
+		__( 'Payments', 'computer-repair-shop' ), 
+		__( 'Payments', 'computer-repair-shop' ), 
+		'delete_posts', 
+		'wc-computer-rep-shop-payments', 
+		function() {
+			if ( isset( $_GET['crs_legacy_view'] ) && function_exists( 'wc_comp_rep_shop_payments' ) ) {
+				wc_comp_rep_shop_payments();
+				return;
+			}
+			wcrb_render_myaccount_screen_page(
+				'payments',
+				__( 'Payments', 'computer-repair-shop' ),
+				__( 'Open the payments screen on your My Account page.', 'computer-repair-shop' ),
+				add_query_arg( 'crs_legacy_view', '1', admin_url( 'admin.php?page=wc-computer-rep-shop-payments' ) )
+			);
+		},
+		1390 );
+
 	add_submenu_page(
 		'wc-computer-rep-shop-handle',
 		__('Expenses', 'computer-repair-shop'),
@@ -218,6 +233,30 @@ function wc_add_comp_rep_pages() {
 		},
 		1400
 	);
+
+	// Reports runs on the front-end My Account page too: this entry is the landing
+	// page that links to it (the old reports menu stays behind crs_legacy_view, and
+	// the report print links it uses still work). Registered after Expenses so it
+	// appears below it and above Appointments.
+	add_submenu_page( 
+		'wc-computer-rep-shop-handle', 
+		__( 'Reports', 'computer-repair-shop' ), 
+		__( 'Reports', 'computer-repair-shop' ), 
+		'manage_options', 
+		'wc-computer-rep-reports', 
+		function() {
+			if ( isset( $_GET['crs_legacy_view'] ) && function_exists( 'wc_computer_rep_reports' ) ) {
+				wc_computer_rep_reports();
+				return;
+			}
+			wcrb_render_myaccount_screen_page(
+				'reports',
+				__( 'Reports', 'computer-repair-shop' ),
+				__( 'Open the reports screen on your My Account page.', 'computer-repair-shop' ),
+				add_query_arg( 'crs_legacy_view', '1', admin_url( 'admin.php?page=wc-computer-rep-reports' ) )
+			);
+		},
+		700 );
 
 	// Connected front-end screens: registered after Expenses so they appear below it.
 	add_submenu_page( 
@@ -287,6 +326,29 @@ function wc_add_comp_rep_pages() {
 				add_query_arg( 'crs_legacy_view', '1', admin_url( 'admin.php?page=wcrb_customer_devices' ) )
 			);
 		}, 1440 );
+
+	// Reminder Logs runs on the front-end My Account page too (with the two setup
+	// shortcuts). Registered last so it sits at the end of the menu, after Customer
+	// Models; the old table stays behind crs_legacy_view.
+	add_submenu_page( 
+		'wc-computer-rep-shop-handle', 
+		__( 'Reminder Logs', 'computer-repair-shop' ), 
+		__( 'Reminder Logs', 'computer-repair-shop' ), 
+		'manage_options', 
+		'wcrb_reminder_logs', 
+		function() {
+			if ( isset( $_GET['crs_legacy_view'] ) && function_exists( 'wcrb_display_reminder_logs' ) ) {
+				wcrb_display_reminder_logs();
+				return;
+			}
+			wcrb_render_myaccount_screen_page(
+				'reminder-logs',
+				__( 'Reminder Logs', 'computer-repair-shop' ),
+				__( 'Open the reminder logs on your My Account page, where you can also set up the maintenance and next service reminders.', 'computer-repair-shop' ),
+				add_query_arg( 'crs_legacy_view', '1', admin_url( 'admin.php?page=wcrb_reminder_logs' ) )
+			);
+		},
+		1450 );
 
 	$WCRB_IMPORTS_EXPORTS = WCRB_IMPORT_EXPORTS::getInstance();
 	add_submenu_page( 
@@ -392,3 +454,292 @@ if ( ! function_exists( 'wc_keep_repairbuddy_menu_open_js' ) ) :
 	}
 	add_action( 'admin_footer', 'wc_keep_repairbuddy_menu_open_js' );
 endif;
+
+if ( ! function_exists( 'wcrb_frontend_editor_base_url' ) ) :
+	/**
+	 * Base front-end dashboard URL for the admin shortcut bar.
+	 *
+	 * More forgiving than wcrb_myaccount_screen_url() on purpose: that one only
+	 * trusts the `wc_rb_my_account_page_id` option, which is not always populated
+	 * (it is currently -1 on this install), so this falls back to the published
+	 * page that holds the [wc_cr_my_account] shortcode.
+	 *
+	 * @return string Empty string when no front-end dashboard can be found.
+	 */
+	function wcrb_frontend_editor_base_url() {
+		static $base = null;
+
+		if ( null !== $base ) {
+			return $base;
+		}
+
+		$base    = '';
+		$page_id = (int) get_option( 'wc_rb_my_account_page_id' );
+
+		// Only trust the option when it points at a published page: a deselected or
+		// drafted page must not produce a (dead) front-end link.
+		if ( $page_id > 0 && 'publish' === get_post_status( $page_id ) ) {
+			$base = (string) get_permalink( $page_id );
+		}
+
+		if ( '' === $base ) {
+			$pages = get_posts( array(
+				'post_type'      => 'page',
+				'post_status'    => 'publish',
+				'posts_per_page' => 1,
+				's'              => '[wc_cr_my_account]',
+				'fields'         => 'ids',
+				'no_found_rows'  => true,
+			) );
+
+			if ( $pages ) {
+				$base = (string) get_permalink( (int) $pages[0] );
+			}
+		}
+
+		return $base;
+	}
+endif;
+
+if ( ! function_exists( 'wcrb_frontend_editor_notice' ) ) :
+	/**
+	 * Nudge staff towards the new front-end editors from the wp-admin screens they
+	 * replace: the Jobs / Estimates list and the single job / estimate edit screens.
+	 *
+	 * Renders a dismissible admin notice with a button that opens the matching
+	 * front-end screen (the record-specific editor on the single screens).
+	 */
+	function wcrb_frontend_editor_notice() {
+		if ( ! function_exists( 'get_current_screen' ) ) {
+			return;
+		}
+
+		$screen = get_current_screen();
+		if ( ! $screen ) {
+			return;
+		}
+
+		// Only the screens the front-end editor replaces.
+		$order_types = array( 'rep_jobs', 'rep_estimates' );
+		if ( ! in_array( $screen->post_type, $order_types, true ) ) {
+			return;
+		}
+		if ( ! in_array( $screen->base, array( 'edit', 'post' ), true ) ) {
+			return;
+		}
+
+		// Staff only (the front-end editors are staff-only).
+		$roles = (array) wp_get_current_user()->roles;
+		if ( ! array_intersect( $roles, array( 'administrator', 'store_manager', 'technician' ) ) ) {
+			return;
+		}
+
+		$is_estimate = ( 'rep_estimates' === $screen->post_type );
+		$base_url    = wcrb_frontend_editor_base_url();
+		$url         = '';
+		$text        = '';
+		$button      = __( 'Open the new screen', 'computer-repair-shop' );
+
+		if ( empty( $base_url ) ) {
+			// No (published) front-end dashboard: prompt to set one up instead of
+			// hiding the bar. Deselecting the Dashboard Page or leaving that page as a
+			// draft used to make the bar disappear completely.
+			$url    = admin_url( 'admin.php?page=wc-computer-rep-shop-handle#wc_rb_page_settings' );
+			$button = __( 'Open Pages Setup', 'computer-repair-shop' );
+			$text   = __( 'The front-end Job and Estimate screens need a Dashboard Page: create a page containing the [wc_cr_my_account] shortcode and select it under Settings → "Select Dashboard Page".', 'computer-repair-shop' );
+		} elseif ( 'edit' === $screen->base ) {
+			// List screens.
+			$url  = add_query_arg( 'screen', $is_estimate ? 'estimates' : 'jobs', $base_url );
+			$text = $is_estimate
+				? __( 'Check the new way to manage estimates on your front-end dashboard.', 'computer-repair-shop' )
+				: __( 'Check the new way to manage jobs on your front-end dashboard.', 'computer-repair-shop' );
+		} else {
+			// Single edit screens: link straight to that record's front-end editor.
+			$post_id = isset( $_GET['post'] ) ? intval( $_GET['post'] ) : 0;
+			if ( ! $post_id ) {
+				return;
+			}
+
+			$url = add_query_arg(
+				array(
+					'screen' => $is_estimate ? 'edit-estimate' : 'edit-job',
+					'job_id' => $post_id,
+				),
+				$base_url
+			);
+
+			$text = $is_estimate
+				? __( 'This estimate can be edited in the new front-end estimate editor.', 'computer-repair-shop' )
+				: __( 'This job can be edited in the new front-end job editor.', 'computer-repair-shop' );
+		}
+
+		// Nothing to link to when the My Account page is not set up.
+		if ( empty( $url ) ) {
+			return;
+		}
+		?>
+		<div id="wcrb-frontend-bar" class="wcrb-frontend-bar" role="region" aria-label="<?php esc_attr_e( 'Front-end editor shortcut', 'computer-repair-shop' ); ?>">
+			<span class="dashicons dashicons-external"></span>
+			<span class="wcrb-frontend-bar-text">
+				<strong><?php esc_html_e( 'New:', 'computer-repair-shop' ); ?></strong>
+				<?php echo esc_html( $text ); ?>
+			</span>
+			<a class="button button-primary" target="_blank" rel="noopener" href="<?php echo esc_url( $url ); ?>">
+				<?php echo esc_html( $button ); ?>
+			</a>
+			<button type="button" class="wcrb-frontend-bar-close" aria-label="<?php esc_attr_e( 'Dismiss', 'computer-repair-shop' ); ?>">&times;</button>
+		</div>
+		<style type="text/css">
+			.wcrb-frontend-bar {
+				position: fixed;
+				left: 0;
+				right: 0;
+				bottom: 0;
+				z-index: 100000;
+				display: flex;
+				align-items: center;
+				gap: .75rem;
+				padding: .6rem 1rem;
+				background: #1d2327;
+				color: #f0f0f1;
+				font-size: 13px;
+				box-shadow: 0 -2px 10px rgba(0, 0, 0, .25);
+			}
+			.wcrb-frontend-bar .dashicons {
+				color: #72aee6;
+				font-size: 18px;
+				width: 18px;
+				height: 18px;
+			}
+			.wcrb-frontend-bar-text { flex: 1; }
+			.wcrb-frontend-bar .button { flex: 0 0 auto; }
+			.wcrb-frontend-bar-close {
+				background: transparent;
+				border: 0;
+				color: #c3c4c7;
+				font-size: 18px;
+				line-height: 1;
+				cursor: pointer;
+				padding: 0 .25rem;
+			}
+			.wcrb-frontend-bar-close:hover { color: #fff; }
+			body.wp-admin { padding-bottom: 54px; }
+		</style>
+		<script type="text/javascript">
+			( function () {
+				var bar = document.getElementById( 'wcrb-frontend-bar' );
+				if ( ! bar ) {
+					return;
+				}
+				try {
+					if ( window.localStorage && '1' === localStorage.getItem( 'wcrbFrontendBarDismissed' ) ) {
+						bar.parentNode.removeChild( bar );
+						return;
+					}
+				} catch ( e ) {}
+				var close = bar.querySelector( '.wcrb-frontend-bar-close' );
+				if ( close ) {
+					close.addEventListener( 'click', function () {
+						try { localStorage.setItem( 'wcrbFrontendBarDismissed', '1' ); } catch ( e ) {}
+						bar.parentNode.removeChild( bar );
+					} );
+				}
+			} )();
+		</script>
+		<?php
+	}
+endif;
+// Rendered in the footer on purpose: the plugin removes every `admin_notices`
+// callback on exactly these screens (see wcrb_disable_admin_notices()), so a
+// regular notice could never appear there.
+add_action( 'admin_footer', 'wcrb_frontend_editor_notice' );
+if ( ! function_exists( 'wcrb_settings_hash_tab_js' ) ) :
+	/**
+	 * Keep the tab from a deep link open on the RepairBuddy settings page, e.g.
+	 * admin.php?page=wc-computer-rep-shop-handle#wc_rb_page_settings (the links the
+	 * "no Dashboard Page selected" notice and the front-end reminder shortcuts use).
+	 *
+	 * The settings tabs are Foundation tabs whose own deep-link handling does not
+	 * fire here (the menu's data-tabs target id does not exist in the markup), so
+	 * the hash is applied manually: the tab link is clicked first so the tab
+	 * library can handle it, and the Foundation 6 classes are toggled as a fallback.
+	 */
+	function wcrb_settings_hash_tab_js() {
+		$page = isset( $_GET['page'] ) ? sanitize_text_field( $_GET['page'] ) : '';
+
+		if ( 'wc-computer-rep-shop-handle' !== $page ) {
+			return;
+		}
+		?>
+		<script type="text/javascript">
+		( function () {
+			var hash = ( window.location.hash || '' ).replace( '#', '' );
+			if ( ! hash ) {
+				return;
+			}
+
+			function activate() {
+				var menu   = document.getElementById( 'example-tabs' );
+				var target = document.getElementById( hash );
+
+				if ( ! menu || ! target ) {
+					return false;
+				}
+
+				// A deep link may point at a field inside a panel — use the panel itself.
+				var panel = ( target.classList && target.classList.contains( 'tabs-panel' ) )
+					? target
+					: ( target.closest ? target.closest( '.tabs-panel' ) : null );
+
+				if ( ! panel || ! panel.id ) {
+					return false;
+				}
+
+				var link = menu.querySelector( 'a[href="#' + panel.id + '"]' );
+				if ( ! link ) {
+					return false;
+				}
+
+				if ( window.jQuery ) {
+					window.jQuery( link ).trigger( 'click' );
+				} else {
+					link.click();
+				}
+
+				window.setTimeout( function () {
+					if ( panel.classList.contains( 'is-active' ) ) {
+						return; // The tab library handled it.
+					}
+
+					var i;
+					var items = menu.querySelectorAll( 'li.tabs-title' );
+					for ( i = 0; i < items.length; i++ ) {
+						items[ i ].classList.remove( 'is-active' );
+					}
+
+					var panels = document.querySelectorAll( '.tabs-panel' );
+					for ( i = 0; i < panels.length; i++ ) {
+						panels[ i ].classList.remove( 'is-active' );
+						panels[ i ].style.display = 'none';
+					}
+
+					if ( link.parentNode ) {
+						link.parentNode.classList.add( 'is-active' );
+					}
+					panel.classList.add( 'is-active' );
+					panel.style.display = 'block';
+				}, 80 );
+
+				return true;
+			}
+
+			if ( ! activate() ) {
+				document.addEventListener( 'DOMContentLoaded', activate );
+				window.addEventListener( 'load', activate );
+			}
+		} )();
+		</script>
+		<?php
+	}
+endif;
+add_action( 'admin_footer', 'wcrb_settings_hash_tab_js' );

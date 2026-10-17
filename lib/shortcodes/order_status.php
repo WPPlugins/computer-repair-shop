@@ -24,8 +24,39 @@
 				$estimate_id = ( isset( $_GET['estimate_id'] ) ) ? sanitize_text_field( $_GET['estimate_id'] ) : '';
 				$case_number = ( isset( $_GET['case_number'] ) ) ? sanitize_text_field( $_GET['case_number'] ) : '';
 
-				$estMsg = $WCRB_ESTIMATES_OBJ->process_estimate_choice( $estimate_id, $case_number, $choice );
-				$content .= '<div class="callout success">' . esc_html( $estMsg ) . ' </div>';
+				if ( 'rejected' === $choice ) {
+					// Ask why before the estimate is actually rejected. The form posts
+					// back to this same URL (query args are preserved).
+					$reason_nonce_ok = isset( $_POST['wcrb_estimate_rejection_reason_nonce'] )
+						&& wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wcrb_estimate_rejection_reason_nonce'] ) ), 'wcrb_estimate_rejection_reason' );
+
+					if ( ! $reason_nonce_ok ) {
+						$content .= $WCRB_ESTIMATES_OBJ->wcrb_return_estimate_rejection_form( $estimate_id, $case_number );
+						$estMsg = '';
+					} else {
+						$rejection_reason = isset( $_POST['wcrb_rejection_reason'] ) ? sanitize_textarea_field( wp_unslash( $_POST['wcrb_rejection_reason'] ) ) : '';
+						$estMsg = $WCRB_ESTIMATES_OBJ->process_estimate_choice(
+							$estimate_id,
+							$case_number,
+							$choice,
+							array( 'rejection_reason' => $rejection_reason )
+						);
+					}
+				} else {
+					$estMsg = $WCRB_ESTIMATES_OBJ->process_estimate_choice( $estimate_id, $case_number, $choice );
+				}
+
+				if ( ! empty( $estMsg ) ) {
+					$content .= '<div class="callout success">' . esc_html( $estMsg ) . ' </div>';
+				}
+
+				// Approval can require a signature: send the customer straight to it.
+				$redirect_url = $WCRB_ESTIMATES_OBJ->get_last_estimate_redirect();
+
+				if ( ! empty( $redirect_url ) ) {
+					$content .= '<p class="text-center"><a class="button button-primary primary" href="' . esc_url( $redirect_url ) . '">' . esc_html__( 'Continue to signature', 'computer-repair-shop' ) . '</a></p>';
+					$content .= '<script type="text/javascript">window.location.replace(' . wp_json_encode( esc_url_raw( $redirect_url ) ) . ');</script>';
+				}
 			}
 			
 			$content .= '<div class="wc_order_status_form">';

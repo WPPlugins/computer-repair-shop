@@ -45,8 +45,10 @@ class WCRB_SERVICES {
 					$post_id = wp_insert_post( $post_data );
 
 					if ( ! empty( $service_serviceType ) ) {
-						$tag = array( $service_serviceType );
-						wp_set_post_terms( $post_id, $tag, 'service_type' );
+						$type_term = function_exists( 'wcrb_resolve_taxonomy_term' ) ? wcrb_resolve_taxonomy_term( $service_serviceType, 'service_type' ) : 0;
+						if ( $type_term ) {
+							wp_set_post_terms( $post_id, array( $type_term ), 'service_type' );
+						}
 					}
 					update_post_meta( $post_id, '_service_code', $service_ServiceCode );
 					update_post_meta( $post_id, '_cost', $service_cost );

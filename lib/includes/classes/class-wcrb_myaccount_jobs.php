@@ -304,7 +304,7 @@ class WCRB_DASHBOARD_JOBS {
                 $wc_job_priority = get_post_meta( $job_id, '_wc_job_priority', true );
 
                 // Edit Link from front end. $_edit_link = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $job_id ), get_the_permalink( $_mainpage ) );
-                $_edit_link = admin_url('post.php?post=' . $job_id . '&action=edit');
+                $_edit_link = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $job_id ), get_the_permalink( $_mainpage ) );
                 $_edit_link = ( $user_role_string == '_technician' ) ? $_edit_link : add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'customer_job' ), get_the_permalink( $_mainpage ) );
 
                 $print_size_arg = array();
@@ -826,7 +826,7 @@ class WCRB_DASHBOARD_JOBS {
 
 
                 // Edit Link from front end. $_edit_link        = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $job_id ), get_the_permalink( $_mainpage ) );
-                $_edit_link = admin_url('post.php?post=' . $job_id . '&action=edit');
+                $_edit_link = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $job_id ), get_the_permalink( $_mainpage ) );
 
                 $_edit_link = ( $user_role_string == '_technician' ) ? $_edit_link : add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'customer_job' ), get_the_permalink( $_mainpage ) );
 
@@ -1149,9 +1149,15 @@ class WCRB_DASHBOARD_JOBS {
             $meta_query_arr[] = $meta_query_b;
         }
 
-        // Filter: Job Status
-        if ( isset( $_GET["estimate_status"] ) && ! empty( $_GET["estimate_status"] ) && $_GET["estimate_status"] != 'all' ) {
-            if ( $_GET["estimate_status"] == 'pending' ) {
+        // Filter: Estimate Status - Pending is the default when nothing (or an
+        // unknown value) is requested, so the list opens on the pending queue.
+        $estimate_status_filter = isset( $_GET['estimate_status'] ) ? sanitize_text_field( wp_unslash( $_GET['estimate_status'] ) ) : '';
+        if ( ! in_array( $estimate_status_filter, array( 'pending', 'approved', 'rejected', 'all' ), true ) ) {
+            $estimate_status_filter = 'pending';
+        }
+
+        if ( 'all' !== $estimate_status_filter ) {
+            if ( 'pending' === $estimate_status_filter ) {
                 $meta_query_arr[] = array(
                         'key'     => '_wc_estimate_status',
                         'compare' => 'NOT EXISTS',
@@ -1159,7 +1165,7 @@ class WCRB_DASHBOARD_JOBS {
             } else {
                 $meta_query_arr[] = array(
                     'key'     => '_wc_estimate_status',
-                    'value'   => sanitize_text_field( $_GET['estimate_status'] ),
+                    'value'   => $estimate_status_filter,
                     'compare' => '=',
                 );
             }
@@ -1348,8 +1354,10 @@ class WCRB_DASHBOARD_JOBS {
                 $next_service_date = get_post_meta( $job_id, '_next_service_date', true );
                 $wc_order_status   = get_post_meta( $job_id, '_wc_order_status', true );
 
-                // Edit Link from front end. $_edit_link        = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $job_id ), get_the_permalink( $_mainpage ) );
-                $_edit_link = admin_url('post.php?post=' . $job_id . '&action=edit');
+                // Edit Link from front end.
+                // Estimates open the front-end ESTIMATE editor (screen=edit-estimate);
+                // customers fall through to the read-only view on the next line.
+                $_edit_link = add_query_arg( array( 'screen' => 'edit-estimate', 'job_id' => $job_id ), get_the_permalink( $_mainpage ) );
 
                 $_edit_link = ( $user_role_string == '_technician' ) ? $_edit_link : add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'customer_job' ), get_the_permalink( $_mainpage ) );
 
@@ -1660,9 +1668,14 @@ class WCRB_DASHBOARD_JOBS {
             $meta_query_arr[] = $meta_query_b;
         }
 
-        // Filter: Estimate Status (unique to estimates)
-        if ( isset( $_GET["estimate_status"] ) && ! empty( $_GET["estimate_status"] ) && $_GET["estimate_status"] != 'all' ) {
-            if ( $_GET["estimate_status"] == 'pending' ) {
+        // Filter: Estimate Status (unique to estimates) - Pending is the default.
+        $estimate_status_filter = isset( $_GET['estimate_status'] ) ? sanitize_text_field( wp_unslash( $_GET['estimate_status'] ) ) : '';
+        if ( ! in_array( $estimate_status_filter, array( 'pending', 'approved', 'rejected', 'all' ), true ) ) {
+            $estimate_status_filter = 'pending';
+        }
+
+        if ( 'all' !== $estimate_status_filter ) {
+            if ( 'pending' === $estimate_status_filter ) {
                 $meta_query_arr[] = array(
                     'key'     => '_wc_estimate_status',
                     'compare' => 'NOT EXISTS',
@@ -1670,7 +1683,7 @@ class WCRB_DASHBOARD_JOBS {
             } else {
                 $meta_query_arr[] = array(
                     'key'     => '_wc_estimate_status',
-                    'value'   => sanitize_text_field( $_GET['estimate_status'] ),
+                    'value'   => $estimate_status_filter,
                     'compare' => '=',
                 );
             }
@@ -1837,7 +1850,9 @@ class WCRB_DASHBOARD_JOBS {
                 }
 
                 // Edit Links
-                $_edit_link = admin_url('post.php?post=' . $estimate_id . '&action=edit');
+                // Staff edit the estimate in the front-end estimate editor
+                // (screen=edit-estimate); customers keep the read-only view.
+                $_edit_link = add_query_arg( array( 'screen' => 'edit-estimate', 'job_id' => $estimate_id ), get_the_permalink( $_mainpage ) );
                 if ( $user_role_string != '_technician' ) {
                     $_edit_link = add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $case_number, 'screen' => 'print-screen', 'job_id' => $estimate_id, 'order_id' => $estimate_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'customer_job' ), get_the_permalink( $_mainpage ) );
                 }
@@ -1946,6 +1961,17 @@ class WCRB_DASHBOARD_JOBS {
                 $cards_content .= '<span class="text-muted">' . esc_html__( 'Amount', 'computer-repair-shop' ) . ':</span>';
                 $cards_content .= '<span class="fw-semibold text-primary">' . esc_html( $order_total_fmt ) . '</span>';
                 $cards_content .= '</div>';
+
+                if ( $estimate_status == 'rejected' ) {
+                    $rejection_reason = get_post_meta( $estimate_id, '_wc_estimate_rejection_reason', true );
+
+                    if ( ! empty( $rejection_reason ) ) {
+                        $cards_content .= '<div class="alert alert-danger py-2 px-2 mt-3 mb-0 small">';
+                        $cards_content .= '<strong>' . esc_html__( 'Rejection reason', 'computer-repair-shop' ) . ':</strong><br>';
+                        $cards_content .= nl2br( esc_html( $rejection_reason ) );
+                        $cards_content .= '</div>';
+                    }
+                }
                 
                 $cards_content .= '</div>'; // .estimate-meta
                 

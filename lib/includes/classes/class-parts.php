@@ -70,12 +70,16 @@ class WCRB_PARTS {
 					$post_id = wp_insert_post( $post_data );
 
 					if ( ! empty( $part_partBrand ) ) {
-						$tag = array( $part_partBrand );
-						wp_set_post_terms( $post_id, $tag, 'brand_type' );
+						$brand_term = function_exists( 'wcrb_resolve_taxonomy_term' ) ? wcrb_resolve_taxonomy_term( $part_partBrand, 'brand_type' ) : 0;
+						if ( $brand_term ) {
+							wp_set_post_terms( $post_id, array( $brand_term ), 'brand_type' );
+						}
 					}
 					if ( ! empty( $part_partType ) ) {
-						$tag = array( $part_partType );
-						wp_set_post_terms( $post_id, $tag, 'part_type' );
+						$type_term = function_exists( 'wcrb_resolve_taxonomy_term' ) ? wcrb_resolve_taxonomy_term( $part_partType, 'part_type' ) : 0;
+						if ( $type_term ) {
+							wp_set_post_terms( $post_id, array( $type_term ), 'part_type' );
+						}
 					}
 
 					update_post_meta($post_id, '_manufacturing_code', $part_manufacturingCode);

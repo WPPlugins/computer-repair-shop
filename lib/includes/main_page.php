@@ -810,6 +810,86 @@ function wc_comp_repair_shop_main() {
 										</table>
 									</form>
 								</div>
+
+								<?php
+									// Label printer presets (used by the front-end label printer).
+									$wcrb_label_printers = wcrb_get_label_printers();
+								?>
+								<div class="wrap">
+									<h2><?php esc_html_e( 'Label Printing', 'computer-repair-shop' ); ?></h2>
+									<p class="description"><?php esc_html_e( 'Printers available on the front-end label screen (Job Actions &rarr; Print Label). Each printer stores the label media size in inches.', 'computer-repair-shop' ); ?></p>
+
+									<form data-async data-abide class="needs-validation" novalidate method="post" data-success-class=".label_printer_setting_success_class">
+										<table cellpadding="5" cellspacing="5" class="form-table">
+											<thead>
+												<tr>
+													<th scope="col"><?php esc_html_e( 'Printer name', 'computer-repair-shop' ); ?></th>
+													<th scope="col"><?php esc_html_e( 'Width (in)', 'computer-repair-shop' ); ?></th>
+													<th scope="col"><?php esc_html_e( 'Height (in)', 'computer-repair-shop' ); ?></th>
+													<th scope="col"></th>
+												</tr>
+											</thead>
+											<tbody id="wcrb_label_printers_rows">
+												<?php foreach ( $wcrb_label_printers as $wcrb_printer_id => $wcrb_printer ) : ?>
+													<tr class="wcrb_label_printer_row">
+														<td>
+															<input type="hidden" name="wcrb_printer_id[]" value="<?php echo esc_attr( $wcrb_printer_id ); ?>" />
+															<input type="text" class="regular-text" name="wcrb_printer_name[]" value="<?php echo esc_attr( $wcrb_printer['name'] ); ?>" placeholder="<?php esc_attr_e( 'Printer name', 'computer-repair-shop' ); ?>" />
+														</td>
+														<td><input type="number" step="0.001" min="0.1" class="small-text" name="wcrb_printer_width[]" value="<?php echo esc_attr( $wcrb_printer['width'] ); ?>" /></td>
+														<td><input type="number" step="0.001" min="0.1" class="small-text" name="wcrb_printer_height[]" value="<?php echo esc_attr( $wcrb_printer['height'] ); ?>" /></td>
+														<td><button type="button" class="button wcrb_label_printer_remove"><?php esc_html_e( 'Remove', 'computer-repair-shop' ); ?></button></td>
+													</tr>
+												<?php endforeach; ?>
+											</tbody>
+										</table>
+
+										<p>
+											<button type="button" class="button" id="wcrb_label_printer_add"><?php esc_html_e( '+ Add printer', 'computer-repair-shop' ); ?></button>
+										</p>
+
+										<table cellpadding="5" cellspacing="5" class="form-table">
+											<tr>
+												<td><input class="button button-primary" type="Submit" value="<?php echo esc_html__( 'Save Changes', 'computer-repair-shop' ); ?>"/></td>
+												<td>
+													<div class="label_printer_setting_success_class"></div>
+													<?php wp_nonce_field( 'wcrb_label_printers_nonce', 'wcrb_label_printers_nonce_field', true, true ); ?>
+													<input type="hidden" name="form_type" value="wcrb_label_printers_form" />
+												</td>
+											</tr>
+										</table>
+									</form>
+
+									<script type="text/javascript">
+										( function () {
+											var body = document.getElementById( 'wcrb_label_printers_rows' );
+											var add  = document.getElementById( 'wcrb_label_printer_add' );
+											if ( ! body || ! add ) {
+												return;
+											}
+
+											add.addEventListener( 'click', function () {
+												var row = document.createElement( 'tr' );
+												row.className = 'wcrb_label_printer_row';
+												row.innerHTML = '<td><input type="hidden" name="wcrb_printer_id[]" value="" />'
+													+ '<input type="text" class="regular-text" name="wcrb_printer_name[]" value="" placeholder="<?php echo esc_js( __( 'Printer name', 'computer-repair-shop' ) ); ?>" /></td>'
+													+ '<td><input type="number" step="0.001" min="0.1" class="small-text" name="wcrb_printer_width[]" value="3" /></td>'
+													+ '<td><input type="number" step="0.001" min="0.1" class="small-text" name="wcrb_printer_height[]" value="2" /></td>'
+													+ '<td><button type="button" class="button wcrb_label_printer_remove"><?php echo esc_js( __( 'Remove', 'computer-repair-shop' ) ); ?></button></td>';
+												body.appendChild( row );
+											} );
+
+											body.addEventListener( 'click', function ( event ) {
+												if ( event.target && event.target.classList.contains( 'wcrb_label_printer_remove' ) ) {
+													var row = event.target.closest( 'tr' );
+													if ( row ) {
+														row.parentNode.removeChild( row );
+													}
+												}
+											} );
+										} )();
+									</script>
+								</div>
 							</div><!-- tab reportsAInvoices -->
 							
 							<div class="tabs-panel team-wrap<?php echo esc_attr($class_status); ?>" id="panel3" role="tabpanel" aria-hidden="false" aria-labelledby="panel3-label">
@@ -833,6 +913,7 @@ function wc_comp_repair_shop_main() {
 												<th  class="column-id"><?php echo esc_html__("ID", "computer-repair-shop"); ?></th>
 												<th><?php echo esc_html__("Name", "computer-repair-shop"); ?></th>
 												<th><?php echo esc_html__("Slug", "computer-repair-shop"); ?></th>
+												<th><?php echo esc_html__("Stage", "computer-repair-shop"); ?></th>
 												<th><?php echo esc_html__("Description", "computer-repair-shop"); ?></th>
 												<th><?php echo esc_html__("Invoice Label", "computer-repair-shop"); ?></th>
 												<th class="column-id"><?php echo esc_html__("Signature Request", "computer-repair-shop"); ?></th>
@@ -866,6 +947,11 @@ function wc_comp_repair_shop_main() {
 
 													$output .= '<td><strong>'.$result->status_name.'</strong></td>';
 													$output .= '<td>'.$result->status_slug.'</td>';
+
+													$wcrb_stages      = wcrb_repair_flow_stages();
+													$wcrb_stage_key   = ! empty( $result->stage ) ? $result->stage : 'inprocess';
+													$wcrb_stage_label = isset( $wcrb_stages[ $wcrb_stage_key ] ) ? $wcrb_stages[ $wcrb_stage_key ]['label'] : $wcrb_stage_key;
+													$output .= '<td>' . esc_html( $wcrb_stage_label ) . '</td>';
 													$output .= '<td>'.$result->status_description.'</td>';
 
 													$invoice_label = ( empty( $result->invoice_label ) ) ? 'Invoice' : $result->invoice_label;
@@ -921,7 +1007,82 @@ function wc_comp_repair_shop_main() {
 									<!-- Let's produce the form for status to consider completed and cancelled /-->
 								</div><!-- Post Stuff/-->
 
-								<div class="wc-rb-grey-bg-box">
+								<div class="grid-x grid-margin-x" style="margin-top:20px;">
+
+									<!-- LEFT: Repair Flow columns -->
+									<div class="cell medium-6">
+										<?php
+											// Repair Flow settings: rename the workflow columns, pick a
+											// default status per column (used when a job is dropped) and
+											// how long completed jobs stay on the board.
+											global $wpdb;
+											$wcrb_flow_stages    = wcrb_repair_flow_stages();
+											$wcrb_flow_defaults  = get_option( 'wcrb_repair_flow_default_status', array() );
+											$wcrb_flow_defaults  = is_array( $wcrb_flow_defaults ) ? $wcrb_flow_defaults : array();
+											$wcrb_flow_done_days = get_option( 'wcrb_repair_flow_done_days', 10 );
+											$wcrb_active_rows    = $wpdb->get_results( "SELECT status_slug, status_name, stage FROM `" . $wpdb->prefix . "wc_cr_job_status` WHERE `status_status` = 'active' ORDER BY `status_id` ASC" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+										?>
+										<div class="wc-rb-grey-bg-box" style="height:100%;">
+											<h2><?php echo esc_html__( 'Repair Flow', 'computer-repair-shop' ); ?></h2>
+											<p class="help-text"><?php echo esc_html__( 'Group your job statuses into the workflow columns, and choose which status is applied when a job is dropped into a column on the board.', 'computer-repair-shop' ); ?></p>
+											<form data-async data-abide class="needs-validation" method="post" data-success-class=".wcrb_flow_form_message">
+												<div class="form-message wcrb_flow_form_message"></div>
+												<table class="wp-list-table widefat fixed striped" style="margin-bottom:16px;">
+													<thead>
+														<tr>
+															<th style="width:90px;"><?php echo esc_html__( 'Key', 'computer-repair-shop' ); ?></th>
+															<th><?php echo esc_html__( 'Column name', 'computer-repair-shop' ); ?></th>
+															<th><?php echo esc_html__( 'Default status on drop', 'computer-repair-shop' ); ?></th>
+														</tr>
+													</thead>
+													<tbody>
+													<?php foreach ( $wcrb_flow_stages as $wcrb_stage_key => $wcrb_stage ) : ?>
+														<tr>
+															<td><code><?php echo esc_html( $wcrb_stage_key ); ?></code></td>
+															<td>
+																<input type="text" name="wcrb_stage_label[<?php echo esc_attr( $wcrb_stage_key ); ?>]" value="<?php echo esc_attr( $wcrb_stage['label'] ); ?>" style="width:100%;" />
+															</td>
+															<td>
+																<?php if ( 'cancelled' === $wcrb_stage_key ) : ?>
+																	<span class="description"><?php echo esc_html__( 'Cancelled lane has no default.', 'computer-repair-shop' ); ?></span>
+																<?php else : ?>
+																	<select name="wcrb_stage_default[<?php echo esc_attr( $wcrb_stage_key ); ?>]" style="width:100%;">
+																		<?php
+																			$wcrb_has_option = false;
+																			foreach ( $wcrb_active_rows as $wcrb_row ) {
+																				if ( $wcrb_row->stage !== $wcrb_stage_key ) {
+																					continue;
+																				}
+																				$wcrb_has_option = true;
+																				$wcrb_selected   = ( isset( $wcrb_flow_defaults[ $wcrb_stage_key ] ) && $wcrb_flow_defaults[ $wcrb_stage_key ] === $wcrb_row->status_slug ) ? 'selected="selected"' : '';
+																				echo '<option value="' . esc_attr( $wcrb_row->status_slug ) . '" ' . $wcrb_selected . '>' . esc_html( $wcrb_row->status_name ) . '</option>';
+																			}
+																			if ( ! $wcrb_has_option ) {
+																				echo '<option value="">' . esc_html__( 'No active status in this column', 'computer-repair-shop' ) . '</option>';
+																			}
+																		?>
+																	</select>
+																<?php endif; ?>
+															</td>
+														</tr>
+													<?php endforeach; ?>
+													</tbody>
+												</table>
+												<p>
+													<label for="wcrb_done_days"><?php echo esc_html__( 'Hide completed jobs from the Done column after (days):', 'computer-repair-shop' ); ?></label>
+													<input type="number" min="0" step="1" id="wcrb_done_days" name="wcrb_done_days" value="<?php echo esc_attr( $wcrb_flow_done_days ); ?>" style="width:90px;" />
+													<span class="help-text"><?php echo esc_html__( '0 = never hide.', 'computer-repair-shop' ); ?></span>
+												</p>
+												<input type="hidden" name="form_type" value="wcrb_repair_flow_form" />
+												<?php wp_nonce_field( 'wcrb_repair_flow_nonce', 'wcrb_repair_flow_nonce_field' ); ?>
+												<button class="button button-primary" type="submit"><?php echo esc_html__( 'Save Repair Flow', 'computer-repair-shop' ); ?></button>
+											</form>
+										</div>
+									</div>
+
+									<!-- RIGHT: Status settings (completed / cancelled) -->
+									<div class="cell medium-6">
+										<div class="wc-rb-grey-bg-box" style="height:100%;">
 									<h2><?php esc_html_e( 'Status settings', 'computer-repair-shop' ); ?></h2>
 									<div class="job_status_settings_msg"></div>
 
@@ -968,6 +1129,8 @@ function wc_comp_repair_shop_main() {
 										<button type="submit" class="button button-primary" data-type="rbssubmitdevices"><?php echo esc_html__( 'Update', 'computer-repair-shop' ); ?></button>
 									</form>
 								</div><!-- wc rb Devices /-->
+									</div><!-- /RIGHT cell -->
+								</div><!-- /grid-x -->
 
 							</div><!-- tab 3 Ends -->
 
@@ -1135,6 +1298,76 @@ function wc_comp_repair_shop_main() {
 			wp_die();
 		}
 		add_action( 'wp_ajax_wc_cr_submit_currency_options', 'wc_cr_submit_currency_options' );
+	}
+
+	/**
+	 * Save the shop-wide label printer list.
+	 *
+	 * Deliberately NOT part of the Pro-gated report settings handler so label
+	 * printing keeps working on installs without the Pro plugin.
+	 */
+	if ( ! function_exists( 'wcrb_save_label_printers' ) ) {
+		function wcrb_save_label_printers() {
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_send_json( array( 'message' => esc_html__( 'Unauthorized', 'computer-repair-shop' ), 'success' => '' ) );
+				wp_die();
+			}
+
+			if ( ! isset( $_POST['wcrb_label_printers_nonce_field'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wcrb_label_printers_nonce_field'] ) ), 'wcrb_label_printers_nonce' ) ) {
+				wp_send_json( array( 'message' => esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ), 'success' => '' ) );
+				wp_die();
+			}
+
+			$ids     = ( isset( $_POST['wcrb_printer_id'] ) && is_array( $_POST['wcrb_printer_id'] ) ) ? wp_unslash( $_POST['wcrb_printer_id'] ) : array();
+			$names   = ( isset( $_POST['wcrb_printer_name'] ) && is_array( $_POST['wcrb_printer_name'] ) ) ? wp_unslash( $_POST['wcrb_printer_name'] ) : array();
+			$widths  = ( isset( $_POST['wcrb_printer_width'] ) && is_array( $_POST['wcrb_printer_width'] ) ) ? wp_unslash( $_POST['wcrb_printer_width'] ) : array();
+			$heights = ( isset( $_POST['wcrb_printer_height'] ) && is_array( $_POST['wcrb_printer_height'] ) ) ? wp_unslash( $_POST['wcrb_printer_height'] ) : array();
+
+			$printers = array();
+
+			foreach ( $names as $index => $name ) {
+				$name = sanitize_text_field( $name );
+				if ( '' === $name ) {
+					continue;
+				}
+
+				$printer_id = isset( $ids[ $index ] ) ? sanitize_key( $ids[ $index ] ) : '';
+				if ( '' === $printer_id ) {
+					// sanitize_key() keeps dashes, so a title slug makes readable ids.
+					$printer_id = sanitize_key( sanitize_title( $name ) );
+				}
+
+				// Never let a duplicate id overwrite an earlier printer.
+				if ( '' === $printer_id || isset( $printers[ $printer_id ] ) ) {
+					$suffix = 2;
+					$base   = ( '' === $printer_id ) ? 'printer' : $printer_id;
+					while ( isset( $printers[ $base . '_' . $suffix ] ) ) {
+						$suffix++;
+					}
+					$printer_id = $base . '_' . $suffix;
+				}
+
+				$width  = isset( $widths[ $index ] ) ? (float) $widths[ $index ] : 3;
+				$height = isset( $heights[ $index ] ) ? (float) $heights[ $index ] : 2;
+
+				$printers[ $printer_id ] = array(
+					'name'   => $name,
+					'width'  => ( $width > 0 ) ? $width : 3,
+					'height' => ( $height > 0 ) ? $height : 2,
+				);
+			}
+
+			if ( empty( $printers ) ) {
+				// Fall back to the built-in presets.
+				delete_option( 'wcrb_label_printers' );
+			} else {
+				update_option( 'wcrb_label_printers', $printers );
+			}
+
+			wp_send_json( array( 'message' => esc_html__( 'Settings saved!', 'computer-repair-shop' ), 'success' => 'YES' ) );
+			wp_die();
+		}
+		add_action( 'wp_ajax_wcrb_save_label_printers', 'wcrb_save_label_printers' );
 	}
 
 	if ( ! function_exists( 'wc_rep_shop_report_labels_submission' ) ) {

@@ -5,11 +5,11 @@ Donate link: https://www.repairbuddycrm.com/
 Requires PHP: 8.1
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 4.1231
+Stable tag: 4.1232
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-RepairBuddy is a complete repair shop CRM and repair management plugin for WordPress. Manage cell phone, smartphone, computer, laptop, electronics and other repair businesses with online booking, appointments, repair jobs, estimates, work orders, invoices, payments, technicians, customers, parts, expenses and more.
+Repair shop CRM and booking Software. Manage cell phone, computer and other repair businesses, bookings, jobs, estimates, invoices and customers.
 
 == Description ==
 
@@ -698,6 +698,14 @@ https://patchstack.com/database/vdp/a047583b-b7e2-4f06-9616-7b75bf958701
 
 == Changelog ==
 
+= 4.1232 =
+* Estimate rejection reason
+* Front end complete - Handle jobs, estimates nicely
+* Repair Flow Screen for better management
+* New Reports
+* Get signature before estimate approval
+* Improved Customer management, technician workflow, store manager workflow
+
 = 4.1231 =
 
 * Customers CRM improvements: top customers by repairs stats, richer job and estimate rows including device, dates, total, payment and estimate status, a Book Device button per customer, improved form styling, 350px list pane, and Activity tab removed.
@@ -1244,8 +1252,10 @@ https://patchstack.com/database/vdp/a047583b-b7e2-4f06-9616-7b75bf958701
 
 == Upgrade Notice ==
 
-= 4.1231 =
-
-* Customers CRM improvements including top customers by repair statistics, richer job and estimate information, Book Device functionality, improved customer form styling, and improved customer list layout.
-* New way to manage services and device prices and eligibility.
-* Server-side Time Log improvements allow active timers to continue when the browser is closed, the page is refreshed or another device is used.
+= 4.1232 =
+* Estimate rejection reason
+* Front end complete - Handle jobs, estimates nicely
+* Repair Flow Screen for better management
+* New Reports
+* Get signature before estimate approval
+* Improved Customer management, technician workflow, store manager workflow

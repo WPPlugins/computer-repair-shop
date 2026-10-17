@@ -625,7 +625,8 @@ class WCRB_CUSTOMER_CRM {
         $html .= '</div>';
 
         $html .= '<div class="list-group-item d-flex justify-content-between align-items-center">';
-        $html .= '<span class="text-muted"><i class="bi bi-hdd-stack me-1"></i>' . esc_html__( 'Devices', 'computer-repair-shop' ) . '</span>';
+        $device_label_plural = empty( get_option( 'wc_device_label_plural' ) ) ? __( 'Devices', 'computer-repair-shop' ) : get_option( 'wc_device_label_plural' );
+        $html .= '<span class="text-muted"><i class="bi bi-hdd-stack me-1"></i>' . esc_html( $device_label_plural ) . '</span>';
         $html .= '<strong>' . esc_html( $stats['devices_count'] ) . '</strong>';
         $html .= '</div>';
 
@@ -794,11 +795,18 @@ class WCRB_CUSTOMER_CRM {
 
         $html .= '<div class="d-flex gap-2 flex-wrap align-items-center">';
 
-        // Book Device — pre-fills this customer on the booking page.
+        // Book <device label> — pre-fills this customer on the booking page.
         $booking_page_id = get_option( 'wc_rb_device_booking_page_id' );
         if ( ! empty( $booking_page_id ) && $booking_page_id > 0 ) {
-            $booking_url = add_query_arg( array( 'customer' => $customer_id ), get_permalink( $booking_page_id ) );
-            $html       .= '<a href="' . esc_url( $booking_url ) . '" target="_blank" class="btn btn-success btn-sm"><i class="bi bi-tools me-1"></i>' . esc_html__( 'Book Device', 'computer-repair-shop' ) . '</a>';
+            $booking_url  = add_query_arg( array( 'customer' => $customer_id ), get_permalink( $booking_page_id ) );
+            $device_label = empty( get_option( 'wc_device_label' ) ) ? __( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
+            $html        .= '<a href="' . esc_url( $booking_url ) . '" target="_blank" class="btn btn-success btn-sm"><i class="bi bi-tools me-1"></i>' . esc_html(
+                sprintf(
+                    /* translators: %s: device label from the plugin settings */
+                    __( 'Book %s', 'computer-repair-shop' ),
+                    $device_label
+                )
+            ) . '</a>';
         }
 
         if ( $is_pro ) {
@@ -815,7 +823,7 @@ class WCRB_CUSTOMER_CRM {
             'estimates'     => esc_html__( 'Estimates', 'computer-repair-shop' ),
             'appointments'  => esc_html__( 'Appointments', 'computer-repair-shop' ),
             'payments'      => esc_html__( 'Payments', 'computer-repair-shop' ),
-            'devices'       => esc_html__( 'Devices', 'computer-repair-shop' ),
+            'devices'       => empty( get_option( 'wc_device_label_plural' ) ) ? esc_html__( 'Devices', 'computer-repair-shop' ) : get_option( 'wc_device_label_plural' ),
             'next_services' => esc_html__( 'Next Services', 'computer-repair-shop' ),
             'reviews'       => esc_html__( 'Reviews', 'computer-repair-shop' ),
             'communications' => esc_html__( 'Communications', 'computer-repair-shop' ),
@@ -850,6 +858,218 @@ class WCRB_CUSTOMER_CRM {
         }
 
         return $html;
+    }
+
+    /**
+     * Compact customer overview (jobs + insights) for embedding elsewhere,
+     * e.g. the front-end job editor's Customer tab.
+     *
+     * @param int $customer_id Customer user ID.
+     * @return string
+     */
+    public function render_customer_overview( $customer_id ) {
+        $customer_id = intval( $customer_id );
+        if ( empty( $customer_id ) || ! get_user_by( 'id', $customer_id ) ) {
+            return '';
+        }
+
+        $html  = '<div class="row g-4 wcrb-crm-detail-row">';
+        $html .= '<div class="col-lg-8 wcrb-crm-detail-main">' . $this->render_tab_jobs( $customer_id ) . '</div>';
+        $html .= '<div class="col-lg-4 wcrb-crm-detail-side">' . $this->render_customer_stats_sidebar( $customer_id ) . '</div>';
+        $html .= '</div>';
+
+        return $html;
+    }
+
+    /**
+     * Only "First Name" is required; every other customer field is optional.
+     * Used by the job editor so shop staff are never forced to enter extras.
+     */
+    private function relax_required_configs( $configs ) {
+        foreach ( (array) $configs as $key => $cfg ) {
+            if ( $key !== 'firstName' && isset( $configs[ $key ]['required'] ) ) {
+                $configs[ $key ]['required'] = 'optional';
+            }
+        }
+        return $configs;
+    }
+
+    /**
+     * The full "Add Customer" field markup (same fields as the customers screen).
+     *
+     * @param bool $lenient Only First Name required.
+     */
+    public function render_add_customer_fields( $lenient = false ) {
+        $crm               = WCRB_CUSTOMERS_MANAGEMENT::getInstance();
+        $default_fields    = $crm->get_default_customer_fields();
+        $additional_fields = get_option( 'wcrb_saved_additional_customer_fields', array() );
+
+        if ( $lenient ) {
+            $default_fields    = $this->relax_required_configs( $default_fields );
+            $additional_fields = $this->relax_required_configs( (array) $additional_fields );
+        }
+
+        return $this->render_customer_form_fields( $default_fields, array(), 'staff' )
+            . $this->render_customer_form_fields( (array) $additional_fields, array(), 'staff' );
+    }
+
+    /**
+     * "Edit Customer" field markup, pre-filled with the customer's values.
+     *
+     * @param int  $customer_id Customer user ID.
+     * @param bool $lenient     Only First Name required.
+     */
+    public function render_edit_customer_fields( $customer_id, $lenient = false ) {
+        $customer_id = intval( $customer_id );
+        if ( ! $customer_id || ! get_user_by( 'id', $customer_id ) ) {
+            return '';
+        }
+
+        $crm               = WCRB_CUSTOMERS_MANAGEMENT::getInstance();
+        $default_fields    = $crm->get_default_customer_fields();
+        $additional_fields = get_option( 'wcrb_saved_additional_customer_fields', array() );
+
+        if ( $lenient ) {
+            $default_fields    = $this->relax_required_configs( $default_fields );
+            $additional_fields = $this->relax_required_configs( (array) $additional_fields );
+        }
+
+        $values = array();
+        foreach ( $default_fields as $key => $cfg ) {
+            $values[ $key ] = $this->get_customer_field_value( $customer_id, $key );
+        }
+        foreach ( (array) $additional_fields as $key => $cfg ) {
+            $values[ $key ] = $this->get_customer_field_value( $customer_id, $key );
+        }
+
+        return $this->render_customer_form_fields( $default_fields, $values, 'staff' )
+            . $this->render_customer_form_fields( (array) $additional_fields, $values, 'staff' );
+    }
+
+    /**
+     * The customer's jobs — or estimates, when asked for by the estimate editor.
+     *
+     * @param int    $customer_id Customer user ID.
+     * @param string $post_type   'rep_jobs' (default) or 'rep_estimates'.
+     * @return string
+     */
+    public function render_customer_jobs( $customer_id, $post_type = 'rep_jobs' ) {
+        $customer_id = intval( $customer_id );
+        if ( ! $customer_id || ! get_user_by( 'id', $customer_id ) ) {
+            return '';
+        }
+
+        // The estimate editor lists this customer's estimates, not their jobs.
+        if ( 'rep_estimates' === $post_type ) {
+            return $this->render_tab_estimates( $customer_id );
+        }
+
+        return $this->render_tab_jobs( $customer_id );
+    }
+
+    public function render_customer_insights( $customer_id ) {
+        $customer_id = intval( $customer_id );
+        if ( ! $customer_id || ! get_user_by( 'id', $customer_id ) ) {
+            return '';
+        }
+        return $this->render_customer_stats_sidebar( $customer_id );
+    }
+
+    /**
+     * Create a customer from a request array (reuses the CRM creation logic).
+     * Access control is the caller's responsibility.
+     *
+     * @param array $post Usually $_POST.
+     * @return int|WP_Error New user ID or error.
+     */
+    public function create_customer_from_request( $post, $lenient = false ) {
+        $crm              = WCRB_CUSTOMERS_MANAGEMENT::getInstance();
+        $customer_fields  = $crm->return_expected_fields( 'customer' );
+        $customer_visible = wp_list_pluck( $customer_fields, 'field_name' );
+        $staff_fields     = $crm->return_expected_fields( 'staff' );
+
+        $data       = array();
+        $staff_only = array();
+
+        foreach ( $staff_fields as $field ) {
+            $name = $field['field_name'];
+            if ( ! isset( $post[ $name ] ) ) {
+                continue;
+            }
+            $raw = wp_unslash( $post[ $name ] );
+
+            if ( in_array( $name, $customer_visible, true ) ) {
+                $data[ $name ] = $raw;
+            } else {
+                $staff_only[ $name ] = $raw;
+            }
+        }
+
+        if ( empty( $data ) ) {
+            return new WP_Error( 'no_data', esc_html__( 'Please fill in the customer details.', 'computer-repair-shop' ) );
+        }
+
+        $result = $crm->create_or_update_customer( $data, 0, ! $lenient );
+        if ( is_wp_error( $result ) ) {
+            return $result;
+        }
+
+        foreach ( $staff_only as $name => $value ) {
+            update_user_meta( $result, $name, sanitize_textarea_field( $value ) );
+        }
+
+        return $result;
+    }
+
+    /**
+     * Update an existing customer from a request array.
+     *
+     * @param array $post        Usually $_POST.
+     * @param int   $customer_id Customer user ID.
+     * @return int|WP_Error User ID or error.
+     */
+    public function update_customer_from_request( $post, $customer_id, $lenient = false ) {
+        $customer_id = intval( $customer_id );
+        if ( ! $customer_id || ! get_user_by( 'id', $customer_id ) ) {
+            return new WP_Error( 'no_customer', esc_html__( 'Customer not found.', 'computer-repair-shop' ) );
+        }
+
+        $crm              = WCRB_CUSTOMERS_MANAGEMENT::getInstance();
+        $customer_fields  = $crm->return_expected_fields( 'customer' );
+        $customer_visible = wp_list_pluck( $customer_fields, 'field_name' );
+        $staff_fields     = $crm->return_expected_fields( 'staff' );
+
+        $data       = array();
+        $staff_only = array();
+
+        foreach ( $staff_fields as $field ) {
+            $name = $field['field_name'];
+            if ( ! isset( $post[ $name ] ) ) {
+                continue;
+            }
+            $raw = wp_unslash( $post[ $name ] );
+
+            if ( in_array( $name, $customer_visible, true ) ) {
+                $data[ $name ] = $raw;
+            } else {
+                $staff_only[ $name ] = $raw;
+            }
+        }
+
+        if ( empty( $data ) ) {
+            return new WP_Error( 'no_data', esc_html__( 'Nothing to update.', 'computer-repair-shop' ) );
+        }
+
+        $result = $crm->create_or_update_customer( $data, $customer_id, ! $lenient );
+        if ( is_wp_error( $result ) ) {
+            return $result;
+        }
+
+        foreach ( $staff_only as $name => $value ) {
+            update_user_meta( $customer_id, $name, sanitize_textarea_field( $value ) );
+        }
+
+        return $customer_id;
     }
 
     private function render_tab( $key, $customer_id ) {
@@ -938,7 +1158,7 @@ class WCRB_CUSTOMER_CRM {
 
             $label = function_exists( 'return_device_label' ) ? return_device_label( $device_post_id ) : get_the_title( $device_post_id );
             if ( '' === $label ) {
-                $label = esc_html__( 'Device', 'computer-repair-shop' );
+                $label = empty( get_option( 'wc_device_label' ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
             }
             $html .= esc_html( $label );
             if ( ! empty( $device_id ) ) {
@@ -1242,7 +1462,7 @@ class WCRB_CUSTOMER_CRM {
 
         $html  = '<div class="table-responsive"><table class="table table-hover table-striped align-middle mb-0">';
         $html .= '<thead class="table-light"><tr>';
-        $html .= '<th>' . esc_html__( 'Device', 'computer-repair-shop' ) . '</th>';
+        $html .= '<th>' . esc_html( empty( get_option( 'wc_device_label' ) ) ? __( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' ) ) . '</th>';
         $html .= '<th>' . esc_html__( 'Serial', 'computer-repair-shop' ) . '</th>';
         $html .= '<th>' . esc_html__( 'Pin/Password', 'computer-repair-shop' ) . '</th>';
         $html .= '</tr></thead><tbody>';
@@ -1313,7 +1533,7 @@ class WCRB_CUSTOMER_CRM {
         $html  = '<div class="table-responsive"><table class="table table-hover table-striped align-middle mb-0">';
         $html .= '<thead class="table-light"><tr>';
         $html .= '<th>' . esc_html__( 'Job #', 'computer-repair-shop' ) . '</th>';
-        $html .= '<th>' . esc_html__( 'Device', 'computer-repair-shop' ) . '</th>';
+        $html .= '<th>' . esc_html( empty( get_option( 'wc_device_label' ) ) ? __( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' ) ) . '</th>';
         $html .= '<th>' . esc_html__( 'Technician', 'computer-repair-shop' ) . '</th>';
         $html .= '<th>' . esc_html( wcrb_get_label( 'delivery_date', 'first' ) ) . '</th>';
         $html .= '<th>' . esc_html( wcrb_get_label( 'nextservice_date', 'first' ) ) . '</th>';
@@ -1329,9 +1549,10 @@ class WCRB_CUSTOMER_CRM {
             $found = true;
 
             $delivery        = get_post_meta( $job_id, '_delivery_date', true );
-            $technician_id   = get_post_meta( $job_id, '_technician', true );
-            $technician_user = $technician_id ? get_userdata( $technician_id ) : false;
-            $technician      = $technician_user ? $technician_user->display_name : __( 'Not assigned', 'computer-repair-shop' );
+            // _technician is an array of user IDs; let the shared helper resolve
+            // the names (passing the array to get_userdata() always failed).
+            $technician = WCRB_TIME_MANAGEMENT::getInstance()->return_technician_names( $job_id );
+            $technician = ( '' !== $technician ) ? $technician : __( 'Not assigned', 'computer-repair-shop' );
 
             $row_class = '';
             $days      = round( ( strtotime( $next_service ) - strtotime( $today ) ) / DAY_IN_SECONDS );

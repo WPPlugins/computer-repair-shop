@@ -537,7 +537,7 @@
                                                             if ( $is_customer ) {
                                                                 $_editlink = add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $_case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'customer_job' ), get_the_permalink( $_mainpage ) );
                                                             } else {
-                                                                $_editlink = admin_url('post.php?post=' . $job_id . '&action=edit');
+                                                                $_editlink = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $job_id ), get_the_permalink( $_mainpage ) );
                                                             }
                                                         ?>
                                                         <a href="<?php echo esc_url( $_editlink ); ?>" target="_blank" class="text-decoration-none">
@@ -784,7 +784,7 @@
                                                             if ( $is_customer ) {
                                                                 $_editlink = add_query_arg( array( 'addms_viewjob' => 'yes', 'wc_case_number' => $_case_number, 'screen' => 'print-screen', 'job_id' => $job_id, 'order_id' => $job_id, 'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ), 'rbtemplate' => 'customer_job' ), get_the_permalink( $_mainpage ) );
                                                             } else {
-                                                                $_editlink = admin_url('post.php?post=' . $job_id . '&action=edit');
+                                                                $_editlink = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $job_id ), get_the_permalink( $_mainpage ) );
                                                             }
                                                         ?>
                                                         <a href="<?php echo esc_url( $_editlink ); ?>" target="_blank" class="text-decoration-none text-truncate d-block" title="<?php echo esc_attr($device_name); ?>">
@@ -1266,7 +1266,14 @@
                         <div class="card-body">
                             <div class="d-grid gap-2">
                                 <?php
-                                    $_jobURL = ( $role == 'administrator' || $role == 'store_manager' || $role == 'technician' ) ? esc_url( admin_url('post-new.php?post_type=rep_jobs') ) : add_query_arg( array( 'screen' => 'book-my-device' ), get_the_permalink( $_mainpage ) );
+                                    /*
+                                     * Staff open the front-end editor with no job_id, which is the
+                                     * "new job" route (class-wcrb-job-editor.php). Customers keep the
+                                     * self-service booking screen.
+                                     */
+                                    $_jobURL = ( $role == 'administrator' || $role == 'store_manager' || $role == 'technician' )
+                                        ? add_query_arg( array( 'screen' => 'edit-job' ), get_the_permalink( $_mainpage ) )
+                                        : add_query_arg( array( 'screen' => 'book-my-device' ), get_the_permalink( $_mainpage ) );
                                 ?>
                                 <a class="btn btn-primary btn-sm" href="<?php echo esc_url( $_jobURL ); ?>" target="_blank">
                                     <i class="bi bi-plus-circle me-2"></i>
@@ -1277,11 +1284,11 @@
                                     <?php echo esc_html__( 'Schedule Appointment', 'computer-repair-shop' ); ?>
                                 </a>
                                 <?php if ( $role == 'administrator' || $role == 'store_manager' || $role == 'technician' ) : ?>
-                                <a class="btn btn-outline-success btn-sm" href="<?php echo esc_url( admin_url('post-new.php?post_type=rep_estimates') ); ?>" target="_blank">
+                                <a class="btn btn-outline-success btn-sm" href="<?php echo esc_url( add_query_arg( array( 'screen' => 'edit-estimate' ), get_the_permalink( $_mainpage ) ) ); ?>" target="_blank">
                                     <i class="bi bi-file-text me-2"></i>
                                     <?php echo esc_html__( 'Create Estimate', 'computer-repair-shop' ); ?>
                                 </a>
-                                <a class="btn btn-outline-info btn-sm" href="<?php echo esc_url( admin_url('admin.php?page=wc-computer-rep-reports') ); ?>" target="_blank">
+                                <a class="btn btn-outline-info btn-sm" href="<?php echo esc_url( add_query_arg( array( 'screen' => 'reports' ), get_the_permalink( $_mainpage ) ) ); ?>" target="_blank">
                                     <i class="bi bi-graph-up me-2"></i>
                                     <?php echo esc_html__( 'Generate Report', 'computer-repair-shop' ); ?>
                                 </a>

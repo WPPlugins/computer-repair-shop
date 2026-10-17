@@ -21,4 +21,22 @@
             echo wp_kses( $navigation_html, $allowedHTML );
         ?>
     </div>
+
+    <?php
+    /*
+     * Rail toggle, pinned to the bottom of the sidebar (`#sidebar` is a flex column and
+     * `.sidebar-nav` takes the free space) so the logo at the top stays unobstructed.
+     * Collapses the sidebar to an icon-only rail: class + label styles in style.css, the
+     * handler in js/wcrbscript.js. Hidden on the mobile off-canvas layout.
+     */
+    ?>
+    <div class="sidebar-footer p-2 border-top border-secondary d-flex justify-content-center">
+        <button type="button" class="btn btn-sm btn-outline-light wcrb-sidebar-toggle" id="wcrbSidebarToggle"
+                aria-controls="sidebar" aria-expanded="true"
+                data-label-hide="<?php esc_attr_e( 'Hide labels', 'computer-repair-shop' ); ?>"
+                data-label-show="<?php esc_attr_e( 'Show labels', 'computer-repair-shop' ); ?>"
+                title="<?php esc_attr_e( 'Hide labels', 'computer-repair-shop' ); ?>">
+            <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+        </button>
+    </div>
 </nav>

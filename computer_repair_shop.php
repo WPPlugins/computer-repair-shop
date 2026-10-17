@@ -1,9 +1,9 @@
-<?php
+﻿<?php
 /***
 	Plugin Name: CRM WordPress Plugin - RepairBuddy
 	Plugin URI: https://www.repairbuddycrm.com/
 	Description: WordPress CRM Plugin which helps you manage your jobs, parts, services and extras better client and jobs management system.
-	Version: 4.1231
+	Version: 4.1232
 	Author: Webful Creations
 	Author URI: https://www.webfulcreations.com/
 	License: GPLv2 or later.
@@ -14,7 +14,7 @@
 	Tested up to: 7.1.2
 	Requires PHP: 8.1
 
-	@package : 4.1231
+	@package : 4.1232
  */
 if ( ! defined( 'ABSPATH' ) ) { 
 	exit;
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! defined( 'DS' ) ) {
 	define( 'DS', '/' ); // Defining Directory seprator, not using php default Directory seprator to avoide problem in windows.
 }
-define( 'WC_CR_SHOP_VERSION', '4.1231' );
+define( 'WC_CR_SHOP_VERSION', '4.1232' );
 
 if ( ! function_exists( 'wc_language_plugin_init' ) ) :
 	/**
@@ -172,7 +172,7 @@ if ( ! function_exists( 'wc_cyber_sale_notice' ) ) :
         if ( ! wc_rs_license_state() && ! defined( 'REPAIRBUDDY_WHITELABEL' ) ) {
             ?>
             <div class="notice notice-success is-dismissible" style="border-left-color: #d62828;">
-                <h2>🎄 Cyber Sale — RepairBuddy WP Plugin Is Now 40% OFF! Limited-Time Offer 🎁</h2>
+                <h2>ðŸŽ„ Cyber Sale â€” RepairBuddy WP Plugin Is Now 40% OFF! Limited-Time Offer ðŸŽ</h2>
 
                 <p>
                     <a href="<?php echo esc_url( 'https://www.repairbuddycrm.com/pricing/?event=cyberweek' ); ?>" target="_blank" class="button button-primary">
@@ -181,11 +181,11 @@ if ( ! function_exists( 'wc_cyber_sale_notice' ) ) :
                 </p>
 
                 <p>
-                    🎅 Enjoy the holiday season with a special <strong>40% OFF</strong> on the RepairBuddy plugin!  
+                    ðŸŽ… Enjoy the holiday season with a special <strong>40% OFF</strong> on the RepairBuddy plugin!  
                     Use coupon code  
                     <strong style="color: #d62828; font-size: 15px;">HEYBUDDY</strong>  
-                    at checkout during our limited-time <strong>Cyber Sale</strong>. ❄️  
-                    <br><strong style="color:#d62828;">Hurry — this offer can end anytime!</strong>
+                    at checkout during our limited-time <strong>Cyber Sale</strong>. â„ï¸  
+                    <br><strong style="color:#d62828;">Hurry â€” this offer can end anytime!</strong>
                 </p>
             </div>
             <?php

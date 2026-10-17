@@ -339,8 +339,15 @@
 		$content .= '<a target="_blank" style="color:#FFF;margin-left:6px;" href="admin.php?page=wc_computer_repair_print&print_type=repair_label&order_id=' . esc_attr( $post->ID ) . '" class="button success button-primary button-large" id="printRepairLabel">'.esc_html__("Repair Label", "computer-repair-shop").'</a>';
 		$content .= '</div>';
 
+		// print_type=repair_order serves two documents; repair_order_type is pinned on
+		// each link so neither depends on the shop-wide "Repair Order Type" setting:
+		//   invoice_type -> the technician Work Order  /  pos_type -> the customer-signed Contract.
 		$content .= '<div class="two-equal-buttons">';
-		$content .= '<a target="_blank" href="admin.php?page=wc_computer_repair_print&print_type=repair_order&order_id=' . esc_attr( $post->ID ) . '" class="button button-primary button-large" id="printRepairOrder">'.esc_html__("Work Order", "computer-repair-shop").'</a>';
+		$content .= '<a target="_blank" href="admin.php?page=wc_computer_repair_print&print_type=repair_order&repair_order_type=invoice_type&order_id=' . esc_attr( $post->ID ) . '" class="button button-primary button-large" id="printWorkOrder">'.esc_html__("Print Work Order", "computer-repair-shop").'</a>';
+		$content .= '<a target="_blank" href="admin.php?page=wc_computer_repair_print&print_type=repair_order&repair_order_type=pos_type&order_id=' . esc_attr( $post->ID ) . '" class="button success button-primary button-large" style="color:#FFF;margin-left:6px;" id="printContract">'.esc_html__("Print Contract", "computer-repair-shop").'</a>';
+		$content .= "</div>";
+
+		$content .= '<div class="two-equal-buttons">';
 		$content .= '<a target="_blank" href="admin.php?page=wc_computer_repair_print&print_type=repair_ticket&order_id=' . esc_attr( $post->ID ) . '" class="button success button-primary button-large" style="color:#FFF;margin-left:6px;" id="printRepairOrder">' . esc_html__( 'Print Ticket', 'computer-repair-shop' ) . '</a>';
 		$content .= "</div>";
 

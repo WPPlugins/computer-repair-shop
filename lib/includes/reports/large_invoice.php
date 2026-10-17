@@ -18,6 +18,21 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
 
         $my_account_page = ( isset( $_GET['my_account'] ) && $_GET['my_account'] == 'yes' ) ? 'YES' : 'NO';
 
+        // "Print by <Device>" — device group key this invoice is limited to ('' = all).
+        $print_device = ( isset( $_GET['print_device'] ) ) ? sanitize_text_field( wp_unslash( $_GET['print_device'] ) ) : '';
+
+        /*
+         * Invoice layout override: `invoice_by_device=yes|no`, used by the
+         * "Print by <Device>" / "Print by Items" buttons so the layout can be
+         * switched for a single request WITHOUT touching the shop-wide
+         * wb_rb_invoice_type setting. Anything else (absent) follows that setting.
+         */
+        $invoice_layout  = ( isset( $_GET['invoice_by_device'] ) ) ? sanitize_text_field( wp_unslash( $_GET['invoice_by_device'] ) ) : '';
+        $force_by_items  = ( 'no' === $invoice_layout );
+        $force_by_device = ( 'yes' === $invoice_layout );
+
+        $by_device_mode = false; // resolved below, once the shop setting is known.
+
         $system_currency = return_wc_rb_currency_symbol();
         $wc_use_taxes    = get_option( 'wc_use_taxes' );
         //Let's do magic.
@@ -213,6 +228,21 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                 $content .= '<tr class="heading estimate">
                                 <td colspan="2">' . esc_html__( 'ESTIMATE', 'computer-repair-shop' ) . $label . '</td>
                             </tr>';
+
+                // The customer's rejection reason sits directly under the status
+                // so it is the first thing staff see on a rejected estimate.
+                if ( 'rejected' === $wc_order_status ) {
+                    $rejection_reason = get_post_meta( $order_id, '_wc_estimate_rejection_reason', true );
+
+                    if ( ! empty( $rejection_reason ) ) {
+                        $content .= '<tr class="details wcrb_estimate_rejection_reason">
+                                        <td colspan="2">
+                                            <strong>' . esc_html__( 'Rejection reason', 'computer-repair-shop' ) . ':</strong><br>
+                                            ' . nl2br( esc_html( $rejection_reason ) ) . '
+                                        </td>
+                                    </tr>';
+                    }
+                }
             }
 
             $wc_case_detail = get_post_meta( $order_id, '_case_detail', true );
@@ -298,12 +328,21 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
 
         if ( wc_rs_license_state() ) :
             $wb_rb_invoice_type = get_option( 'wb_rb_invoice_type' );
-            if ( $wb_rb_invoice_type == 'by_device' ) {
-                $content .= rb_return_order_items_by_device( $order_id );
-            } else {
-                $content .= rb_return_order_items( $order_id, $arguments_d );       
+
+            // Explicit button override wins; otherwise follow the shop setting.
+            if ( $force_by_items ) {
+                $by_device_mode = false;
+            } elseif ( $force_by_device || 'by_device' === $wb_rb_invoice_type ) {
+                $by_device_mode = true;
             }
-        else: 
+
+            if ( $by_device_mode ) {
+                // Grouped by device: the shop setting, or the "Print by <Device>" button.
+                $content .= rb_return_order_items_by_device( $order_id, $print_device );
+            } else {
+                $content .= rb_return_order_items( $order_id, $arguments_d );
+            }
+        else:
             $content .= wc_cr_new_purchase_link("");
         endif;
         
@@ -394,6 +433,76 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                 $_dllink = 'admin.php?page=wc_computer_repair_print&order_id=' . esc_attr( $order_id ) . '&dl_pdf=yes';
             }
             $content .= '<a href="'. esc_url( $_dllink ) .'" class="m-2 btn-sm hidden-print btn btn-primary button button-primary wcrb_ml-5" target="_blank">' . esc_html__( 'Download PDF', 'computer-repair-shop' ) . '</a>';
+
+            /*
+             * Invoice layout buttons.
+             *
+             * "Print by <Device>" re-renders THIS invoice grouped by device and
+             * "Print by Items" switches it back — both for this request only,
+             * independent of the shop-wide wb_rb_invoice_type setting. They are only
+             * offered when more than one device actually has items on the invoice
+             * (with a single device the two layouts are identical). The device label
+             * follows the saved wc_device_label option.
+             *
+             * In the by-device view a picker is added so one device can be isolated.
+             */
+            $wcrb_device_groups = wcrb_get_order_items_by_device( $order_id );
+
+            if ( count( $wcrb_device_groups ) > 1 ) {
+                $wcrb_device_label = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
+
+                // Build both layout URLs from the current request.
+                if ( isset( $_GET['screen'] ) && 'print-screen' === $_GET['screen'] ) {
+                    $wcrb_layout_base = get_the_permalink( get_option( 'wc_rb_my_account_page_id', 0 ) );
+                    $wcrb_layout_args = array(
+                        'screen'        => 'print-screen',
+                        'job_id'        => ( isset( $_GET['job_id'] ) ) ? sanitize_text_field( wp_unslash( $_GET['job_id'] ) ) : $order_id,
+                        'rbtemplate'    => 'print-invoice',
+                        'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ),
+                    );
+
+                    if ( isset( $_GET['wc_case_number'] ) ) {
+                        $wcrb_layout_args['wc_case_number'] = sanitize_text_field( wp_unslash( $_GET['wc_case_number'] ) );
+                    }
+                } else {
+                    $wcrb_layout_base = 'admin.php?page=wc_computer_repair_print&order_id=' . $order_id;
+                    $wcrb_layout_args = array();
+                }
+
+                $wcrb_by_device_url = add_query_arg( array_merge( $wcrb_layout_args, array( 'invoice_by_device' => 'yes' ) ), $wcrb_layout_base );
+                $wcrb_by_items_url  = add_query_arg( array_merge( $wcrb_layout_args, array( 'invoice_by_device' => 'no' ) ), $wcrb_layout_base );
+
+                if ( ! $by_device_mode ) {
+                    $content .= '<a href="' . esc_url( $wcrb_by_device_url ) . '" target="_blank" class="hidden-print button btn btn-primary m-2 btn-sm button-primary wcrb_ml-5">' . esc_html( sprintf( /* translators: %s: device label, e.g. "Model" */ __( 'Print by %s', 'computer-repair-shop' ), $wcrb_device_label ) ) . '</a>';
+                } else {
+                    $content .= '<a href="' . esc_url( $wcrb_by_items_url ) . '" target="_blank" class="hidden-print button btn btn-secondary m-2 btn-sm wcrb_ml-5">' . esc_html__( 'Print by Items', 'computer-repair-shop' ) . '</a>';
+                    $content .= '<form method="get" action="" class="hidden-print wcrb_print_by_device">';
+
+                    // Carry the current request through so only print_device changes.
+                    foreach ( $_GET as $wcrb_arg_key => $wcrb_arg_value ) {
+                        if ( 'print_device' === $wcrb_arg_key || ! is_scalar( $wcrb_arg_value ) ) {
+                            continue;
+                        }
+                        $content .= '<input type="hidden" name="' . esc_attr( sanitize_key( $wcrb_arg_key ) ) . '" value="' . esc_attr( sanitize_text_field( wp_unslash( $wcrb_arg_value ) ) ) . '" />';
+                    }
+
+                    $content .= '<label for="wcrb_print_device">' . esc_html( sprintf( /* translators: %s: device label, e.g. "Model" */ __( 'Print by %s', 'computer-repair-shop' ), $wcrb_device_label ) ) . '</label>';
+                    $content .= '<select name="print_device" id="wcrb_print_device">';
+
+                    foreach ( $wcrb_device_groups as $wcrb_group_key => $wcrb_group ) {
+                        $wcrb_group_name = ( empty( $wcrb_group['device_id'] ) ) ? esc_html__( 'Other', 'computer-repair-shop' ) : return_device_label( $wcrb_group['device_id'] );
+                        if ( ! empty( $wcrb_group['device_serial'] ) ) {
+                            $wcrb_group_name .= ' (' . $wcrb_group['device_serial'] . ')';
+                        }
+
+                        $content .= '<option value="' . esc_attr( $wcrb_group_key ) . '"' . selected( $print_device, $wcrb_group_key, false ) . '>' . esc_html( $wcrb_group_name ) . '</option>';
+                    }
+
+                    $content .= '</select>';
+                    $content .= '<button type="submit" class="btn btn-sm btn-primary button button-primary wcrb_ml-5">' . esc_html__( 'Print', 'computer-repair-shop' ) . '</button>';
+                    $content .= '</form>';
+                }
+            }
         } elseif ( ( isset( $post_type ) && $post_type == 'status_check' ) || $my_account_page == 'YES' ) {
             $dl_link = wcrb_download_pdf_link( $order_id );
            
@@ -405,24 +514,31 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
     }
 endif;
 
-if ( ! function_exists( 'rb_return_order_items_by_device' ) ) :
-function rb_return_order_items_by_device( $order_id ) {
+if ( ! function_exists( 'wcrb_get_order_items_by_device' ) ) :
+/**
+ * Group a job's order items by device.
+ *
+ * Single source of truth for the device grouping used by the invoice: the
+ * returned array is keyed by "<first item's device post id>[_<serial>]" (or
+ * "other"), and each entry holds device_id / device_serial plus the parts,
+ * products, services and extras that belong to that device.
+ *
+ * @param int $order_id Job / order post ID.
+ * @return array
+ */
+function wcrb_get_order_items_by_device( $order_id ) {
     global $wpdb;
 
     if ( empty( $order_id ) ) {
-        return;
+        return array();
     }
 
-    if ( ! wc_rs_license_state() ) :
-        return wc_cr_new_purchase_link("");
-    endif;
+    $computer_repair_items = $wpdb->prefix . 'wc_cr_order_items';
+    $select_items_query    = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d", $order_id );
+    $items_result          = $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
-    $computer_repair_items 		= $wpdb->prefix . 'wc_cr_order_items';
-    $select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d", $order_id);
-    $items_result = $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	
-	$_devices = $_parts = $_services = $_products = $_extras = array();
-    foreach( $items_result as $item ) {
+    $_devices = $_parts = $_services = $_products = $_extras = array();
+    foreach ( $items_result as $item ) {
         $order_item_id 	 = $item->order_item_id;
         $order_item_name = $item->order_item_name;
         $order_item_type = $item->order_item_type;
@@ -510,6 +626,34 @@ function rb_return_order_items_by_device( $order_id ) {
         }
     } // End for each creating array
 
+    return $_devices;
+}
+endif;
+
+if ( ! function_exists( 'rb_return_order_items_by_device' ) ) :
+/**
+ * Render the invoice items grouped by device.
+ *
+ * @param int    $order_id    Job / order post ID.
+ * @param string $only_device Optional device group key (see
+ *                            wcrb_get_order_items_by_device()) to limit the
+ *                            output to a single device — used by the
+ *                            "Print by <Device>" option on the invoice.
+ * @return string
+ */
+function rb_return_order_items_by_device( $order_id, $only_device = '' ) {
+    global $wpdb;
+
+    if ( empty( $order_id ) ) {
+        return;
+    }
+
+    if ( ! wc_rs_license_state() ) :
+        return wc_cr_new_purchase_link("");
+    endif;
+
+    $_devices = wcrb_get_order_items_by_device( $order_id );
+
     $wc_pin_code_show_inv = get_option( 'wc_pin_code_show_inv' );
     $wc_use_taxes         = get_option( 'wc_use_taxes' );
     $system_currency      = return_wc_rb_currency_symbol();
@@ -518,7 +662,14 @@ function rb_return_order_items_by_device( $order_id ) {
     $wc_device_label      = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 
     $content = '';
-    foreach( $_devices as $thedevice ) {
+    $single_device = ( '' !== $only_device );
+
+    foreach( $_devices as $device_key => $thedevice ) {
+        // "Print by <Device>" — only render the requested device.
+        if ( $single_device && $device_key !== $only_device ) {
+            continue;
+        }
+
         $deviceTax = $deviceTotal = 0;
 
         $thedeviceid = $thedevice['device_id'];
@@ -531,7 +682,9 @@ function rb_return_order_items_by_device( $order_id ) {
         $content .= '<table class="invoice-items">';
 
         if ( empty( $thedeviceserial ) ) : 
-            $content .= ( count( $_devices ) > 1 ) ? '<tr class="heading special_head device_head">
+            // Keep the device heading when printing a single device too, so the
+            // customer can see which device this invoice belongs to.
+            $content .= ( count( $_devices ) > 1 || $single_device ) ? '<tr class="heading special_head device_head">
                         <td>' . esc_html__( $deviceLabel ) . '</td>
                         <td class="emptyhead" colspan="' . esc_attr( $colspan ) . '">&nbsp;</td>
                         </tr>' : '';
@@ -981,8 +1134,6 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
         $wc_use_taxes    = get_option( 'wc_use_taxes' );
         //Let's do magic.
         $customer_id     = get_post_meta( $order_id, '_customer', true );
-        $user            = get_user_by( 'id', $customer_id );
-        $user_email      =  !empty( $user ) ? $user->user_email : '';
         
         $wc_device_label         = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
         $wc_device_id_imei_label = ( empty( get_option( 'wc_device_id_imei_label' ) ) ) ? esc_html__( 'ID/IMEI', 'computer-repair-shop' ) : get_option( 'wc_device_id_imei_label' );
@@ -1053,36 +1204,12 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
                 $content .= '</td>
                             <td>';
                                 $customerLabel      = get_post_meta( $order_id, "_customer_label", true );
+                                $customer_company   = get_user_meta( $customer_id, 'billing_company', true );
 
-                                $customer_phone  	= get_user_meta( $customer_id, 'billing_phone', true);
-                                $customer_address 	= get_user_meta( $customer_id, 'billing_address_1', true);
-                                $customer_city 		= get_user_meta( $customer_id, 'billing_city', true);
-                                $customer_zip		= get_user_meta( $customer_id, 'billing_postcode', true);
-                                $state		        = get_user_meta( $customer_id, 'billing_state', true);
-                                $country		    = get_user_meta( $customer_id, 'billing_country', true);
-                                $customer_company	= get_user_meta( $customer_id, 'billing_company', true);
-                                $billing_tax	    = get_user_meta( $customer_id, 'billing_tax', true);
-                                
+                                // Privacy: this is a technician work order, so only the customer name
+                                // and company are shown - no address, phone, email or tax ID.
                                 $content .= ( ! empty( $customer_company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' : </strong>' . esc_html( $customer_company ) . '<br>' : '';
-                                $content .= ( ! empty( $billing_tax ) ) ? '<strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' : </strong>' . esc_html( $billing_tax ) . '<br>' : '';
                                 $content .= ( ! empty( $customerLabel ) ) ? $customerLabel : '';
-
-
-                                if ( ! empty( $customer_zip ) || ! empty( $customer_city ) || ! empty( $customer_address ) ) {
-                                    $content .= "<br><strong>".esc_html__("Address", "computer-repair-shop")." :</strong> ";
-
-                                    $content .= ! empty( $customer_address ) ? esc_html( $customer_address ).", " : " ";
-                                    $content .= ! empty( $customer_city ) ? "<br>".esc_html( $customer_city ).", " : " ";
-                                    $content .= ! empty( $customer_zip ) ? esc_html( $customer_zip ).", " : " ";
-                                    $content .= ! empty( $state ) ? esc_html( $state ).", " : " ";
-                                    $content .= ! empty( $country ) ? esc_html( $country ) : " ";
-                                }
-                                if ( ! empty( $customer_phone )) {
-                                    $content .= "<br><strong>".esc_html__("Phone", "computer-repair-shop")." :</strong> ".esc_html( $customer_phone );	
-                                }
-                                if ( ! empty( $user_email ) ) {
-                                    $content .= "<br><strong>".esc_html__("Email", "computer-repair-shop")." :</strong> ".esc_html( $user_email );	
-                                }
                         $content .= '
                             </td>
                         </tr>
@@ -1220,8 +1347,8 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
 
         if ( wc_rs_license_state() ) :
             $wb_rb_invoice_type = get_option( 'wb_rb_invoice_type' );
-            $content .= wcrb_return_work_order_items( $order_id, $arguments_d );       
-        else: 
+            $content .= wcrb_return_work_order_items( $order_id, $arguments_d );
+        else:
             $content .= wc_cr_new_purchase_link("");
         endif;
         
@@ -1239,8 +1366,31 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
         $content .= "</p>";
 
         if ( isset( $post_type ) && $post_type == "print" && $my_account_page != 'YES' ){
+            // Only the Print button: the "Thermal Work Order" link was removed because
+            // that is a different document type (the customer-signed contract).
             $content .= '<button id="btnPrint" class="hidden-print button btn btn-primary button-primary wcrb_ml-5">' . esc_html__( 'Print', 'computer-repair-shop' ) . '</button>';
-            $content .= '<a href="' . esc_url( add_query_arg( 'repair_order_type', 'thermal' ) ) . '" class="hidden-print button button-primary">'.esc_html__("Thermal Work Order", "computer-repair-shop").'</a>';
+
+            // Download PDF — the work order has its own PDF render ($thetype 'work_order').
+            if ( isset( $_GET['screen'] ) && $_GET['screen'] == 'print-screen' ) {
+                $dl_args = array(
+                    'dl_pdf'            => 'yes',
+                    'screen'            => 'print-screen',
+                    'job_id'            => ( isset( $_GET['job_id'] ) ) ? sanitize_text_field( $_GET['job_id'] ) : $order_id,
+                    'rbtemplate'        => 'work-order',
+                    'repair_order_type' => 'invoice_type',
+                    'data-security'     => wp_create_nonce( 'wcrb_nonce_printscreen' ),
+                );
+
+                if ( isset( $_GET['wc_case_number'] ) ) {
+                    $dl_args['wc_case_number'] = sanitize_text_field( $_GET['wc_case_number'] );
+                }
+
+                $work_order_dl_url = add_query_arg( $dl_args, get_the_permalink( get_option( 'wc_rb_my_account_page_id', 0 ) ) );
+            } else {
+                $work_order_dl_url = 'admin.php?page=wc_computer_repair_print&print_type=repair_order&repair_order_type=invoice_type&order_id=' . $order_id . '&dl_pdf=yes';
+            }
+
+            $content .= '<a href="' . esc_url( $work_order_dl_url ) . '" class="hidden-print button btn btn-primary m-2 btn-sm button-primary wcrb_ml-5">' . esc_html__( 'Download PDF', 'computer-repair-shop' ) . '</a>';
         }
         $content .= '</div>';
         

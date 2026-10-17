@@ -51,6 +51,12 @@ class WCRB_REPAIR_TICKET {
 
         $content .= wc_rb_return_logo_url_with_img( 'company_logo' );
 		$content .= '<div class="wcrb_ticket_head">' . esc_html__( 'Repair Ticket', 'computer-repair-shop' ) . '</div>';
+
+		// Free installs: the ticket is never trimmed — this note is part of the document,
+		// so it prints on the ticket too (the request was to mention Pro, not to hide anything).
+		if ( function_exists( 'wc_rs_license_state' ) && ! wc_rs_license_state() ) {
+			$content .= '<div class="wcrb-print-pro-notice">' . wcrb_pro_required_notice() . '</div>';
+		}
 		
 		$jobs_manager = WCRB_JOBS_MANAGER::getInstance();
 		$job_data 	  = $jobs_manager->get_job_display_data( $order_id );

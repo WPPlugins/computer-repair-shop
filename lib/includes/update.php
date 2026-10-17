@@ -439,6 +439,7 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 			`signature_request_title` varchar(250) NOT NULL,
 			`status_notification` varchar(40) NOT NULL,
 			`status_status` varchar(20) NOT NULL,
+			`stage` varchar(50) NOT NULL DEFAULT "inprocess",
 			PRIMARY KEY (`status_id`)
 		) '.$charset_collate.';';	
 		dbDelta($sql);
@@ -559,6 +560,27 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_notification` varchar(40) NOT NULL AFTER `signature_request_title`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		}
 
+		//Job status table > Repair Flow stage
+		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'stage'" );
+
+		if ( empty( $row ) ){
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `stage` varchar(50) NOT NULL DEFAULT 'inprocess' AFTER `status_status`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+
+		/*
+		 * File the built-in statuses under their default Repair Flow stages.
+		 *
+		 * This must NOT be tied to the ALTER above: `dbDelta()` a few lines up already
+		 * adds any missing column, so by the time we get here `stage` exists and the
+		 * "did we just add it?" test is false on every existing install — which is how
+		 * every status ended up on the column default ('inprocess') on live sites.
+		 * wcrb_backfill_repair_flow_stages() is one-time-per-version and only touches
+		 * rows still sitting on that default.
+		 */
+		wcrb_backfill_repair_flow_stages();
+
 		//Payment table > Transaction ID
 		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
@@ -637,3 +659,57 @@ endif;
 if ( ! empty( $current_plugin_version ) && $current_plugin_version != WC_CR_SHOP_VERSION ) {
 	add_action( 'wp_loaded', 'wc_computer_repair_shop_update' );
 }
+
+/**
+ * File the built-in job statuses under their Repair Flow stage.
+ *
+ * Runs once per plugin version from `init`, so it also covers the paths that never
+ * reach the version-change migration above: a fresh activation (which sets
+ * `wc_cr_shop_version` itself) on a site whose `wc_cr_job_status` table already had
+ * rows, or an update where the `stage` column was added by dbDelta() rather than by
+ * the migration's own ALTER.
+ *
+ * Only rows still on the column default ('inprocess') whose slug has a *different*
+ * correct stage are touched, so a deliberate choice made in the admin is never
+ * overwritten.
+ *
+ * @since 4.1231
+ */
+if ( ! function_exists( 'wcrb_backfill_repair_flow_stages' ) ) :
+	function wcrb_backfill_repair_flow_stages() {
+		if ( get_option( 'wcrb_repair_flow_stage_backfill' ) === WC_CR_SHOP_VERSION ) {
+			return;
+		}
+
+		global $wpdb;
+
+		$table = $wpdb->prefix . 'wc_cr_job_status';
+
+		// Not installed yet — leave the flag unset so the next request tries again.
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) {
+			return;
+		}
+
+		$has_column = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+			WHERE `TABLE_NAME` = '".$table."' AND `COLUMN_NAME` = 'stage'" );
+
+		if ( empty( $has_column ) ) {
+			$wpdb->query( "ALTER TABLE `".$table."` ADD `stage` varchar(50) NOT NULL DEFAULT 'inprocess' AFTER `status_status`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+
+		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			"UPDATE `".$table."` SET `stage` = CASE
+				WHEN `status_slug` IN ( 'new', 'neworder', 'quote' ) THEN 'todo'
+				WHEN `status_slug` = 'ready_complete' THEN 'review'
+				WHEN `status_slug` IN ( 'delivered', 'shiped', 'shipped' ) THEN 'done'
+				WHEN `status_slug` = 'cancelled' THEN 'cancelled'
+				ELSE 'inprocess' END
+			WHERE `stage` = 'inprocess'
+			AND `status_slug` IN ( 'new', 'neworder', 'quote', 'ready_complete', 'delivered', 'shiped', 'shipped', 'cancelled' )"
+		);
+
+		update_option( 'wcrb_repair_flow_stage_backfill', WC_CR_SHOP_VERSION );
+	}
+	add_action( 'init', 'wcrb_backfill_repair_flow_stages', 20 );
+endif;

@@ -7,7 +7,20 @@
     }
 
     $expense_manager = WC_CR_EXPENSE_MANAGEMENT();
-    
+
+    /**
+     * Free version: the filter bar is a Pro feature, so filter values arriving through a
+     * URL (bookmark or shared link) are ignored — the query and the field values both
+     * behave as "no filters applied", and the Pro notice shown by the Filter button
+     * explains why. `expenses_page` is kept: paging is not a filter.
+     */
+    if ( ! wc_rs_license_state() ) {
+        foreach ( array( 'search', 'category_id', 'payment_status', 'start_date', 'end_date' ) as $wcrb_filter_key ) {
+            unset( $_GET[ $wcrb_filter_key ] );
+        }
+        unset( $wcrb_filter_key );
+    }
+
     // Get filters
     $search         = isset($_GET['search']) ? sanitize_text_field($_GET['search']) : '';
     $category_id    = isset($_GET['category_id']) ? intval($_GET['category_id']) : '';
@@ -152,12 +165,22 @@
                                    class="btn btn-outline-secondary">
                                     <i class="bi bi-arrow-clockwise"></i>
                                 </a>
+                                <?php if ( wc_rs_license_state() ) : ?>
                                 <button type="submit" class="btn btn-primary">
+                                <?php else : ?>
+                                <?php /* Free version: filtering is Pro — type="button" plus the notice below. */ ?>
+                                <button type="button" class="btn btn-primary wcrb-pro-gated">
+                                <?php endif; ?>
                                     <i class="bi bi-funnel"></i> <?php esc_html_e('Filter', 'computer-repair-shop'); ?>
                                 </button>
                             </div>
                         </div>
                     </div>
+                <?php if ( ! wc_rs_license_state() ) : ?>
+                <div class="wcrb-pro-notice" style="display:none;">
+                    <?php echo wcrb_pro_required_notice(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup, text escaped inside the helper. ?>
+                </div>
+                <?php endif; ?>
                 </form>
             </div>
         </div>
@@ -419,6 +442,9 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
+                    <?php if ( ! wc_rs_license_state() ) : ?>
+                        <?php echo wp_kses_post( wcrb_pro_required_notice() ); ?>
+                    <?php endif; ?>
                     <form id="addExpenseForm" data-async method="post">
                         <input type="hidden" name="action" value="wcrb_add_expense">
                         <input type="hidden" name="nonce" value="<?php echo wp_create_nonce('wcrb_expense_nonce'); ?>">
@@ -515,9 +541,11 @@
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                         <?php esc_html_e('Close', 'computer-repair-shop'); ?>
                     </button>
-                    <button type="button" class="btn btn-primary" id="submitExpenseForm">
-                        <?php esc_html_e('Add Expense', 'computer-repair-shop'); ?>
-                    </button>
+                    <?php if ( wc_rs_license_state() ) : ?>
+                        <button type="button" class="btn btn-primary" id="submitExpenseForm">
+                            <?php esc_html_e('Add Expense', 'computer-repair-shop'); ?>
+                        </button>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>

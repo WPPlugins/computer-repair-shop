@@ -733,6 +733,9 @@ Thank you,
 			case 'delivery':
 				$meta_key = '_wcrb_signature_delivery_signature_verification';
 				break;
+			case 'estimate_approval':
+				$meta_key = '_wcrb_signature_estimate_approval_verification';
+				break;
 			default:
 				// For custom signature types
 				$sanitized_label = sanitize_title($signature_label);
@@ -969,6 +972,38 @@ Thank you!';
 			}
 		}
 		
+		// 12b. Estimate approval signature: a signed "Estimate Approval" request
+		// approves the estimate and converts it to a repair job. Until this point
+		// the estimate stays pending (see WCRB_ESTIMATES::process_estimate_choice()).
+		$estimate_job_id     = 0;
+		$estimate_approve_msg = '';
+		if ( 'estimate_approval' === $signature_type && 'rep_estimates' === get_post_type( $order_id ) ) {
+			global $WCRB_ESTIMATES_OBJ;
+
+			$estimate_status = get_post_meta( $order_id, '_wc_estimate_status', true );
+
+			if ( ! empty( $WCRB_ESTIMATES_OBJ ) && empty( $estimate_status ) ) {
+				$estimate_case = get_post_meta( $order_id, '_case_number', true );
+				$estimate_approve_msg = $WCRB_ESTIMATES_OBJ->process_estimate_choice(
+					$order_id,
+					$estimate_case,
+					'approved',
+					array( 'signed' => true )
+				);
+
+				$estimate_job_id = (int) get_post_meta( $order_id, '_wc_estimate_ticket_id', true );
+
+				$_history_args[] = array(
+					"user_id"       => $user_id,
+					"job_id"        => $order_id,
+					"name"          => esc_html__( 'Estimate approved with signature', 'computer-repair-shop' ),
+					"type"          => 'public',
+					"field"         => '_wc_estimate_status',
+					"change_detail" => $estimate_approve_msg,
+				);
+			}
+		}
+
 		// 13. Record all history logs
 		if (isset($_history_args) && !empty($_history_args)) {
 			foreach ($_history_args as $args) {
@@ -980,16 +1015,30 @@ Thank you!';
 		// 14. Return success
 		$myaccountpage = get_option('wc_rb_my_account_page_id');
 		$myaccountpage = (!empty($myaccountpage)) ? get_the_permalink($myaccountpage) : home_url();
-		
+
 		$response['success'] = true;
 		$response['message'] = esc_html__("Signature saved and verified successfully", "computer-repair-shop");
-		$response['data'] = array(
-			'file_url' => $file_url,
-			'redirect' => add_query_arg(array(
-				'signature_success' => '1',
-				'order_id' => $order_id
-			), $myaccountpage)
-		);
+
+		if ( ! empty( $estimate_job_id ) ) {
+			// Signed estimate approval: land on the freshly created repair job.
+			$response['message'] = ! empty( $estimate_approve_msg )
+				? $estimate_approve_msg
+				: esc_html__( 'Thank you for approving the estimate. Your repair job has been created.', 'computer-repair-shop' );
+			$redirect_url = wc_rb_return_status_check_link( $estimate_job_id );
+			$redirect_url = ( ! empty( $redirect_url ) ) ? $redirect_url : $myaccountpage;
+			$response['data'] = array(
+				'file_url' => $file_url,
+				'redirect' => add_query_arg( array( 'signature_success' => '1' ), $redirect_url ),
+			);
+		} else {
+			$response['data'] = array(
+				'file_url' => $file_url,
+				'redirect' => add_query_arg(array(
+					'signature_success' => '1',
+					'order_id' => $order_id
+				), $myaccountpage)
+			);
+		}
 		
 		wp_send_json($response);
 		wp_die();
@@ -1073,6 +1122,9 @@ Thank you!';
 			case 'delivery':
 				$meta_key = '_wcrb_signature_delivery_signature_verification';
 				break;
+			case 'estimate_approval':
+				$meta_key = '_wcrb_signature_estimate_approval_verification';
+				break;
 			default:
 				$sanitized_label = sanitize_title($_signature_label);
 				$meta_key = '_wcrb_signature_' . $sanitized_label . '_verification';
@@ -1089,7 +1141,7 @@ Thank you!';
 				'screen' => 'signature_request',
 				'job_id' => $_job_id,
 				'case_number' => $job_case_number,
-				'signature_label' => urlencode($_signature_label),
+				'signature_label' => $_signature_label,
 				'signature_type' => $_signature_type,
 				'verification' => $existing_code,
 				'timestamp' => get_post_meta($_job_id, $meta_key . '_timestamp', true)
@@ -1115,7 +1167,7 @@ Thank you!';
 			'screen'        => 'signature_request',
 			'job_id'        => $_job_id,
 			'case_number'   => $job_case_number,
-			'signature_label' => urlencode($_signature_label),
+			'signature_label' => $_signature_label,
 			'signature_type' => $_signature_type,
 			'verification'  => $verification_code,
 			'timestamp'     => time() // Add timestamp for additional security
@@ -1157,6 +1209,9 @@ Thank you!';
 				break;
 			case 'delivery':
 				$meta_key = '_wcrb_signature_delivery_signature_verification';
+				break;
+			case 'estimate_approval':
+				$meta_key = '_wcrb_signature_estimate_approval_verification';
 				break;
 			default:
 				// Try to get the meta key from the URL parameters

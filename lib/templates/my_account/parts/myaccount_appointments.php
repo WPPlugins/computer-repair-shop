@@ -371,9 +371,11 @@
                 <?php esc_html_e('All Appointments', 'computer-repair-shop'); ?>
             </h5>
             <div class="d-flex gap-2">
+                <?php // Every "Add Appointment" trigger opens the same modal; its body shows the
+                      // form when licensed and the Pro notice when not (see the modal below). ?>
                 <button type="button" class="btn btn-outline-primary btn-sm" 
                         data-bs-toggle="modal" data-bs-target="#addAppointmentModal">
-                    <i class="bi bi-plus-circle me-1"></i>
+                    <i class="bi <?php echo wc_rs_license_state() ? 'bi-plus-circle' : 'bi-lock'; ?> me-1"></i>
                     <?php esc_html_e('Add Appointment', 'computer-repair-shop'); ?>
                 </button>
 
@@ -615,6 +617,9 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+            <?php if ( ! wc_rs_license_state() ) : ?>
+                <?php echo wp_kses_post( wcrb_pro_required_notice() ); ?>
+            <?php endif; ?>
                 <form id="addAppointmentForm" data-async method="post">
                     <input type="hidden" name="action" value="wcrb_add_appointment">
                     <input type="hidden" name="nonce" value="<?php echo wp_create_nonce('wcrb_appointment_nonce'); ?>">
@@ -746,9 +751,11 @@
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                     <?php esc_html_e('Close', 'computer-repair-shop'); ?>
                 </button>
-                <button type="button" class="btn btn-primary" id="submitAppointmentForm">
-                    <?php esc_html_e('Add Appointment', 'computer-repair-shop'); ?>
-                </button>
+                <?php if ( wc_rs_license_state() ) : ?>
+                    <button type="button" class="btn btn-primary" id="submitAppointmentForm">
+                        <?php esc_html_e('Add Appointment', 'computer-repair-shop'); ?>
+                    </button>
+                <?php endif; ?>
             </div>
         </div>
     </div>

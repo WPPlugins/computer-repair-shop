@@ -4,6 +4,21 @@
     $WCRB_DASHBOARD_JOBS = WCRB_DASHBOARD_JOBS::getInstance();
     $WCRB_DASHBOARD      = WCRB_MYACCOUNT_DASHBOARD::getInstance();
 
+    /**
+     * Free version: the filter bar is a Pro feature, so filter values smuggled in
+     * through a URL (bookmark or shared link) are ignored server-side too — both the
+     * query and the field values behave as "no filters applied", and the Pro notice
+     * shown by the Filter button explains why.
+     * `job_status` is deliberately NOT stripped: the stat cards above navigate with it
+     * and it is how the list is grouped. `jobs_page` stays too — paging is not a filter.
+     */
+    if ( ! wc_rs_license_state() ) {
+        foreach ( array( 'searchinput', 'wc_store', 'wc_payment_status', 'device_post_id', 'job_customer', 'wc_job_priority', 'job_technician' ) as $_wcrb_filter_key ) {
+            unset( $_GET[ $_wcrb_filter_key ] );
+        }
+        unset( $_wcrb_filter_key );
+    }
+
     $current_view = isset( $_GET['screen'] ) && $_GET['screen'] === 'jobs_card' ? 'card' : 'table';
     $_page         = isset( $_GET['screen'] ) && $_GET['screen'] === 'jobs_card' ? 'jobs_card' : 'jobs';
 
@@ -48,7 +63,7 @@
     <!-- Search and Filters -->
     <div class="card mb-4">
         <div class="card-body">
-            <form method="get" action="">
+            <form method="get" action="" class="wcrb-jobs-filter-form">
             <input type="hidden" name="screen" value="<?php echo esc_attr( $_page ); ?>" />
             <div class="row g-3">
                 <div class="col-md-2">
@@ -189,12 +204,30 @@
                         <a class="btn btn-outline-secondary" href="<?php echo esc_url( add_query_arg( 'screen', $_page, get_the_permalink( $_mainpage ) ) ); ?>" id="clearFilters">
                             <i class="bi bi-arrow-clockwise"></i>
                         </a>
+                        <?php if ( wc_rs_license_state() ) : ?>
                         <button class="btn btn-primary" id="applyFilters">
                             <i class="bi bi-funnel"></i> <?php echo esc_html__( 'Filter', 'computer-repair-shop' ); ?>
                         </button>
+                        <?php else : ?>
+                        <?php
+                        /**
+                         * Free version: filtering is a Pro feature. `type="button"` stops the form
+                         * from submitting on its own, and the click reveals the notice rendered
+                         * below the filter row (handler: wcrb_ajax.js → handleProGatedFilters()).
+                         */
+                        ?>
+                        <button class="btn btn-primary wcrb-pro-gated" type="button" id="applyFilters">
+                            <i class="bi bi-funnel"></i> <?php echo esc_html__( 'Filter', 'computer-repair-shop' ); ?>
+                        </button>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
+            <?php if ( ! wc_rs_license_state() ) : ?>
+            <div class="wcrb-pro-notice" style="display:none;">
+                <?php echo wcrb_pro_required_notice(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup from the helper, text escaped inside it. ?>
+            </div>
+            <?php endif; ?>
             </form>
         </div>
     </div>

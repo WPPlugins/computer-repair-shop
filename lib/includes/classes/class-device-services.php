@@ -381,6 +381,77 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 		return $_default_price;
 	}
 
+	/**
+	 * Effective active state of a service for a device.
+	 *
+	 * Precedence (most specific wins, independent of parents):
+	 *   device_status > brand_status (type+brand, then brand) > type_status > default active.
+	 * Mirrors the booking screen's wcrb_is_service_active().
+	 *
+	 * @param int $service_id Service post ID.
+	 * @param int $device_id  Device post ID.
+	 * @return bool
+	 */
+	function is_service_active_for_device( $service_id, $device_id ) {
+		$device_id = intval( $device_id );
+		if ( ! $device_id ) {
+			return true;
+		}
+
+		if ( function_exists( 'wcrb_is_service_active' ) ) {
+			return (bool) wcrb_is_service_active( $service_id, array(
+				'device_id'    => $device_id,
+				'device_type'  => $this->get_device_term_id_for_post( $device_id, 'device_type' ),
+				'device_brand' => $this->get_device_term_id_for_post( $device_id, 'device_brand' ),
+			) );
+		}
+
+		if ( ! method_exists( $this, 'get_device_term_id_for_post' ) ) {
+			return ( 'inactive' !== get_post_meta( $service_id, 'device_status_' . $device_id, true ) );
+		}
+
+		$device_status = get_post_meta( $service_id, 'device_status_' . $device_id, true );
+		if ( 'inactive' === $device_status ) {
+			return false;
+		}
+		if ( 'active' === $device_status ) {
+			return true;
+		}
+
+		$type_id  = $this->get_device_term_id_for_post( $device_id, 'device_type' );
+		$brand_id = $this->get_device_term_id_for_post( $device_id, 'device_brand' );
+
+		if ( $brand_id ) {
+			$brand_status = get_post_meta( $service_id, 'brand_status_' . intval( $type_id ) . '_' . $brand_id, true );
+			if ( 'inactive' === $brand_status ) {
+				return false;
+			}
+			if ( 'active' === $brand_status ) {
+				return true;
+			}
+
+			$brand_status = get_post_meta( $service_id, 'brand_status_' . $brand_id, true );
+			if ( 'inactive' === $brand_status ) {
+				return false;
+			}
+			if ( 'active' === $brand_status ) {
+				return true;
+			}
+		}
+
+		if ( $type_id ) {
+			$type_status = get_post_meta( $service_id, 'type_status_' . $type_id, true );
+			if ( 'inactive' === $type_status ) {
+				return false;
+			}
+			if ( 'active' === $type_status ) {
+				return true;
+			}
+		}
+
+		return true;
+	}
+
 	function wc_rb_update_the_prices() {
 		$message = '';
 		$success = 'NO';

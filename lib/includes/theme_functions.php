@@ -71,6 +71,10 @@
 				$form_type                = isset( $_POST["form_type"] ) ? sanitize_text_field( $_POST["form_type"] ) : '';
 				$status_name              = isset( $_POST["status_name"] ) ? sanitize_text_field( $_POST["status_name"] ) : '';
 				$status_slug              = isset( $_POST["status_slug"] ) ? sanitize_text_field( $_POST["status_slug"] ) : '';
+				$status_stage             = isset( $_POST["status_stage"] ) ? sanitize_key( $_POST["status_stage"] ) : 'inprocess';
+				if ( ! in_array( $status_stage, array_keys( wcrb_repair_flow_stages() ), true ) ) {
+					$status_stage = 'inprocess';
+				}
 				$status_description       = isset( $_POST["status_description"] ) ? sanitize_textarea_field( $_POST["status_description"] ) : '';
 				$invoice_label            = isset( $_POST["invoice_label"] ) ? sanitize_text_field( $_POST["invoice_label"] ) : '';
 				$status_status            = isset( $_POST["status_status"] ) ? sanitize_text_field( $_POST["status_status"] ) : 'active';
@@ -103,6 +107,7 @@
 						$data = array(
 							"status_name"              => $status_name,
 							"status_slug"              => $status_slug,
+							"stage"                    => $status_stage,
 							"status_description"       => $status_description,
 							"invoice_label"            => $invoice_label,
 							"status_email_message"     => $status_email_msg,
@@ -143,6 +148,57 @@
 			wp_die();
 		}
 		add_action( 'wp_ajax_wc_post_status', 'wc_post_status' );
+	endif;
+
+	/*
+	 * Repair Flow settings (stage labels, per-stage default status, Done prune days).
+	 */
+	if ( ! function_exists( 'wcrb_save_repair_flow_settings' ) ) :
+		function wcrb_save_repair_flow_settings() {
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_send_json( array( 'message' => esc_html__( 'Unauthorized', 'computer-repair-shop' ), 'success' => 'NO' ) );
+				wp_die();
+			}
+
+			if ( ! isset( $_POST['wcrb_repair_flow_nonce_field'] ) || ! wp_verify_nonce( $_POST['wcrb_repair_flow_nonce_field'], 'wcrb_repair_flow_nonce' ) ) {
+				wp_send_json( array( 'message' => esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ), 'success' => 'NO' ) );
+				wp_die();
+			}
+
+			$stage_keys = array_keys( wcrb_repair_flow_stages() );
+
+			// Stage labels.
+			$labels = array();
+			if ( isset( $_POST['wcrb_stage_label'] ) && is_array( $_POST['wcrb_stage_label'] ) ) {
+				foreach ( wp_unslash( $_POST['wcrb_stage_label'] ) as $key => $label ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+					$key = sanitize_key( $key );
+					if ( in_array( $key, $stage_keys, true ) ) {
+						$labels[ $key ] = sanitize_text_field( $label );
+					}
+				}
+			}
+			update_option( 'wcrb_repair_flow_stages', $labels );
+
+			// Default status per stage (used when a card is dropped into a column).
+			$defaults = array();
+			if ( isset( $_POST['wcrb_stage_default'] ) && is_array( $_POST['wcrb_stage_default'] ) ) {
+				foreach ( wp_unslash( $_POST['wcrb_stage_default'] ) as $key => $slug ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+					$key = sanitize_key( $key );
+					if ( in_array( $key, $stage_keys, true ) ) {
+						$defaults[ $key ] = sanitize_text_field( $slug );
+					}
+				}
+			}
+			update_option( 'wcrb_repair_flow_default_status', $defaults );
+
+			// Done column prune days (0 = never hide).
+			$done_days = isset( $_POST['wcrb_done_days'] ) ? (int) $_POST['wcrb_done_days'] : 10;
+			update_option( 'wcrb_repair_flow_done_days', max( 0, $done_days ) );
+
+			wp_send_json( array( 'message' => esc_html__( 'Repair Flow settings saved.', 'computer-repair-shop' ), 'success' => 'YES' ) );
+			wp_die();
+		}
+		add_action( 'wp_ajax_wcrb_save_repair_flow_settings', 'wcrb_save_repair_flow_settings' );
 	endif;
 
 	/*
@@ -1280,7 +1336,7 @@
 					$serial_number_v = ( ! empty( $serial_number ) ) ? ' (' . $serial_number . ')' : '';
 					$selected 		= ( $device_post_id_p == $selected_device_r ) ? ' selected' : '';
 					$selected 		= ( empty( $selected ) && $count == 1 ) ? ' selected' : $selected;
-					$select_option .= '<option '. $selected .' value="' . $device_post_id_p . '">' . return_device_label( $device_post_id_p ) . $serial_number_v . '</option>';
+					$select_option .= '<option '. $selected .' value="' . $device_post_id_p . '">' . return_device_label( $device_post_id ) . $serial_number_v . '</option>';
 
 				endforeach;
 			endif;
@@ -1313,6 +1369,10 @@
 
 	if ( ! function_exists( "wc_update_parts_row" ) ) {
 		function wc_update_parts_row() {
+			// Security (CWE-862): was callable by any logged-in user.
+			if ( ! wcrb_user_is_staff() ) {
+				wp_send_json( array( 'row' => '' ) );
+			}
 			
 			if ( ! isset( $_POST['product'] ) || empty( $_POST['product'] ) ) {
 				$values['row'] = esc_html__( 'No ID selected', 'computer-repair-shop' );
@@ -1511,6 +1571,10 @@
 
 	if(!function_exists("wc_update_services_row")) {
 		function wc_update_services_row() {
+			// Security (CWE-862): was callable by any logged-in user.
+			if ( ! wcrb_user_is_staff() ) {
+				wp_send_json( array( 'row' => '' ) );
+			}
 			global $WCRB_DEVICE_SERVICES;
 
 			if(!isset($_POST["service"]) || empty($_POST["service"])) {
@@ -1608,6 +1672,10 @@
 
 	if(!function_exists("wc_update_extra_row")) {
 		function wc_update_extra_row() {
+			// Security (CWE-862): was callable by any logged-in user.
+			if ( ! wcrb_user_is_staff() ) {
+				wp_send_json( array( 'row' => '' ) );
+			}
 			
 			if(!isset($_POST["extra"]) || empty($_POST["extra"])) {
 				$values['row'] = esc_html__('No ID selected', "computer-repair-shop");
@@ -2306,6 +2374,7 @@
 	 */
 	function wc_add_status_form() {
 		$status_name              = $status_slug = $status_description = $invoice_label = $status_status = $status_email_message = "";
+		$status_stage             = "inprocess";
 		$status_email_subject     = $status_email_footer = $status_sms_message = "";
 		$signature_request_title  = "";
 		$signature_request_status = "inactive";
@@ -2329,6 +2398,7 @@
 
 			$status_name              = $wc_status_row->status_name ?? '';
 			$status_slug              = $wc_status_row->status_slug ?? '';
+			$status_stage             = $wc_status_row->stage ?? 'inprocess';
 			$status_description       = $wc_status_row->status_description ?? '';
 			$invoice_label            = $wc_status_row->invoice_label ?? '';
 			$status_status            = $wc_status_row->status_status ?? 'active';
@@ -2404,6 +2474,19 @@
 								<option <?php echo esc_html( $theStatusAc ); ?> value="active"><?php echo esc_html__( "Active", "computer-repair-shop" ); ?></option>
 								<option <?php echo esc_html( $theStatusIn ); ?> value="inactive"><?php echo esc_html__( "Inactive", "computer-repair-shop" ); ?></option>
 							</select>
+						</label>
+					</div>
+
+					<div class="cell medium-6">
+						<label><?php echo esc_html__( "Repair Flow Stage", "computer-repair-shop" ); ?>
+							<select class="form-control" name="status_stage">
+								<?php foreach ( wcrb_repair_flow_stages() as $stage_key => $stage ) : ?>
+									<option value="<?php echo esc_attr( $stage_key ); ?>" <?php selected( $status_stage, $stage_key ); ?>><?php echo esc_html( $stage['label'] ); ?></option>
+								<?php endforeach; ?>
+							</select>
+							<span class="form-error">
+								<?php echo esc_html__( "Which Repair Flow column this status belongs to.", "computer-repair-shop" ); ?>
+							</span>
 						</label>
 					</div>
 
@@ -2974,6 +3057,59 @@
 		}
 	endif;
 
+	/**
+	 * Status options grouped by Repair Flow stage (<optgroup> per column).
+	 *
+	 * Mirrors wc_generate_status_options() (active statuses only) but keeps the
+	 * client's own status names and stage names, so the Job Editor dropdown
+	 * follows the shop's workflow.
+	 *
+	 * @param string $wc_selected_status Selected status slug.
+	 * @return string
+	 */
+	if ( ! function_exists( 'wcrb_generate_status_options_grouped' ) ) :
+		function wcrb_generate_status_options_grouped( $wc_selected_status = '' ) {
+			$selected = (string) $wc_selected_status;
+			$output   = '';
+			$printed  = array();
+
+			foreach ( wcrb_repair_flow_stages() as $stage_key => $stage ) {
+				$statuses = wcrb_stage_statuses( $stage_key );
+				if ( empty( $statuses ) ) {
+					continue;
+				}
+
+				$output .= '<optgroup label="' . esc_attr( $stage['label'] ) . '">';
+				foreach ( $statuses as $status ) {
+					$printed[ $status['slug'] ] = true;
+					$sel        = ( $status['slug'] === $selected ) ? ' selected="selected"' : '';
+					$output    .= '<option value="' . esc_attr( $status['slug'] ) . '"' . $sel . '>' . esc_html( $status['label'] ) . '</option>';
+				}
+				$output .= '</optgroup>';
+			}
+
+			// Safety net: any active status that did not belong to a known stage.
+			global $wpdb;
+			$table    = $wpdb->prefix . 'wc_cr_job_status';
+			$rows     = $wpdb->get_results( "SELECT status_slug, status_name FROM `{$table}` WHERE `status_status` = 'active' ORDER BY status_id ASC" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$leftover = '';
+
+			foreach ( (array) $rows as $row ) {
+				if ( isset( $printed[ $row->status_slug ] ) ) {
+					continue;
+				}
+				$sel       = ( $row->status_slug === $selected ) ? ' selected="selected"' : '';
+				$leftover .= '<option value="' . esc_attr( $row->status_slug ) . '"' . $sel . '>' . esc_html( $row->status_name ) . '</option>';
+			}
+
+			if ( '' !== $leftover ) {
+				$output .= '<optgroup label="' . esc_attr__( 'Other', 'computer-repair-shop' ) . '">' . $leftover . '</optgroup>';
+			}
+
+			return $output;
+		}
+	endif;
+
 	if ( ! function_exists( 'wcrb_admin_post_storage' ) ) :
 		function wcrb_admin_post_storage() {
 			global $wp_query,
@@ -3251,6 +3387,213 @@
 		}
 	endif;
 
+	/*
+	 * ---------------------------------------------------------------------
+	 * Repair Flow (stage) helpers
+	 *
+	 * Statuses are grouped into four fixed-but-renameable workflow stages
+	 * (To Do / In Process / In Review / Done) plus a special "cancelled" stage
+	 * that the board shows in its own lane.
+	 * ---------------------------------------------------------------------
+	 */
+
+	if ( ! function_exists( 'wcrb_repair_flow_stages' ) ) :
+		/**
+		 * Ordered Repair Flow stages (key => label).
+		 *
+		 * @return array<string,array{key:string,label:string}>
+		 */
+		function wcrb_repair_flow_stages() {
+			$labels = get_option( 'wcrb_repair_flow_stages', array() );
+			$labels = is_array( $labels ) ? $labels : array();
+
+			$defaults = array(
+				'todo'      => esc_html__( 'To Do', 'computer-repair-shop' ),
+				'inprocess' => esc_html__( 'In Process', 'computer-repair-shop' ),
+				'review'    => esc_html__( 'In Review', 'computer-repair-shop' ),
+				'done'      => esc_html__( 'Done', 'computer-repair-shop' ),
+				'cancelled' => esc_html__( 'Cancelled', 'computer-repair-shop' ),
+			);
+
+			$stages = array();
+			foreach ( $defaults as $key => $default_label ) {
+				$label = ( isset( $labels[ $key ] ) && '' !== trim( (string) $labels[ $key ] ) ) ? $labels[ $key ] : $default_label;
+				$stages[ $key ] = array(
+					'key'   => $key,
+					'label' => $label,
+				);
+			}
+
+			/**
+			 * Filter the Repair Flow stages.
+			 *
+			 * @param array $stages
+			 */
+			return apply_filters( 'wcrb_repair_flow_stages', $stages );
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_repair_flow_board_stages' ) ) :
+		/**
+		 * The four board columns (everything except the Cancelled lane).
+		 *
+		 * @return array<string,array{key:string,label:string}>
+		 */
+		function wcrb_repair_flow_board_stages() {
+			$stages = wcrb_repair_flow_stages();
+			unset( $stages['cancelled'] );
+			return $stages;
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_status_stage_map' ) ) :
+		/**
+		 * Map of status slug => stage key (single query, cached per request).
+		 *
+		 * @return array<string,string>
+		 */
+		function wcrb_status_stage_map() {
+			static $map = null;
+			if ( null !== $map ) {
+				return $map;
+			}
+
+			global $wpdb;
+			$table = $wpdb->prefix . 'wc_cr_job_status';
+			$rows  = $wpdb->get_results( "SELECT status_slug, stage FROM `{$table}`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+			$map = array();
+			foreach ( (array) $rows as $row ) {
+				$map[ $row->status_slug ] = ! empty( $row->stage ) ? $row->stage : 'inprocess';
+			}
+
+			return $map;
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_status_stage' ) ) :
+		/**
+		 * Stage key a status slug belongs to ('' when unknown).
+		 *
+		 * @param string $status_slug
+		 * @return string
+		 */
+		function wcrb_status_stage( $status_slug ) {
+			$map = wcrb_status_stage_map();
+			return isset( $map[ $status_slug ] ) ? $map[ $status_slug ] : '';
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_stage_statuses' ) ) :
+		/**
+		 * Active statuses filed under a stage, ordered by id.
+		 *
+		 * @param string $stage
+		 * @return array<int,array{id:string,slug:string,label:string}>
+		 */
+		function wcrb_stage_statuses( $stage ) {
+			global $wpdb;
+			$table = $wpdb->prefix . 'wc_cr_job_status';
+			$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT status_id, status_slug, status_name FROM `{$table}` WHERE `status_status` = 'active' AND `stage` = %s ORDER BY status_id ASC", $stage ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+			$out = array();
+			foreach ( (array) $rows as $row ) {
+				$out[] = array( 'id' => $row->status_id, 'slug' => $row->status_slug, 'label' => $row->status_name );
+			}
+			return $out;
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_stage_default_status' ) ) :
+		/**
+		 * Status slug to apply when a job is dropped into a stage.
+		 *
+		 * Uses the configured default when it is still active in that stage,
+		 * otherwise the first active status of the stage.
+		 *
+		 * @param string $stage
+		 * @return string
+		 */
+		function wcrb_stage_default_status( $stage ) {
+			$defaults = get_option( 'wcrb_repair_flow_default_status', array() );
+			$defaults = is_array( $defaults ) ? $defaults : array();
+
+			$statuses = wcrb_stage_statuses( $stage );
+
+			if ( ! empty( $defaults[ $stage ] ) ) {
+				foreach ( $statuses as $status ) {
+					if ( $status['slug'] === $defaults[ $stage ] ) {
+						return $status['slug'];
+					}
+				}
+			}
+
+			return ! empty( $statuses ) ? $statuses[0]['slug'] : '';
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_job_stage' ) ) :
+		/**
+		 * Stage key a job currently sits in (defaults to "todo").
+		 *
+		 * @param int $job_id
+		 * @return string
+		 */
+		function wcrb_job_stage( $job_id ) {
+			$status = get_post_meta( $job_id, '_wc_order_status', true );
+			if ( empty( $status ) ) {
+				$status = 'neworder';
+			}
+
+			$stage = wcrb_status_stage( $status );
+			return ( '' !== $stage ) ? $stage : 'todo';
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_job_stage_progress' ) ) :
+		/**
+		 * Resolve a job's progress through the four flow stages.
+		 *
+		 * @param int $job_id
+		 * @return array{stage:string,index:int,total:int,percent:int,cancelled:bool}
+		 */
+		function wcrb_job_stage_progress( $job_id ) {
+			$board  = array_keys( wcrb_repair_flow_board_stages() );
+			$total  = count( $board );
+			$stage  = wcrb_job_stage( $job_id );
+			$cancel = ( 'cancelled' === $stage );
+
+			if ( $cancel ) {
+				return array( 'stage' => $stage, 'index' => -1, 'total' => $total, 'percent' => 0, 'cancelled' => true );
+			}
+
+			$index = array_search( $stage, $board, true );
+			if ( false === $index ) {
+				$index = 0;
+			}
+
+			$percent = ( $total > 0 ) ? (int) round( ( ( $index + 1 ) / $total ) * 100 ) : 0;
+
+			return array( 'stage' => $stage, 'index' => $index, 'total' => $total, 'percent' => $percent, 'cancelled' => false );
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_repair_flow_done_days' ) ) :
+		/**
+		 * How many days a completed job stays on the board's Done column.
+		 * 0 (or empty) means never hide.
+		 *
+		 * @return int
+		 */
+		function wcrb_repair_flow_done_days() {
+			$days = get_option( 'wcrb_repair_flow_done_days', 10 );
+			if ( '' === $days || null === $days || false === $days ) {
+				return 10;
+			}
+			return max( 0, (int) $days );
+		}
+	endif;
+
 	/**
 	 * Function Returns Tax Rate
 	 * 
@@ -3490,12 +3833,14 @@
 			global $wpdb, $WCRB_EMAILS;
 
 			if ( empty( $job_id ) ) {
-				return;
+				return false;
 			}
 			$postType = get_post_type( $job_id ) ;
 
+			// Estimates use the estimate email template (and their own sender);
+			// this helper only builds the job-status email.
 			if ( $postType != 'rep_jobs' ) {
-				return;
+				return false;
 			}
 
 			$customer_id 		= get_post_meta( $job_id, "_customer", true );
@@ -3529,11 +3874,11 @@
 
 			//Respect the per-status notification setting for automatic notifications.
 			if ( ! $bypass_status_settings && in_array( $status_notification, array( 'disable_email', 'disable_email_sms' ), true ) ) {
-				return;
+				return false;
 			}
 
 			if ( empty( $customer_id ) ) {
-				return;
+				return false;
 			}
 
 			$user_info 		= get_userdata( $customer_id );
@@ -3541,8 +3886,7 @@
 			$user_email 	= $user_info->user_email;
 
 			if ( empty ( $user_email ) ) {
-				return;
-				exit;
+				return false;
 			}
 
 			$menu_name_p 	= get_option( 'menu_name_p' );
@@ -3607,12 +3951,14 @@
 			}
 
 			$_arguments = array( 'attach_pdf_invoice' => $job_id );
-			$WCRB_EMAILS->send_email( $to, $subject, $body, $_arguments );
+			$email_sent = $WCRB_EMAILS->send_email( $to, $subject, $body, $_arguments );
 
 			//Record Job History
 			$arguments = array(
 				'job_id'        => $job_id,
-				'name'          => esc_html__( 'Status update email sent to customer', 'computer-repair-shop' ),
+				'name'          => $email_sent
+					? esc_html__( 'Status update email sent to customer', 'computer-repair-shop' )
+					: esc_html__( 'Status update email could not be sent', 'computer-repair-shop' ),
 				'type'          => 'public',
 				'field'         => '_notification_update_email',
 				'change_detail' => sprintf(
@@ -3623,6 +3969,8 @@
 			
 			$wc_job_history_logs = WCRB_JOB_HISTORY_LOGS::getInstance();
 			$wc_job_history_logs->wc_record_job_history( $arguments );
+
+			return (bool) $email_sent;
 		} //wc_cr_send_customer_update_email
 	endif;
 
@@ -5481,8 +5829,12 @@
 				$extraFieldDescription 	= ( isset( $_POST['extraFieldDescription'] ) && ! empty( $_POST['extraFieldDescription'] ) ) ? sanitize_text_field( $_POST['extraFieldDescription'] ) : '';
 				$extraFieldVisibility 	= ( isset( $_POST['extraFieldVisibility'] ) && ! empty( $_POST['extraFieldVisibility'] ) ) ? sanitize_text_field( $_POST['extraFieldVisibility'] ) : 'private';
 
-				if ( empty( $post_id ) ) {
-					$values['message'] = esc_html__( 'Unknown job', 'computer-repair-shop' );	
+				if ( ! empty( $post_id ) && ! wcrb_user_can_edit_job_meta( $post_id ) ) {
+					$values['message'] = esc_html__( 'You do not have permission to edit this job.', 'computer-repair-shop' );
+					wp_send_json( $values );
+					wp_die();
+				} elseif ( empty( $post_id ) ) {
+					$values['message'] = esc_html__( 'Unknown job', 'computer-repair-shop' );
 				} elseif ( empty( $extraFieldLabel ) ) {
 					$values['message'] = esc_html__( 'Label is required', 'computer-repair-shop' );
 				} elseif ( empty( $extraFieldData ) && ! isset( $_POST['repairBuddAttachment_file'] ) ) {
@@ -5528,6 +5880,77 @@
 		add_action( 'wp_ajax_wc_add_extra_field_admin_side', 'wc_add_extra_field_admin_side' );
 	endif;
 
+	if ( ! function_exists( 'wcrb_user_is_staff' ) ) :
+		/**
+		 * Is the current user repair-shop staff?
+		 *
+		 * The meta-box AJAX handlers used to accept *any* logged-in user, so a Subscriber
+		 * could drive them (CWE-862, reported by Ali Hidayat).
+		 *
+		 * @return bool
+		 */
+		function wcrb_user_is_staff() {
+			$user = wp_get_current_user();
+
+			if ( empty( $user->ID ) ) {
+				return false;
+			}
+
+			if ( array_intersect( array( 'administrator', 'store_manager', 'technician' ), (array) $user->roles ) ) {
+				return true;
+			}
+
+			return ( user_can( $user, 'edit_posts' ) || user_can( $user, 'edit_others_posts' ) || user_can( $user, 'manage_options' ) );
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_user_can_edit_job_meta' ) ) :
+		/**
+		 * May the current user change meta on this particular job / estimate?
+		 *
+		 * @param int $post_id Job or estimate ID.
+		 * @return bool
+		 */
+		function wcrb_user_can_edit_job_meta( $post_id ) {
+			$post_id = (int) $post_id;
+			$post    = $post_id ? get_post( $post_id ) : null;
+
+			if ( ! $post || ! in_array( $post->post_type, array( 'rep_jobs', 'rep_estimates' ), true ) ) {
+				return false;
+			}
+
+			if ( ! is_user_logged_in() ) {
+				return false;
+			}
+
+			$user  = wp_get_current_user();
+			$roles = (array) $user->roles;
+
+			// Administrators (incl. super admins) and store managers: any job or estimate.
+			if ( array_intersect( array( 'administrator', 'store_manager' ), $roles ) || current_user_can( 'manage_options' ) ) {
+				return true;
+			}
+
+			// Technicians: only jobs where they are the assigned technician. This must not
+			// fall through to the capability checks below — the technician role carries
+			// edit_others_posts on this install, which would hand them every job.
+			if ( in_array( 'technician', $roles, true ) ) {
+				$assigned = get_post_meta( $post_id, '_technician', true );
+
+				if ( is_array( $assigned ) ) {
+					$ids = $assigned;
+				} else {
+					$ids = array_filter( array_map( 'trim', explode( ',', (string) $assigned ) ) );
+				}
+
+				return in_array( (int) $user->ID, array_map( 'intval', $ids ), true );
+			}
+
+			// Any other role that may edit this particular post.
+			return current_user_can( 'edit_post', $post_id );
+		}
+	endif;
+
 	if ( ! function_exists( 'wcrb_delete_job_est_extra_field' ) ) :
 		function wcrb_delete_job_est_extra_field() {
 			$values = array(
@@ -5538,13 +5961,31 @@
 			$values['message'] = esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
 			$values['success'] = 'NO';
 
+			/*
+			 * Security (CWE-862): this handler previously ran for any logged-in user with no
+			 * nonce and no capability/ownership check, so a Subscriber could delete attachments
+			 * or extra fields on someone else's job. Both checks are now required.
+			 */
+			$nonce_ok = ( isset( $_POST['wcrb_nonce_adrepairbuddy_field'] )
+				&& wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wcrb_nonce_adrepairbuddy_field'] ) ), 'wcrb_nonce_adrepairbuddy' ) );
+
+			if ( ! $nonce_ok ) {
+				wp_send_json( $values );
+			}
+
 			if ( isset( $_POST['post_id'] ) && isset( $_POST['array_index'] ) ) {
-				$post_id 	 = sanitize_text_field( $_POST['post_id'] );
+				$post_id 	 = (int) sanitize_text_field( $_POST['post_id'] );
 				$array_index = sanitize_text_field( $_POST['array_index'] );
 
-				if ( ! empty( $post_id ) && $array_index != '' ) {
-					$wc_job_extra_items = get_post_meta( $post_id, 'wc_job_extra_items', true );
-					$wc_job_extra_items = unserialize( $wc_job_extra_items );
+				if ( ! empty( $post_id ) && $array_index != '' && wcrb_user_can_edit_job_meta( $post_id ) ) {
+					// get_post_meta() already unserializes, but the plugin has stored both
+					// shapes historically — handle each, without allowing object injection.
+					$raw                = get_post_meta( $post_id, 'wc_job_extra_items', true );
+					$wc_job_extra_items = $raw;
+
+					if ( ! is_array( $wc_job_extra_items ) ) {
+						$wc_job_extra_items = ( is_string( $raw ) && '' !== $raw ) ? @unserialize( $raw, array( 'allowed_classes' => false ) ) : array();
+					}
 
 					if ( ! empty( $wc_job_extra_items ) && is_array( $wc_job_extra_items ) ) {
 						//Delete from array
@@ -6301,5 +6742,102 @@
 			}
 
 			return $content;
+		}
+	endif;
+
+if ( ! function_exists( 'wcrb_resolve_taxonomy_term' ) ) :
+	/**
+	 * Resolve a submitted taxonomy value to a term ID, creating the term when
+	 * it does not exist yet.
+	 *
+	 * The plugin registers device_brand, device_type, brand_type, part_type and
+	 * service_type as hierarchical, and wp_set_post_terms() refuses to create
+	 * terms for hierarchical taxonomies. This helper lets "type a new value"
+	 * flows (datalist inputs / fly forms) work by inserting the term first.
+	 *
+	 * @param string|int $value    Term ID, term name or slug.
+	 * @param string     $taxonomy Taxonomy slug.
+	 * @return int Term ID, or 0 when the value should be skipped (empty / "All").
+	 */
+	function wcrb_resolve_taxonomy_term( $value, $taxonomy ) {
+		$value = trim( (string) $value );
+
+		if ( '' === $value || 'All' === $value || ! taxonomy_exists( $taxonomy ) ) {
+			return 0;
+		}
+
+		// Existing term by ID.
+		if ( is_numeric( $value ) ) {
+			$by_id = term_exists( (int) $value, $taxonomy );
+			if ( $by_id ) {
+				return (int) ( is_array( $by_id ) ? $by_id['term_id'] : $by_id );
+			}
+		}
+
+		// Existing term by slug/name.
+		$existing = term_exists( $value, $taxonomy );
+		if ( $existing ) {
+			return (int) ( is_array( $existing ) ? $existing['term_id'] : $existing );
+		}
+
+		// Create the new term.
+		$new = wp_insert_term( $value, $taxonomy );
+		if ( is_wp_error( $new ) || empty( $new['term_id'] ) ) {
+			return 0;
+		}
+
+		return (int) $new['term_id'];
+	}
+endif;
+
+	/**
+	 * Built-in label printer presets.
+	 *
+	 * @Since 3.8
+	 * @package Computer Repair Shop
+	 */
+	if ( ! function_exists( 'wcrb_default_label_printers' ) ) :
+		function wcrb_default_label_printers() {
+			return array(
+				'argox'   => array( 'name' => __( 'Argox Printer', 'computer-repair-shop' ), 'width' => 3, 'height' => 2 ),
+				'zebra'   => array( 'name' => __( 'Zebra Printer', 'computer-repair-shop' ), 'width' => 3, 'height' => 2 ),
+				'brother' => array( 'name' => __( 'Brother Printer', 'computer-repair-shop' ), 'width' => 2.3, 'height' => 1.5 ),
+				'dymo'    => array( 'name' => __( 'DYMO Printer', 'computer-repair-shop' ), 'width' => 2.1, 'height' => 1.3 ),
+				'generic' => array( 'name' => __( 'Generic/Other Printer', 'computer-repair-shop' ), 'width' => 3, 'height' => 2 ),
+			);
+		}
+	endif;
+
+	/**
+	 * Shop-wide label printer list: the saved "Manage printers" entries over the
+	 * built-in presets. Returns an ordered array keyed by printer id.
+	 *
+	 * @Since 3.8
+	 * @package Computer Repair Shop
+	 */
+	if ( ! function_exists( 'wcrb_get_label_printers' ) ) :
+		function wcrb_get_label_printers() {
+			$defaults = wcrb_default_label_printers();
+			$saved    = get_option( 'wcrb_label_printers' );
+
+			if ( ! is_array( $saved ) || empty( $saved ) ) {
+				return $defaults;
+			}
+
+			$printers = array();
+			foreach ( $saved as $id => $data ) {
+				$id = sanitize_key( $id );
+				if ( '' === $id || ! is_array( $data ) || empty( $data['name'] ) ) {
+					continue;
+				}
+
+				$printers[ $id ] = array(
+					'name'   => sanitize_text_field( $data['name'] ),
+					'width'  => ( isset( $data['width'] ) && '' !== $data['width'] ) ? (float) $data['width'] : 3,
+					'height' => ( isset( $data['height'] ) && '' !== $data['height'] ) ? (float) $data['height'] : 2,
+				);
+			}
+
+			return empty( $printers ) ? $defaults : $printers;
 		}
 	endif;

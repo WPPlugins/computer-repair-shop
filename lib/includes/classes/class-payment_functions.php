@@ -1031,42 +1031,110 @@ Thank you again for your business!';
 			$_price    = ( empty( $_price->meta_value ) ) ? 0 : (float) $_price->meta_value;
 			$tax_rate  = ( empty( $_tax->meta_value ) ) ? 0 : (float) $_tax->meta_value;
 
-			// Calculate final price based on tax setting
-			$final_price = $_price;
-			if ($prices_inclu_exclu === 'exclusive' && $tax_rate > 0) {
-				$final_price = $_price * (1 + ($tax_rate/100));
+			/*
+			 * WooCommerce always stores line items NET of tax. Hand it the net price plus the
+			 * tax separately: the job's prices may already include tax, and grossing the
+			 * exclusive ones up made WC charge the tax a second time on every conversion.
+			 */
+			$net_price = (float) $_price;
+			$unit_tax  = 0.0;
+
+			if ( $tax_rate > 0 ) {
+				if ( 'inclusive' === $prices_inclu_exclu ) {
+					$net_price = $net_price / ( 1 + ( $tax_rate / 100 ) );
+				}
+
+				$unit_tax = $net_price * ( $tax_rate / 100 );
 			}
 
 			$this->wc_create_woocommerce_link_item_in_order(
-				$woo_order_id, 
-				$_item_name, 
-				$_qty, 
-				$final_price
+				$woo_order_id,
+				$_item_name,
+				$_qty,
+				$net_price,
+				$unit_tax,
+				$tax_rate
 			);
 		}
 	}
 
-	function wc_create_woocommerce_link_item_in_order( $order_id, $name, $qty, $price ) {
+	/**
+	 * Add one line item to a WooCommerce order.
+	 *
+	 * Prices must be NET of tax — that is what WooCommerce stores. `$unit_tax` is the tax per
+	 * unit: when a matching WooCommerce tax rate exists the item carries that tax, and when it
+	 * does not (taxes disabled, or a rate WooCommerce does not have) the item is filed under
+	 * the zero rate with the tax folded back into the price. Either way the order total equals
+	 * the job total and tax is never applied twice.
+	 *
+	 * @param int    $order_id WooCommerce order ID.
+	 * @param string $name     Line item name.
+	 * @param int    $qty      Quantity.
+	 * @param float  $price    NET unit price.
+	 * @param float  $unit_tax Tax per unit (0 when the line carries none).
+	 * @param float  $tax_rate Tax percentage, used to locate the matching WC rate.
+	 * @return void
+	 */
+	function wc_create_woocommerce_link_item_in_order( $order_id, $name, $qty, $price, $unit_tax = 0, $tax_rate = 0 ) {
 		if ( empty( $order_id ) || empty( $name ) ) return;
 
+		$qty  = ( empty( $qty ) ) ? 1 : $qty;
 		$item = new WC_Order_Item_Product();
 		$item->set_name( $name );
 		$item->set_quantity( $qty );
-		
-		// Set prices
-		$item->set_subtotal( $price * $qty );
-		$item->set_total( $price * $qty );
-		
-		// Disable taxes safely
-		$item->set_tax_class( '' ); // FIXED: Use default tax class
-		$item->set_props( array( 'tax_status' => 'none' ) );
-		$item->set_subtotal_tax( 0 );
-		$item->set_total_tax( 0 );
-		
-		// Add to order
-		$order = wc_get_order($order_id);
-		$order->add_item($item);
+
+		if ( $unit_tax > 0 ) {
+			$rate_id = $this->wc_rb_find_tax_rate_id( $tax_rate );
+
+			if ( $rate_id ) {
+				$item->set_subtotal( $price * $qty );
+				$item->set_total( $price * $qty );
+				$item->set_tax_class( '' ); // Standard class — that is where the matched rate lives.
+				$item->set_subtotal_tax( $unit_tax * $qty );
+				$item->set_total_tax( $unit_tax * $qty );
+				$item->set_taxes( array( 'total' => array( $rate_id => $unit_tax * $qty ) ) );
+			} else {
+				// No matching WooCommerce rate: keep the gross amount, filed under the zero
+				// rate, so nothing can be added on top of it.
+				$item->set_subtotal( ( $price + $unit_tax ) * $qty );
+				$item->set_total( ( $price + $unit_tax ) * $qty );
+				$item->set_tax_class( 'zero-rate' );
+				$item->set_subtotal_tax( 0 );
+				$item->set_total_tax( 0 );
+			}
+		} else {
+			$item->set_subtotal( $price * $qty );
+			$item->set_total( $price * $qty );
+			$item->set_tax_class( 'zero-rate' );
+			$item->set_subtotal_tax( 0 );
+			$item->set_total_tax( 0 );
+		}
+
+		$order = wc_get_order( $order_id );
+		$order->add_item( $item );
 		$order->save();
+	}
+
+	/**
+	 * Find the WooCommerce tax rate id whose percentage matches the job's tax value.
+	 *
+	 * @param float $percentage Tax percentage stored on the job item.
+	 * @return int Rate id, or 0 when there is no match.
+	 */
+	function wc_rb_find_tax_rate_id( $percentage ) {
+		$percentage = (float) $percentage;
+
+		if ( $percentage <= 0 || ! class_exists( 'WC_Tax' ) ) {
+			return 0;
+		}
+
+		foreach ( (array) WC_Tax::get_rates( '' ) as $rate_id => $rate ) {
+			if ( isset( $rate['rate'] ) && abs( (float) $rate['rate'] - $percentage ) < 0.001 ) {
+				return (int) $rate_id;
+			}
+		}
+
+		return 0;
 	}
 
 	function wc_create_wooCommerce_order_return_id( $job_id ) {

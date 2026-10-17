@@ -63,6 +63,70 @@ class WCRB_MYACCOUNT_DASHBOARD {
 
         add_action( 'wp_ajax_wcrb_get_chart_data', [$this, 'ajax_wcrb_get_chart_data'] );
         add_action( 'wp_ajax_nopriv_wcrb_get_chart_data', [$this, 'ajax_wcrb_get_chart_data'] );
+
+        // Remember the label printer each user picked (screen=print-screen).
+        add_action( 'wp_ajax_wcrb_save_label_settings', [ $this, 'ajax_save_label_settings' ] );
+
+        // The label printer is a standalone page and must NOT load the dashboard
+        // stylesheet: it hides every <body> child except .dashboard-wrapper with
+        // `display: none !important`, which blanked the label. Runs after the
+        // dashboard enqueues (priority 99999).
+        add_action( 'wp_enqueue_scripts', [ $this, 'dequeue_dashboard_styles_for_label' ], 100000 );
+    }
+
+    /**
+     * Drop the dashboard stylesheets on the standalone label printer page
+     * (screen=print-screen & rbtemplate=print_label). The label ships all of its
+     * own CSS inline, so none of the dashboard chrome styling is wanted — and the
+     * `body > *:not(.dashboard-wrapper) { display: none !important }` rule in it
+     * makes the label invisible.
+     */
+    public function dequeue_dashboard_styles_for_label() {
+        if ( ! isset( $_GET['screen'], $_GET['rbtemplate'] ) ) {
+            return;
+        }
+
+        if ( 'print-screen' !== sanitize_text_field( wp_unslash( $_GET['screen'] ) )
+            || 'print_label' !== sanitize_text_field( wp_unslash( $_GET['rbtemplate'] ) ) ) {
+            return;
+        }
+
+        wp_dequeue_style( 'wcrb-myaccount-styles' );
+        wp_dequeue_style( 'wcrb-dark-mode' );
+    }
+
+    /**
+     * Persist the label printer preferences of the current user.
+     *
+     * Stored in user meta so the same printer / copies come back on the next
+     * label visit, on any browser.
+     */
+    public function ajax_save_label_settings() {
+        if ( ! check_ajax_referer( 'wcrb_dashboard_nonce', 'nonce', false ) ) {
+            wp_send_json_error( array( 'message' => esc_html__( 'Invalid security token', 'computer-repair-shop' ) ) );
+        }
+
+        if ( ! is_user_logged_in() ) {
+            wp_send_json_error( array( 'message' => esc_html__( 'You must be logged in.', 'computer-repair-shop' ) ) );
+        }
+
+        $printers = wcrb_get_label_printers();
+
+        $printer = isset( $_POST['printer'] ) ? sanitize_key( wp_unslash( $_POST['printer'] ) ) : '';
+        if ( ! isset( $printers[ $printer ] ) ) {
+            $printer = (string) key( $printers );
+        }
+
+        $copies = isset( $_POST['copies'] ) ? max( 1, min( 50, intval( $_POST['copies'] ) ) ) : 1;
+
+        $settings = array(
+            'printer' => $printer,
+            'copies'  => $copies,
+        );
+
+        update_user_meta( get_current_user_id(), '_wcrb_label_settings', $settings );
+
+        wp_send_json_success( $settings );
     }
 
     public function load_combined_template( $template ) {
@@ -128,26 +192,47 @@ class WCRB_MYACCOUNT_DASHBOARD {
         'wcrb-bootstrap-js', 'chart-js', 'select2', 'wcrb-ajax-handler', 'wcrb-ajax',
         'wcrb-dashboard-charts', 'wcrb_timelog_script', 'wcrb-profile-edit', 'wcrb-customers-script', 'wcrb-customer-appointments',
         'fullcalendar-core', 'fullcalendar-locales', 'frontend-calendar',
-        'wcrb-expenses-script', 'wcrb-expense-categories-script', 'wcrb_ajax',
-        'rb_booking_system_js', 'intl-tel-input', 'wcrb-next-service-js',
+        'wcrb-expenses-script', 'wcrb-expense-categories-script', 'wcrb-payments-script', 'wcrb-report-view', 'wcrb_ajax',
+        'rb_booking_system_js', 'intl-tel-input', 'wcrb-next-service-js', 'wcrb-job-editor', 'wcrb-repair-flow',
         
         // Your Styles
         'wcrb-bootstrap-css', 'bootstrap-icons', 'wcrb-dark-mode', 
         'wcrb-myaccount-styles', 'checkstatus-style'
     ];
 
+    // On the Job / Estimate Editor screens we also keep WP core assets (TinyMCE,
+    // media) so the rich text editor works exactly like in wp-admin.
+    $keep_core_assets = ( isset( $_GET['screen'] ) && in_array( sanitize_text_field( $_GET['screen'] ), array( 'edit-job', 'edit-estimate' ), true ) );
+
+    if ( $keep_core_assets ) {
+        // Handles that may be inline-only (no wp-includes src) but are required
+        // by the editor / media UI.
+        $allowed_handles = array_merge( $allowed_handles, array(
+            'editor-buttons', 'media-views', 'imgareaselect', 'wp-jquery-ui-dialog',
+            'mediaelement', 'wp-mediaelement', 'buttons', 'wp-color-picker',
+        ) );
+    }
+
     // Wipe Scripts
     foreach ( $wp_scripts->queue as $handle ) {
-        if ( ! in_array( $handle, $allowed_handles ) ) {
-            wp_dequeue_script( $handle );
+        if ( in_array( $handle, $allowed_handles ) ) {
+            continue;
         }
+        if ( $keep_core_assets && $this->is_core_asset( $wp_scripts, $handle ) ) {
+            continue;
+        }
+        wp_dequeue_script( $handle );
     }
 
     // Wipe Styles
     foreach ( $wp_styles->queue as $handle ) {
-        if ( ! in_array( $handle, $allowed_handles ) ) {
-            wp_dequeue_style( $handle );
+        if ( in_array( $handle, $allowed_handles ) ) {
+            continue;
         }
+        if ( $keep_core_assets && $this->is_core_asset( $wp_styles, $handle ) ) {
+            continue;
+        }
+        wp_dequeue_style( $handle );
     }
 
     // KILL HARDCODED INJECTIONS
@@ -159,6 +244,26 @@ class WCRB_MYACCOUNT_DASHBOARD {
     // If The7 is still injecting things:
     remove_action( 'wp_footer', 'the7_render_footer_logic', 10 ); // Hypothetical name, adjust if known
 }
+
+    /**
+     * Whether a queued handle points at a WordPress core asset under wp-includes.
+     *
+     * @param WP_Dependencies $registry Scripts or styles registry.
+     * @param string          $handle   Handle to inspect.
+     * @return bool
+     */
+    protected function is_core_asset( $registry, $handle ) {
+        if ( empty( $registry->registered[ $handle ] ) ) {
+            return false;
+        }
+
+        $src = $registry->registered[ $handle ]->src;
+        if ( empty( $src ) || ! is_string( $src ) ) {
+            return false;
+        }
+
+        return ( strpos( $src, '/wp-includes/' ) !== false );
+    }
 
 
     public function clean_and_enqueue_dashboard_assets() {
@@ -235,8 +340,10 @@ class WCRB_MYACCOUNT_DASHBOARD {
         wp_localize_script( 'wcrb-ajax-handler', 'wcrb_ajax', $ajax_data );
 
         // ====== Also register it as 'wcrb-ajax' for other scripts that depend on it ======
-        wp_register_script( 'wcrb-ajax', MYACCOUNT_FOLDER_URL . '/js/wcrb_ajax.js', ['jquery', 'wcrb-bootstrap-js'], WC_CR_SHOP_VERSION, true );
-        wp_localize_script( 'wcrb-ajax', 'wcrb_ajax', $ajax_data );
+        // This is an alias with NO source: wcrb_ajax.js is already loaded above as
+        // 'wcrb-ajax-handler'. Giving it a real src would include the file twice and
+        // double-bind its handlers (e.g. duplicate "Take Payment" entries).
+        wp_register_script( 'wcrb-ajax', false, array( 'jquery', 'wcrb-bootstrap-js', 'wcrb-ajax-handler' ), WC_CR_SHOP_VERSION, true );
 
         // ====== Load chart script SECOND ======
         wp_enqueue_script( 'wcrb-dashboard-charts', MYACCOUNT_FOLDER_URL . '/js/wcrbscript.js', ['jquery', 'wcrb-bootstrap-js', 'chart-js', 'wcrb-ajax-handler'], WC_CR_SHOP_VERSION, true );
@@ -335,7 +442,10 @@ class WCRB_MYACCOUNT_DASHBOARD {
         wp_enqueue_style( 'wcrb-bootstrap-css', MYACCOUNT_FOLDER_URL . '/css/bootstrap.min.css', [], '5.3.2', 'all' );
         wp_enqueue_style( 'bootstrap-icons',       MYACCOUNT_FOLDER_URL . '/css/bootstrap-icons.min.css', [], '1.13.1', 'all' );
         wp_enqueue_style( 'wcrb-dark-mode',        MYACCOUNT_FOLDER_URL . '/css/dark-mode.css', [], WC_CR_SHOP_VERSION, 'all' );
-        wp_enqueue_style( 'wcrb-myaccount-styles', MYACCOUNT_FOLDER_URL . '/css/style.css', [], WC_CR_SHOP_VERSION, 'all' );
+        $dashboard_stylesheet       = MYACCOUNT_TEMP_DIR . 'css' . DS . 'style.css';
+        $dashboard_style_version    = filemtime( $dashboard_stylesheet );
+        $dashboard_style_version    = false !== $dashboard_style_version ? $dashboard_style_version : WC_CR_SHOP_VERSION;
+        wp_enqueue_style( 'wcrb-myaccount-styles', MYACCOUNT_FOLDER_URL . '/css/style.css', [], $dashboard_style_version, 'all' );
         wp_enqueue_style( 'select2',               WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/css/select2.min.css', [], '4.0.13', 'all' );
         wp_register_style( 'checkstatus-style',     MYACCOUNT_FOLDER_URL . '/css/statuscheck.css', [], WC_CR_SHOP_VERSION, 'all' );
 
@@ -369,6 +479,33 @@ class WCRB_MYACCOUNT_DASHBOARD {
                     'loading' => __('Loading...', 'computer-repair-shop')
                 )
             ));
+        }
+
+        // Conditionally enqueue the Reports screen stylesheet: it carries the
+        // report-relevant CSS from the backend (assets/admin/css/style.css) and the
+        // print screens, scoped to .wcrb-report-view, plus the A4 sheet rules.
+        if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'reports'
+             && array_intersect( (array) wp_get_current_user()->roles, array( 'administrator', 'store_manager' ) ) ) {
+
+            $wcrb_report_css_version = filemtime( MYACCOUNT_TEMP_DIR . 'css' . DS . 'report-view.css' );
+            $wcrb_report_css_version = false !== $wcrb_report_css_version ? $wcrb_report_css_version : WC_CR_SHOP_VERSION;
+
+            wp_enqueue_style( 'wcrb-report-view', MYACCOUNT_FOLDER_URL . '/css/report-view.css', array(), $wcrb_report_css_version, 'all' );
+        }
+
+        // Conditionally enqueue the Payments screen script (validity toggle).
+        if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'payments'
+             && array_intersect( (array) wp_get_current_user()->roles, array( 'administrator', 'store_manager' ) ) ) {
+
+            wp_enqueue_script( 'wcrb-payments-script', MYACCOUNT_FOLDER_URL . '/js/payments.js', ['jquery', 'wcrb-bootstrap-js', 'wcrb-ajax'], WC_CR_SHOP_VERSION, true );
+
+            wp_localize_script( 'wcrb-payments-script', 'payments_data', array(
+                'ajax_url' => admin_url( 'admin-ajax.php' ),
+                'i18n'     => array(
+                    'saving' => __( 'Saving…', 'computer-repair-shop' ),
+                    'error'  => __( 'An error occurred', 'computer-repair-shop' ),
+                ),
+            ) );
         }
 
         // Conditionally enqueue Customers CRM script
@@ -406,6 +543,97 @@ class WCRB_MYACCOUNT_DASHBOARD {
                     'no_slots'    => __( 'No time slots available', 'computer-repair-shop' ),
                     'sending'     => __( 'Sending…', 'computer-repair-shop' ),
                     'error'       => __( 'An error occurred. Please try again.', 'computer-repair-shop' ),
+                ),
+            ) );
+        }
+
+        // Conditionally enqueue the editor (front-end edit-job AND edit-estimate
+        // screens — the same class/JS serves both; without this the estimate route
+        // had no tab switching, no editor placement, no AJAX: no items on the
+        // Overview, no notes, no totals, no convert/email wiring).
+        $wcrb_editor_screen = isset( $_GET['screen'] ) ? sanitize_text_field( $_GET['screen'] ) : '';
+
+        if ( in_array( $wcrb_editor_screen, array( 'edit-job', 'edit-estimate' ), true )
+             && array_intersect( (array) wp_get_current_user()->roles, array( 'administrator', 'store_manager', 'technician' ) ) ) {
+
+            // Rich text + media support for the Details tab.
+            wp_enqueue_editor();
+            wp_enqueue_media();
+
+            wp_enqueue_script( 'wcrb-job-editor', MYACCOUNT_FOLDER_URL . '/js/edit-job.js', array( 'jquery', 'wcrb-bootstrap-js', 'wcrb-ajax' ), WC_CR_SHOP_VERSION, true );
+
+            $wcrb_job_id      = isset( $_GET['job_id'] ) ? intval( $_GET['job_id'] ) : 0;
+            $wcrb_job_devices = array();
+            $wcrb_device_data = $wcrb_job_id ? get_post_meta( $wcrb_job_id, '_wc_device_data', true ) : array();
+            if ( is_array( $wcrb_device_data ) ) {
+                foreach ( $wcrb_device_data as $wcrb_device ) {
+                    $wcrb_pid = isset( $wcrb_device['device_post_id'] ) ? $wcrb_device['device_post_id'] : '';
+                    if ( empty( $wcrb_pid ) ) {
+                        continue;
+                    }
+                    $wcrb_serial = isset( $wcrb_device['device_id'] ) ? $wcrb_device['device_id'] : '';
+                    $wcrb_label  = function_exists( 'return_device_label' ) ? return_device_label( $wcrb_pid ) : get_the_title( $wcrb_pid );
+                    $wcrb_value  = ( $wcrb_serial !== '' ) ? $wcrb_pid . '_' . $wcrb_serial : $wcrb_pid;
+                    $wcrb_text   = $wcrb_label . ( $wcrb_serial !== '' ? ' (' . $wcrb_serial . ')' : '' );
+                    $wcrb_job_devices[] = array( 'value' => $wcrb_value, 'text' => $wcrb_text );
+                }
+            }
+
+            wp_localize_script( 'wcrb-job-editor', 'wcrbJobEditor', array(
+                'ajax_url'    => admin_url( 'admin-ajax.php' ),
+                // Free installs: the editor hides/disables its Pro-only controls and
+                // edit-job.js uses this flag to ignore hand-made clicks/submits.
+                'pro'         => ( function_exists( 'wc_rs_license_state' ) && wc_rs_license_state() ),
+                'notes_nonce' => wp_create_nonce( 'wcrb_job_notes_nonce' ),
+                'extra_nonce' => wp_create_nonce( 'wcrb_job_extra_nonce' ),
+                'history_nonce' => wp_create_nonce( 'wcrb_job_history_nonce' ),
+                'appt_nonce'    => wp_create_nonce( 'wcrb_job_editor_appt_nonce' ),
+                'appt_slots_nonce' => wp_create_nonce( 'wcrb_appointment_nonce' ),
+                'expense_nonce' => wp_create_nonce( 'wcrb_expense_nonce' ),
+                'expense_refresh_nonce' => wp_create_nonce( 'wcrb_job_editor_expense_nonce' ),
+                'review_nonce'  => wp_create_nonce( 'request_review_security' ),
+                'feedback_refresh_nonce' => wp_create_nonce( 'wcrb_job_editor_feedback_nonce' ),
+                'customer_nonce' => wp_create_nonce( 'wcrb_job_editor_customer_nonce' ),
+                'device_nonce' => wp_create_nonce( 'wcrb_job_editor_device_nonce' ),
+                'recent_nonce' => wp_create_nonce( 'wcrb_job_editor_recent_nonce' ),
+                'payments_nonce' => wp_create_nonce( 'wcrb_job_editor_payments_nonce' ),
+                'totals_nonce' => wp_create_nonce( 'wcrb_job_editor_totals_nonce' ),
+                'history_refresh_nonce' => wp_create_nonce( 'wcrb_job_editor_history_nonce' ),
+                'technician_nonce' => wp_create_nonce( 'wcrb_job_editor_technician_nonce' ),
+                'device_label' => ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' ),
+                'job_devices' => $wcrb_job_devices,
+                'i18n'        => array(
+                    'saving'     => __( 'Saving…', 'computer-repair-shop' ),
+                    'note_added' => __( 'Note added.', 'computer-repair-shop' ),
+                    'error'      => __( 'An error occurred. Please try again.', 'computer-repair-shop' ),
+                    'select_device' => __( 'Select a device first.', 'computer-repair-shop' ),
+                    'eval_unavailable' => __( 'Evaluation is unavailable.', 'computer-repair-shop' ),
+                    'dropzone_label'     => __( 'Please type a label before dropping files.', 'computer-repair-shop' ),
+                    'dropzone_uploading' => __( 'Uploading…', 'computer-repair-shop' ),
+                    'dropzone_saving'    => __( 'Saving…', 'computer-repair-shop' ),
+                    'dropzone_attached'  => __( 'file(s) attached.', 'computer-repair-shop' ),
+                    'dropzone_failed'    => __( 'Upload failed. Please try again.', 'computer-repair-shop' ),
+                ),
+            ) );
+        }
+
+        // Conditionally enqueue the Repair Flow board (front-end staff screen).
+        if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'repair-flow'
+             && array_intersect( (array) wp_get_current_user()->roles, array( 'administrator', 'store_manager', 'technician' ) ) ) {
+
+            wp_enqueue_script( 'wcrb-repair-flow', MYACCOUNT_FOLDER_URL . '/js/repair-flow.js', array( 'jquery', 'wcrb-bootstrap-js', 'wcrb-ajax' ), WC_CR_SHOP_VERSION, true );
+
+            wp_localize_script( 'wcrb-repair-flow', 'wcrbFlow', array(
+                'ajax_url' => admin_url( 'admin-ajax.php' ),
+                'nonce'    => wp_create_nonce( 'wcrb_nonce_adrepairbuddy' ),
+                'i18n'     => array(
+                    'moving' => __( 'Moving…', 'computer-repair-shop' ),
+                    'moved'  => __( 'Job moved.', 'computer-repair-shop' ),
+                    'error'  => __( 'Could not move the job. Please try again.', 'computer-repair-shop' ),
+                    'choose' => __( 'Which status should this job have in this column?', 'computer-repair-shop' ),
+                    'pro_required' => __( 'You need the Pro version for this handling.', 'computer-repair-shop' ),
+                    'saving' => __( 'Saving…', 'computer-repair-shop' ),
+                    'save_error' => __( 'Could not save the settings.', 'computer-repair-shop' ),
                 ),
             ) );
         }
@@ -1872,7 +2100,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
                     $output .= '<a href="' . esc_url($item['url']) . '" class="wcrb-nav-link nav-link d-flex justify-content-between align-items-center ' . $parent_class . '" data-bs-toggle="collapse" data-bs-target="#wcrb-submenu-' . esc_attr($item['id']) . '" ' . (isset($item['target']) ? ' target="' . esc_attr($item['target']) . '"' : '') . '>';
                     $output .= '<span>';
                     $output .= '<i class="' . esc_attr($item['icon']) . ' me-2"></i>';
-                    $output .= '<span>' . esc_html($item['title']) . '</span>';
+                    $output .= '<span class="wcrb-nav-label">' . esc_html($item['title']) . '</span>';
                     $output .= '</span>';
                     // Add chevron icon for expand/collapse
                     $chevron_class = $item_is_active ? 'bi bi-chevron-down' : 'bi bi-chevron-right';
@@ -1891,7 +2119,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
                             $output .= '<li class="wcrb-nav-item nav-item">';
                             $output .= '<a href="' . esc_url($child['url']) . '" class="wcrb-nav-link nav-link ' . $child_is_active . '" ' . (isset($child['target']) ? ' target="' . esc_attr($child['target']) . '"' : '') . '>';
                             $output .= '<i class="' . esc_attr($child['icon']) . ' me-2"></i>';
-                            $output .= '<span>' . esc_html($child['title']) . '</span>';
+                            $output .= '<span class="wcrb-nav-label">' . esc_html($child['title']) . '</span>';
                             $output .= '</a>';
                             $output .= '</li>';
                         }
@@ -1902,7 +2130,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
                     // Regular item without children - use $is_active directly
                     $output .= '<a href="' . esc_url($item['url']) . '" class="wcrb-nav-link nav-link ' . $is_active . '" ' . (isset($item['target']) ? ' target="' . esc_attr($item['target']) . '"' : '') . '>';
                     $output .= '<i class="' . esc_attr($item['icon']) . ' me-2"></i>';
-                    $output .= '<span>' . esc_html($item['title']) . '</span>';
+                    $output .= '<span class="wcrb-nav-label">' . esc_html($item['title']) . '</span>';
                     $output .= '</a>';
                 }
                 
@@ -1940,6 +2168,13 @@ class WCRB_MYACCOUNT_DASHBOARD {
             'url'    => add_query_arg( 'screen', 'jobs', get_permalink() ),
             'access' => array( 'all' ),
         );
+        $_nav_array[] = array(
+            'id'     => 'repair-flow',
+            'title'  => __( 'Repair Flow', 'computer-repair-shop' ),
+            'icon'   => 'bi bi-kanban',
+            'url'    => add_query_arg( 'screen', 'repair-flow', get_permalink() ),
+            'access' => array( 'administrator', 'store_manager', 'technician' ),
+        );
         $wcrb_disable_timelog = get_option( 'wcrb_disable_timelog' );
         if ( $wcrb_disable_timelog !== 'on' ) {
             $_nav_array[] = array(
@@ -1970,6 +2205,13 @@ class WCRB_MYACCOUNT_DASHBOARD {
             'icon'   => 'bi bi-calendar2-week',
             'url'    => add_query_arg( 'screen', 'upcoming-services', get_permalink() ),
             'access' => array( 'customer' ),
+        );
+        $_nav_array[] = array(
+            'id'     => 'payments',
+            'title'  => __( 'Payments', 'computer-repair-shop' ),
+            'icon'   => 'bi bi-credit-card',
+            'url'    => add_query_arg( 'screen', 'payments', get_permalink() ),
+            'access' => array( 'administrator', 'store_manager' ),
         );
         $_nav_array[] = array(
             'id'     => 'customer-devices',
@@ -2030,6 +2272,20 @@ class WCRB_MYACCOUNT_DASHBOARD {
             'url'    => add_query_arg( 'screen', 'appointments', get_permalink() ),
             'access' => array( 'administrator', 'store_manager', 'technician', 'customer' ),
         );
+        $_nav_array[] = array(
+            'id'     => 'reminder-logs',
+            'title'  => __( 'Reminder Logs', 'computer-repair-shop' ),
+            'icon'   => 'bi bi-bell',
+            'url'    => add_query_arg( 'screen', 'reminder-logs', get_permalink() ),
+            'access' => array( 'administrator', 'store_manager' ),
+        );
+        $_nav_array[] = array(
+            'id'     => 'reports',
+            'title'  => __( 'Reports', 'computer-repair-shop' ),
+            'icon'   => 'bi bi-clipboard-data',
+            'url'    => add_query_arg( 'screen', 'reports', get_permalink() ),
+            'access' => array( 'administrator', 'store_manager' ),
+        );
         //Profile, Settings, Support
         $_nav_array[] = array(
             'id'     => 'profile',
@@ -2083,8 +2339,39 @@ class WCRB_MYACCOUNT_DASHBOARD {
                             'timelog'            => esc_html__( 'Manage Timelog',                         'computer-repair-shop' ),
                             'expenses'           => esc_html__( 'Manage Expenses',                        'computer-repair-shop' ),
                             'expense_categories' => esc_html__( 'Manage Expense Categories',              'computer-repair-shop' ),
+                            'payments'           => esc_html__( 'Payments',                               'computer-repair-shop' ),
+                            'reports'            => esc_html__( 'Reports',                                'computer-repair-shop' ),
+                            'reminder-logs'      => esc_html__( 'Reminder Logs',                          'computer-repair-shop' ),
                             'print-screen'       => esc_html__( 'Print, View & Downloads',                'computer-repair-shop' ),
+                            'edit-job'           => esc_html__( 'Edit Job',                               'computer-repair-shop' ),
+                            'edit-estimate'      => esc_html__( 'Edit Estimate',                          'computer-repair-shop' ),
+                            'repair-flow'        => esc_html__( 'Repair Flow',                            'computer-repair-shop' ),
                         ];
+
+        // On the Job / Estimate editor, append the real Order ID to the title.
+        if ( in_array( $current_page, array( 'edit-job', 'edit-estimate' ), true ) && isset( $_GET['job_id'] ) && intval( $_GET['job_id'] ) > 0 ) {
+            $job_id   = intval( $_GET['job_id'] );
+            $job_num  = $job_id;
+
+            if ( 'edit-estimate' === $current_page ) {
+                // Estimates are identified by their case number.
+                $estimate_case = get_post_meta( $job_id, '_case_number', true );
+                if ( ! empty( $estimate_case ) ) {
+                    $job_num = $estimate_case;
+                }
+            } elseif ( class_exists( 'WCRB_JOBS_MANAGER' ) ) {
+                $jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+                if ( $jobs_manager && method_exists( $jobs_manager, 'get_job_display_data' ) ) {
+                    $job_data = $jobs_manager->get_job_display_data( $job_id );
+                    if ( ! empty( $job_data['formatted_job_number'] ) ) {
+                        $job_num = $job_data['formatted_job_number'];
+                    }
+                }
+            }
+
+            return $title_map[ $current_page ] . ' #' . $job_num;
+        }
+
         return $title_map[ $current_page ] ?? esc_html__( 'Dashboard', 'computer-repair-shop' );
     }
 
@@ -2502,6 +2789,14 @@ class WCRB_MYACCOUNT_DASHBOARD {
             return true;
         }
 
+        // Customers/owners can only access their own jobs. Check the owner first:
+        // accounts with a missing/legacy role (empty capabilities row) must still
+        // be able to open the print screen for their own job.
+        $job_customer_id = get_post_meta( $job_id, '_customer', true );
+        if ( $job_customer_id && (int) $job_customer_id === $user_id ) {
+            return true;
+        }
+
         // Technicians can access jobs they're assigned to
         if ( in_array( 'technician', $user_roles ) ) {
             $assigned_technicians = get_post_meta( $job_id, '_technician', true );
@@ -2517,14 +2812,6 @@ class WCRB_MYACCOUNT_DASHBOARD {
                 if ( (string) $user_id === (string) $assigned_technicians ) {
                     return true;
                 }
-            }
-        }
-
-        // Customers can only access their own jobs
-        if ( in_array( 'customer', $user_roles ) ) {
-            $job_customer_id = get_post_meta( $job_id, '_customer', true );
-            if ( $job_customer_id && (int) $job_customer_id === $user_id ) {
-                return true;
             }
         }
 

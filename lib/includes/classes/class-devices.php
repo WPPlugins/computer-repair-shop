@@ -518,12 +518,16 @@ class WCRB_MANAGE_DEVICES {
 						update_post_meta( $post_id, '_disable_in_booking_form', sanitize_text_field( $_POST['disable_in_booking_form'] ) );
 					}
 
-					$tag = array( $manufacture );
-					wp_set_post_terms( $post_id, $tag, 'device_brand' );
+					$brand_term = function_exists( 'wcrb_resolve_taxonomy_term' ) ? wcrb_resolve_taxonomy_term( $manufacture, 'device_brand' ) : 0;
+					if ( $brand_term ) {
+						wp_set_post_terms( $post_id, array( $brand_term ), 'device_brand' );
+					}
 
 					if ( ! empty( $devicetype ) ) {
-						$type = array( $devicetype );
-						wp_set_post_terms( $post_id, $type, 'device_type' );
+						$type_term = function_exists( 'wcrb_resolve_taxonomy_term' ) ? wcrb_resolve_taxonomy_term( $devicetype, 'device_type' ) : 0;
+						if ( $type_term ) {
+							wp_set_post_terms( $post_id, array( $type_term ), 'device_type' );
+						}
 					}
 
 					$device_id = $post_id;
@@ -911,6 +915,24 @@ class WCRB_MANAGE_DEVICES {
 			);
 		}
 		
+		// The front-end customer-devices screen Pro-gates its filter bar; the wp-admin
+		// devices screen (?page=wcrb_manage_devices_services) is left untouched.
+		$wcrb_fe_devices_screen = ( isset( $_GET['screen'] ) && 'customer-devices' === sanitize_text_field( $_GET['screen'] ) );
+		$wcrb_filters_pro       = ( ! $wcrb_fe_devices_screen ) || ( function_exists( 'wc_rs_license_state' ) && wc_rs_license_state() );
+
+		/**
+		 * Free version: filtering is a Pro feature, so filter values arriving through a URL
+		 * (bookmark or shared link) are ignored — the query and the field values both behave
+		 * as "no filters applied", and the notice on the Filter button explains why.
+		 * `devices_page` is kept: paging is not a filter.
+		 */
+		if ( ! $wcrb_filters_pro ) {
+			foreach ( array( 'device_search', 'device_post_id', 'job_customer' ) as $wcrb_filter_key ) {
+				unset( $_GET[ $wcrb_filter_key ] );
+			}
+			unset( $wcrb_filter_key );
+		}
+
 		// Load device labels from options
 		$wc_device_label 		 = ( empty( get_option( 'wc_device_label_plural' ) ) ) ? esc_html__( 'Devices', 'computer-repair-shop' ) : get_option( 'wc_device_label_plural' );
 		$sing_device_label 		 = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
@@ -1139,11 +1161,19 @@ class WCRB_MANAGE_DEVICES {
 		$filters_html .= 'class="btn btn-outline-secondary" id="clearDeviceFilters">';
 		$filters_html .= '<i class="bi bi-arrow-clockwise"></i>';
 		$filters_html .= '</a>';
-		$filters_html .= '<button type="submit" class="btn btn-primary" id="applyDeviceFilters">';
+		$filters_html .= ( $wcrb_filters_pro )
+			? '<button type="submit" class="btn btn-primary" id="applyDeviceFilters">'
+			: '<button type="button" class="btn btn-primary wcrb-pro-gated" id="applyDeviceFilters">';
 		$filters_html .= '<i class="bi bi-funnel"></i> ' . esc_html__( 'Filter', 'computer-repair-shop' );
 		$filters_html .= '</button>';
 		$filters_html .= '</div>';
 		$filters_html .= '</div>';
+		
+		if ( ! $wcrb_filters_pro ) {
+			$filters_html .= '<div class="wcrb-pro-notice" style="display:none;">';
+			$filters_html .= wcrb_pro_required_notice();
+			$filters_html .= '</div>';
+		}
 		
 		$filters_html .= '</form>';
 		$filters_html .= '</div>';

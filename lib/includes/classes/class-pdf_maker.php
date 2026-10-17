@@ -500,7 +500,14 @@ class WCRB_PDF_MAKER {
     }
 
     // Update your PDF generation methods to use better font configuration:
-    function generate_repair_estimate_invoice( $job_id, $case_number = '' ) {
+    /**
+     * Build and stream a PDF for a job.
+     *
+     * @param int    $job_id      Job / order post ID.
+     * @param string $case_number Optional case number for the permission check.
+     * @param string $thetype     'invoice' (default) or 'work_order'.
+     */
+    function generate_repair_estimate_invoice( $job_id, $case_number = '', $thetype = 'invoice' ) {
         if ( empty( $job_id ) ) {
             wp_die( 'Job ID is required' );
         }
@@ -521,7 +528,9 @@ class WCRB_PDF_MAKER {
             
             $pdfHTML  = "<!DOCTYPE html><html $language_attributes><head><meta http-equiv='Content-Type' content='text/html; charset=utf-8'/>";
             $pdfHTML .= $this->return_styles() . "</head>";
-            $pdfHTML .= '<body class="' . esc_attr($language_classes) . '">' . wc_print_order_invoice( $job_id, 'pdf' ) . '</body></html>';
+            $pdfHTML .= '<body class="' . esc_attr($language_classes) . '">'
+                . ( ( 'work_order' === $thetype ) ? wcrb_print_large_work_order( $job_id, 'pdf' ) : wc_print_order_invoice( $job_id, 'pdf' ) )
+                . '</body></html>';
 
             $options = new Options();
             $options->set('isRemoteEnabled', true);
@@ -544,7 +553,8 @@ class WCRB_PDF_MAKER {
             $job_data 	  = $jobs_manager->get_job_display_data( $job_id );
             $_job_id  	  = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $job_id;
 
-            $dompdf->stream('invoice-' . $_job_id . '.pdf', array('Attachment' => false));
+            $file_prefix = ( 'work_order' === $thetype ) ? 'work-order-' : 'invoice-';
+            $dompdf->stream( $file_prefix . $_job_id . '.pdf', array('Attachment' => false));
             exit;
 
         } catch ( Exception $e ) {

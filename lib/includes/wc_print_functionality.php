@@ -21,8 +21,19 @@ function wc_computer_repair_print_functionality( $return = false ) {
 		$the_order_id = ( isset( $_GET["order_id"] ) ) ? sanitize_text_field( $_GET["order_id"] ) : '';
 
 		if ( isset( $_GET["email_customer"] ) && !empty( $_GET["email_customer"] ) ) {
-			wc_cr_send_customer_update_email( $the_order_id, true );
-			echo '<h2>' . esc_html__( 'Email have been sent to the customer.', 'computer-repair-shop' ) . '</h2>';
+			// Estimates have their own email (estimate template + approve/reject
+			// links). The job-status sender bails on rep_estimates and used to make
+			// this screen claim success while sending nothing.
+			if ( 'rep_estimates' === get_post_type( $the_order_id ) && ! empty( $GLOBALS['WCRB_ESTIMATES_OBJ'] ) ) {
+				$email_result = $GLOBALS['WCRB_ESTIMATES_OBJ']->wcrb_send_estimate_email( $the_order_id );
+				$email_notice = $email_result['message'];
+			} else {
+				$email_sent   = wc_cr_send_customer_update_email( $the_order_id, true );
+				$email_notice = $email_sent
+					? esc_html__( 'Email have been sent to the customer.', 'computer-repair-shop' )
+					: esc_html__( 'Email could not be sent. Please check the mail settings.', 'computer-repair-shop' );
+			}
+			echo '<h2>' . esc_html( $email_notice ) . '</h2>';
 		}
 
 		if ( isset( $_GET["print_type"] ) && $_GET["print_type"] == "repair_order" ) {
@@ -30,6 +41,12 @@ function wc_computer_repair_print_functionality( $return = false ) {
 			$repair_order_type = ( isset( $_GET["repair_order_type"] ) ) ? sanitize_text_field( $_GET["repair_order_type"] ) : $repair_order_type;
 
 			if ( $repair_order_type == 'invoice_type' ) {
+				//Download the work order as a PDF (streams and exits).
+				if ( isset( $_GET['dl_pdf'] ) && $_GET['dl_pdf'] == 'yes' ) {
+					$WCRB_PDF_MAKER = WCRB_PDF_MAKER::getInstance();
+					$WCRB_PDF_MAKER->generate_repair_estimate_invoice( $the_order_id, '', 'work_order' );
+				}
+
 				$generatedHTML 	= wcrb_print_large_work_order( $the_order_id, 'print' );
 				echo wp_kses( $generatedHTML, $allowedHTML );
 			} else {

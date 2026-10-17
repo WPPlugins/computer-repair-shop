@@ -12,6 +12,7 @@ if ( ! defined('WC_CR_SHOP_VERSION' ) ) {
  */
 require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-reports_technicians.php';
 require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-reports_customers.php';
+require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'reports' . DS . 'class-wcrb-advanced-reports.php';
 
  require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'reports' . DS . 'report_functions.php';
 

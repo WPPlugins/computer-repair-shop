@@ -31,12 +31,24 @@ if ( ! function_exists( 'wc_computer_repair_shop_default_status_data' ) ) :
 				"delivered"      => esc_html__( "Delivered", "computer-repair-shop" ),
 			);
 
+			// Repair Flow stage each default status is filed under.
+			$job_status_stages = array(
+				"new"            => "todo",
+				"quote"          => "todo",
+				"cancelled"      => "cancelled",
+				"inprocess"      => "inprocess",
+				"inservice"      => "inprocess",
+				"ready_complete" => "review",
+				"delivered"      => "done",
+			);
+
 			foreach ( $order_status as $key => $value ) {
 				$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					$computer_repair_job_status,
 					array(
 						'status_name'              => $value,
 						'status_slug'              => $key,
+						'stage'                    => isset( $job_status_stages[ $key ] ) ? $job_status_stages[ $key ] : 'inprocess',
 						'status_description'       => "",
 						'invoice_label'            => esc_html__( "Invoice", "computer-repair-shop" ),
 						'inventory_count'          => "",
@@ -680,6 +692,7 @@ endif;
 			`signature_request_title` varchar(250) NOT NULL,
 			`status_notification` varchar(40) NOT NULL,
 			`status_status` varchar(20) NOT NULL,
+			`stage` varchar(50) NOT NULL DEFAULT "inprocess",
 			PRIMARY KEY (`status_id`)
 		) '.$charset_collate.';';	
 		dbDelta($sql);

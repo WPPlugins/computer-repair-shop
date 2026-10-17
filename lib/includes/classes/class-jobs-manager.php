@@ -136,6 +136,26 @@ class WCRB_JOBS_MANAGER {
      * $job_data = $jobs_manager->get_job_display_data(123);
      */
     public function get_job_display_data( $post_id ) {
+        $post = get_post( $post_id );
+
+        if ( ! $post ) {
+            return false;
+        }
+
+        // Estimates are not tracked in the jobs table. Return the post-based
+        // display data so estimate flows (signature approval, printing) work.
+        if ( 'rep_jobs' !== $post->post_type ) {
+            return [
+                'job_id' => $post_id,
+                'formatted_job_number' => $post_id,
+                'post_id' => $post_id,
+                'post_title' => $post->post_title,
+                'post_status' => $post->post_status,
+                'created_at' => $post->post_date,
+                'author_id' => $post->post_author
+            ];
+        }
+
         $job = $this->get_job_by_post_id($post_id);
         
         if (!$job) {
@@ -146,8 +166,6 @@ class WCRB_JOBS_MANAGER {
             }
             $job = $this->get_job_by_post_id($post_id);
         }
-        
-        $post = get_post( $post_id );
         
         $_return_job_number = ( defined( 'WCRB_OLD_JOB_NUMBERS' ) ) ? 'YES' : 'NO';
 

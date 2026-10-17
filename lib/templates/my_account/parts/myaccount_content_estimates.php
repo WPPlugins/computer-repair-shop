@@ -4,6 +4,22 @@
     $WCRB_DASHBOARD_JOBS = WCRB_DASHBOARD_JOBS::getInstance();
     $WCRB_DASHBOARD      = WCRB_MYACCOUNT_DASHBOARD::getInstance();
 
+    /**
+     * Free version: the filter bar is a Pro feature, so filter values smuggled in
+     * through a URL (bookmark or shared link) are ignored server-side too — both the
+     * query and the field values behave as "no filters applied", and the Pro notice
+     * shown by the Filter button explains why.
+     * `estimate_status` is deliberately NOT stripped: the Pending/Approved/Rejected/All
+     * stat cards navigate with it and it is the list's default state. `estimates_page`
+     * stays too — paging is not a filter.
+     */
+    if ( ! wc_rs_license_state() ) {
+        foreach ( array( 'searchinput', 'wc_store', 'device_post_id', 'job_customer', 'job_technician' ) as $_wcrb_filter_key ) {
+            unset( $_GET[ $_wcrb_filter_key ] );
+        }
+        unset( $_wcrb_filter_key );
+    }
+
     $current_view = isset( $_GET['screen'] ) && $_GET['screen'] === 'estimates_card' ? 'card' : 'table';
     $_page         = isset( $_GET['screen'] ) && $_GET['screen'] === 'estimates_card' ? 'estimates_card' : 'estimates';
 
@@ -22,8 +38,17 @@
     $_count_pending  = $_dashboard_obj->wcrb_count_estimates_by_status( 'pending', $state = 'frontend' );
     $_count_approved = $_dashboard_obj->wcrb_count_estimates_by_status( 'approved', $state = 'frontend' );
     $_count_rejected = $_dashboard_obj->wcrb_count_estimates_by_status( 'rejected', $state = 'frontend' );
+    $_count_all      = $_dashboard_obj->wcrb_count_estimates_by_status( 'all', $state = 'frontend' );
 
+    // Order matches the filter dropdown: Pending (default) first, then Approved,
+    // Rejected and All.
     $_counts_array = array(
+        'pending' => array(
+            'count' => $_count_pending,
+            'slug'  => 'pending',
+            'color' => 'bg-info',
+            'name'  => esc_html__( 'Pending', 'computer-repair-shop' )
+        ),
         'approved' => array(
             'count' => $_count_approved,
             'slug'  => 'approved',
@@ -36,11 +61,11 @@
             'color' => 'bg-danger',
             'name'  => esc_html__( 'Rejected', 'computer-repair-shop' )
         ),
-        'pending' => array(
-            'count' => $_count_pending,
-            'slug'  => 'pending',
-            'color' => 'bg-info',
-            'name'  => esc_html__( 'Pending', 'computer-repair-shop' )
+        'all' => array(
+            'count' => $_count_all,
+            'slug'  => 'all',
+            'color' => 'bg-secondary',
+            'name'  => esc_html__( 'All', 'computer-repair-shop' )
         )
     );
 ?>
@@ -88,20 +113,23 @@
                         placeholder="<?php echo esc_html__( 'Search by Job ID, Case Number, Title, Notes, Dates', 'computer-repair-shop' ); ?>...">
                     </div>
                 </div>
-                <!-- Job Status Starts /-->
+                <!-- Estimate Status Starts /-->
                 <div class="col">
                     <?php
-                    $current_status = '';
-                    if( isset( $_GET['estimate_status'] ) ) {
-                        $current_status = sanitize_text_field( $_GET['estimate_status'] ); // Check if option has been selected
+                    // Pending is the default view, so it stays selected when no
+                    // status is passed in the URL.
+                    $current_status = isset( $_GET['estimate_status'] ) ? sanitize_text_field( $_GET['estimate_status'] ) : '';
+                    if ( ! in_array( $current_status, array( 'pending', 'approved', 'rejected', 'all' ), true ) ) {
+                        $current_status = 'pending';
                     } ?>
                     <select class="form-select" name="estimate_status" id="estimate_status">
-                        <option value="all" <?php selected( 'all', $current_status); ?>><?php echo esc_html__( 'Estimate Status (All)', 'computer-repair-shop' ); ?></option>
+                        <option value="pending" <?php selected( 'pending', $current_status); ?>><?php echo esc_html__( 'Pending', 'computer-repair-shop' ); ?></option>
                         <option value="approved" <?php selected( 'approved', $current_status); ?>><?php echo esc_html__( 'Approved', 'computer-repair-shop' ); ?></option>
                         <option value="rejected" <?php selected( 'rejected', $current_status); ?>><?php echo esc_html__( 'Rejected', 'computer-repair-shop' ); ?></option>
+                        <option value="all" <?php selected( 'all', $current_status); ?>><?php echo esc_html__( 'All', 'computer-repair-shop' ); ?></option>
                     </select>
                 </div>
-                <!-- Job Status Ends /-->
+                <!-- Estimate Status Ends /-->
                 
                 <!-- Start select store /-->
                 <?php if ( function_exists( 'wc_store_select_options' ) ) : ?>
@@ -186,12 +214,30 @@
                         <a class="btn btn-outline-secondary" href="<?php echo esc_url( add_query_arg( 'screen', $_page, get_the_permalink( $_mainpage ) ) ); ?>" id="clearFilters">
                             <i class="bi bi-arrow-clockwise"></i>
                         </a>
+                        <?php if ( wc_rs_license_state() ) : ?>
                         <button class="btn btn-primary" id="applyFilters">
                             <i class="bi bi-funnel"></i> <?php echo esc_html__( 'Filter', 'computer-repair-shop' ); ?>
                         </button>
+                        <?php else : ?>
+                        <?php
+                        /**
+                         * Free version: filtering is a Pro feature. `type="button"` stops the form
+                         * from submitting on its own, and the click reveals the notice rendered
+                         * below the filter row (handler: wcrb_ajax.js → handleProGatedFilters()).
+                         */
+                        ?>
+                        <button class="btn btn-primary wcrb-pro-gated" type="button" id="applyFilters">
+                            <i class="bi bi-funnel"></i> <?php echo esc_html__( 'Filter', 'computer-repair-shop' ); ?>
+                        </button>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
+            <?php if ( ! wc_rs_license_state() ) : ?>
+            <div class="wcrb-pro-notice" style="display:none;">
+                <?php echo wcrb_pro_required_notice(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup from the helper, text escaped inside it. ?>
+            </div>
+            <?php endif; ?>
             </form>
         </div>
     </div>
@@ -199,7 +245,7 @@
     <!-- Jobs Table/Card -->
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0"><?php echo esc_html__( 'Jobs', 'computer-repair-shop' ); ?></h5>
+            <h5 class="card-title mb-0"><?php echo esc_html__( 'Estimates', 'computer-repair-shop' ); ?></h5>
             <div class="d-flex gap-2">
                 <div class="dropdown">
                     <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">

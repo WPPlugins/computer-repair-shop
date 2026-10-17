@@ -66,6 +66,12 @@ defined( 'ABSPATH' ) || exit;
                 $content .= (!empty($wc_rb_business_phone)) ? "<br><strong>".esc_html__("Phone", "computer-repair-shop")."</strong>: ".$wc_rb_business_phone : "";
                 $content .= "</p></div>";
                 $content .= '</div>';
+
+                // Free installs: the work order prints in full — this note sits right under
+                // the business address and is part of the document, so it prints too.
+                if ( function_exists( 'wc_rs_license_state' ) && ! wc_rs_license_state() ) {
+                    $content .= '<div class="wcrb-print-pro-notice">' . wcrb_pro_required_notice() . '</div>';
+                }
             }
 
             $content .= "<table>";

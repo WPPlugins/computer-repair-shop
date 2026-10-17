@@ -43,11 +43,54 @@
 
                         <!-- New Job Button -->
                          <?php
-                            $_jobURL = ( $role == 'administrator' || $role == 'store_manager' || $role == 'technician' ) ? esc_url( admin_url('post-new.php?post_type=rep_jobs') ) : add_query_arg( array( 'screen' => 'book-my-device' ), get_the_permalink( $_mainpage ) );
+                            $is_staff_role = in_array( $role, array( 'administrator', 'store_manager', 'technician' ), true );
+                            $_jobURL       = $is_staff_role ? add_query_arg( array( 'screen' => 'edit-job' ), get_the_permalink( $_mainpage ) ) : add_query_arg( array( 'screen' => 'book-my-device' ), get_the_permalink( $_mainpage ) );
+                            $_blankJobURL  = add_query_arg( array( 'screen' => 'edit-job', 'new' => 1 ), get_the_permalink( $_mainpage ) );
                         ?>
-                        <a class="btn btn-primary btn-sm" href="<?php echo esc_url( $_jobURL ); ?>" target="_blank">
-                            <i class="bi bi-plus-circle me-1"></i><?php echo esc_html__( 'New Job', 'computer-repair-shop' ); ?>
-                        </a>
+                        <?php if ( $is_staff_role ) : ?>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a class="btn btn-primary" href="<?php echo esc_url( $_jobURL ); ?>" target="_blank">
+                                    <i class="bi bi-plus-circle me-1"></i><?php echo esc_html__( 'New Job', 'computer-repair-shop' ); ?>
+                                </a>
+                                <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <span class="visually-hidden"><?php echo esc_html__( 'More', 'computer-repair-shop' ); ?></span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item" href="<?php echo esc_url( $_blankJobURL ); ?>" target="_blank">
+                                            <i class="bi bi-file-earmark-plus me-1"></i><?php echo esc_html__( 'Start blank job', 'computer-repair-shop' ); ?>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        <?php else : ?>
+                            <a class="btn btn-primary btn-sm" href="<?php echo esc_url( $_jobURL ); ?>" target="_blank">
+                                <i class="bi bi-plus-circle me-1"></i><?php echo esc_html__( 'New Job', 'computer-repair-shop' ); ?>
+                            </a>
+                        <?php endif; ?>
+
+                        <!-- New Estimate Button (staff) -->
+                        <?php if ( $is_staff_role ) : ?>
+                            <?php
+                                $_estimateURL      = add_query_arg( array( 'screen' => 'edit-estimate' ), get_the_permalink( $_mainpage ) );
+                                $_blankEstimateURL = add_query_arg( array( 'screen' => 'edit-estimate', 'new' => 1 ), get_the_permalink( $_mainpage ) );
+                            ?>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a class="btn btn-outline-primary" href="<?php echo esc_url( $_estimateURL ); ?>" target="_blank">
+                                    <i class="bi bi-clipboard-plus me-1"></i><?php echo esc_html__( 'New Estimate', 'computer-repair-shop' ); ?>
+                                </a>
+                                <button type="button" class="btn btn-outline-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <span class="visually-hidden"><?php echo esc_html__( 'More', 'computer-repair-shop' ); ?></span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item" href="<?php echo esc_url( $_blankEstimateURL ); ?>" target="_blank">
+                                            <i class="bi bi-file-earmark-plus me-1"></i><?php echo esc_html__( 'Start blank estimate', 'computer-repair-shop' ); ?>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        <?php endif; ?>
 
                         <?php
                             $current_user = wp_get_current_user();

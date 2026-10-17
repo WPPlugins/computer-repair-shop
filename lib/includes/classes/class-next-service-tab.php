@@ -400,8 +400,11 @@ class WCRB_NEXT_SERVICE_TAB {
 
         foreach ( $jobs as $job ) {
             $job_id          = $job->ID;
-            $technician_id   = get_post_meta( $job_id, '_technician', true );
-            $technician_name = $technician_id ? get_userdata( $technician_id )->display_name : __( 'Not assigned', 'computer-repair-shop' );
+            // _technician is stored as an array of user IDs (see
+            // WCRB_TIME_MANAGEMENT::wcrb_update_job_technicians()), so resolve the
+            // names through the shared helper instead of treating it as one ID.
+            $technician_name = WCRB_TIME_MANAGEMENT::getInstance()->return_technician_names( $job_id );
+            $technician_name = ( '' !== $technician_name ) ? $technician_name : __( 'Not assigned', 'computer-repair-shop' );
             $serviced_on     = get_post_meta( $job_id, '_delivery_date', true );
             $next_service    = get_post_meta( $job_id, '_next_service_date', true );
 

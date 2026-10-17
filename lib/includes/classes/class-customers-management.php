@@ -696,7 +696,7 @@ class WCRB_CUSTOMERS_MANAGEMENT {
      *                             not create a duplicate user.
      * @return int|WP_Error User ID on success, WP_Error on failure
      */
-    public function create_or_update_customer( $customer_data, $user_id = 0 ) {
+    public function create_or_update_customer( $customer_data, $user_id = 0, $enforce_required = true ) {
         // Get expected fields for customer visibility
         $expected_fields = $this->return_expected_fields('customer');
         $user_role = "customer";
@@ -704,22 +704,26 @@ class WCRB_CUSTOMERS_MANAGEMENT {
         // --- Step 1: Validate all required fields for new users ---
         // We don't know yet if this is a new or existing user, so we'll collect
         // required fields and check them later after we know if the user exists.
-        $required_errors = array();
-        foreach ( $expected_fields as $field ) {
-            if ( isset( $field['required'] ) && $field['required'] === 'required' ) {
-                $field_name = $field['field_name'];
-                $field_label = isset( $field['field_label'] ) ? $field['field_label'] : $field_name;
+        // (Skipped entirely when $enforce_required is false - only first name is
+        // enforced below, which matches the shop "Add Customer" behaviour.)
+        if ( $enforce_required ) {
+            $required_errors = array();
+            foreach ( $expected_fields as $field ) {
+                if ( isset( $field['required'] ) && $field['required'] === 'required' ) {
+                    $field_name = $field['field_name'];
+                    $field_label = isset( $field['field_label'] ) ? $field['field_label'] : $field_name;
 
-                // Special case: first name is always required, but it's also in expected_fields probably.
-                if ( ! isset( $customer_data[ $field_name ] ) || $customer_data[ $field_name ] === '' ) {
-                    $required_errors[] = sprintf( esc_html__( "%s is required.", "computer-repair-shop" ), $field_label );
+                    // Special case: first name is always required, but it's also in expected_fields probably.
+                    if ( ! isset( $customer_data[ $field_name ] ) || $customer_data[ $field_name ] === '' ) {
+                        $required_errors[] = sprintf( esc_html__( "%s is required.", "computer-repair-shop" ), $field_label );
+                    }
                 }
             }
-        }
 
-        // If there are any missing required fields, return error immediately.
-        if ( ! empty( $required_errors ) ) {
-            return new WP_Error( 'missing_fields', implode( ' ', $required_errors ) );
+            // If there are any missing required fields, return error immediately.
+            if ( ! empty( $required_errors ) ) {
+                return new WP_Error( 'missing_fields', implode( ' ', $required_errors ) );
+            }
         }
 
         // --- Step 2: Extract and sanitize core fields ---
