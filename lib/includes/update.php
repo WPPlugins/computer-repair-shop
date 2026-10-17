@@ -217,6 +217,7 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 
 		$expense_categories = $wpdb->prefix . 'wc_cr_expense_categories';
 		$computer_repair_appointments = $wpdb->prefix . 'wc_cr_appointments';
+		$computer_repair_customer_notes = $wpdb->prefix . 'wc_cr_customer_notes';
 
 		$sql = 'CREATE TABLE IF NOT EXISTS ' . $computer_repair_appointments . ' (
 			`appointment_id` BIGINT(20) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -270,6 +271,18 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 				KEY `idx_start_time` (`start_time`),
 				KEY `idx_log_state` (`log_state`),
 				KEY `idx_activity` (`activity`)
+			) ' . $charset_collate . ';';
+			dbDelta( $sql );
+
+		$sql = 'CREATE TABLE IF NOT EXISTS ' . $computer_repair_customer_notes . ' (
+				`note_id` bigint(20) NOT NULL AUTO_INCREMENT,
+				`customer_id` bigint(20) NOT NULL,
+				`note` longtext NOT NULL,
+				`type` varchar(20) NOT NULL DEFAULT "private",
+				`created_by` bigint(20) NULL,
+				`created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+				PRIMARY KEY (`note_id`),
+				KEY `idx_customer_id` (`customer_id`)
 			) ' . $charset_collate . ';';
 			dbDelta( $sql );
 

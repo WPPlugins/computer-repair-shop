@@ -126,7 +126,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         
         // Your Plugin Assets (From your enqueue handles)
         'wcrb-bootstrap-js', 'chart-js', 'select2', 'wcrb-ajax-handler', 'wcrb-ajax',
-        'wcrb-dashboard-charts', 'wcrb_timelog_script', 'wcrb-profile-edit', 
+        'wcrb-dashboard-charts', 'wcrb_timelog_script', 'wcrb-profile-edit', 'wcrb-customers-script', 'wcrb-customer-appointments',
         'fullcalendar-core', 'fullcalendar-locales', 'frontend-calendar',
         'wcrb-expenses-script', 'wcrb-expense-categories-script', 'wcrb_ajax',
         'rb_booking_system_js', 'intl-tel-input', 'wcrb-next-service-js',
@@ -267,6 +267,13 @@ class WCRB_MYACCOUNT_DASHBOARD {
                 'wcrb_timelog_nonce_field' => wp_create_nonce( 'wcrb_timelog_nonce_action' ),
                 'current_user_id'          => get_current_user_id(),
                 'time_entry_saved'          => esc_html__( 'Record updated!', 'computer-repair-shop' ),
+                'active_timer'             => $WCRB_TIME_MANAGEMENT->get_active_timer_payload( get_current_user_id() ),
+                'timer_resumed'            => __( 'Timer resumed', 'computer-repair-shop' ),
+                'timer_start_error'        => __( 'Could not start the timer. Please try again.', 'computer-repair-shop' ),
+                'timer_pause_error'        => __( 'Could not pause the timer. Please try again.', 'computer-repair-shop' ),
+                'timer_resume_error'       => __( 'Could not resume the timer. Please try again.', 'computer-repair-shop' ),
+                'timer_stop_error'         => __( 'Could not stop the timer. Please try again.', 'computer-repair-shop' ),
+                'save_error'               => __( 'Failed to save time entry.', 'computer-repair-shop' ),
                 'weekly_chart_data'         => $WCRB_TIME_MANAGEMENT->get_weekly_chart_data(get_current_user_id(), 'week'),
                 'hours_worked'              => __('Hours Worked', 'computer-repair-shop'),
                 'weekly_hours_chart'        => __('Weekly Hours Distribution', 'computer-repair-shop'),
@@ -362,6 +369,45 @@ class WCRB_MYACCOUNT_DASHBOARD {
                     'loading' => __('Loading...', 'computer-repair-shop')
                 )
             ));
+        }
+
+        // Conditionally enqueue Customers CRM script
+        if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'customers' ) {
+            wp_enqueue_script( 'wcrb-customers-script', MYACCOUNT_FOLDER_URL . '/js/customers.js', ['jquery', 'wcrb-bootstrap-js', 'wcrb-ajax'], WC_CR_SHOP_VERSION, true );
+
+            wp_localize_script( 'wcrb-customers-script', 'customers_data', array(
+                'ajax_url' => admin_url( 'admin-ajax.php' ),
+                'nonce'    => wp_create_nonce( 'wcrb_customer_crm_nonce' ),
+                'per_page' => 100,
+                'i18n'     => array(
+                    'loading'   => __( 'Loading...', 'computer-repair-shop' ),
+                    'load_more' => __( 'Load more', 'computer-repair-shop' ),
+                    'no_more'   => __( 'No more customers.', 'computer-repair-shop' ),
+                    'error'     => __( 'An error occurred. Please try again.', 'computer-repair-shop' ),
+                    'select'    => __( 'Select a customer from the list.', 'computer-repair-shop' ),
+                    'saving'    => __( 'Saving...', 'computer-repair-shop' ),
+                    'showing'   => __( 'Showing %1$s of %2$s', 'computer-repair-shop' ),
+                ),
+            ) );
+        }
+
+        // Conditionally enqueue the customer appointments request script
+        if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'appointments'
+             && in_array( 'customer', (array) wp_get_current_user()->roles, true ) ) {
+            wp_enqueue_script( 'wcrb-customer-appointments', MYACCOUNT_FOLDER_URL . '/js/customer-appointments.js', ['jquery', 'wcrb-bootstrap-js'], WC_CR_SHOP_VERSION, true );
+
+            wp_localize_script( 'wcrb-customer-appointments', 'wcrbCustomerAppointments', array(
+                'ajax_url'    => admin_url( 'admin-ajax.php' ),
+                'slots_nonce' => wp_create_nonce( 'wcrb_appointment_nonce' ),
+                'i18n'        => array(
+                    'loading'     => __( 'Loading…', 'computer-repair-shop' ),
+                    'choose_date' => __( 'Choose a date first', 'computer-repair-shop' ),
+                    'select_time' => __( 'Select Time', 'computer-repair-shop' ),
+                    'no_slots'    => __( 'No time slots available', 'computer-repair-shop' ),
+                    'sending'     => __( 'Sending…', 'computer-repair-shop' ),
+                    'error'       => __( 'An error occurred. Please try again.', 'computer-repair-shop' ),
+                ),
+            ) );
         }
 
         if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'book-my-device' ) {
@@ -1919,11 +1965,25 @@ class WCRB_MYACCOUNT_DASHBOARD {
             'access' => array( 'customer' ),
         );
         $_nav_array[] = array(
+            'id'     => 'upcoming-services',
+            'title'  => __( 'Upcoming Services', 'computer-repair-shop' ),
+            'icon'   => 'bi bi-calendar2-week',
+            'url'    => add_query_arg( 'screen', 'upcoming-services', get_permalink() ),
+            'access' => array( 'customer' ),
+        );
+        $_nav_array[] = array(
             'id'     => 'customer-devices',
             'title'  => sprintf( __( 'Customer %s', 'computer-repair-shop' ), $this->_device_label_plural ),
             'icon'   => 'bi bi-phone',
             'url'    => add_query_arg( 'screen', 'customer-devices', get_permalink() ),
             'access' => array( 'administrator', 'store_manager', 'technician' ),
+        );
+        $_nav_array[] = array(
+            'id'     => 'customers',
+            'title'  => __( 'Customers', 'computer-repair-shop' ),
+            'icon'   => 'bi bi-people',
+            'url'    => add_query_arg( 'screen', 'customers', get_permalink() ),
+            'access' => array( 'administrator', 'store_manager' ),
         );
         $_nav_array[] = array(
             'id'     => 'reviews',
@@ -1968,7 +2028,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
             'title'  => __( 'Appointments', 'computer-repair-shop' ),
             'icon'   => 'bi bi-bag-check',
             'url'    => add_query_arg( 'screen', 'appointments', get_permalink() ),
-            'access' => array( 'administrator', 'store_manager', 'technician' ),
+            'access' => array( 'administrator', 'store_manager', 'technician', 'customer' ),
         );
         //Profile, Settings, Support
         $_nav_array[] = array(
@@ -2008,13 +2068,16 @@ class WCRB_MYACCOUNT_DASHBOARD {
         $title_map = [
                             'dashboard'          => esc_html__( 'Dashboard',                              'computer-repair-shop' ),
                             'jobs'               => esc_html__( 'Manage jobs',                            'computer-repair-shop' ),
+                            'customers'          => esc_html__( 'Customers',                              'computer-repair-shop' ),
                             'estimates'          => esc_html__( 'Manage estimates',                       'computer-repair-shop' ),
                             'calendar'           => esc_html__( 'Jobs & estimates calendar appointments', 'computer-repair-shop' ),
                             'customer-devices'   => esc_html__( 'Customer',                               'computer-repair-shop' ) . ' ' . lcfirst( $this->_device_label_plural ),
                             'my-devices'         => esc_html__( 'My',                                     'computer-repair-shop' ) . ' ' . lcfirst( $this->_device_label_plural ),
                             'reviews'            => esc_html__( 'Job reviews',                            'computer-repair-shop' ),
                             'book-my-device'     => esc_html__( 'Book your',                              'computer-repair-shop' ) . ' ' . lcfirst( $this->_device_label ),
+                            'upcoming-services'  => esc_html__( 'Upcoming Services',                      'computer-repair-shop' ),
                             'profile'            => esc_html__( 'Manage your profile',                    'computer-repair-shop' ),
+                            'appointments'       => esc_html__( 'Appointments',                           'computer-repair-shop' ),
                             'jobs_card'          => esc_html__( 'Manage Job',                             'computer-repair-shop' ),
                             'estimates_card'     => esc_html__( 'Manage Estimate',                        'computer-repair-shop' ),
                             'timelog'            => esc_html__( 'Manage Timelog',                         'computer-repair-shop' ),

@@ -690,9 +690,13 @@ class WCRB_CUSTOMERS_MANAGEMENT {
      * Create or update customer and return user ID
      * 
      * @param array $customer_data Customer data including email, first name, etc.
+     * @param int   $user_id       Optional. When provided, update this user in place
+     *                             instead of looking one up by email/login. Used by the
+     *                             staff "Edit Customer" flow so changing the email does
+     *                             not create a duplicate user.
      * @return int|WP_Error User ID on success, WP_Error on failure
      */
-    public function create_or_update_customer( $customer_data ) {
+    public function create_or_update_customer( $customer_data, $user_id = 0 ) {
         // Get expected fields for customer visibility
         $expected_fields = $this->return_expected_fields('customer');
         $user_role = "customer";
@@ -734,7 +738,13 @@ class WCRB_CUSTOMERS_MANAGEMENT {
 
         // --- Step 3: Find existing user ---
         $user = null;
-        if ( ! empty( $user_email ) ) {
+
+        // An explicit user ID (staff "Edit Customer" flow) takes priority.
+        if ( ! empty( $user_id ) ) {
+            $user = get_user_by( 'id', $user_id );
+        }
+
+        if ( ! $user && ! empty( $user_email ) ) {
             if ( ! is_email( $user_email ) ) {
                 return new WP_Error( 'invalid_email', esc_html__( "Email is not valid.", "computer-repair-shop" ) );
             }

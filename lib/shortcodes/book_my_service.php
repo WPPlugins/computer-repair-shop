@@ -878,9 +878,12 @@ if( ! function_exists( 'wc_rb_update_services_list' ) ):
 
                 $devicePrice  = get_post_meta( $service_id, 'device_price_'.$MtheDeviceId, true );
                 $typePrice    = get_post_meta( $service_id, 'type_price_'.$theTypeId, true );
-                $brandPrice   = get_post_meta( $service_id, 'brand_price_'.$theBrandId, true );
 
-                $brand_status  = get_post_meta( $service_id, 'brand_status_'.$theBrandId, true );
+                $brandPriceScoped = get_post_meta( $service_id, 'brand_price_'.$theTypeId.'_'.$theBrandId, true );
+                $brandPrice   = ( $brandPriceScoped !== '' && $brandPriceScoped !== false ) ? $brandPriceScoped : get_post_meta( $service_id, 'brand_price_'.$theBrandId, true );
+
+                $brandStatusScoped = get_post_meta( $service_id, 'brand_status_'.$theTypeId.'_'.$theBrandId, true );
+                $brand_status  = ( $brandStatusScoped !== '' && $brandStatusScoped !== false ) ? $brandStatusScoped : get_post_meta( $service_id, 'brand_status_'.$theBrandId, true );
                 $type_status   = get_post_meta( $service_id, 'type_status_'.$theTypeId, true );
                 $device_status = get_post_meta( $service_id, 'device_status_'.$MtheDeviceId, true );
 

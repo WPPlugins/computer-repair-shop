@@ -18,6 +18,8 @@ class WCRB_TIME_MANAGEMENT {
 
     private $TABID = "wcrb_timelog_tab";
 
+    const ACTIVE_TIMER_META = '_wcrb_active_timer';
+
     public static function getInstance() {
         if ( self::$instance === null ) {
             self::$instance = new self();
@@ -38,6 +40,375 @@ class WCRB_TIME_MANAGEMENT {
 
         add_action( 'wp_ajax_wcrb_save_time_entry', array( $this, 'wcrb_save_time_entry_handler' ) );
         add_action( 'wp_ajax_wcrb_get_chart_data_tl', array( $this, 'wcrb_get_chart_data_handler' ) );
+
+        // Server-backed active timer (survives reloads, browser sleep, device switches)
+        add_action( 'wp_ajax_wcrb_start_timer', array( $this, 'wcrb_start_timer_handler' ) );
+        add_action( 'wp_ajax_wcrb_pause_timer', array( $this, 'wcrb_pause_timer_handler' ) );
+        add_action( 'wp_ajax_wcrb_resume_timer', array( $this, 'wcrb_resume_timer_handler' ) );
+        add_action( 'wp_ajax_wcrb_stop_timer', array( $this, 'wcrb_stop_timer_handler' ) );
+        add_action( 'wp_ajax_wcrb_get_active_timer', array( $this, 'wcrb_get_active_timer_handler' ) );
+    }
+
+    /**
+     * Verify a timelog AJAX request: login, nonce and role.
+     * When $require_pro is true an active Pro licence is also required.
+     * Terminates the request on failure.
+     */
+    private function verify_timelog_request( $require_pro = false ) {
+        if ( ! is_user_logged_in() ) {
+            wp_send_json_error( esc_html__( 'You are not logged in.', 'computer-repair-shop' ) );
+        }
+
+        if ( ! wp_verify_nonce( $_POST['nonce'] ?? '', 'wcrb_timelog_nonce_action' ) ) {
+            wp_send_json_error( esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ) );
+        }
+
+        $user = wp_get_current_user();
+        if ( ! array_intersect( (array) $user->roles, array( 'technician', 'administrator', 'store_manager' ) ) ) {
+            wp_send_json_error( esc_html__( 'You do not have permission to log time.', 'computer-repair-shop' ) );
+        }
+
+        if ( $require_pro && ! wc_rs_license_state() ) {
+            wp_send_json_error( esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) );
+        }
+
+        return $user;
+    }
+
+    /**
+     * Get the raw active timer record for a user, or null.
+     */
+    public function get_active_timer( $user_id = 0 ) {
+        $user_id = $user_id ? intval( $user_id ) : get_current_user_id();
+        if ( ! $user_id ) {
+            return null;
+        }
+
+        $timer = get_user_meta( $user_id, self::ACTIVE_TIMER_META, true );
+        if ( ! is_array( $timer ) || empty( $timer['status'] ) ) {
+            return null;
+        }
+
+        return $timer;
+    }
+
+    /**
+     * Active seconds for an active timer (excludes paused periods).
+     */
+    private function get_active_timer_elapsed_seconds( $timer ) {
+        $elapsed = intval( $timer['accumulated_seconds'] ?? 0 );
+
+        if ( ( $timer['status'] ?? '' ) === 'running' && ! empty( $timer['segment_started_utc'] ) ) {
+            $elapsed += max( 0, time() - intval( $timer['segment_started_utc'] ) );
+        }
+
+        return max( 0, $elapsed );
+    }
+
+    /**
+     * Build a client-safe payload for an active timer (used by AJAX + template).
+     */
+    public function get_active_timer_payload( $user_id = 0 ) {
+        $timer = $this->get_active_timer( $user_id );
+        if ( empty( $timer ) ) {
+            return null;
+        }
+
+        return array(
+            'status'           => $timer['status'],
+            'started_at_utc'   => intval( $timer['started_at_utc'] ?? 0 ),
+            'server_now'       => time(),
+            'elapsed_seconds'  => $this->get_active_timer_elapsed_seconds( $timer ),
+            'job_id'           => intval( $timer['job_id'] ?? 0 ),
+            'device_id'        => $timer['device_id'] ?? '',
+            'device_serial'    => $timer['device_serial'] ?? '',
+            'device_index'     => $timer['device_index'] ?? '0',
+            'activity'         => $timer['activity'] ?? '',
+            'priority'         => $timer['priority'] ?? 'medium',
+            'work_description' => $timer['work_description'] ?? '',
+            'is_billable'      => ( isset( $timer['is_billable'] ) && $timer['is_billable'] === '0' ) ? '0' : '1',
+        );
+    }
+
+    /**
+     * Insert a finalized time log row. Returns array( entry_id, entry_data ) or WP_Error.
+     * Expects start_time/end_time already formatted in WordPress local time ('Y-m-d H:i:s').
+     */
+    private function insert_time_log( $data ) {
+        global $wpdb;
+
+        $current_user_id = get_current_user_id();
+
+        $total_minutes = intval( $data['total_minutes'] ?? 0 );
+        if ( $total_minutes <= 0 ) {
+            return new WP_Error( 'wcrb_invalid_total', esc_html__( 'Total time must be greater than zero.', 'computer-repair-shop' ) );
+        }
+
+        $job_id = intval( $data['job_id'] ?? 0 );
+        if ( $job_id <= 0 ) {
+            return new WP_Error( 'wcrb_invalid_job', esc_html__( 'Invalid job ID', 'computer-repair-shop' ) );
+        }
+
+        $hourly_cost = floatval( get_user_meta( $current_user_id, 'technician_hourly_rate', true ) );
+        $hourly_rate = floatval( get_user_meta( $current_user_id, 'client_hourly_rate', true ) );
+
+        $device_data_array = array(
+            'device_id'     => sanitize_text_field( $data['device_id'] ?? '' ),
+            'device_name'   => get_the_title( sanitize_text_field( $data['device_id'] ?? '' ) ),
+            'device_serial' => sanitize_text_field( $data['device_serial'] ?? '' ),
+            'device_index'  => sanitize_text_field( $data['device_index'] ?? '0' ),
+        );
+
+        $entry_data = array(
+            'start_time'       => $data['start_time'],
+            'end_time'         => $data['end_time'],
+            'time_type'        => sanitize_text_field( $data['time_type'] ?? 'time_charge' ),
+            'activity'         => sanitize_text_field( $data['activity'] ?? '' ),
+            'priority'         => sanitize_text_field( $data['priority'] ?? 'medium' ),
+            'work_description' => sanitize_textarea_field( $data['work_description'] ?? '' ),
+            'technician_id'    => $current_user_id,
+            'job_id'           => $job_id,
+            'device_data'      => json_encode( $device_data_array ),
+            'log_state'        => 'pending',
+            'total_minutes'    => $total_minutes,
+            'hourly_rate'      => $hourly_rate,
+            'hourly_cost'      => $hourly_cost,
+            'is_billable'      => sanitize_text_field( $data['is_billable'] ?? '' ),
+            'created_at'       => current_time( 'mysql' ),
+        );
+
+        $table_name = $wpdb->prefix . 'wc_cr_time_logs';
+        $result     = $wpdb->insert( $table_name, $entry_data );
+
+        if ( $result === false ) {
+            return new WP_Error( 'wcrb_db_error', 'Database error: ' . $wpdb->last_error );
+        }
+
+        return array(
+            'entry_id'   => $wpdb->insert_id,
+            'entry_data' => $entry_data,
+        );
+    }
+
+    /**
+     * Run post-insert side effects (bill job + history) for a saved time log.
+     */
+    private function finalize_time_entry( $entry_id, $entry_data ) {
+        if ( empty( $entry_id ) || empty( $entry_data ) ) {
+            return;
+        }
+
+        $this->add_hours_to_job( $entry_id );
+
+        $technician_name = '';
+        $user_info = get_userdata( $entry_data['technician_id'] );
+        if ( $user_info ) {
+            $technician_name = trim( $user_info->first_name . ' ' . $user_info->last_name );
+        }
+
+        if ( class_exists( 'WCRB_JOB_HISTORY_LOGS' ) ) {
+            $WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+            $WCRB_JOB_HISTORY_LOGS->wc_record_job_history( array(
+                'job_id'        => $entry_data['job_id'],
+                'name'          => esc_html__( 'Time Entry Added', 'computer-repair-shop' ),
+                'type'          => 'private',
+                'field'         => 'time_log_entry',
+                'change_detail' => sprintf(
+                    esc_html__( 'Time entry of %d minutes added by technician %s.', 'computer-repair-shop' ),
+                    $entry_data['total_minutes'],
+                    $technician_name
+                )
+            ) );
+        }
+    }
+
+    /**
+     * AJAX: start (or reconnect to) the current user's active timer.
+     */
+    function wcrb_start_timer_handler() {
+        $user    = $this->verify_timelog_request( true );
+        $user_id = get_current_user_id();
+
+        if ( $this->get_active_timer( $user_id ) ) {
+            wp_send_json_error( esc_html__( 'A timer is already running. Please stop or resume it first.', 'computer-repair-shop' ) );
+        }
+
+        $job_id = intval( $_POST['job_id'] ?? 0 );
+        if ( $job_id <= 0 ) {
+            wp_send_json_error( esc_html__( 'Invalid job ID', 'computer-repair-shop' ) );
+        }
+
+        // Technicians may only log time on jobs they are assigned to.
+        if ( in_array( 'technician', (array) $user->roles, true ) && function_exists( 'is_wcrb_current_user_have_technician_access' )
+            && ! is_wcrb_current_user_have_technician_access( $job_id ) ) {
+            wp_send_json_error( esc_html__( 'You are not assigned to this job.', 'computer-repair-shop' ) );
+        }
+
+        $activity         = sanitize_text_field( wp_unslash( $_POST['activity'] ?? '' ) );
+        $work_description = sanitize_textarea_field( wp_unslash( $_POST['work_description'] ?? '' ) );
+
+        if ( $activity === '' || trim( $work_description ) === '' ) {
+            wp_send_json_error( esc_html__( 'Activity type and work description are required.', 'computer-repair-shop' ) );
+        }
+
+        $now   = time();
+        $timer = array(
+            'status'              => 'running',
+            'started_at_utc'      => $now,
+            'accumulated_seconds' => 0,
+            'segment_started_utc' => $now,
+            'job_id'              => $job_id,
+            'device_id'           => sanitize_text_field( wp_unslash( $_POST['device_id'] ?? '' ) ),
+            'device_serial'       => sanitize_text_field( wp_unslash( $_POST['device_serial'] ?? '' ) ),
+            'device_index'        => sanitize_text_field( wp_unslash( $_POST['device_index'] ?? '0' ) ),
+            'activity'            => $activity,
+            'priority'            => sanitize_text_field( wp_unslash( $_POST['priority'] ?? 'medium' ) ),
+            'work_description'    => $work_description,
+            'is_billable'         => ( sanitize_text_field( wp_unslash( $_POST['is_billable'] ?? '1' ) ) === '0' ) ? '0' : '1',
+            'updated_at'          => current_time( 'mysql' ),
+        );
+
+        update_user_meta( $user_id, self::ACTIVE_TIMER_META, $timer );
+
+        wp_send_json_success( array(
+            'message' => esc_html__( 'Timer started!', 'computer-repair-shop' ),
+            'timer'   => $this->get_active_timer_payload( $user_id ),
+        ) );
+    }
+
+    /**
+     * AJAX: pause the current user's active timer.
+     */
+    function wcrb_pause_timer_handler() {
+        $this->verify_timelog_request( true );
+        $user_id = get_current_user_id();
+        $timer   = $this->get_active_timer( $user_id );
+
+        if ( ! $timer ) {
+            wp_send_json_error( esc_html__( 'No active timer to pause.', 'computer-repair-shop' ) );
+        }
+
+        if ( $timer['status'] === 'running' ) {
+            $timer['accumulated_seconds'] = $this->get_active_timer_elapsed_seconds( $timer );
+            $timer['segment_started_utc'] = null;
+            $timer['status']              = 'paused';
+            $timer['updated_at']          = current_time( 'mysql' );
+            update_user_meta( $user_id, self::ACTIVE_TIMER_META, $timer );
+        }
+
+        wp_send_json_success( array(
+            'message' => esc_html__( 'Timer paused', 'computer-repair-shop' ),
+            'timer'   => $this->get_active_timer_payload( $user_id ),
+        ) );
+    }
+
+    /**
+     * AJAX: resume the current user's paused timer.
+     */
+    function wcrb_resume_timer_handler() {
+        $this->verify_timelog_request( true );
+        $user_id = get_current_user_id();
+        $timer   = $this->get_active_timer( $user_id );
+
+        if ( ! $timer ) {
+            wp_send_json_error( esc_html__( 'No paused timer to resume.', 'computer-repair-shop' ) );
+        }
+
+        if ( $timer['status'] !== 'running' ) {
+            $timer['segment_started_utc'] = time();
+            $timer['status']              = 'running';
+            $timer['updated_at']          = current_time( 'mysql' );
+            update_user_meta( $user_id, self::ACTIVE_TIMER_META, $timer );
+        }
+
+        wp_send_json_success( array(
+            'message' => esc_html__( 'Timer resumed', 'computer-repair-shop' ),
+            'timer'   => $this->get_active_timer_payload( $user_id ),
+        ) );
+    }
+
+    /**
+     * AJAX: stop the current user's active timer and write the time log.
+     */
+    function wcrb_stop_timer_handler() {
+        $this->verify_timelog_request( true );
+        $user_id = get_current_user_id();
+        $timer   = $this->get_active_timer( $user_id );
+
+        if ( ! $timer ) {
+            wp_send_json_error( esc_html__( 'No active timer to stop.', 'computer-repair-shop' ) );
+        }
+
+        // Allow the client to update these at stop time (fields may have been edited).
+        if ( isset( $_POST['work_description'] ) && trim( wp_unslash( $_POST['work_description'] ) ) !== '' ) {
+            $timer['work_description'] = sanitize_textarea_field( wp_unslash( $_POST['work_description'] ) );
+        }
+        if ( isset( $_POST['activity'] ) && trim( wp_unslash( $_POST['activity'] ) ) !== '' ) {
+            $timer['activity'] = sanitize_text_field( wp_unslash( $_POST['activity'] ) );
+        }
+        if ( isset( $_POST['is_billable'] ) ) {
+            $timer['is_billable'] = ( sanitize_text_field( wp_unslash( $_POST['is_billable'] ) ) === '0' ) ? '0' : '1';
+        }
+
+        // Cap run length so a forgotten timer cannot log an absurd entry.
+        $max_seconds    = 12 * HOUR_IN_SECONDS;
+        $elapsed_seconds = min( $this->get_active_timer_elapsed_seconds( $timer ), $max_seconds );
+        $total_minutes   = (int) floor( $elapsed_seconds / 60 );
+
+        if ( $total_minutes <= 0 ) {
+            wp_send_json_error( esc_html__( 'Total time must be greater than zero.', 'computer-repair-shop' ) );
+        }
+
+        $end_ts   = time();
+        $start_ts = intval( $timer['started_at_utc'] ?? ( $end_ts - $elapsed_seconds ) );
+        if ( ( $end_ts - $start_ts ) > $max_seconds ) {
+            $start_ts = $end_ts - $max_seconds;
+        }
+
+        $timezone = wp_timezone();
+        $start    = ( new DateTime( '@' . $start_ts ) )->setTimezone( $timezone )->format( 'Y-m-d H:i:s' );
+        $end      = ( new DateTime( '@' . $end_ts ) )->setTimezone( $timezone )->format( 'Y-m-d H:i:s' );
+
+        $result = $this->insert_time_log( array(
+            'start_time'       => $start,
+            'end_time'         => $end,
+            'time_type'        => sanitize_text_field( wp_unslash( $_POST['time_type'] ?? 'time_charge' ) ),
+            'activity'         => $timer['activity'],
+            'priority'         => $timer['priority'] ?? 'medium',
+            'work_description' => $timer['work_description'],
+            'job_id'           => intval( $timer['job_id'] ),
+            'device_id'        => $timer['device_id'] ?? '',
+            'device_serial'    => $timer['device_serial'] ?? '',
+            'device_index'     => $timer['device_index'] ?? '0',
+            'total_minutes'    => $total_minutes,
+            'is_billable'      => $timer['is_billable'] ?? '1',
+        ) );
+
+        if ( is_wp_error( $result ) ) {
+            wp_send_json_error( $result->get_error_message() );
+        }
+
+        delete_user_meta( $user_id, self::ACTIVE_TIMER_META );
+
+        $this->finalize_time_entry( $result['entry_id'], $result['entry_data'] );
+
+        wp_send_json_success( array(
+            'message'   => sprintf( __( 'Time entry saved! (%d minutes)', 'computer-repair-shop' ), $total_minutes ),
+            'entry_id'  => $result['entry_id'],
+            'log_state' => 'pending',
+            'timer'     => null,
+        ) );
+    }
+
+    /**
+     * AJAX: return the current user's active timer (for polling / shared devices).
+     */
+    function wcrb_get_active_timer_handler() {
+        $this->verify_timelog_request();
+
+        wp_send_json_success( array(
+            'timer' => $this->get_active_timer_payload( get_current_user_id() ),
+        ) );
     }
 
     /**
@@ -818,6 +1189,12 @@ class WCRB_TIME_MANAGEMENT {
             wp_send_json_error( esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ) );
             wp_die();
         }
+
+        // Manual logging requires an active Pro licence.
+        if ( ! wc_rs_license_state() ) {
+            wp_send_json_error( esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) );
+            wp_die();
+        }
         
         // Get the time_log_data array
         $time_log_data = $_POST['time_log_data'] ?? [];
@@ -832,105 +1209,42 @@ class WCRB_TIME_MANAGEMENT {
         }
         
         try {
-            // Get current user ID
-            $current_user_id = get_current_user_id();
-            
-            // Get technician hourly rates
-            $hourly_cost = floatval(get_user_meta($current_user_id, 'technician_hourly_rate', true));
-            $hourly_rate = floatval(get_user_meta($current_user_id, 'client_hourly_rate', true));
-            
-            // Calculate costs
-            $total_minutes = intval($time_log_data['total_minutes'] ?? 0);
-            $total_hours = $total_minutes / 60;
-            
-            if ( $total_minutes <= 0 ) {
-                wp_send_json_error( esc_html__( 'Total time must be greater than zero.', 'computer-repair-shop' ) );
-                wp_die();
-            }
-            // Prepare device data for storage
-            $device_data_array = [
-                'device_id' => sanitize_text_field($time_log_data['device_id'] ?? ''),
-                'device_name' => get_the_title(sanitize_text_field($time_log_data['device_id'] ?? '')),
-                'device_serial' => sanitize_text_field($time_log_data['device_serial'] ?? ''),
-                'device_index' => sanitize_text_field($time_log_data['device_index'] ?? '0')
-            ];
-            
-            $device_data_json = json_encode($device_data_array);
-
             // Get WordPress timezone
             $timezone = wp_timezone();
-            
+
             // Create DateTime objects from ISO strings (assume UTC)
-            $start_utc  = new DateTime( sanitize_text_field( $time_log_data['start_time'] ), new DateTimeZone( 'UTC' ) );
-            $end_utc    = new DateTime( sanitize_text_field( $time_log_data['end_time'] ), new DateTimeZone( 'UTC' ) );
-            
+            $start_utc = new DateTime( sanitize_text_field( $time_log_data['start_time'] ), new DateTimeZone( 'UTC' ) );
+            $end_utc   = new DateTime( sanitize_text_field( $time_log_data['end_time'] ), new DateTimeZone( 'UTC' ) );
+
             // Convert to WordPress timezone
             $start_utc->setTimezone( $timezone );
             $end_utc->setTimezone( $timezone );
-            
-            // Prepare data for database - MATCHING YOUR TABLE STRUCTURE
-            $entry_data = [
+
+            $result = $this->insert_time_log( array(
                 'start_time'       => $start_utc->format( 'Y-m-d H:i:s' ),
                 'end_time'         => $end_utc->format( 'Y-m-d H:i:s' ),
-                'time_type'        => sanitize_text_field( $time_log_data['time_type'] ?? 'time_charge' ),
-                'activity'         => sanitize_text_field($time_log_data['activity'] ?? ''),
-                'priority'         => sanitize_text_field($time_log_data['priority'] ?? 'medium'),
-                'work_description' => sanitize_textarea_field($time_log_data['work_description'] ?? ''),
-                'technician_id'    => $current_user_id,
-                'job_id'           => intval($time_log_data['job_id'] ?? 0),
-                'device_data'      => $device_data_json,
-                'log_state'        => 'pending', // Default state
-                'total_minutes'    => $total_minutes,
-                'hourly_rate'      => $hourly_rate,
-                'hourly_cost'      => $hourly_cost,
-                'is_billable'      => sanitize_text_field($time_log_data['is_billable'] ?? ''),
-                // approved_by, approved_at, rejection_reason are left NULL by default
-                'created_at'       => current_time('mysql')
-            ];
-            
-            // Validate that job_id is valid
-            if ($entry_data['job_id'] <= 0) {
-                wp_send_json_error('Invalid job ID');
+                'time_type'        => $time_log_data['time_type'] ?? 'time_charge',
+                'activity'         => $time_log_data['activity'] ?? '',
+                'priority'         => $time_log_data['priority'] ?? 'medium',
+                'work_description' => $time_log_data['work_description'] ?? '',
+                'job_id'           => $time_log_data['job_id'] ?? 0,
+                'device_id'        => $time_log_data['device_id'] ?? '',
+                'device_serial'    => $time_log_data['device_serial'] ?? '',
+                'device_index'     => $time_log_data['device_index'] ?? '0',
+                'total_minutes'    => $time_log_data['total_minutes'] ?? 0,
+                'is_billable'      => $time_log_data['is_billable'] ?? '',
+            ) );
+
+            if ( is_wp_error( $result ) ) {
+                wp_send_json_error( $result->get_error_message() );
                 wp_die();
             }
-            
-            // Save to database
-            global $wpdb;
-            $table_name = $wpdb->prefix . 'wc_cr_time_logs';
-            
-            $result = $wpdb->insert($table_name, $entry_data);
-            
-            if ($result === false) {
-                wp_send_json_error('Database error: ' . $wpdb->last_error);
-                wp_die();
-            }
-            
-            $entry_id = $wpdb->insert_id;
+
+            $entry_id   = $result['entry_id'];
+            $entry_data = $result['entry_data'];
 
             if ( $entry_id ) {
-
-                $this->add_hours_to_job( $entry_id );
-
-                $user_info = get_userdata( $entry_data['technician_id'] );
-                if ( $user_info ) {
-                    $first_name = $user_info->first_name;
-                    $last_name = $user_info->last_name;
-                    $technician_name = $first_name . ' ' . $last_name;
-                }
-                
-                //Let's add job history log
-                $WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
-                $WCRB_JOB_HISTORY_LOGS->wc_record_job_history( array(
-                    'job_id'        => $entry_data['job_id'],
-                    'name'          => esc_html__( 'Time Entry Added', 'computer-repair-shop' ),
-                    'type'          => 'private',
-                    'field'         => 'time_log_entry',
-                    'change_detail' => sprintf(
-                        esc_html__( 'Time entry of %d minutes added by technician %s.', 'computer-repair-shop' ),
-                        $entry_data['total_minutes'],
-                        $technician_name
-                    )
-                ) );
+                $this->finalize_time_entry( $entry_id, $entry_data );
 
                 wp_send_json_success([
                     'message' => sprintf(

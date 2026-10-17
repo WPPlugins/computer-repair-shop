@@ -11,6 +11,7 @@
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-booking-settings.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-booking-appointment-options.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-customers-management.php';
+	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-wcrb_customer_crm.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-estimates.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-reviews.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-job_history_logs.php';
@@ -53,6 +54,7 @@
 	$WCRB_MANAGE_BOOKING 	  = new WCRB_MANAGE_BOOKING;
 	$WCRB_MANAGE_APPOINEMTN_OP = new WCRB_MANAGE_APPOINTMENT_OPTIONS;
 	$WCRB_CUSTOMERS_MANAGEMENT = new WCRB_CUSTOMERS_MANAGEMENT;
+	$WCRB_CUSTOMER_CRM 		  = new WCRB_CUSTOMER_CRM;
 	$OBJ_MAINTENANCE_REMINDER = new WCRB_MAINTENANCE_REMINDER;
 	$WCRB_TAXES 			  = new WCRB_TAXES;
 	$WCRB_PARTS 			  = new WCRB_PARTS;

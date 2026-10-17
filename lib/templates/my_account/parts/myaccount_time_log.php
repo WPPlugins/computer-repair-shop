@@ -14,14 +14,18 @@
         exit;
     }
 
-    if ( ! wc_rs_license_state() ) {
-        echo wcrb_pro_required_notice();
-        return;
-    }
+    // Pro licence is required for the interactive timer + manual logging only.
+    // Non-pro users still see this screen (stats, charts, reports); the timer
+    // controls and quick-entry form are replaced with a Pro notice below.
+    $wcrb_timelog_is_pro = wc_rs_license_state();
 
     $WCRB_TIME_MANAGEMENT = WCRB_TIME_MANAGEMENT::getInstance();
     $dashboard            = WCRB_MYACCOUNT_DASHBOARD::getInstance();
     $jobs_manager         = WCRB_JOBS_MANAGER::getInstance();
+
+    // Server-backed active timer (persists across reloads / browser sleep / devices)
+    $active_timer  = $WCRB_TIME_MANAGEMENT->get_active_timer_payload( $technician_id );
+    $_timer_status = $active_timer['status'] ?? 'stopped';
 
     //cards Stats Data
     $table_name           = $wpdb->prefix . 'wc_cr_time_logs';
@@ -120,21 +124,40 @@
                 <h5 class="mb-0">
                     <i class="bi bi-play-circle me-2 text-primary"></i>
                     <?php echo esc_html__( "Current Time Entry", "computer-repair-shop" ); ?>
-                    <span class="badge bg-success float-end" id="timerStatus"><?php echo esc_html__( 'Stopped', 'computer-repair-shop' ); ?></span>
+                    <span class="badge <?php echo ( $_timer_status === 'running' ) ? 'bg-success' : ( ( $_timer_status === 'paused' ) ? 'bg-warning' : 'bg-secondary' ); ?> float-end" id="timerStatus"><?php echo esc_html( ( $_timer_status === 'running' ) ? __( 'Running', 'computer-repair-shop' ) : ( ( $_timer_status === 'paused' ) ? __( 'Paused', 'computer-repair-shop' ) : __( 'Stopped', 'computer-repair-shop' ) ) ); ?></span>
                 </h5>
+                <?php if ( $wcrb_timelog_is_pro ) : ?>
+                <p class="text-muted small mb-0 mt-2">
+                    <i class="bi bi-info-circle me-1"></i>
+                    <?php echo esc_html__( 'Your timer keeps running even if you reload the page, switch devices, or close the window. Come back anytime and it will still be here.', 'computer-repair-shop' ); ?>
+                </p>
+                <?php endif; ?>
             </div>
             <?php 
-            $selected_value = '';
-            if ( isset( $_GET['job_id'] ) && ! empty( $_GET['job_id'] ) && is_wcrb_current_user_have_technician_access( $_GET['job_id'] ) ) : 
+            $selected_value      = '';
+            $_timer_active       = ! empty( $active_timer );
+            $_timer_paused       = ( $_timer_status === 'paused' );
+            $_active_description = '';
+            $_active_activity    = '';
+            $_active_is_billable = '1';
+
+            if ( $_timer_active ) {
+                $_job_id        = intval( $active_timer['job_id'] );
+                $_device_id     = $active_timer['device_id'];
+                $_device_serial = $active_timer['device_serial'];
+                $_device_index  = $active_timer['device_index'];
+
+                $_active_description = $active_timer['work_description'];
+                $_active_activity    = $active_timer['activity'];
+                $_active_is_billable = ( $active_timer['is_billable'] === '0' ) ? '0' : '1';
+            } elseif ( isset( $_GET['job_id'] ) && ! empty( $_GET['job_id'] ) && is_wcrb_current_user_have_technician_access( $_GET['job_id'] ) ) {
                 $_job_id        = sanitize_text_field( wp_unslash( $_GET['job_id'] ) );
                 $_device_id     = isset( $_GET['device_id'] ) ? sanitize_text_field( wp_unslash( $_GET['device_id'] ) ) : '';
                 $_device_serial = isset( $_GET['device_serial'] ) ? sanitize_text_field( wp_unslash( $_GET['device_serial'] ) ) : '';
                 $_device_index  = isset( $_GET['device_index'] ) ? intval( wp_unslash( $_GET['device_index'] ) ) : 0;
+            }
 
-                $job_data       = $jobs_manager->get_job_display_data( $_job_id );
-                $forma_job_id   = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $job->ID;
-
-                $selected_value = '';
+            if ( isset( $_job_id ) && ! empty( $_job_id ) ) {
                 if ( ! empty( $_device_id ) && ! empty( $_device_serial ) ) {
                     $selected_value = $_job_id . '|' . $_device_id . '-' . $_device_serial . '|' . $_device_index;
                 } elseif ( ! empty( $_device_id ) && empty( $_device_serial ) ) {
@@ -142,21 +165,30 @@
                 } else {
                     $selected_value = $_job_id . '|0|' . $_device_index;
                 }
-            endif;
+            }
 
-            $_select_options = '<div class="row g-3 mb-4"><div class="col">' . $WCRB_TIME_MANAGEMENT->wcrb_get_eligible_jobs_with_devices_dropdown( $selected_value) . '</div></div>';
-            echo wp_kses( $_select_options, $allowedHTML );
+            if ( $wcrb_timelog_is_pro ) {
+                $_select_options = '<div class="row g-3 mb-4"><div class="col">' . $WCRB_TIME_MANAGEMENT->wcrb_get_eligible_jobs_with_devices_dropdown( $selected_value) . '</div></div>';
+                echo wp_kses( $_select_options, $allowedHTML );
+            }
 
-            if ( isset( $_job_id ) && ! empty( $_job_id ) ) :
+            if ( ! $wcrb_timelog_is_pro ) : ?>
+                <div class="widget-body">
+                    <?php echo wcrb_pro_required_notice( esc_html__( 'Pro feature! Activate the plugin to start the timer and log time for your jobs.', 'computer-repair-shop' ) ); ?>
+                </div>
+            <?php elseif ( isset( $_job_id ) && ! empty( $_job_id ) ) :
                 $_case_number = get_the_title( $_job_id );
                 $_device_name = ( ! empty( $_device_id ) ) ? get_the_title( $_device_id ) : '';
+
+                $job_data     = $jobs_manager->get_job_display_data( $_job_id );
+                $forma_job_id = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $_job_id;
 
                 $display_name = $_case_number;
                 $display_name .= ! empty( $_device_name ) ? ' | ' . $_device_name : '';
                 $display_name .= ! empty( $_device_serial ) ? ' (' . $_device_serial . ')' : '';
             ?>
             <div class="widget-body">
-                <div class="time-entry" id="currentTimeEntry">
+                <div class="time-entry <?php echo $_timer_active ? ( $_timer_paused ? 'paused' : 'active' ) : ''; ?>" id="currentTimeEntry">
                     <div class="row align-items-center">
                         <div class="col-md-8">
                             <h6 class="mb-1"><?php echo esc_html( $display_name ); ?></h6>
@@ -171,13 +203,13 @@
                         </div>
                         <div class="col-md-4 text-end">
                             <div class="btn-group-vertical w-100">
-                                <button class="btn btn-success btn-timer mb-2" id="startTimer">
+                                <button class="btn btn-success btn-timer mb-2" id="startTimer" <?php disabled( $_timer_status === 'running' ); ?>>
                                     <i class="bi bi-play-fill me-1"></i><?php echo esc_html__( 'Start', 'computer-repair-shop' ); ?>
                                 </button>
-                                <button class="btn btn-warning btn-timer mb-2" id="pauseTimer" disabled>
+                                <button class="btn btn-warning btn-timer mb-2" id="pauseTimer" <?php disabled( $_timer_status !== 'running' ); ?>>
                                     <i class="bi bi-pause-fill me-1"></i><?php echo esc_html__( 'Pause', 'computer-repair-shop' ); ?>
                                 </button>
-                                <button class="btn btn-danger btn-timer" id="stopTimer" disabled>
+                                <button class="btn btn-danger btn-timer" id="stopTimer" <?php disabled( ! $_timer_active ); ?>>
                                     <i class="bi bi-stop-fill me-1"></i><?php echo esc_html__( 'Stop', 'computer-repair-shop' ); ?>
                                 </button>
                             </div>
@@ -187,20 +219,20 @@
                     <!-- Work Description -->
                     <div class="mt-3">
                         <label class="form-label fw-semibold"><?php echo esc_html__( 'Work Description', 'computer-repair-shop' ); ?></label>
-                        <textarea class="form-control" rows="3" id="workDescription" placeholder="<?php echo esc_html__( 'Brief description of work performed...', 'computer-repair-shop' ); ?>"></textarea>
+                        <textarea class="form-control" rows="3" id="workDescription" placeholder="<?php echo esc_html__( 'Brief description of work performed...', 'computer-repair-shop' ); ?>" <?php disabled( $_timer_active ); ?>><?php echo esc_textarea( $_active_description ); ?></textarea>
                     </div>
 
                     <!-- Activity Type -->
                     <div class="row mt-3">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold"><?php echo esc_html__( 'Activity Type', 'computer-repair-shop' ); ?></label>
-                            <?php echo wp_kses( $WCRB_TIME_MANAGEMENT->get_timelog_activity_types_dropdown( '', '' ), $allowedHTML ); ?>
+                            <?php echo wp_kses( $WCRB_TIME_MANAGEMENT->get_timelog_activity_types_dropdown( $_active_activity, '' ), $allowedHTML ); ?>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold"><?php echo esc_html__( 'Is Billable?', 'computer-repair-shop' ); ?></label>
-                            <select class="form-select" id="isBillable">
-                                <option value="1"><?php echo esc_html__( 'Yes', 'computer-repair-shop' ); ?></option>
-                                <option value="0"><?php echo esc_html__( 'No', 'computer-repair-shop' ); ?></option>
+                            <select class="form-select" id="isBillable" <?php disabled( $_timer_active ); ?>>
+                                <option value="1" <?php selected( $_active_is_billable, '1' ); ?>><?php echo esc_html__( 'Yes', 'computer-repair-shop' ); ?></option>
+                                <option value="0" <?php selected( $_active_is_billable, '0' ); ?>><?php echo esc_html__( 'No', 'computer-repair-shop' ); ?></option>
                             </select>
                         </div>
                     </div>
@@ -227,7 +259,11 @@
                     <?php echo esc_html__( "Quick Time Entry", "computer-repair-shop" ); ?>
                 </h5>
             </div>
-            <?php if ( isset( $_job_id ) && ! empty( $_job_id ) ) : ?>
+            <?php if ( ! $wcrb_timelog_is_pro ) : ?>
+                <div class="widget-body">
+                    <?php echo wcrb_pro_required_notice( esc_html__( 'Pro feature! Activate the plugin to add manual time entries.', 'computer-repair-shop' ) ); ?>
+                </div>
+            <?php elseif ( isset( $_job_id ) && ! empty( $_job_id ) ) : ?>
             <div class="widget-body">
                 <form id="quickTimeForm">
                     <input type="hidden" name="technicianId" value="<?php echo esc_attr( $technician_id ); ?>">

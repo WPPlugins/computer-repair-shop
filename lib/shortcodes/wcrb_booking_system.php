@@ -1644,8 +1644,11 @@ if ( ! function_exists( 'wcrb_is_service_active' ) ) :
         $device_id = $args['device_id'] ?? 0;
         $device_type = $args['device_type'] ?? '';
         $device_brand = $args['device_brand'] ?? '';
-        
-        // Check device-specific status
+
+        // Most-specific value wins and does NOT depend on its parents:
+        //   device_status > brand_status > type_status > default (active).
+        // This lets a device be enabled/disabled on its own, even when its
+        // type or brand has no (or a different) setting.
         if ( $device_id ) {
             $device_status = get_post_meta( $service_id, 'device_status_' . $device_id, true );
             if ( $device_status === 'inactive' ) {
@@ -1655,9 +1658,18 @@ if ( ! function_exists( 'wcrb_is_service_active' ) ) :
                 return true;
             }
         }
-        
-        // Check brand-specific status
+
         if ( $device_brand ) {
+            // Type-scoped brand override wins over the legacy global brand key.
+            $type_key     = intval( $device_type );
+            $brand_status = get_post_meta( $service_id, 'brand_status_' . $type_key . '_' . $device_brand, true );
+            if ( $brand_status === 'inactive' ) {
+                return false;
+            }
+            if ( $brand_status === 'active' ) {
+                return true;
+            }
+
             $brand_status = get_post_meta( $service_id, 'brand_status_' . $device_brand, true );
             if ( $brand_status === 'inactive' ) {
                 return false;
@@ -1666,8 +1678,7 @@ if ( ! function_exists( 'wcrb_is_service_active' ) ) :
                 return true;
             }
         }
-        
-        // Check type-specific status
+
         if ( $device_type ) {
             $type_status = get_post_meta( $service_id, 'type_status_' . $device_type, true );
             if ( $type_status === 'inactive' ) {
@@ -1677,8 +1688,8 @@ if ( ! function_exists( 'wcrb_is_service_active' ) ) :
                 return true;
             }
         }
-        
-        // Default to active if no specific status found
+
+        // Default to active when nothing is set along the chain.
         return true;
     }
 endif;
@@ -1694,31 +1705,36 @@ if ( ! function_exists( 'wcrb_get_service_price' ) ) :
         
         $base_price = get_post_meta( $service_id, '_cost', true );
         $price      = $base_price;
-        
-        // Device-specific price (highest priority)
-        if ( $device_id ) {
-            $device_price = get_post_meta( $service_id, 'device_price_' . $device_id, true );
-            if ( ! empty( $device_price ) ) {
-                $price = $device_price;
-            }
-        }
-        
-        // Brand-specific price (medium priority)
-        if ( $device_brand && empty( $device_price ) ) {
-            $brand_price = get_post_meta( $service_id, 'brand_price_' . $device_brand, true );
-            if ( ! empty( $brand_price ) ) {
-                $price = $brand_price;
-            }
-        }
-        
-        // Type-specific price (lowest priority)
-        if ( $device_type && empty( $device_price ) && empty( $brand_price ) ) {
+
+        // Lowest priority: type price.
+        if ( $device_type ) {
             $type_price = get_post_meta( $service_id, 'type_price_' . $device_type, true );
-            if ( ! empty( $type_price ) ) {
+            if ( $type_price !== '' && $type_price !== false ) {
                 $price = $type_price;
             }
         }
-        
+
+        // Brand price (legacy global first, then type+brand overrides it).
+        if ( $device_brand ) {
+            $brand_price = get_post_meta( $service_id, 'brand_price_' . $device_brand, true );
+            if ( $brand_price !== '' && $brand_price !== false ) {
+                $price = $brand_price;
+            }
+
+            $scoped_brand_price = get_post_meta( $service_id, 'brand_price_' . intval( $device_type ) . '_' . $device_brand, true );
+            if ( $scoped_brand_price !== '' && $scoped_brand_price !== false ) {
+                $price = $scoped_brand_price;
+            }
+        }
+
+        // Highest priority: device price.
+        if ( $device_id ) {
+            $device_price = get_post_meta( $service_id, 'device_price_' . $device_id, true );
+            if ( $device_price !== '' && $device_price !== false ) {
+                $price = $device_price;
+            }
+        }
+
         return $price;
     }
 endif;

@@ -43,17 +43,12 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 		if ( empty( $thePostID ) ) :
 			$output = esc_html__( 'Service ID could not be found, please publish or update service to get price settings', 'computer-repair-shop' );
 		else :
-			$output .= esc_html__( 'Please note If set deivce price that will override manufacture price, if set manufacture price that will override type price. And if only type price is set that will apply to all devices related to that type or manufacture', 'computer-repair-shop' );
+			$output .= '<p style="margin-top:0;">' . esc_html__( 'Set prices per device, brand or type. A more specific price overrides a broader one (device > brand > type); anything left unset inherits the base price. Use the switches to enable or disable an item for this service.', 'computer-repair-shop' ) . '</p>';
 
-			$output .= '<div class="prices_message"></div>';
-
-			$output .= wp_nonce_field( 'wcrb_nonce_setting_device', 'wcrb_nonce_setting_device_field', true, false );
-
-			$output .= '<ul class="accordion" data-accordion data-allow-all-closed="true">';
-			$output .= $this->return_device_type_accordion_price( $thePostID );
-			$output .= $this->return_device_brand_accordion_price( $thePostID );
-			$output .= $this->return_device_accordion_price( $thePostID );
-			$output .= '</ul>';
+			if ( class_exists( 'WCRB_DEVICE_SERVICE_MANAGER' ) ) {
+				$manager = WCRB_DEVICE_SERVICE_MANAGER::getInstance();
+				$output .= $manager->render_service_editor_embed( $thePostID );
+			}
 		endif;
 
 		$allowedHTML = ( function_exists( 'wc_return_allowed_tags' ) ) ? wc_return_allowed_tags() : '';
@@ -349,39 +344,38 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 		}
 		$_default_price = get_post_meta( $service_id, '_cost', true );
 
-		//Get Types if not manufactures
-		$type_list = wp_get_post_terms( $device_id, 'device_type', array( 'fields' => 'ids' ) );
+		$type_list  = wp_get_post_terms( $device_id, 'device_type', array( 'fields' => 'ids' ) );
+		$type_id    = ( ! empty( $type_list ) && ! is_wp_error( $type_list ) ) ? intval( $type_list[0] ) : 0;
+		$brand_list = wp_get_post_terms( $device_id, 'device_brand', array( 'fields' => 'ids' ) );
+		$brand_id   = ( ! empty( $brand_list ) && ! is_wp_error( $brand_list ) ) ? intval( $brand_list[0] ) : 0;
 
-		if ( ! empty( $type_list ) ) {
-			if ( is_array( $type_list ) ) {
-				foreach( $type_list as $type_id ) {
-					$termPriceSet = get_post_meta( $service_id, 'type_price_' . esc_html( $type_id ), true );
+		// Type price (lowest override).
+		if ( $type_id ) {
+			$type_price = get_post_meta( $service_id, 'type_price_' . $type_id, true );
+			if ( $type_price !== '' && $type_price !== false ) {
+				$_default_price = $type_price;
+			}
+		}
+
+		// Legacy global brand price, then type+brand override.
+		if ( $brand_id ) {
+			$brand_price = get_post_meta( $service_id, 'brand_price_' . $brand_id, true );
+			if ( $brand_price !== '' && $brand_price !== false ) {
+				$_default_price = $brand_price;
+			}
+
+			if ( $type_id ) {
+				$scoped_price = get_post_meta( $service_id, 'brand_price_' . $type_id . '_' . $brand_id, true );
+				if ( $scoped_price !== '' && $scoped_price !== false ) {
+					$_default_price = $scoped_price;
 				}
 			}
 		}
-		if ( ! empty( $termPriceSet ) ) {
-			$_default_price = $termPriceSet;
-		}
 
-		//Get Manufactures
-		$manufactures_list = wp_get_post_terms( $device_id, 'device_brand', array( 'fields' => 'ids' ) );
-
-		if ( ! empty( $manufactures_list ) ) {
-			if ( is_array( $manufactures_list ) ) {
-				foreach( $manufactures_list as $manufacture_id ) {
-					$termPriceSet = get_post_meta( $service_id, 'brand_price_' . esc_html( $manufacture_id ), true );
-				}
-			}
-		}
-		if ( ! empty( $termPriceSet ) ) {
-			$_default_price = $termPriceSet;
-		}
-
-		//Get Device price
-		$termPriceSet = get_post_meta( $service_id, 'device_price_' . esc_html( $device_id ), true );
-
-		if ( ! empty( $termPriceSet ) ) {
-			$_default_price = $termPriceSet;
+		// Device price (highest).
+		$device_price = get_post_meta( $service_id, 'device_price_' . $device_id, true );
+		if ( $device_price !== '' && $device_price !== false ) {
+			$_default_price = $device_price;
 		}
 
 		return $_default_price;
@@ -848,46 +842,22 @@ class WCRB_DEVICE_SERVICES extends WCRB_MANAGE_DEVICES {
 				$service_query->the_post();
 				$service_id = $service_query->post->ID;
 
-				$termPriceStatus = get_post_meta( $service_id, 'device_status_' . esc_html( $device_id ), true );
+				// Effective status uses the most-specific value (device > brand > type),
+				// matching the admin pricing screen and booking logic.
+				$term_type_id  = $this->get_device_term_id_for_post( $device_id, 'device_type' );
+				$term_brand_id = $this->get_device_term_id_for_post( $device_id, 'device_brand' );
 
-				$device_status = ( $termPriceStatus == 'inactive' ) ? '' : 'checked';
-
-				//Get Types if not manufactures
-				$type_list = wp_get_post_terms( $device_id, 'device_type', array( 'fields' => 'ids' ) );
-
-				$type_status = '';
-				if ( ! empty( $type_list ) ) {
-					if ( is_array( $type_list ) ) {
-						foreach( $type_list as $type_id ) {
-							$termTypeStatus = get_post_meta( $service_id, 'type_status_' . esc_html( $type_id ), true );
-
-							$type_status = ( $termTypeStatus == 'inactive' ) ? '' : 'checked';
-						}
-					}
+				if ( function_exists( 'wcrb_is_service_active' ) ) {
+					$is_active = wcrb_is_service_active( $service_id, array(
+						'device_id'    => $device_id,
+						'device_type'  => $term_type_id,
+						'device_brand' => $term_brand_id,
+					) );
+				} else {
+					$is_active = ( get_post_meta( $service_id, 'device_status_' . $device_id, true ) !== 'inactive' );
 				}
 
-				//Get brand if not manufactures
-				$brand_list = wp_get_post_terms( $device_id, 'device_brand', array( 'fields' => 'ids' ) );
-
-				$brand_status = '';
-				if ( ! empty( $brand_list ) ) {
-					if ( is_array( $brand_list ) ) {
-						foreach( $brand_list as $brand_id ) {
-							$termBrandStatus = get_post_meta( $service_id, 'brand_status_' . esc_html( $brand_id ), true );
-
-							$brand_status = ( $termBrandStatus == 'inactive' ) ? '' : 'checked';
-						}
-					}
-				}
-				//pass device id and service id
-
-				if ( $type_status != 'checked' ) :
-					$device_status = $brand_status = '';
-				endif;
-				if ( $brand_status != 'checked' ) :
-					$device_status = '';
-				endif;
-				if ( $device_status == 'checked' ) :
+				if ( $is_active ) :
 					$deviceprice = $this->get_price_by_device_for_service( $device_id, $service_id );
 					
 					// Prepare query parameters

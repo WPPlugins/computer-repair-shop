@@ -41,6 +41,8 @@
         'dashboard'          => 'myaccount_content_dashboard.php',
         'jobs'               => 'myaccount_content_jobs.php',
         'jobs_card'          => 'myaccount_content_jobs.php',
+        'customers'          => 'myaccount_content_customers.php',
+        'upcoming-services'  => 'myaccount_customer_upcoming_services.php',
         'estimates'          => 'myaccount_content_estimates.php',
         'estimates_card'     => 'myaccount_content_estimates.php',
         'customer-devices'   => 'myaccount_customer_devices.php',
@@ -59,6 +61,12 @@
     ];
 
     $template_file = $template_map[$_current_page] ?? 'myaccount_content_dashboard.php';
+
+    // Customers get a read-only, self-scoped appointments screen (with a request form).
+    if ( $_current_page === 'appointments' && in_array( 'customer', (array) $current_user->roles, true ) ) {
+        $template_file = 'myaccount_customer_appointments.php';
+    }
+
     require_once MYACCOUNT_TEMP_DIR . 'parts/' . $template_file;
 
     //Include footer

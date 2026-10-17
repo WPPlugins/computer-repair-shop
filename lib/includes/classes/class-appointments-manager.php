@@ -948,6 +948,81 @@ function wcrb_add_appointment_ajax() {
 }
 
 /**
+ * AJAX handler for a logged-in customer requesting an appointment.
+ *
+ * The customer id is always forced to the current user so a customer can only
+ * ever create appointments for themselves.
+ */
+add_action('wp_ajax_wcrb_customer_request_appointment', 'wcrb_customer_request_appointment_ajax');
+
+function wcrb_customer_request_appointment_ajax() {
+    if ( ! is_user_logged_in() ) {
+        wp_send_json_error(array('message' => __('Please log in to request an appointment.', 'computer-repair-shop')));
+    }
+
+    if (!isset($_POST['nonce']) || !wp_verify_nonce($_POST['nonce'], 'wcrb_customer_appointment_nonce')) {
+        wp_send_json_error(array('message' => __('Security check failed.', 'computer-repair-shop')));
+    }
+
+    $customer_id         = get_current_user_id();
+    $appointment_manager = WC_CR_APPOINTMENTS_MANAGEMENT();
+
+    $date     = isset($_POST['appointment_date']) ? sanitize_text_field(wp_unslash($_POST['appointment_date'])) : '';
+    $time     = isset($_POST['appointment_time']) ? sanitize_text_field(wp_unslash($_POST['appointment_time'])) : '';
+    $type     = isset($_POST['appointment_type']) ? sanitize_text_field(wp_unslash($_POST['appointment_type'])) : '';
+    $notes    = isset($_POST['notes']) ? sanitize_textarea_field(wp_unslash($_POST['notes'])) : '';
+    $location = isset($_POST['location_details']) ? sanitize_textarea_field(wp_unslash($_POST['location_details'])) : '';
+
+    if (empty($date) || empty($time) || empty($type)) {
+        wp_send_json_error(array('message' => __('Please choose a date, time and appointment type.', 'computer-repair-shop')));
+    }
+
+    $date_parts = explode('-', $date);
+    if (count($date_parts) !== 3 || !checkdate((int) $date_parts[1], (int) $date_parts[2], (int) $date_parts[0])) {
+        wp_send_json_error(array('message' => __('Invalid date.', 'computer-repair-shop')));
+    }
+
+    if (!$appointment_manager->is_appointment_type_enabled($type)) {
+        wp_send_json_error(array('message' => __('This appointment type is not available.', 'computer-repair-shop')));
+    }
+
+    // Make sure the chosen slot is still open.
+    $available    = $appointment_manager->get_available_time_slots($date);
+    $is_available = false;
+    foreach ((array) $available as $slot) {
+        if (isset($slot['display']) && $slot['display'] === $time) {
+            $is_available = true;
+            break;
+        }
+    }
+    if (!$is_available) {
+        wp_send_json_error(array('message' => __('That time slot is no longer available. Please pick another.', 'computer-repair-shop')));
+    }
+
+    $data = array(
+        'customer_id'      => $customer_id,
+        'appointment_type' => $type,
+        'appointment_date' => $date,
+        'appointment_time' => $time,
+        'location_details' => $location,
+        'notes'            => $notes,
+        'status'           => 'scheduled',
+        'created_by'       => $customer_id,
+    );
+
+    $appointment_id = $appointment_manager->add_appointment($data);
+
+    if ($appointment_id) {
+        wp_send_json_success(array(
+            'message'        => __('Appointment requested! Our team will confirm shortly.', 'computer-repair-shop'),
+            'appointment_id' => $appointment_id,
+        ));
+    }
+
+    wp_send_json_error(array('message' => __('Could not submit your request. Please try again.', 'computer-repair-shop')));
+}
+
+/**
  * AJAX handler for getting appointment details with enhanced HTML view
  */
 add_action('wp_ajax_wcrb_get_appointment_details', 'wcrb_get_appointment_details_ajax');

@@ -6,6 +6,82 @@ defined( 'ABSPATH' ) || exit;
  *
  * @Since 1.0.0
  */
+
+if ( ! function_exists( 'wcrb_myaccount_screen_url' ) ) :
+	/**
+	 * Build a front-end My Account screen URL for a given screen slug.
+	 *
+	 * @param string $screen Screen slug (e.g. expenses, calendar, reviews).
+	 * @return string Empty string when the My Account page is not set up.
+	 */
+	function wcrb_myaccount_screen_url( $screen ) {
+		$page_id = get_option( 'wc_rb_my_account_page_id' );
+
+		if ( empty( $page_id ) || intval( $page_id ) < 1 ) {
+			return '';
+		}
+
+		$url = get_permalink( intval( $page_id ) );
+		if ( ! $url ) {
+			return '';
+		}
+
+		return add_query_arg( array( 'screen' => $screen ), $url );
+	}
+endif;
+
+if ( ! function_exists( 'wcrb_render_myaccount_screen_page' ) ) :
+	/**
+	 * Render a backend landing page that links to a front-end My Account screen.
+	 * If the Dashboard (My Account) page is not selected, tell the user to set it.
+	 *
+	 * @param string $screen      Front-end screen slug.
+	 * @param string $label       Page label.
+	 * @param string $description Optional description.
+	 */
+	function wcrb_render_myaccount_screen_page( $screen, $label, $description = '', $legacy_url = '' ) {
+		$url          = wcrb_myaccount_screen_url( $screen );
+		$settings_url = admin_url( 'admin.php?page=wc-computer-rep-shop-handle#wc_rb_page_settings' );
+
+		echo '<div class="wrap">';
+		echo '<h1>' . esc_html( $label ) . '</h1>';
+
+		if ( empty( $url ) ) {
+			echo '<div class="notice notice-warning"><p>';
+			printf(
+				/* translators: %s: screen label */
+				esc_html__( 'The %s screen runs on your front-end My Account page, but no Dashboard Page has been selected yet.', 'computer-repair-shop' ),
+				'<strong>' . esc_html( $label ) . '</strong>'
+			);
+			echo '</p><p>';
+			esc_html_e( 'Go to Settings and set "Select Dashboard Page" to the page that contains the [wc_cr_my_account] shortcode.', 'computer-repair-shop' );
+			echo '</p><p><a href="' . esc_url( $settings_url ) . '" class="button button-primary">' . esc_html__( 'Open Pages Setup', 'computer-repair-shop' ) . '</a>';
+			if ( ! empty( $legacy_url ) ) {
+				echo ' <a href="' . esc_url( $legacy_url ) . '" class="button">' . esc_html__( 'Old backend view', 'computer-repair-shop' ) . '</a>';
+			}
+			echo '</p></div>';
+			echo '</div>';
+			return;
+		}
+
+		if ( '' === $description ) {
+			/* translators: %s: screen label */
+			$description = sprintf( esc_html__( 'This screen is available on your front-end My Account page.', 'computer-repair-shop' ), $label );
+		}
+
+		echo '<div class="notice notice-info"><p>' . esc_html( $description ) . '</p></div>';
+		echo '<p><a href="' . esc_url( $url ) . '" class="button button-primary">';
+		/* translators: %s: screen label */
+		printf( esc_html__( 'Go to %s', 'computer-repair-shop' ), esc_html( $label ) );
+		echo '</a>';
+		if ( ! empty( $legacy_url ) ) {
+			echo ' <a href="' . esc_url( $legacy_url ) . '" class="button">' . esc_html__( 'Old backend view', 'computer-repair-shop' ) . '</a>';
+		}
+		echo '</p>';
+		echo '</div>';
+	}
+endif;
+
 function wc_add_comp_rep_pages() {
 	global $OBJ_MAINTENANCE_REMINDER, $WCRB_MANAGE_DEVICES;
 
@@ -26,14 +102,6 @@ function wc_add_comp_rep_pages() {
 	//add_submenu_page( 'wc-computer-rep-shop-handle', __( 'Stores', 'computer-repair-shop' ), __( 'Stores', 'computer-repair-shop' ), 'manage_options' , 'edit.php?post_type=store' );
 
 	$WCRB_APPOINTMENTS = WCRB_APPOINTMENTS::getInstance();
-	add_submenu_page( 
-		'wc-computer-rep-shop-handle', 
-		__( 'Appointments', 'computer-repair-shop' ), 
-		__( 'Appointments', 'computer-repair-shop' ), 
-		'delete_posts', 
-		'wc-computer-rep-shop-appointments', 
-		array( $WCRB_APPOINTMENTS, 'appointments_page_output' ), 
-		200 );
 	add_submenu_page( 
 		'wc-computer-rep-shop-handle', 
 		__( 'Repair Jobs', 'computer-repair-shop' ), 
@@ -100,8 +168,6 @@ function wc_add_comp_rep_pages() {
 		'wc-computer-rep-reports', 
 		'wc_computer_rep_reports', 
 		700 );
-	add_submenu_page( 'wc-computer-rep-shop-handle', __( 'Reviews on Jobs', 'computer-repair-shop' ), __( 'Job Reviews', 'computer-repair-shop' ), 
-	'manage_options', 'edit.php?post_type=rep_reviews', '', 1099 );
 	add_submenu_page( 
 		'wc-computer-rep-shop-handle', 
 		__( 'Reminder Logs', 'computer-repair-shop' ), 
@@ -111,22 +177,6 @@ function wc_add_comp_rep_pages() {
 		'wcrb_display_reminder_logs', 
 		800 );
 	
-	
-	add_submenu_page( 
-		'wc-computer-rep-shop-handle', 
-		__( 'Clients', 'computer-repair-shop' ), 
-		__( 'Clients', 'computer-repair-shop' ), 
-		'delete_posts', 
-		'wc-computer-rep-shop-clients', 
-		'wc_comp_rep_shop_clients', 
-		900 );
-
-	add_submenu_page( 
-		'wc-computer-rep-shop-handle', __( 'Customer ', 'computer-repair-shop' ) . $wc_device_label_plural, 
-		__( 'Customer ', 'computer-repair-shop' ) . $wc_device_label_plural, 
-		'manage_options', 'wcrb_customer_devices', 
-		array( $WCRB_MANAGE_DEVICES, 'backend_customer_devices_output' ), 1000 );
-
 	add_submenu_page( 
 		'wc-computer-rep-shop-handle', __( 'Technicians', 'computer-repair-shop' ), 
 		__( 'Technicians', 'computer-repair-shop' ), 'delete_posts', 
@@ -153,35 +203,90 @@ function wc_add_comp_rep_pages() {
 			'wc-computer-repshop-hourlyrates', 'wcrb_manage_hourly_rates', 1400 );	
 	}
 
-	$_myaccount_page = get_option('wc_rb_my_account_page_id');
-	if ( ! empty( $_myaccount_page ) ) : 
-		add_submenu_page(
-			'wc-computer-rep-shop-handle',
-			__('Expenses', 'computer-repair-shop'),
-			__('Expenses', 'computer-repair-shop'),
-			'delete_posts',
-			'wcrb-manage-expenses',
-			function() {
-				$_myaccount_page = get_option('wc_rb_my_account_page_id');
-				$theurl = get_permalink( $_myaccount_page );
-				$theurl = add_query_arg( array( 'screen' => 'expenses' ), $theurl );
-				?>
-				<div class="wrap">
-					<h1><?php _e('Expenses', 'computer-repair-shop'); ?></h1>
-					<div class="notice notice-info">
-						<p><?php _e('Go to expenses system.', 'computer-repair-shop'); ?></p>
-					</div>
-					<p>
-						<a href="<?php echo esc_url($theurl); ?>" class="button button-primary">
-							<?php _e('Go to Expenses', 'computer-repair-shop'); ?>
-						</a>
-					</p>
-				</div>
-				<?php
-			},
-			1400
+	add_submenu_page(
+		'wc-computer-rep-shop-handle',
+		__('Expenses', 'computer-repair-shop'),
+		__('Expenses', 'computer-repair-shop'),
+		'delete_posts',
+		'wcrb-manage-expenses',
+		function() {
+			wcrb_render_myaccount_screen_page(
+				'expenses',
+				__( 'Expenses', 'computer-repair-shop' ),
+				__( 'Open the expenses system on your My Account page.', 'computer-repair-shop' )
+			);
+		},
+		1400
+	);
+
+	// Connected front-end screens: registered after Expenses so they appear below it.
+	add_submenu_page( 
+		'wc-computer-rep-shop-handle', 
+		__( 'Appointments', 'computer-repair-shop' ), 
+		__( 'Appointments', 'computer-repair-shop' ), 
+		'delete_posts', 
+		'wc-computer-rep-shop-appointments', 
+		function() use ( $WCRB_APPOINTMENTS ) {
+			if ( isset( $_GET['crs_legacy_view'] ) ) {
+				$WCRB_APPOINTMENTS->appointments_page_output();
+				return;
+			}
+			wcrb_render_myaccount_screen_page(
+				'calendar',
+				__( 'Appointments', 'computer-repair-shop' ),
+				__( 'Open the appointment calendar on your My Account page.', 'computer-repair-shop' ),
+				add_query_arg( 'crs_legacy_view', '1', admin_url( 'admin.php?page=wc-computer-rep-shop-appointments' ) )
+			);
+		},
+		1410 );
+
+	add_submenu_page( 'wc-computer-rep-shop-handle', __( 'Reviews on Jobs', 'computer-repair-shop' ), __( 'Job Reviews', 'computer-repair-shop' ), 
+	'manage_options', 'wcrb_reviews',
+	function() {
+		wcrb_render_myaccount_screen_page(
+			'reviews',
+			__( 'Job Reviews', 'computer-repair-shop' ),
+			__( 'Open the reviews screen on your My Account page.', 'computer-repair-shop' ),
+			admin_url( 'edit.php?post_type=rep_reviews' )
 		);
-	endif;
+	}, 1420 );
+
+	add_submenu_page( 
+		'wc-computer-rep-shop-handle', 
+		__( 'Clients', 'computer-repair-shop' ), 
+		__( 'Clients', 'computer-repair-shop' ), 
+		'delete_posts', 
+		'wc-computer-rep-shop-clients', 
+		function() {
+			if ( isset( $_GET['crs_legacy_view'] ) && function_exists( 'wc_comp_rep_shop_clients' ) ) {
+				wc_comp_rep_shop_clients();
+				return;
+			}
+			wcrb_render_myaccount_screen_page(
+				'customers',
+				__( 'Clients', 'computer-repair-shop' ),
+				__( 'Open the customers screen on your My Account page.', 'computer-repair-shop' ),
+				add_query_arg( 'crs_legacy_view', '1', admin_url( 'admin.php?page=wc-computer-rep-shop-clients' ) )
+			);
+		},
+		1430 );
+
+	add_submenu_page( 
+		'wc-computer-rep-shop-handle', __( 'Customer ', 'computer-repair-shop' ) . $wc_device_label_plural, 
+		__( 'Customer ', 'computer-repair-shop' ) . $wc_device_label_plural, 
+		'manage_options', 'wcrb_customer_devices', 
+		function() use ( $WCRB_MANAGE_DEVICES, $wc_device_label_plural ) {
+			if ( isset( $_GET['crs_legacy_view'] ) && is_object( $WCRB_MANAGE_DEVICES ) && method_exists( $WCRB_MANAGE_DEVICES, 'backend_customer_devices_output' ) ) {
+				$WCRB_MANAGE_DEVICES->backend_customer_devices_output();
+				return;
+			}
+			wcrb_render_myaccount_screen_page(
+				'customer-devices',
+				__( 'Customer ', 'computer-repair-shop' ) . $wc_device_label_plural,
+				__( 'Open the customer devices screen on your My Account page.', 'computer-repair-shop' ),
+				add_query_arg( 'crs_legacy_view', '1', admin_url( 'admin.php?page=wcrb_customer_devices' ) )
+			);
+		}, 1440 );
 
 	$WCRB_IMPORTS_EXPORTS = WCRB_IMPORT_EXPORTS::getInstance();
 	add_submenu_page( 
@@ -221,7 +326,9 @@ if ( ! function_exists( 'wc_repairbuddy_menu_highlight_fix' ) ) :
 			'wc-computer-rep-shop-technicians',
 			'wc-computer-rep-shop-managers',
 			'wc_computer_repair_print',
-			'wcrb_imports_exports'
+			'wcrb_imports_exports',
+			'wcrb_reviews',
+			'wcrb-manage-expenses'
 		);
 		
 		if (in_array($post_type, $repairbuddy_post_types)) {
@@ -264,6 +371,8 @@ if ( ! function_exists( 'wc_keep_repairbuddy_menu_open_js' ) ) :
 			'admin_page_wc-computer-rep-shop-managers',
 			'admin_page_wc_computer_repair_print',
 			'admin_page_wcrb_imports_exports',
+			'admin_page_wcrb_reviews',
+			'admin_page_wcrb-manage-expenses',
 		);
 		
 		if ($current_screen && in_array($current_screen->id, $repairbuddy_ids)) {
