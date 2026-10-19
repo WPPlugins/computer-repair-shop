@@ -2375,7 +2375,7 @@
 										name="amount" step="0.01" min="0" required>
 							</div>
 						</div>
-						<div class="cell medium-4">
+						<div class="cell medium-2">
 							<label for="payment_method" class="form-label">
 								<?php esc_html_e('Payment Method', 'computer-repair-shop'); ?>
 							</label>
@@ -2388,7 +2388,7 @@
 								<?php endforeach; ?>
 							</select>
 						</div>
-						<div class="cell medium-4">
+						<div class="cell medium-2">
 							<label for="payment_status" class="form-label">
 								<?php esc_html_e('Payment Status', 'computer-repair-shop'); ?>
 							</label>
@@ -2400,6 +2400,23 @@
 									</option>
 								<?php endforeach; ?>
 							</select>
+						</div>
+						<div class="cell medium-2">
+							<label for="tax_rate" class="form-label">
+								<?php esc_html_e('Tax Rate (%)', 'computer-repair-shop'); ?>
+							</label>
+							<input type="number" class="form-control" id="tax_rate" name="tax_rate"
+								   step="0.01" min="0" max="100"
+								   placeholder="<?php esc_attr_e( 'Category default', 'computer-repair-shop' ); ?>">
+						</div>
+						<div class="cell medium-2 align-self-bottom">
+							<div class="form-check mt-4">
+								<input class="form-check-input" type="checkbox" value="1"
+									   id="tax_included" name="tax_included">
+								<label class="form-check-label" for="tax_included">
+									<?php esc_html_e('Tax included in amount', 'computer-repair-shop'); ?>
+								</label>
+							</div>
 						</div>
 						<div class="cell medium-6">
 							<label for="receipt_number" class="form-label">

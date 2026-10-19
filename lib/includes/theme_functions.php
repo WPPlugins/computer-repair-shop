@@ -48,10 +48,24 @@
 				return '';
 			}
 
-			$computer_repair_items_meta = $wpdb->prefix . 'wc_cr_order_itemmeta';
-			$wc_meta_value	 = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = %s", $order_item_id, $meta_key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			// The items tables read 7-8 keys per row one at a time, so pull all of an
+			// item's meta in one query and answer every later key from memory.
+			$order_item_id = (int) $order_item_id;
+			static $item_meta_cache = array();
 
-			return ( ! empty( $wc_meta_value->meta_value ) ) ? $wc_meta_value->meta_value : '';
+			if ( ! isset( $item_meta_cache[ $order_item_id ] ) ) {
+				$computer_repair_items_meta = $wpdb->prefix . 'wc_cr_order_itemmeta';
+				$rows = $wpdb->get_results( $wpdb->prepare( "SELECT meta_key, meta_value FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+				$item_meta_cache[ $order_item_id ] = array();
+				foreach ( (array) $rows as $row ) {
+					$item_meta_cache[ $order_item_id ][ $row->meta_key ] = $row->meta_value;
+				}
+			}
+
+			$value = isset( $item_meta_cache[ $order_item_id ][ $meta_key ] ) ? $item_meta_cache[ $order_item_id ][ $meta_key ] : '';
+
+			return ( ! empty( $value ) ) ? $value : '';
 		}
 	endif;
 
@@ -2794,134 +2808,34 @@
 			if ( empty ( $post_id ) ) {
 				return;
 			}
-			$order_id = $post_id;
-			
-			$prices_inclu_exclu = ( isset( $order_id ) && ! empty( $order_id ) ) ? get_post_meta( $order_id, '_wc_prices_inclu_exclu', true ) : 'exclusive';
+			$order_id = (int) $post_id;
 
-			$computer_repair_items 		= $wpdb->prefix.'wc_cr_order_items';
-			$computer_repair_items_meta = $wpdb->prefix.'wc_cr_order_itemmeta';
-			
-			$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d AND `order_item_type`='extras'", $order_id);
-			$items_result = $wpdb->get_results($select_items_query); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		
-			$extras_total = 0;
-			$extra_tax 	 = 0;
-
-			foreach($items_result as $item) {
-				$order_item_id 	 = $item->order_item_id;
-				
-				$wc_extra_qty		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_extra_qty'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$wc_extra_price		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_extra_price'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				
-				$wc_extra_tax		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_extra_tax'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-
-				$wc_extra_price 	= (empty($wc_extra_price->meta_value)) ? 0 : $wc_extra_price->meta_value;
-				$wc_extra_qty 		= (empty($wc_extra_qty->meta_value)) ? 0 : $wc_extra_qty->meta_value;
-				$row_total 			= (float)$wc_extra_price*(float)$wc_extra_qty;	
-
-				$extras_total += $row_total;
-
-				if(isset($wc_extra_tax)) {
-					$wc_extra_tax_value = (float)$wc_extra_tax->meta_value;
-					if ( $prices_inclu_exclu == 'inclusive' ) {
-						$extra_tax += $row_total*$wc_extra_tax_value/(100+$wc_extra_tax_value);
-					} else {
-						$extra_tax += ($row_total/100)*$wc_extra_tax_value;
-					}
-				}
+			// The same order is totalled many times per page (grand total, balance,
+			// received, the overview cards...). Every term shares the same breakdown,
+			// so compute it once per order and answer the rest from this cache.
+			static $totals_cache = null;
+			if ( null === $totals_cache ) {
+				$totals_cache = array();
 			}
-			
-			//Getting Services Total
-			$services_total = 0;
-			$service_tax 	 = 0;
-
-			$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d AND `order_item_type`='services'", $order_id );
-			$items_result = $wpdb->get_results($select_items_query); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			
-			foreach($items_result as $item) {
-				$order_item_id 	 = $item->order_item_id;
-				
-				$wc_service_qty		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_service_qty'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$wc_service_price	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_service_price'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$wc_service_tax		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_service_tax'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-
-				$row_total =	(float)$wc_service_price->meta_value*(float)$wc_service_qty->meta_value;
-
-				$services_total += $row_total;
-
-				if(isset($wc_service_tax)) {
-					$wc_service_tax_value = (float)$wc_service_tax->meta_value;
-					if ( $prices_inclu_exclu == 'inclusive' ) {
-						$service_tax += $row_total*$wc_service_tax_value/(100+$wc_service_tax_value);
-					} else {
-						$service_tax += ($row_total/100)*$wc_service_tax_value;
-					}
-				}
-			}
-			
-			
-			//Getting Parts Total
-			$parts_total = 0;
-			$part_tax 	 = 0;
-
-			$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d AND `order_item_type`='parts'", $order_id );
-			$items_result = $wpdb->get_results($select_items_query); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			
-			foreach($items_result as $item) {
-				$order_item_id 	 = $item->order_item_id;
-				
-				$wc_part_qty		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_part_qty'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$wc_part_price		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_part_price'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$wc_part_tax		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_part_tax'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				
-				$row_total =	(float)$wc_part_price->meta_value*(float)$wc_part_qty->meta_value;	
-
-				$parts_total += $row_total;
-
-				if(isset($wc_part_tax)) {
-					$wc_part_tax_new = (float)$wc_part_tax->meta_value;
-					if ( $prices_inclu_exclu == 'inclusive' ) {
-						$part_tax += $row_total*$wc_part_tax_new/(100+$wc_part_tax_new);
-					} else {
-						$part_tax += ($row_total/100)*$wc_part_tax_new;
-					}
-				}
-			}
-
-			//Getting Parts Total
-			$products_total 	= 0;
-			$products_tax 	 	= 0;
-
-			$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d AND `order_item_type`='products'", $order_id );
-			$items_result 		= $wpdb->get_results($select_items_query); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			
-			foreach($items_result as $item) {
-				$order_item_id 	 = $item->order_item_id;
-				
-				$wc_product_qty		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_product_qty'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$wc_product_price	= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_product_price'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$wc_product_tax		= $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_items_meta} WHERE `order_item_id` = %d AND `meta_key` = 'wc_product_tax'", $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-
-				$row_total 			=	(float)$wc_product_price->meta_value*(float)$wc_product_qty->meta_value;	
-
-				$products_total += $row_total;
-
-				if(isset($wc_product_tax)) {
-					$wc_product_tax_new = (float)$wc_product_tax->meta_value;
-					if ( $prices_inclu_exclu == 'inclusive' ) {
-						$products_tax += $row_total*$wc_product_tax_new/(100+$wc_product_tax_new);
-					} else {
-						$products_tax += ($row_total/100)*$wc_product_tax_new;
-					}
-				}
-			}
-			
-			if ( $prices_inclu_exclu == 'inclusive' ) {
-				$grand_total = $products_total+$parts_total+$services_total+$extras_total;
+			if ( isset( $totals_cache[ $order_id ] ) ) {
+				$cached = $totals_cache[ $order_id ];
 			} else {
-				$grand_total = $products_total+$parts_total+$services_total+$extras_total+$products_tax+$part_tax+$service_tax+$extra_tax;
+				$cached = wcrb_calculate_order_totals( $order_id );
+				$totals_cache[ $order_id ] = $cached;
 			}
-			
+
+			$prices_inclu_exclu = $cached['prices_mode'];
+
+			$extras_total   = $cached['extras_total'];
+			$extra_tax      = $cached['extra_tax'];
+			$services_total = $cached['services_total'];
+			$service_tax    = $cached['service_tax'];
+			$parts_total    = $cached['parts_total'];
+			$part_tax       = $cached['part_tax'];
+			$products_total = $cached['products_total'];
+			$products_tax   = $cached['products_tax'];
+			$grand_total    = $cached['grand_total'];
+
 			if($term == "grand_total") {
 				return round( $grand_total, 3 );
 			} elseif($term == "parts_total") {	
@@ -2948,6 +2862,142 @@
 				$receiving      = $PAYMENT_STATUS_OBJ->wc_return_receivings_total( $post_id );
 				return round( $receiving, 3 );
 			}
+		}
+	endif;
+
+	/**
+	 * Line-item breakdown for one order, in two queries total.
+	 *
+	 * Replaces the old wc_order_grand_total() body, which re-ran four item-type
+	 * "SELECT *" queries plus three get_row() calls per line item on every call.
+	 *
+	 * @param int $order_id Order / job post ID.
+	 * @return array Totals keyed exactly as the old local variables.
+	 */
+	if ( ! function_exists( 'wcrb_calculate_order_totals' ) ) :
+		function wcrb_calculate_order_totals( $order_id ) {
+			global $wpdb;
+
+			$order_id = (int) $order_id;
+
+			$prices_inclu_exclu = get_post_meta( $order_id, '_wc_prices_inclu_exclu', true );
+			if ( empty( $prices_inclu_exclu ) ) {
+				$prices_inclu_exclu = 'exclusive';
+			}
+
+			$computer_repair_items      = $wpdb->prefix . 'wc_cr_order_items';
+			$computer_repair_items_meta = $wpdb->prefix . 'wc_cr_order_itemmeta';
+
+			// One query for every line item, one query for every meta row.
+			$items = $wpdb->get_results( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				"SELECT order_item_id, order_item_type FROM `{$computer_repair_items}` WHERE order_id = %d",
+				$order_id
+			) );
+
+			$totals = array(
+				'prices_mode'    => $prices_inclu_exclu,
+				'extras_total'   => 0,
+				'extra_tax'      => 0,
+				'services_total' => 0,
+				'service_tax'    => 0,
+				'parts_total'    => 0,
+				'part_tax'       => 0,
+				'products_total' => 0,
+				'products_tax'   => 0,
+			);
+
+			if ( empty( $items ) ) {
+				$totals['grand_total'] = 0;
+				return $totals;
+			}
+
+			$item_ids = array();
+			$by_type  = array();
+			foreach ( $items as $item ) {
+				$item_ids[] = (int) $item->order_item_id;
+				$by_type[ $item->order_item_type ][] = (int) $item->order_item_id;
+			}
+
+			// Only the three keys each item type actually reads.
+			$meta_keys = array(
+				'extras'   => array( 'wc_extra_qty', 'wc_extra_price', 'wc_extra_tax' ),
+				'services' => array( 'wc_service_qty', 'wc_service_price', 'wc_service_tax' ),
+				'parts'    => array( 'wc_part_qty', 'wc_part_price', 'wc_part_tax' ),
+				'products' => array( 'wc_product_qty', 'wc_product_price', 'wc_product_tax' ),
+			);
+			$wanted = $meta_keys['extras'];
+			foreach ( $meta_keys as $keys ) {
+				$wanted = array_merge( $wanted, $keys );
+			}
+			$wanted = implode( "','", array_unique( $wanted ) );
+
+			$placeholders = implode( ',', array_fill( 0, count( $item_ids ), '%d' ) );
+			$meta_rows    = $wpdb->get_results( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				"SELECT order_item_id, meta_key, meta_value FROM `{$computer_repair_items_meta}`
+				 WHERE order_item_id IN ({$placeholders}) AND meta_key IN ('{$wanted}')",
+				$item_ids
+			) );
+
+			$meta = array();
+			foreach ( (array) $meta_rows as $row ) {
+				$meta[ (int) $row->order_item_id ][ $row->meta_key ] = $row->meta_value;
+			}
+
+			foreach ( $by_type as $type => $type_item_ids ) {
+				if ( ! isset( $meta_keys[ $type ] ) ) {
+					continue;
+				}
+				list( $qty_key, $price_key, $tax_key ) = $meta_keys[ $type ];
+
+				foreach ( $type_item_ids as $item_id ) {
+					$row = isset( $meta[ $item_id ] ) ? $meta[ $item_id ] : array();
+
+					$price = empty( $row[ $price_key ] ) ? 0 : (float) $row[ $price_key ];
+					$qty   = empty( $row[ $qty_key ] ) ? 0 : (float) $row[ $qty_key ];
+
+					$row_total = $price * $qty;
+
+					$tax_value = isset( $row[ $tax_key ] ) ? (float) $row[ $tax_key ] : 0;
+					if ( $prices_inclu_exclu == 'inclusive' ) {
+						$tax_part = ( 100 + $tax_value ) != 0 ? $row_total * $tax_value / ( 100 + $tax_value ) : 0;
+					} else {
+						$tax_part = ( $row_total / 100 ) * $tax_value;
+					}
+
+					switch ( $type ) {
+						case 'extras':
+							$totals['extras_total'] += $row_total;
+							$totals['extra_tax']    += $tax_part;
+							break;
+						case 'services':
+							$totals['services_total'] += $row_total;
+							$totals['service_tax']    += $tax_part;
+							break;
+						case 'parts':
+							$totals['parts_total'] += $row_total;
+							$totals['part_tax']    += $tax_part;
+							break;
+						case 'products':
+							$totals['products_total'] += $row_total;
+							$totals['products_tax']   += $tax_part;
+							break;
+					}
+				}
+			}
+
+			$items_sum = $totals['products_total'] + $totals['parts_total'] + $totals['services_total'] + $totals['extras_total'];
+
+			if ( $prices_inclu_exclu == 'inclusive' ) {
+				$totals['grand_total'] = $items_sum;
+			} else {
+				$totals['grand_total'] = $items_sum
+					+ $totals['products_tax']
+					+ $totals['part_tax']
+					+ $totals['service_tax']
+					+ $totals['extra_tax'];
+			}
+
+			return $totals;
 		}
 	endif;
 
@@ -3162,49 +3212,51 @@
 
 			$output = "<option value='All'>" . esc_html__("Select", "computer-repair-shop") . ' ' . $wc_device_label . "</option>";
 
-			if( $cat_terms ) :
-				foreach( $cat_terms as $term ) :
+			if ( ! $cat_terms || is_wp_error( $cat_terms ) ) {
+				return $output;
+			}
 
-					$output .= '<optgroup label="'.esc_html($term->name).'">';
+			// One query for every device, then bucket by brand term in PHP.
+			// This used to run a full "posts_per_page => -1" query per brand.
+			$_posts = new WP_Query( array(
+				'post_type'           => $wcrb_type,
+				'posts_per_page'      => -1,
+				'post_status'         => 'publish',
+				'no_found_rows'       => true,
+				'orderby'             => 'date',
+				'order'               => 'DESC',
+				'ignore_sticky_posts' => true,
+			) );
 
-					$args = array(
-							'post_type'             => $wcrb_type,
-							'posts_per_page'        => -1, //specify yours
-							'post_status'           => 'publish',
-							'tax_query'             => array(
-														array(
-															'taxonomy' => $wcrb_tax,
-															'field'    => 'slug',
-															'terms'    => $term->slug,
-														),
-													),
-							'ignore_sticky_posts'   => true //caller_get_posts is deprecated since 3.1
-						);
-					$_posts = new WP_Query( $args );
+			$devices_by_brand = array();
+			foreach ( $_posts->posts as $device_post ) {
+				$brands = get_the_terms( $device_post->ID, $wcrb_tax );
+				if ( empty( $brands ) || is_wp_error( $brands ) ) {
+					continue;
+				}
+				foreach ( $brands as $brand ) {
+					$devices_by_brand[ $brand->term_id ][] = $device_post;
+				}
+			}
 
-					if( $_posts->have_posts() ) :
-						while( $_posts->have_posts() ) : $_posts->the_post();
+			foreach ( $cat_terms as $term ) :
+				$brand_devices = isset( $devices_by_brand[ $term->term_id ] ) ? $devices_by_brand[ $term->term_id ] : array();
+				if ( empty( $brand_devices ) ) {
+					continue;
+				}
 
-							$the_title = $term->name." | ".get_the_title();
+				$output .= '<optgroup label="'.esc_html($term->name).'">';
 
-							if($wc_device_id == $_posts->post->ID) {
-								$selected = 'selected="selected"';
-							} else {
-								$selected = '';
-							}
-
-							$output .= '<option '.esc_html($selected).' value="'.$_posts->post->ID.'">'.esc_html($the_title).'</option>';
-
-						endwhile;
-					endif;
-					wp_reset_postdata(); //important
-					
-					$output .= '</optgroup>';
-
+				foreach ( $brand_devices as $device_post ) :
+					$the_title = $term->name." | ". get_the_title( $device_post->ID );
+					$selected  = ( $wc_device_id == $device_post->ID ) ? 'selected="selected"' : '';
+					$output   .= '<option '.esc_html($selected).' value="'.$device_post->ID.'">'.esc_html($the_title).'</option>';
 				endforeach;
-			endif;
+
+				$output .= '</optgroup>';
+			endforeach;
+
 			wp_reset_postdata(); //important
-			wp_reset_query(); //important
 
 			return $output;
 		}
@@ -3314,16 +3366,21 @@
 			if( ! isset( $wc_status_slug ) || empty ( $wc_status_slug ) ) {
 				return $wc_status_slug;
 			}
-			
-			//Table
-			$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
 
-			$select_query 	= "SELECT * FROM `".$computer_repair_job_status."` WHERE `status_slug`= %s";
-			$select_results = $wpdb->get_row( $wpdb->prepare( $select_query, $wc_status_slug ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			
-			$output = $select_results->status_name;
+			// Called once per job card / row, but only a handful of statuses exist.
+			static $status_names = null;
 
-			return $output;
+			if ( null === $status_names ) {
+				$computer_repair_job_status = $wpdb->prefix . 'wc_cr_job_status';
+				$rows = $wpdb->get_results( "SELECT status_slug, status_name FROM `{$computer_repair_job_status}`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+				$status_names = array();
+				foreach ( (array) $rows as $row ) {
+					$status_names[ $row->status_slug ] = $row->status_name;
+				}
+			}
+
+			return isset( $status_names[ $wc_status_slug ] ) ? $status_names[ $wc_status_slug ] : $wc_status_slug;
 		}
 	endif;
 
@@ -3493,6 +3550,13 @@
 		 */
 		function wcrb_stage_statuses( $stage ) {
 			global $wpdb;
+
+			// Called once per rendered column/droppable, so cache per request.
+			static $cache = array();
+			if ( isset( $cache[ $stage ] ) ) {
+				return $cache[ $stage ];
+			}
+
 			$table = $wpdb->prefix . 'wc_cr_job_status';
 			$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT status_id, status_slug, status_name FROM `{$table}` WHERE `status_status` = 'active' AND `stage` = %s ORDER BY status_id ASC", $stage ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
@@ -3500,6 +3564,9 @@
 			foreach ( (array) $rows as $row ) {
 				$out[] = array( 'id' => $row->status_id, 'slug' => $row->status_slug, 'label' => $row->status_name );
 			}
+
+			$cache[ $stage ] = $out;
+
 			return $out;
 		}
 	endif;
@@ -4308,6 +4375,14 @@
 			if ( $device_id == 'All' ) {
 				return;
 			}
+
+			// Called once per device on every job row and every flow card; the same
+			// device repeats across a page, so skip the repeated term/title lookups.
+			static $label_cache = array();
+			if ( isset( $label_cache[ $device_id ] ) ) {
+				return $label_cache[ $device_id ];
+			}
+
 			$wcrb_type = 'rep_devices';
 			$wcrb_tax = 'device_brand';
 			if ( wcrb_use_woo_as_devices() == 'YES' ) {
@@ -4331,6 +4406,8 @@
 			}
 
 			$device_title = $term_output.get_the_title( $device_id );
+
+			$label_cache[ $device_id ] = $device_title;
 
 			return $device_title;
 		}
@@ -5468,11 +5545,13 @@
 			// Determine if user should see all jobs
 			$can_view_all = array_intersect( array( 'administrator', 'store_manager' ), $user_roles );
 			
-			// Base query arguments
+			// Only the number is needed. `posts_per_page => -1` made WordPress fetch
+			// every matching ID just to count it; asking for one post still lets
+			// WP_Query report the full total via found_posts.
 			$args = array(
 				'post_type'      => 'rep_jobs',
-				'posts_per_page' => -1,
-				'fields'         => 'ids', // Optimize: only get IDs
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
 				'meta_query'     => array(
 					array(
 						'key'     => '_wc_order_status',
@@ -5498,7 +5577,7 @@
 			}
 
 			$query = new WP_Query( $args );
-			return $query->found_posts;
+			return (int) $query->found_posts;
 		}
 	endif;
 

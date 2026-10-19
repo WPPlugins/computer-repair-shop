@@ -41,11 +41,16 @@ class WCRB_PAYMENT_METHODS {
     }
     
     function __construct() {
+        // Creates the custom-methods table once if this build was deployed without
+        // a version bump (the normal path is wc_computer_repair_shop_update()).
+        add_action( 'wp_loaded', array( $this, 'maybe_create_payment_methods_table' ), 5 );
+
         add_action( 'wc_rb_settings_tab_menu_item', array( $this, 'add_payment_status_tab_in_settings_menu' ), 10, 2 );
         add_action( 'wc_rb_settings_tab_body', array( $this, 'add_payment_status_tab_in_settings_body' ), 10, 2 );
 		add_action( 'wc_rb_jobs_action_payments', array( $this, 'return_payment_taking_link' ), 10, 2 );
 
 		add_action( 'wp_ajax_wc_post_payment_status', array( $this, 'wc_post_payment_status' ) );
+		add_action( 'wp_ajax_wc_post_payment_method', array( $this, 'wc_post_payment_method' ) );
 		add_action( 'wp_ajax_wc_rb_update_payment_methods', array( $this, 'wc_rb_update_payment_methods' ) );
 		add_action( 'wp_ajax_wc_rb_add_payment_into_job', array( $this, 'wc_rb_add_payment_into_job' ) );
 		add_action( 'wp_ajax_wc_rb_generate_woocommerce_order', array( $this, 'wc_rb_generate_woocommerce_order' ) );
@@ -424,12 +429,14 @@ class WCRB_PAYMENT_METHODS {
             $output .= '<td>' . $result->status_description . '</td>';
             if ( $is_active ) {
                 $output .= '<td><a href="#" title="'.esc_html__("Change Status", "computer-repair-shop").'" class="change_tax_status"  data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" data-type="paymentStatus" data-value="'.esc_attr($result->status_id).'">'.$result->status_status.'</a></td>';
-                $output .= '<td><a href="'.esc_url( add_query_arg( 'update_payment_status', $result->status_id, remove_query_arg( 'update_status' ) ) ).'" class="update_tax_status" data-type="status" data-value="'.esc_attr($result->status_id).'">'.esc_html__("Edit", "computer-repair-shop").'</a>';
-                $output .= '</td></tr>';
             } else {
                 $output .= '<td>' . $result->status_status . '</td>';
-                $output .= '<td><span style="background:#f0ad4e;color:#fff;padding:2px 8px;border-radius:3px;font-weight:600;font-size:12px;">' . esc_html__( 'Pro feature!', 'computer-repair-shop' ) . '</span></td></tr>';
             }
+
+            // Renaming a status is always allowed; only its slug is locked so
+            // already-recorded payments keep pointing at the same row.
+            $output .= '<td><a href="'.esc_url( add_query_arg( 'update_payment_status', $result->status_id, remove_query_arg( 'update_status' ) ) ).'" class="update_tax_status" data-type="status" data-value="'.esc_attr($result->status_id).'">'.esc_html__("Edit", "computer-repair-shop").'</a>';
+            $output .= '</td></tr>';
         }
         $setting_body .= $output;
         
@@ -439,7 +446,54 @@ class WCRB_PAYMENT_METHODS {
 
 		$setting_body .= '<div class="wc-rb-payment-methods">';
 		$setting_body .= '<h2>' . esc_html__( 'Payment Methods', 'computer-repair-shop' ) . '</h2>';
-		
+
+		// Custom methods (Pro). The list renders for everyone so the feature is
+		// discoverable, but the "add" button is only printed with a licence.
+		$custom_payment_methods = $this->wc_return_custom_payment_methods( 'all' );
+
+		$setting_body .= '<h3>' . esc_html__( 'Custom Payment Methods', 'computer-repair-shop' ) . '</h3>';
+
+		if ( $is_active ) {
+			$setting_body .= '<p class="help-text"><a class="button button-primary button-small" data-open="paymentMethodFormReveal">'
+				. esc_html__( 'Add New Payment Method', 'computer-repair-shop' )
+				. '</a></p>';
+			add_filter( 'admin_footer', array( $this, 'wc_add_payment_method_form' ) );
+		} else {
+			$setting_body .= wcrb_pro_required_notice( esc_html__( 'Adding your own payment methods (Debit Card, Credit Card, …) is a Pro feature. Plugin activation required.', 'computer-repair-shop' ) );
+		}
+
+		$setting_body .= '<table class="wp-list-table widefat fixed striped posts">
+			<thead><tr>
+				<th class="column-id">' . esc_html__( 'ID', 'computer-repair-shop' ) . '</th>
+				<th>' . esc_html__( 'Name', 'computer-repair-shop' ) . '</th>
+				<th>' . esc_html__( 'Slug', 'computer-repair-shop' ) . '</th>
+				<th>' . esc_html__( 'Description', 'computer-repair-shop' ) . '</th>
+				<th>' . esc_html__( 'Type', 'computer-repair-shop' ) . '</th>
+				<th class="column-id">' . esc_html__( 'Status', 'computer-repair-shop' ) . '</th>
+			</tr></thead><tbody>';
+
+		if ( empty( $custom_payment_methods ) ) {
+			$setting_body .= '<tr><td colspan="6">' . esc_html__( 'No custom payment methods yet.', 'computer-repair-shop' ) . '</td></tr>';
+		} else {
+			foreach ( $custom_payment_methods as $method ) {
+				$setting_body .= '<tr>';
+				$setting_body .= '<td>' . (int) $method->method_id . '</td>';
+				$setting_body .= '<td><strong>' . esc_html( $method->method_name ) . '</strong></td>';
+				$setting_body .= '<td><code>' . esc_html( $method->method_slug ) . '</code></td>';
+				$setting_body .= '<td>' . esc_html( $method->method_description ) . '</td>';
+				$setting_body .= '<td>' . esc_html( ( 'online' === $method->method_type ) ? __( 'Online', 'computer-repair-shop' ) : __( 'On-site', 'computer-repair-shop' ) ) . '</td>';
+				if ( $is_active ) {
+					$setting_body .= '<td><a href="#" class="change_tax_status" data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" data-type="paymentMethod" data-value="' . esc_attr( $method->method_id ) . '">' . esc_html( $method->method_status ) . '</a></td>';
+				} else {
+					$setting_body .= '<td>' . esc_html( $method->method_status ) . '</td>';
+				}
+				$setting_body .= '</tr>';
+			}
+		}
+
+		$setting_body .= '</tbody></table>';
+
+		$setting_body .= '<h3>' . esc_html__( 'Built-in Methods', 'computer-repair-shop' ) . '</h3>';
 		$setting_body .= '<form data-async data-abide class="needs-validation" novalidate method="post" data-success-class=".methods_success_msg">';
 		$setting_body .= '<fieldset class="fieldset">';
 		$setting_body .= '<legend>' . esc_html__( 'Select Payment Methods', 'computer-repair-shop' ) . '</legend>';
@@ -616,9 +670,12 @@ Thank you again for your business!';
 				} else {
 					if ( isset ( $update_form ) && is_numeric( $update_form ) ) {
 						//Update functionality
+						//
+						// The slug is deliberately NOT updated: payments/jobs already
+						// store it, so changing it would orphan their history. The
+						// posted slug is ignored rather than trusted.
 						$data 	= array(
 							'status_name' 			=> $status_name,
-							'status_slug' 			=> $status_slug,
 							'status_description' 	=> $status_description,
 							'status_status' 		=> $status_status, 
 						); 
@@ -646,6 +703,70 @@ Thank you again for your business!';
 
 		$values['message'] = $message;
 		$values['success'] = "YES";
+
+		wp_send_json( $values );
+		wp_die();
+	}
+
+	/**
+	 * AJAX: add a custom payment method (Pro).
+	 */
+	function wc_post_payment_method() {
+		global $wpdb;
+
+		$values = array( 'success' => 'NO', 'message' => '' );
+
+		if ( ! wc_rs_license_state() ) {
+			$values['message'] = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
+			wp_send_json( $values );
+			wp_die();
+		}
+
+		if ( ! isset( $_POST['wcrb_nonce_paymentmethod_field'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wcrb_nonce_paymentmethod_field'] ) ), 'wcrb_nonce_paymentmethod' ) ) {
+			$values['message'] = esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
+			wp_send_json( $values );
+			wp_die();
+		}
+
+		$name = isset( $_POST['payment_method_name'] ) ? sanitize_text_field( wp_unslash( $_POST['payment_method_name'] ) ) : '';
+		$slug = isset( $_POST['payment_method_slug'] ) ? sanitize_key( wp_unslash( $_POST['payment_method_slug'] ) ) : '';
+		$desc = isset( $_POST['payment_method_description'] ) ? sanitize_text_field( wp_unslash( $_POST['payment_method_description'] ) ) : '';
+		$type = ( isset( $_POST['payment_method_type'] ) && 'online' === $_POST['payment_method_type'] ) ? 'online' : 'onsite';
+
+		$table = $wpdb->prefix . 'wc_cr_payment_methods';
+
+		if ( '' === $name ) {
+			$values['message'] = esc_html__( 'Method name is required.', 'computer-repair-shop' );
+		} elseif ( '' === $slug ) {
+			$values['message'] = esc_html__( 'Slug is required and must contain a-z, 0-9 or dashes.', 'computer-repair-shop' );
+		} elseif ( $this->wcrb_is_builtin_payment_method( $slug ) ) {
+			// Reusing a built-in slug would change the label of existing payments.
+			$values['message'] = esc_html__( 'That slug is already used by a built-in method. Please choose another.', 'computer-repair-shop' );
+		} else {
+			$existing = $wpdb->get_var( $wpdb->prepare( "SELECT method_id FROM {$table} WHERE method_slug = %s", $slug ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			if ( $existing ) {
+				$values['message'] = esc_html__( 'A payment method with that slug already exists.', 'computer-repair-shop' );
+			} else {
+				$inserted = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$table,
+					array(
+						'method_name'        => $name,
+						'method_slug'        => $slug,
+						'method_description' => $desc,
+						'method_type'        => $type,
+						'method_status'      => 'active',
+					),
+					array( '%s', '%s', '%s', '%s', '%s' )
+				);
+
+				if ( false === $inserted ) {
+					$values['message'] = esc_html__( 'The payment method could not be saved.', 'computer-repair-shop' );
+				} else {
+					$values['message'] = esc_html__( 'Payment method added!', 'computer-repair-shop' );
+					$values['success'] = 'YES';
+				}
+			}
+		}
 
 		wp_send_json( $values );
 		wp_die();
@@ -1954,11 +2075,15 @@ Thank you again for your business!';
 					</div>
 	
 					<div class="cell medium-6">
+						<?php $wcrb_slug_locked = ! empty( $update_payment_status ); ?>
 						<label><?php echo esc_html__( 'Status Slug', 'computer-repair-shop' ); ?>*
 							<input name="payment_status_slug" type="text" class="form-control login-field"
-									value="<?php echo esc_html( $status_slug ); ?>" required id="payment_status_slug"/>
+									value="<?php echo esc_html( $status_slug ); ?>" required id="payment_status_slug"
+									<?php echo $wcrb_slug_locked ? ' readonly="readonly"' : ''; ?>/>
 							<span class="form-error">
-								<?php echo esc_html__( 'Slug is required to recognize the status make sure to not change it.', 'computer-repair-shop' ); ?>
+								<?php echo $wcrb_slug_locked
+									? esc_html__( 'The slug cannot be changed, so already-recorded payments and jobs keep their status.', 'computer-repair-shop' )
+									: esc_html__( 'Slug is required to recognize the status make sure to not change it.', 'computer-repair-shop' ); ?>
 							</span>
 						</label>
 					</div>
@@ -2014,6 +2139,69 @@ Thank you again for your business!';
 				echo "<div id='updatePaymentStatus'></div>";
 			}
 		}
+
+	/**
+	 * "Add New Payment Method" modal (Pro only — the opener is not rendered without a licence).
+	 */
+	function wc_add_payment_method_form() {
+		?>
+		<div class="small reveal" id="paymentMethodFormReveal" data-reveal>
+			<h2><?php echo esc_html__( 'Add Payment Method', 'computer-repair-shop' ); ?></h2>
+
+			<div class="form-message"></div>
+
+			<form data-async data-abide class="needs-validation" name="payment_method_form_sync" novalidate method="post">
+				<div class="grid-x grid-margin-x">
+					<div class="cell medium-6">
+						<label><?php echo esc_html__( 'Method Name', 'computer-repair-shop' ); ?>*
+							<input name="payment_method_name" type="text" class="form-control login-field" value="" required id="payment_method_name"/>
+							<span class="form-error"><?php echo esc_html__( 'e.g. Debit Card', 'computer-repair-shop' ); ?></span>
+						</label>
+					</div>
+
+					<div class="cell medium-6">
+						<label><?php echo esc_html__( 'Method Slug', 'computer-repair-shop' ); ?>*
+							<input name="payment_method_slug" type="text" class="form-control login-field" value="" required id="payment_method_slug"/>
+							<span class="form-error"><?php echo esc_html__( 'Lowercase, no spaces (e.g. debit-card). It cannot be changed later.', 'computer-repair-shop' ); ?></span>
+						</label>
+					</div>
+				</div>
+
+				<div class="grid-x grid-margin-x">
+					<div class="cell medium-6">
+						<label><?php echo esc_html__( 'Description', 'computer-repair-shop' ); ?>
+							<input name="payment_method_description" type="text" class="form-control login-field" value="" id="payment_method_description"/>
+						</label>
+					</div>
+
+					<div class="cell medium-6">
+						<label><?php echo esc_html__( 'Type', 'computer-repair-shop' ); ?>
+							<select class="form-control form-select" name="payment_method_type">
+								<option value="onsite" selected><?php echo esc_html__( 'On-site', 'computer-repair-shop' ); ?></option>
+								<option value="online"><?php echo esc_html__( 'Online', 'computer-repair-shop' ); ?></option>
+							</select>
+						</label>
+					</div>
+				</div>
+
+				<input name="form_type" type="hidden" value="payment_method_form" />
+
+				<?php wp_nonce_field( 'wcrb_nonce_paymentmethod', 'wcrb_nonce_paymentmethod_field', true, true ); ?>
+
+				<div class="grid-x grid-margin-x">
+					<fieldset class="cell medium-6">
+						<button class="button" type="submit"><?php echo esc_html__( 'Add Method', 'computer-repair-shop' ); ?></button>
+					</fieldset>
+					<small>(*) <?php echo esc_html__( 'fields are required', 'computer-repair-shop' ); ?></small>
+				</div>
+			</form>
+
+			<button class="close-button" data-close aria-label="<?php echo esc_attr__( 'Close modal', 'computer-repair-shop' ); ?>" type="button">
+				<span aria-hidden="true">&times;</span>
+			</button>
+		</div>
+		<?php
+	}
 
 
 	/**
@@ -2102,7 +2290,13 @@ Thank you again for your business!';
 				$theselected 	= ( $theName == $wc_selected_method ) ? ' selected' : '';
 
 				$theChecked = 'addIt';
-				if ( $non_selected == 'NO' ) {
+
+				// Custom methods are not part of the built-in checkbox list, so they
+				// are never stored in `wc_rb_payment_methods_active`. Their own
+				// `method_status` column is what enables/disables them.
+				$is_custom = ! $this->wcrb_is_builtin_payment_method( $theName );
+
+				if ( $non_selected == 'NO' && ! $is_custom ) {
 					if ( is_array( $selectedMethods ) ) {
 						$theChecked = ( in_array ( $theName, $selectedMethods ) ) ? 'addIt' : '';
 					}
@@ -2213,6 +2407,8 @@ Thank you again for your business!';
 	function wc_return_payment_methods_array() {
 		$array_return = array();
 
+		// Built-in methods. These are never stored in the DB; the slugs are fixed
+		// because payments already recorded against them must keep their label.
 		$array_return[] = array(
 			'label'  => esc_html__( 'Cash', 'computer-repair-shop' ),
 			'name'	 => 'cash',
@@ -2262,7 +2458,92 @@ Thank you again for your business!';
 			'type'	 => 'online',
 			'description' => esc_html__( 'WooCommerce needs to be active to process orders.', 'computer-repair-shop' ),
 		);
+
+		// Custom methods added in Settings -> Payment Status. Only active ones are
+		// offered; inactive rows stay in the table so history keeps its labels.
+		$custom_methods = $this->wc_return_custom_payment_methods( 'active' );
+		foreach ( $custom_methods as $custom ) {
+			$array_return[] = array(
+				'label'       => $custom->method_name,
+				'name'        => $custom->method_slug,
+				'type'        => ( 'online' === $custom->method_type ) ? 'online' : 'onsite',
+				'status'      => 'enable',
+				'description' => $custom->method_description,
+			);
+		}
+
 		return $array_return;
+	}
+
+	/**
+	 * Create the custom payment methods table once, if it is missing.
+	 *
+	 * Gated by a site option so this costs a single autoloaded option read per
+	 * request instead of a SHOW TABLES query or `CREATE TABLE IF NOT EXISTS`
+	 * on every page load.
+	 */
+	function maybe_create_payment_methods_table() {
+		if ( get_option( 'wcrb_payment_methods_table' ) === 'yes' ) {
+			return;
+		}
+
+		global $wpdb;
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+		$table = $wpdb->prefix . 'wc_cr_payment_methods';
+		$sql   = 'CREATE TABLE IF NOT EXISTS ' . $table . '(
+			`method_id` bigint(20) NOT NULL AUTO_INCREMENT,
+			`method_name` varchar(250) NOT NULL,
+			`method_slug` varchar(100) NOT NULL,
+			`method_description` varchar(250) NOT NULL DEFAULT \'\',
+			`method_type` varchar(20) NOT NULL DEFAULT \'onsite\',
+			`method_status` varchar(20) NOT NULL DEFAULT \'active\',
+			PRIMARY KEY (`method_id`),
+			UNIQUE KEY `method_slug` (`method_slug`)
+		) ' . $wpdb->get_charset_collate() . ';';
+
+		dbDelta( $sql );
+
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			update_option( 'wcrb_payment_methods_table', 'yes' );
+		}
+	}
+
+	/**
+	 * Custom payment methods from the DB.
+	 *
+	 * @param string $which 'active' for usable rows, 'all' for the settings table.
+	 * @return array
+	 */
+	function wc_return_custom_payment_methods( $which = 'active' ) {
+		global $wpdb;
+
+		static $cache = array();
+		$which = ( 'all' === $which ) ? 'all' : 'active';
+
+		if ( isset( $cache[ $which ] ) ) {
+			return $cache[ $which ];
+		}
+
+		$table = $wpdb->prefix . 'wc_cr_payment_methods';
+
+		if ( 'all' === $which ) {
+			$cache[ $which ] = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY method_id ASC" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		} else {
+			$cache[ $which ] = $wpdb->get_results( "SELECT * FROM {$table} WHERE method_status = 'active' ORDER BY method_id ASC" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+
+		return $cache[ $which ];
+	}
+
+	/**
+	 * Whether a slug belongs to a built-in (non-deletable) method.
+	 *
+	 * @param string $slug Method slug.
+	 * @return bool
+	 */
+	function wcrb_is_builtin_payment_method( $slug ) {
+		return in_array( $slug, array( 'cash', 'bank-transfer', 'check', 'card-swipe', 'mobile-payment', 'pos-payment', 'woocommerce' ), true );
 	}
 
 	function print_reciept( $payment_id ) {

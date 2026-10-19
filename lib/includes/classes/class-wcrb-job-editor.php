@@ -2577,10 +2577,24 @@ class WCRB_JOB_EDITOR {
             'post_type'      => 'rep_services',
             'post_status'    => 'publish',
             'posts_per_page' => -1,
+            'no_found_rows'  => true,
             'orderby'        => 'title',
             'order'          => 'ASC',
         ) );
         $device_ids = $this->get_job_device_ids( $job_id );
+
+        // Each service checked against each device reads that service's meta and
+        // that device's terms. Prime both once instead of per service/device pair.
+        if ( ! empty( $services ) ) {
+            update_meta_cache( 'post', wp_list_pluck( $services, 'ID' ) );
+        }
+        // Prime device terms + meta once (these are IDs, so prime the caches directly;
+        // update_post_caches() expects post objects).
+        $wcrb_device_ids = array_values( array_filter( array_map( 'intval', (array) $device_ids ) ) );
+        if ( ! empty( $wcrb_device_ids ) ) {
+            update_meta_cache( 'post', $wcrb_device_ids );
+            update_object_term_cache( $wcrb_device_ids, 'rep_devices' );
+        }
         if ( empty( $device_ids ) ) {
             $device_ids = array( '' );
         }

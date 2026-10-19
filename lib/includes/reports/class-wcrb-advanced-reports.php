@@ -2,7 +2,7 @@
 /**
  * RepairBuddy — advanced reports.
  *
- * Five reports that go beyond the original "jobs & money in a date range" set.
+ * Reports that go beyond the original "jobs & money in a date range" set.
  * They follow the same shape as the built-in ones (criteria form -> report with a
  * Print button) and are listed on the front-end Reports screen (`?screen=reports`).
  *
@@ -11,6 +11,8 @@
  *   3. stage_turnaround       Jobs by stage + turnaround time
  *   4. technician_performance Technician workload, hours & revenue
  *   5. estimate_pipeline      Estimate pipeline & conversion
+ *   6. expenses_detailed      Every expense in the period
+ *   7. expenses_by_category   Spend per category and expense type
  *
  * @package computer-repair-shop
  */
@@ -75,6 +77,20 @@ class WCRB_ADVANCED_REPORTS {
 				'label' => __( 'Estimate Pipeline & Conversion', 'computer-repair-shop' ),
 				'icon'  => 'bi bi-funnel',
 				'desc'  => __( 'Pending vs approved vs rejected with values, conversion rate, and the oldest estimates awaiting a decision.', 'computer-repair-shop' ),
+				'args'  => array( 'start_date', 'end_date' ),
+			),
+			'expenses_detailed'      => array(
+				'group' => __( 'Expenses Reports', 'computer-repair-shop' ),
+				'label' => __( 'Expenses Detailed', 'computer-repair-shop' ),
+				'icon'  => 'bi bi-receipt',
+				'desc'  => __( 'Every expense in the period with its category, type, payment method and job, plus the period total.', 'computer-repair-shop' ),
+				'args'  => array( 'start_date', 'end_date' ),
+			),
+			'expenses_by_category'   => array(
+				'group' => __( 'Expenses Reports', 'computer-repair-shop' ),
+				'label' => __( 'Expenses By Category', 'computer-repair-shop' ),
+				'icon'  => 'bi bi-pie-chart',
+				'desc'  => __( 'Where the money went: totals, average bill and share of spending per category and expense type.', 'computer-repair-shop' ),
 				'args'  => array( 'start_date', 'end_date' ),
 			),
 		);
@@ -204,6 +220,12 @@ class WCRB_ADVANCED_REPORTS {
 			case 'estimate_pipeline':
 				$this->render_estimate_pipeline( $args );
 				break;
+			case 'expenses_detailed':
+				$this->render_expenses_detailed( $args );
+				break;
+			case 'expenses_by_category':
+				$this->render_expenses_by_category( $args );
+				break;
 		}
 	}
 
@@ -293,13 +315,16 @@ class WCRB_ADVANCED_REPORTS {
 	private function expenses_between( $start, $end, $by_category = false ) {
 		global $wpdb;
 
-		$sql = "SELECT c.category_name AS label, COUNT(*) AS n, COALESCE(SUM(e.total_amount),0) AS total
+		// Same net-of-reclaimable-tax rule as the P&L above.
+		$cost = 'IF(e.tax_included = 1, e.total_amount, e.amount)';
+
+		$sql = "SELECT c.category_name AS label, COUNT(*) AS n, COALESCE(SUM({$cost}),0) AS total
 				FROM {$wpdb->prefix}wc_cr_expenses e
 				LEFT JOIN {$wpdb->prefix}wc_cr_expense_categories c ON c.category_id = e.category_id
 				WHERE e.status = 'active' AND e.expense_date >= %s AND e.expense_date <= %s
 				GROUP BY c.category_name";
 		if ( ! $by_category ) {
-			$sql = "SELECT COUNT(*) AS n, COALESCE(SUM(e.total_amount),0) AS total
+			$sql = "SELECT COUNT(*) AS n, COALESCE(SUM({$cost}),0) AS total
 					FROM {$wpdb->prefix}wc_cr_expenses e
 					WHERE e.status = 'active' AND e.expense_date >= %s AND e.expense_date <= %s";
 		}
@@ -380,8 +405,12 @@ class WCRB_ADVANCED_REPORTS {
 			$range['end'] . ' 23:59:59'
 		) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
+		// Expenses are counted net of tax when the tax is reclaimable (tax added on
+		// top) and gross when it is included in the amount, so the figure compared
+		// against net payments is the real cost to the business.
 		$expenses = $wpdb->get_results( $wpdb->prepare(
-			"SELECT DATE_FORMAT(expense_date, %s) AS bucket, COUNT(*) AS n, COALESCE(SUM(total_amount),0) AS total
+			"SELECT DATE_FORMAT(expense_date, %s) AS bucket, COUNT(*) AS n,
+			        COALESCE(SUM(IF(tax_included = 1, total_amount, amount)),0) AS total
 			 FROM {$wpdb->prefix}wc_cr_expenses
 			 WHERE status = 'active' AND expense_date >= %s AND expense_date <= %s
 			 GROUP BY bucket ORDER BY bucket ASC",
@@ -1238,6 +1267,323 @@ class WCRB_ADVANCED_REPORTS {
 					<?php endforeach; ?>
 				</tbody>
 			</table>
+		<?php endif; ?>
+
+		<?php
+		$this->close_report();
+	}
+
+	/* ---------------------------------------------------------------------
+	 * 6. Expenses — detailed list
+	 * ------------------------------------------------------------------ */
+
+	/**
+	 * Human label for an expense_type value.
+	 *
+	 * @param string $type Raw value.
+	 * @return string
+	 */
+	private function expense_type_label( $type ) {
+		$type = (string) $type;
+		if ( '' === $type ) {
+			return __( 'General', 'computer-repair-shop' );
+		}
+		$labels = array(
+			'general'     => __( 'General', 'computer-repair-shop' ),
+			'operational' => __( 'Operational', 'computer-repair-shop' ),
+			'business'    => __( 'Business', 'computer-repair-shop' ),
+		);
+		return isset( $labels[ $type ] ) ? $labels[ $type ] : ucfirst( str_replace( array( '-', '_' ), ' ', $type ) );
+	}
+
+	/**
+	 * Human label for an expense payment_method value.
+	 *
+	 * @param string $method Raw value.
+	 * @return string
+	 */
+	private function expense_method_label( $method ) {
+		$method = (string) $method;
+		if ( '' === $method ) {
+			return '—';
+		}
+		$labels = array(
+			'cash'     => __( 'Cash', 'computer-repair-shop' ),
+			'credit'   => __( 'Credit', 'computer-repair-shop' ),
+			'debit'    => __( 'Debit', 'computer-repair-shop' ),
+			'internal' => __( 'Internal', 'computer-repair-shop' ),
+		);
+		return isset( $labels[ $method ] ) ? $labels[ $method ] : ucfirst( str_replace( array( '-', '_' ), ' ', $method ) );
+	}
+
+	/**
+	 * Every expense in the period, newest first.
+	 */
+	private function render_expenses_detailed( $args ) {
+		global $wpdb;
+
+		$range = $this->range( $args );
+
+		$rows = $wpdb->get_results( $wpdb->prepare(
+			"SELECT e.expense_id, e.expense_number, e.expense_date, e.description, e.amount,
+			        e.tax_amount, e.total_amount, e.tax_included, e.payment_method, e.payment_status,
+			        e.job_id, e.technician_id, e.receipt_number, c.category_name
+			 FROM {$wpdb->prefix}wc_cr_expenses e
+			 LEFT JOIN {$wpdb->prefix}wc_cr_expense_categories c ON c.category_id = e.category_id
+			 WHERE e.status = 'active' AND e.expense_date >= %s AND e.expense_date <= %s
+			 ORDER BY e.expense_date DESC, e.expense_id DESC",
+			$range['start'],
+			$range['end']
+		) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		// Tax is either added on top of the amount (default) or already included in
+		// it, matching how the expense form records it.
+		$given = function ( $row ) {
+			$amount  = (float) $row->amount;
+			$tax     = (float) $row->tax_amount;
+			$included = isset( $row->tax_included ) && 1 === (int) $row->tax_included;
+			return $included ? $amount : $amount + $tax;
+		};
+
+		$tot_net   = 0;
+		$tot_tax   = 0;
+		$tot_total = 0;
+		foreach ( (array) $rows as $row ) {
+			$tot_net   += (float) $row->amount;
+			$tot_tax   += (float) $row->tax_amount;
+			$tot_total += $given( $row );
+		}
+
+		$this->open_report(
+			__( 'Expenses Detailed', 'computer-repair-shop' ),
+			sprintf(
+				/* translators: 1: from, 2: to */
+				__( '%1$s - %2$s', 'computer-repair-shop' ),
+				$range['start'],
+				$range['end']
+			)
+		);
+		?>
+
+		<?php if ( empty( $rows ) ) : ?>
+			<p class="text-muted"><?php esc_html_e( 'No expenses in this period.', 'computer-repair-shop' ); ?></p>
+		<?php else : ?>
+			<table class="grey-bg wc_table">
+				<thead>
+					<tr>
+						<th><?php esc_html_e( 'Date', 'computer-repair-shop' ); ?></th>
+						<th><?php esc_html_e( 'Number', 'computer-repair-shop' ); ?></th>
+						<th><?php esc_html_e( 'Category', 'computer-repair-shop' ); ?></th>
+						<th><?php esc_html_e( 'Description', 'computer-repair-shop' ); ?></th>
+						<th><?php esc_html_e( 'Method', 'computer-repair-shop' ); ?></th>
+						<th><?php esc_html_e( 'Job', 'computer-repair-shop' ); ?></th>
+						<th class="text-end"><?php esc_html_e( 'Amount', 'computer-repair-shop' ); ?></th>
+						<th class="text-end"><?php esc_html_e( 'Tax', 'computer-repair-shop' ); ?></th>
+						<th class="text-end"><?php esc_html_e( 'Total paid', 'computer-repair-shop' ); ?></th>
+					</tr>
+				</thead>
+				<tbody>
+					<?php
+					foreach ( (array) $rows as $row ) :
+						$included = isset( $row->tax_included ) && 1 === (int) $row->tax_included;
+						?>
+						<tr>
+							<td><?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( $row->expense_date ) ) ); ?></td>
+							<td><?php echo esc_html( $row->expense_number ); ?></td>
+							<td><?php echo esc_html( $row->category_name ? $row->category_name : __( 'Uncategorised', 'computer-repair-shop' ) ); ?></td>
+							<td><?php echo esc_html( $row->description ); ?></td>
+							<td><?php echo esc_html( $this->expense_method_label( $row->payment_method ) ); ?></td>
+							<td>
+								<?php
+								echo $row->job_id
+									? esc_html( '# ' . $row->job_id )
+									: '—';
+								?>
+							</td>
+							<td class="text-end"><?php echo esc_html( $this->fmt( $row->amount ) ); ?></td>
+							<td class="text-end">
+								<?php echo esc_html( $this->fmt( $row->tax_amount ) ); ?>
+								<?php if ( $included ) : ?>
+									<br><small class="text-muted"><?php esc_html_e( 'included', 'computer-repair-shop' ); ?></small>
+								<?php endif; ?>
+							</td>
+							<td class="text-end"><strong><?php echo esc_html( $this->fmt( $given( $row ) ) ); ?></strong></td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
+				<tfoot>
+					<tr class="table-active">
+						<td colspan="6"><strong><?php esc_html_e( 'Total', 'computer-repair-shop' ); ?></strong></td>
+						<td class="text-end"><strong><?php echo esc_html( $this->fmt( $tot_net ) ); ?></strong></td>
+						<td class="text-end"><strong><?php echo esc_html( $this->fmt( $tot_tax ) ); ?></strong></td>
+						<td class="text-end"><strong><?php echo esc_html( $this->fmt( $tot_total ) ); ?></strong></td>
+					</tr>
+				</tfoot>
+			</table>
+			<p class="text-muted small">
+				<?php
+				printf(
+					/* translators: %d: number of expenses */
+					esc_html( _n( '%d expense in this period. Voided and refunded expenses are excluded.', '%d expenses in this period. Voided and refunded expenses are excluded.', count( $rows ), 'computer-repair-shop' ) ),
+					count( $rows )
+				);
+				?>
+			</p>
+		<?php endif; ?>
+
+		<?php
+		$this->close_report();
+	}
+
+	/* ---------------------------------------------------------------------
+	 * 7. Expenses — by category
+	 * ------------------------------------------------------------------ */
+	private function render_expenses_by_category( $args ) {
+		global $wpdb;
+
+		$range = $this->range( $args );
+
+		// "given" is the money that actually left the account: when tax is included
+		// in the amount it is exactly `amount`, otherwise amount + tax.
+		$by_category = $wpdb->get_results( $wpdb->prepare(
+			"SELECT c.category_name AS label, c.category_id,
+			        COUNT(*) AS n,
+			        COALESCE(SUM(e.amount),0) AS net,
+			        COALESCE(SUM(e.tax_amount),0) AS tax,
+			        COALESCE(SUM(IF(e.tax_included = 1, e.amount, e.amount + e.tax_amount)),0) AS total
+			 FROM {$wpdb->prefix}wc_cr_expenses e
+			 LEFT JOIN {$wpdb->prefix}wc_cr_expense_categories c ON c.category_id = e.category_id
+			 WHERE e.status = 'active' AND e.expense_date >= %s AND e.expense_date <= %s
+			 GROUP BY c.category_id, c.category_name
+			 ORDER BY total DESC",
+			$range['start'],
+			$range['end']
+		) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		$by_type = $wpdb->get_results( $wpdb->prepare(
+			"SELECT e.expense_type AS label, COUNT(*) AS n,
+			        COALESCE(SUM(e.amount),0) AS net,
+			        COALESCE(SUM(e.tax_amount),0) AS tax,
+			        COALESCE(SUM(IF(e.tax_included = 1, e.amount, e.amount + e.tax_amount)),0) AS total
+			 FROM {$wpdb->prefix}wc_cr_expenses e
+			 WHERE e.status = 'active' AND e.expense_date >= %s AND e.expense_date <= %s
+			 GROUP BY e.expense_type
+			 ORDER BY total DESC",
+			$range['start'],
+			$range['end']
+		) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		$tot_n     = 0;
+		$tot_net   = 0;
+		$tot_tax   = 0;
+		$tot_total = 0;
+		foreach ( (array) $by_category as $row ) {
+			$tot_n     += (int) $row->n;
+			$tot_net   += (float) $row->net;
+			$tot_tax   += (float) $row->tax;
+			$tot_total += (float) $row->total;
+		}
+
+		$this->open_report(
+			__( 'Expenses By Category', 'computer-repair-shop' ),
+			sprintf(
+				/* translators: 1: from, 2: to */
+				__( '%1$s - %2$s', 'computer-repair-shop' ),
+				$range['start'],
+				$range['end']
+			)
+		);
+		?>
+
+		<?php if ( empty( $by_category ) ) : ?>
+			<p class="text-muted"><?php esc_html_e( 'No expenses in this period.', 'computer-repair-shop' ); ?></p>
+		<?php else : ?>
+			<div class="invoice_totals">
+				<table>
+					<tbody>
+						<tr>
+							<th><?php esc_html_e( 'Expenses', 'computer-repair-shop' ); ?></th>
+							<td><?php echo esc_html( $tot_n ); ?></td>
+						</tr>
+						<tr>
+							<th><?php esc_html_e( 'Total spent', 'computer-repair-shop' ); ?></th>
+							<td><?php echo esc_html( $this->fmt( $tot_total ) ); ?></td>
+						</tr>
+						<tr>
+							<th><?php esc_html_e( 'Average expense', 'computer-repair-shop' ); ?></th>
+							<td><?php echo esc_html( $this->fmt( $tot_n ? $tot_total / $tot_n : 0 ) ); ?></td>
+						</tr>
+						<tr>
+							<th><?php esc_html_e( 'Largest category', 'computer-repair-shop' ); ?></th>
+							<td><?php echo esc_html( $by_category[0]->label ? $by_category[0]->label : __( 'Uncategorised', 'computer-repair-shop' ) ); ?></td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+
+			<table class="grey-bg wc_table">
+				<thead>
+					<tr>
+						<th><?php esc_html_e( 'Category', 'computer-repair-shop' ); ?></th>
+						<th class="text-end"><?php esc_html_e( 'Expenses', 'computer-repair-shop' ); ?></th>
+						<th class="text-end"><?php esc_html_e( 'Amount', 'computer-repair-shop' ); ?></th>
+						<th class="text-end"><?php esc_html_e( 'Tax', 'computer-repair-shop' ); ?></th>
+						<th class="text-end"><?php esc_html_e( 'Total', 'computer-repair-shop' ); ?></th>
+						<th class="text-end"><?php esc_html_e( 'Average', 'computer-repair-shop' ); ?></th>
+						<th class="text-end"><?php esc_html_e( 'Share', 'computer-repair-shop' ); ?></th>
+					</tr>
+				</thead>
+				<tbody>
+					<?php foreach ( (array) $by_category as $row ) : ?>
+						<tr>
+							<td><strong><?php echo esc_html( $row->label ? $row->label : __( 'Uncategorised', 'computer-repair-shop' ) ); ?></strong></td>
+							<td class="text-end"><?php echo esc_html( $row->n ); ?></td>
+							<td class="text-end"><?php echo esc_html( $this->fmt( $row->net ) ); ?></td>
+							<td class="text-end"><?php echo esc_html( $this->fmt( $row->tax ) ); ?></td>
+							<td class="text-end"><strong><?php echo esc_html( $this->fmt( $row->total ) ); ?></strong></td>
+							<td class="text-end"><?php echo esc_html( $this->fmt( $row->n ? (float) $row->total / (int) $row->n : 0 ) ); ?></td>
+							<td class="text-end"><?php echo esc_html( $this->pct( (float) $row->total, $tot_total ) ); ?></td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
+				<tfoot>
+					<tr class="table-active">
+						<td><strong><?php esc_html_e( 'Total', 'computer-repair-shop' ); ?></strong></td>
+						<td class="text-end"><strong><?php echo esc_html( $tot_n ); ?></strong></td>
+						<td class="text-end"><strong><?php echo esc_html( $this->fmt( $tot_net ) ); ?></strong></td>
+						<td class="text-end"><strong><?php echo esc_html( $this->fmt( $tot_tax ) ); ?></strong></td>
+						<td class="text-end"><strong><?php echo esc_html( $this->fmt( $tot_total ) ); ?></strong></td>
+						<td></td>
+						<td class="text-end"><strong>100%</strong></td>
+					</tr>
+				</tfoot>
+			</table>
+
+			<?php if ( ! empty( $by_type ) ) : ?>
+				<h5 class="mt-4"><?php esc_html_e( 'By expense type', 'computer-repair-shop' ); ?></h5>
+				<table class="grey-bg wc_table">
+					<thead>
+						<tr>
+							<th><?php esc_html_e( 'Type', 'computer-repair-shop' ); ?></th>
+							<th class="text-end"><?php esc_html_e( 'Expenses', 'computer-repair-shop' ); ?></th>
+							<th class="text-end"><?php esc_html_e( 'Amount', 'computer-repair-shop' ); ?></th>
+							<th class="text-end"><?php esc_html_e( 'Total', 'computer-repair-shop' ); ?></th>
+							<th class="text-end"><?php esc_html_e( 'Share', 'computer-repair-shop' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( (array) $by_type as $row ) : ?>
+							<tr>
+								<td><?php echo esc_html( $this->expense_type_label( $row->label ) ); ?></td>
+								<td class="text-end"><?php echo esc_html( $row->n ); ?></td>
+								<td class="text-end"><?php echo esc_html( $this->fmt( $row->net ) ); ?></td>
+								<td class="text-end"><strong><?php echo esc_html( $this->fmt( $row->total ) ); ?></strong></td>
+								<td class="text-end"><?php echo esc_html( $this->pct( (float) $row->total, $tot_total ) ); ?></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			<?php endif; ?>
 		<?php endif; ?>
 
 		<?php

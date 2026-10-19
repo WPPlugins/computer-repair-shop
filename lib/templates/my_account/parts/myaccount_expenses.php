@@ -513,6 +513,23 @@
                                     <?php endforeach; ?>
                                 </select>
                             </div>
+                            <div class="col-md-3">
+                                <label for="tax_rate" class="form-label">
+                                    <?php esc_html_e('Tax Rate (%)', 'computer-repair-shop'); ?>
+                                </label>
+                                <input type="number" class="form-control" id="tax_rate"
+                                       name="tax_rate" step="0.01" min="0" max="100"
+                                       placeholder="<?php esc_attr_e( 'Category default', 'computer-repair-shop' ); ?>">
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" value="1"
+                                           id="tax_included" name="tax_included">
+                                    <label class="form-check-label" for="tax_included">
+                                        <?php esc_html_e('Tax included in amount', 'computer-repair-shop'); ?>
+                                    </label>
+                                </div>
+                            </div>
                             <div class="col-md-6">
                                 <label for="receipt_number" class="form-label">
                                     <?php esc_html_e('Receipt Number', 'computer-repair-shop'); ?>
@@ -628,6 +645,23 @@
                                     </option>
                                 <?php endforeach; ?>
                             </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="edit_tax_rate" class="form-label">
+                                <?php esc_html_e('Tax Rate (%)', 'computer-repair-shop'); ?>
+                            </label>
+                            <input type="number" class="form-control" id="edit_tax_rate"
+                                   name="tax_rate" step="0.01" min="0" max="100"
+                                   placeholder="<?php esc_attr_e( 'Category default', 'computer-repair-shop' ); ?>">
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" value="1"
+                                       id="edit_tax_included" name="tax_included">
+                                <label class="form-check-label" for="edit_tax_included">
+                                    <?php esc_html_e('Tax included in amount', 'computer-repair-shop'); ?>
+                                </label>
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label for="edit_receipt_number" class="form-label">

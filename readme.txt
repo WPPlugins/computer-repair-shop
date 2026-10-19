@@ -3,9 +3,9 @@ Contributors: sweetdaisy86
 Tags: repair shop software, repair shop crm, booking system, appointment booking, device repair management
 Donate link: https://www.repairbuddycrm.com/
 Requires PHP: 8.1
-Requires at least: 6.0
-Tested up to: 7.1
-Stable tag: 4.1233
+Requires at least: 6.5
+Tested up to: 7.1.3
+Stable tag: 4.1234
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -698,7 +698,9 @@ https://patchstack.com/database/vdp/a047583b-b7e2-4f06-9616-7b75bf958701
 
 == Changelog ==
 
-= 4.1233 =
+= 4.1234 =
+* Performance improvement
+* Custom Payment Methods for on-site payments
 * White screen error fix
 * Estimate rejection reason
 * Front end complete - Handle jobs, estimates nicely
@@ -1253,7 +1255,10 @@ https://patchstack.com/database/vdp/a047583b-b7e2-4f06-9616-7b75bf958701
 
 == Upgrade Notice ==
 
-= 4.1233 =
+= 4.1234 =
+* Performance improvement
+* Custom Payment Methods for on-site payments
+* White screen error fix
 * Estimate rejection reason
 * Front end complete - Handle jobs, estimates nicely
 * Repair Flow Screen for better management

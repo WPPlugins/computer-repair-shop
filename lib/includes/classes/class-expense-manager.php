@@ -159,33 +159,63 @@ class WC_CR_Expense_Manager {
     }
     
     /**
-     * Calculate expense totals with tax
+     * Calculate expense totals with tax.
+     *
+     * The rate defaults to the category's rate but can be overridden per expense.
+     * When $tax_included is true the amount is treated as tax-inclusive: the tax is
+     * taken out of it instead of being added on top, so `total_amount` is always the
+     * money that actually left the account.
+     *
+     * @param float      $amount       Amount entered by the user.
+     * @param int|null   $category_id  Category (for its default rate).
+     * @param float|null $tax_rate     Explicit rate; null uses the category's.
+     * @param bool       $tax_included Tax already part of $amount.
+     * @return array
      */
-    public function calculate_expense_total($amount, $category_id = null) {
+    public function calculate_expense_total($amount, $category_id = null, $tax_rate = null, $tax_included = false) {
         global $wpdb;
-        
-        $tax_rate = 0;
-        
-        if ($category_id) {
-            $category = $wpdb->get_row($wpdb->prepare(
-                "SELECT taxable, tax_rate FROM {$wpdb->prefix}wc_cr_expense_categories 
-                 WHERE category_id = %d",
-                $category_id
-            ));
-            
-            if ($category && $category->taxable) {
-                $tax_rate = $category->tax_rate;
+
+        $amount       = (float) $amount;
+        $tax_included = (bool) $tax_included;
+
+        if ( null === $tax_rate || '' === $tax_rate ) {
+            $tax_rate = 0;
+
+            if ( $category_id ) {
+                $category = $wpdb->get_row( $wpdb->prepare(
+                    "SELECT taxable, tax_rate FROM {$wpdb->prefix}wc_cr_expense_categories 
+                     WHERE category_id = %d",
+                    $category_id
+                ) );
+
+                if ( $category && $category->taxable ) {
+                    $tax_rate = $category->tax_rate;
+                }
             }
         }
-        
-        $tax_amount = ($amount * $tax_rate) / 100;
-        $total_amount = $amount + $tax_amount;
-        
+
+        $tax_rate = (float) $tax_rate;
+        if ( $tax_rate < 0 ) {
+            $tax_rate = 0;
+        }
+
+        if ( $tax_included ) {
+            // Amount already contains the tax: back it out for the records.
+            $net        = ( 100 + $tax_rate > 0 ) ? $amount * 100 / ( 100 + $tax_rate ) : $amount;
+            $tax_amount = $amount - $net;
+            $total      = $amount;
+            $amount     = $net;
+        } else {
+            $tax_amount = ( $amount * $tax_rate ) / 100;
+            $total      = $amount + $tax_amount;
+        }
+
         return array(
-            'amount' => $amount,
-            'tax_rate' => $tax_rate,
-            'tax_amount' => $tax_amount,
-            'total_amount' => $total_amount
+            'amount'       => round( $amount, 2 ),
+            'tax_rate'     => $tax_rate,
+            'tax_amount'   => round( $tax_amount, 2 ),
+            'tax_included' => $tax_included ? 1 : 0,
+            'total_amount' => round( $total, 2 ),
         );
     }
     
@@ -201,10 +231,18 @@ class WC_CR_Expense_Manager {
             $data['expense_number'] = $this->generate_expense_number();
         }
         
-        // Calculate totals if not provided
-        if (!isset($data['tax_amount']) || !isset($data['total_amount'])) {
-            $totals = $this->calculate_expense_total($data['amount'], $data['category_id']);
-            $data['tax_amount'] = $totals['tax_amount'];
+        // Work out the tax unless the caller supplied a complete breakdown.
+        if ( ! isset( $data['tax_amount'] ) || ! isset( $data['total_amount'] ) ) {
+            $totals             = $this->calculate_expense_total(
+                $data['amount'] ?? 0,
+                $data['category_id'] ?? null,
+                $data['tax_rate'] ?? null,
+                ! empty( $data['tax_included'] )
+            );
+            $data['amount']       = $totals['amount'];
+            $data['tax_rate']     = $totals['tax_rate'];
+            $data['tax_amount']   = $totals['tax_amount'];
+            $data['tax_included'] = $totals['tax_included'];
             $data['total_amount'] = $totals['total_amount'];
         }
         
@@ -242,13 +280,22 @@ class WC_CR_Expense_Manager {
         global $wpdb;
         $table_name = $wpdb->prefix . 'wc_cr_expenses';
         
-        // Calculate totals if amount or category changed
-        if (isset($data['amount']) || isset($data['category_id'])) {
-            $amount = isset($data['amount']) ? $data['amount'] : $this->get_expense($expense_id)->amount;
-            $category_id = isset($data['category_id']) ? $data['category_id'] : $this->get_expense($expense_id)->category_id;
-            
-            $totals = $this->calculate_expense_total($amount, $category_id);
-            $data['tax_amount'] = $totals['tax_amount'];
+        // Recalculate whenever anything the tax depends on changed.
+        if ( isset( $data['amount'] ) || isset( $data['category_id'] ) || isset( $data['tax_rate'] ) || isset( $data['tax_included'] ) ) {
+            $existing    = $this->get_expense( $expense_id );
+            $amount      = isset( $data['amount'] ) ? $data['amount'] : $existing->amount;
+            $category_id = isset( $data['category_id'] ) ? $data['category_id'] : $existing->category_id;
+
+            // An explicit 0 means "not taxable for this expense", so only fall back
+            // when the key is genuinely absent.
+            $tax_rate     = array_key_exists( 'tax_rate', $data ) ? $data['tax_rate'] : ( $existing->tax_rate ?? null );
+            $tax_included = array_key_exists( 'tax_included', $data ) ? $data['tax_included'] : ( $existing->tax_included ?? 0 );
+
+            $totals             = $this->calculate_expense_total( $amount, $category_id, $tax_rate, ! empty( $tax_included ) );
+            $data['amount']       = $totals['amount'];
+            $data['tax_rate']     = $totals['tax_rate'];
+            $data['tax_amount']   = $totals['tax_amount'];
+            $data['tax_included'] = $totals['tax_included'];
             $data['total_amount'] = $totals['total_amount'];
         }
         
@@ -1007,6 +1054,15 @@ function wcrb_ajax_add_expense() {
     $expense_type   = sanitize_text_field($_POST['expense_type'] ?? 'general');
     $job_id         = ( isset( $_POST['job_id'] ) && ! empty( $_POST['job_id'] ) ) ? sanitize_text_field( $_POST['job_id'] ) : '';
 
+    // Tax: blank rate means "use the category's rate".
+    $tax_rate_raw   = isset( $_POST['tax_rate'] ) ? sanitize_text_field( wp_unslash( $_POST['tax_rate'] ) ) : '';
+    $tax_rate       = ( '' === $tax_rate_raw ) ? null : floatval( $tax_rate_raw );
+    $tax_included   = ! empty( $_POST['tax_included'] ) ? 1 : 0;
+
+    if ( null !== $tax_rate && ( $tax_rate < 0 || $tax_rate > 100 ) ) {
+        wp_send_json_error( array( 'message' => __( 'Tax rate must be between 0 and 100.', 'computer-repair-shop' ) ) );
+    }
+
     // Validation
     if ( empty( $expense_date ) ) {
         wp_send_json_error( array('message' => __('Expense date is required', 'computer-repair-shop')) );
@@ -1043,7 +1099,9 @@ function wcrb_ajax_add_expense() {
         'payment_status' => $payment_status,
         'receipt_number' => $receipt_number,
         'expense_type'   => $expense_type,
-        'job_id'        => $job_id,
+        'job_id'         => $job_id,
+        'tax_rate'       => $tax_rate,
+        'tax_included'   => $tax_included,
         'created_by'     => get_current_user_id(),
         'created_at'     => $expense_manager->current_datetime('mysql')
     );
@@ -1106,7 +1164,9 @@ function wcrb_ajax_get_expense() {
         'payment_status' => $expense->payment_status,
         'receipt_number' => $expense->receipt_number,
         'expense_type'   => $expense->expense_type,
-        'status'         => $expense->status
+        'status'         => $expense->status,
+        'tax_rate'       => isset( $expense->tax_rate ) ? (float) $expense->tax_rate : 0,
+        'tax_included'   => isset( $expense->tax_included ) ? (int) $expense->tax_included : 0,
     ));
 }
 
@@ -1151,6 +1211,15 @@ function wcrb_ajax_update_expense() {
     $receipt_number = sanitize_text_field($_POST['receipt_number'] ?? '');
     $expense_type   = sanitize_text_field($_POST['expense_type'] ?? 'general');
     $status         = sanitize_text_field($_POST['status'] ?? 'active');
+
+    // Tax: blank rate means "use the category's rate".
+    $tax_rate_raw   = isset( $_POST['tax_rate'] ) ? sanitize_text_field( wp_unslash( $_POST['tax_rate'] ) ) : '';
+    $tax_rate       = ( '' === $tax_rate_raw ) ? null : floatval( $tax_rate_raw );
+    $tax_included   = ! empty( $_POST['tax_included'] ) ? 1 : 0;
+
+    if ( null !== $tax_rate && ( $tax_rate < 0 || $tax_rate > 100 ) ) {
+        wp_send_json_error( array( 'message' => __( 'Tax rate must be between 0 and 100.', 'computer-repair-shop' ) ) );
+    }
     
     // Validation
     if (empty($expense_date)) {
@@ -1292,6 +1361,8 @@ function wcrb_ajax_update_expense() {
         'receipt_number' => $receipt_number,
         'expense_type' => $expense_type,
         'status' => $status,
+        'tax_rate' => $tax_rate,
+        'tax_included' => $tax_included,
         'updated_at' => $expense_manager->current_datetime('mysql')
     );
     

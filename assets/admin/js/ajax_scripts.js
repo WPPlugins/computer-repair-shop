@@ -721,6 +721,8 @@
 			$perform_act = "wc_update_user_data";
 		} else if ($input.val() == 'payment_status_form') {
 			$perform_act = "wc_post_payment_status";
+		} else if ($input.val() == 'payment_method_form') {
+			$perform_act = "wc_post_payment_method";
 		} else if ($input.val() == 'submit_default_pages_WP') {
 			$perform_act = "wc_post_default_pages_indexes";
 		} else if ($input.val() == 'submit_the_sms_configuration_form') {

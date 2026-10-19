@@ -6,6 +6,14 @@
 class WCRB_JOBS_MANAGER {
     private static $instance = null;
     private $table_name;
+
+    /**
+     * Per-request cache of jobs-table rows keyed by post_id.
+     * Filled in bulk by preload_by_post_ids().
+     *
+     * @var array
+     */
+    private $row_cache = array();
     
     public static function getInstance() {
         if (self::$instance === null) {
@@ -58,7 +66,10 @@ class WCRB_JOBS_MANAGER {
         }
         
         $job_id = $wpdb->insert_id;
-        
+
+        // A preload may have cached "no row" for this post before it existed.
+        $this->forget( $post_id );
+
         // Update post meta for easy searching
         update_post_meta( $post_id, '_wcrb_job_id', $job_id );
         
@@ -81,13 +92,62 @@ class WCRB_JOBS_MANAGER {
      */
     public function get_job_by_post_id($post_id) {
         global $wpdb;
-        
-        return $wpdb->get_row(
+
+        $post_id = (int) $post_id;
+
+        if ( array_key_exists( $post_id, $this->row_cache ) ) {
+            return $this->row_cache[ $post_id ];
+        }
+
+        $row = $wpdb->get_row(
             $wpdb->prepare(
                 "SELECT * FROM {$this->table_name} WHERE post_id = %d",
                 $post_id
             )
         );
+
+        $this->row_cache[ $post_id ] = $row;
+
+        return $row;
+    }
+
+    /**
+     * Preload several jobs-table rows in one query.
+     *
+     * Without this, every job row / board card costs its own query.
+     *
+     * @param array $post_ids Post IDs.
+     * @return void
+     */
+    public function preload_by_post_ids( $post_ids ) {
+        global $wpdb;
+
+        $post_ids = array_values( array_filter( array_map( 'intval', (array) $post_ids ) ) );
+        if ( empty( $post_ids ) ) {
+            return;
+        }
+
+        $placeholders = implode( ',', array_fill( 0, count( $post_ids ), '%d' ) );
+        $rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$this->table_name} WHERE post_id IN ({$placeholders})", $post_ids ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+        // Mark every requested ID as resolved (NULL when the row does not exist)
+        // so misses are not re-queried either.
+        foreach ( $post_ids as $post_id ) {
+            $this->row_cache[ $post_id ] = null;
+        }
+        foreach ( (array) $rows as $row ) {
+            $this->row_cache[ (int) $row->post_id ] = $row;
+        }
+    }
+
+    /**
+     * Drop a cached row so the next read hits the database.
+     *
+     * @param int $post_id Post ID.
+     * @return void
+     */
+    public function forget( $post_id ) {
+        unset( $this->row_cache[ (int) $post_id ] );
     }
 
     /**
@@ -204,11 +264,15 @@ class WCRB_JOBS_MANAGER {
             $WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $args );
         }
         
-        return $wpdb->delete(
+        $deleted = $wpdb->delete(
             $this->table_name,
             ['post_id' => $post_id],
             ['%d']
         );
+
+        $this->forget( $post_id );
+
+        return $deleted;
     }
 
     /**

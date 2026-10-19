@@ -373,12 +373,25 @@ if ( ! class_exists( 'WCRB_REPAIR_FLOW' ) ) :
 		 */
 		private function render_board() {
 			$stages = wcrb_repair_flow_board_stages();
+
+			// One query for the whole board (was one query per column).
+			$all_jobs = $this->get_all_stage_jobs();
+
+			// Prime what every card needs, once: jobs-table rows and customer /
+			// technician users were previously fetched per card.
+			$card_ids = array();
+			foreach ( $all_jobs as $result ) {
+				foreach ( $result['jobs'] as $job ) {
+					$card_ids[] = (int) $job->ID;
+				}
+			}
+			$this->prime_card_caches( $card_ids );
 			?>
 			<div class="wcrb-flow-board" id="wcrbFlowBoard">
 				<?php foreach ( $stages as $stage_key => $stage ) : ?>
 					<?php
 					$statuses = wcrb_stage_statuses( $stage_key );
-					$result   = $this->get_stage_jobs( $stage_key );
+					$result   = isset( $all_jobs[ $stage_key ] ) ? $all_jobs[ $stage_key ] : array( 'jobs' => array(), 'total' => 0, 'found' => 0 );
 					$this->render_column( $stage_key, $stage['label'], $statuses, $result['jobs'], $result['total'], $result['found'] );
 					?>
 				<?php endforeach; ?>
@@ -387,7 +400,7 @@ if ( ! class_exists( 'WCRB_REPAIR_FLOW' ) ) :
 			<?php
 			// Cancelled lane (collapsed by default).
 			$cancel_statuses = wcrb_stage_statuses( 'cancelled' );
-			$cancel_result   = $this->get_stage_jobs( 'cancelled' );
+			$cancel_result   = isset( $all_jobs['cancelled'] ) ? $all_jobs['cancelled'] : array( 'jobs' => array(), 'total' => 0, 'found' => 0 );
 			?>
 			<div class="wcrb-flow-lane" data-stage="cancelled">
 				<button class="wcrb-flow-lane-toggle wcrb-flow-droppable" type="button" data-bs-toggle="collapse" data-bs-target="#wcrbFlowCancelled"
@@ -414,6 +427,88 @@ if ( ! class_exists( 'WCRB_REPAIR_FLOW' ) ) :
 				</div>
 			</div>
 			<?php
+		}
+
+		/**
+		 * Load the jobs-table rows and users that every card on the board needs,
+		 * in two queries instead of one per card.
+		 *
+		 * @param array $job_ids Job post IDs currently on the board.
+		 * @return void
+		 */
+		private function prime_card_caches( $job_ids ) {
+			global $wpdb;
+
+			$job_ids = array_values( array_filter( array_map( 'intval', (array) $job_ids ) ) );
+			if ( empty( $job_ids ) ) {
+				return;
+			}
+
+			// One query for every card's jobs-table row.
+			if ( class_exists( 'WCRB_JOBS_MANAGER' ) ) {
+				$jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+				if ( method_exists( $jobs_manager, 'preload_by_post_ids' ) ) {
+					$jobs_manager->preload_by_post_ids( $job_ids );
+				}
+			}
+
+			// Customer IDs + assigned technicians, then load those users at once.
+			$user_ids = array();
+			foreach ( $job_ids as $post_id ) {
+				$customer = (int) get_post_meta( $post_id, '_customer', true );
+				if ( $customer ) {
+					$user_ids[] = $customer;
+				}
+				foreach ( (array) get_post_meta( $post_id, '_technician', true ) as $tech ) {
+					if ( is_numeric( $tech ) && (int) $tech > 0 ) {
+						$user_ids[] = (int) $tech;
+					}
+				}
+			}
+
+			$user_ids = array_values( array_unique( $user_ids ) );
+			if ( ! empty( $user_ids ) ) {
+				cache_users( $user_ids );
+				update_meta_cache( 'user', $user_ids );
+			}
+		}
+
+		/**
+		 * Job IDs whose `_wc_order_status` exists but is not a recognised slug.
+		 *
+		 * The per-stage queries filed these under "To Do". Kept out of the main
+		 * query because a `NOT IN` on wp_postmeta scans the whole meta table.
+		 *
+		 * @param array $known_slugs Recognised status slugs.
+		 * @return int[]
+		 */
+		private function get_unknown_status_job_ids( $known_slugs ) {
+			global $wpdb;
+
+			static $cache = array();
+			$key = md5( implode( ',', $known_slugs ) );
+
+			if ( isset( $cache[ $key ] ) ) {
+				return $cache[ $key ];
+			}
+
+			$ids = array();
+			if ( ! empty( $known_slugs ) ) {
+				$placeholders = implode( ',', array_fill( 0, count( $known_slugs ), '%s' ) );
+				$ids = $wpdb->get_col( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					"SELECT DISTINCT p.ID
+					 FROM {$wpdb->posts} p
+					 INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_wc_order_status'
+					 WHERE p.post_type = 'rep_jobs'
+					   AND p.post_status IN ('publish','draft')
+					   AND m.meta_value NOT IN ({$placeholders})",
+					$known_slugs
+				) );
+			}
+
+			$cache[ $key ] = array_map( 'intval', (array) $ids );
+
+			return $cache[ $key ];
 		}
 
 		/**
@@ -770,18 +865,202 @@ if ( ! class_exists( 'WCRB_REPAIR_FLOW' ) ) :
 			$query = new WP_Query( $args );
 			$posts = $query->posts;
 
+			return $this->finalize_stage_jobs( $stage, $posts, isset( $query->found_posts ) ? (int) $query->found_posts : 0 );
+		}
+
+		/**
+		 * Fetch every stage in a single query and split the results in PHP.
+		 *
+		 * Used by the board so opening Repair Flow costs one job query instead of
+		 * one per column (five), each with its own SQL_CALC_FOUND_ROWS scan.
+		 *
+		 * @return array<string,array{jobs:array,total:int,found:int}>
+		 */
+		private function get_all_stage_jobs() {
+			$stages = array_keys( wcrb_repair_flow_board_stages() );
+			$stages[] = 'cancelled';
+
+			// Map every status slug back to the stage it belongs to.
+			$slug_stage = array();
+			foreach ( $stages as $stage ) {
+				foreach ( wcrb_stage_statuses( $stage ) as $status ) {
+					$slug_stage[ $status['slug'] ] = $stage;
+				}
+			}
+
+			$buckets = array();
+			foreach ( $stages as $stage ) {
+				$buckets[ $stage ] = array( 'jobs' => array(), 'found' => 0 );
+			}
+
+			if ( empty( $slug_stage ) ) {
+				return array();
+			}
+
+			$filters = $this->get_filters();
+
+			// Mirror what the per-stage queries would have matched, so no column
+			// changes meaning:
+			//   * every known stage status (so nothing is dropped from a column)
+			//   * rows with NO _wc_order_status meta row
+			//   * rows whose status is unknown (e.g. an empty string) -> "To Do"
+			//
+			// A plain `IN (stage slugs)` would silently lose the last two groups,
+			// and 26 jobs on this site have an empty-string status.
+			$known_slugs = array_keys( wcrb_status_stage_map() );
+			$all_slugs   = array_values( array_unique( array_merge( array_keys( $slug_stage ), $known_slugs ) ) );
+
+			// Two cheap branches here. The third case (a status row that exists but
+			// is not a recognised slug) needs a `NOT IN` that scans all of
+			// wp_postmeta, so it is resolved separately below and only for the
+			// handful of posts the branches above did not already cover.
+			$meta_query = array(
+				array(
+					'relation' => 'OR',
+					array(
+						'key'     => '_wc_order_status',
+						'value'   => $all_slugs,
+						'compare' => 'IN',
+					),
+					// No status row at all (brand-new drafts).
+					array(
+						'key'     => '_wc_order_status',
+						'compare' => 'NOT EXISTS',
+					),
+				),
+			);
+
+			if ( ! empty( $filters['technician'] ) ) {
+				$meta_query[] = array(
+					'key'     => '_technician',
+					'value'   => '"' . (int) $filters['technician'] . '"',
+					'compare' => 'LIKE',
+				);
+			}
+			if ( ! empty( $filters['priority'] ) ) {
+				$meta_query[] = array(
+					'key'   => '_wc_job_priority',
+					'value' => $filters['priority'],
+				);
+			}
+			if ( ! empty( $filters['device'] ) ) {
+				$device_id    = $filters['device'];
+				$meta_query[] = array(
+					'key'     => '_wc_device_data',
+					'value'   => '"device_post_id";s:' . strlen( $device_id ) . ':"' . $device_id . '"',
+					'compare' => 'LIKE',
+				);
+			}
+			if ( ! empty( $filters['store'] ) ) {
+				$meta_query[] = array(
+					'key'   => '_store_id',
+					'value' => $filters['store'],
+				);
+			}
+
+			// No LIMIT (a shared window would let one busy column starve the others),
+			// but IDs only: fetching every row as a full post object made WordPress
+			// prime post + term caches for the whole board.
+			$args = array(
+				'post_type'              => 'rep_jobs',
+				'post_status'            => array( 'publish', 'draft' ),
+				'posts_per_page'         => -1,
+				'orderby'                => 'date',
+				'order'                  => 'DESC',
+				'fields'                 => 'ids',
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+				'meta_query'             => $meta_query, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			);
+
+			if ( '' !== $filters['s'] ) {
+				$args['s'] = $filters['s'];
+			}
+
+			$query = new WP_Query( $args );
+
+			$ids = array_map( 'intval', (array) $query->posts );
+
+			// One query for the posts + one for their meta, for the whole board.
+			if ( ! empty( $ids ) ) {
+				_prime_post_caches( $ids, false, false );
+				update_meta_cache( 'post', $ids );
+			}
+
+			// Jobs whose status exists but is unrecognised also belong in "To Do".
+			foreach ( $this->get_unknown_status_job_ids( $known_slugs ) as $extra_id ) {
+				if ( ! in_array( $extra_id, $ids, true ) ) {
+					$ids[] = $extra_id;
+				}
+			}
+
+			foreach ( $ids as $post_id ) {
+				$slug = (string) get_post_meta( $post_id, '_wc_order_status', true );
+
+				if ( isset( $slug_stage[ $slug ] ) ) {
+					// Recognised status: its own column.
+					$stage = $slug_stage[ $slug ];
+				} elseif ( '' === $slug || ! in_array( $slug, $known_slugs, true ) ) {
+					// No status row or an unknown slug: per-stage queries filed these
+					// under "To Do", so keep them there instead of dropping them.
+					$stage = 'todo';
+				} else {
+					continue;
+				}
+
+				$buckets[ $stage ]['found']++;
+				if ( count( $buckets[ $stage ]['jobs'] ) < self::CARDS_LIMIT ) {
+					$buckets[ $stage ]['jobs'][] = $post_id;
+				}
+			}
+
+			$results = array();
+			foreach ( $buckets as $stage => $bucket ) {
+				$results[ $stage ] = $this->finalize_stage_jobs( $stage, $bucket['jobs'], $bucket['found'] );
+			}
+
+			return $results;
+		}
+
+		/**
+		 * Prune, sort and total the posts collected for one stage.
+		 *
+		 * @param string $stage Stage key.
+		 * @param array  $posts Posts for this stage.
+		 * @param int    $found Total matches reported by the query.
+		 * @return array{jobs:array,total:int,found:int}
+		 */
+		private function finalize_stage_jobs( $stage, $posts, $found ) {
 			if ( 'done' === $stage ) {
 				$posts = $this->prune_done( $posts );
 			}
 
 			$posts = $this->sort_jobs( $posts );
 
-			$found = count( $posts );
-			if ( 'done' !== $stage && isset( $query->found_posts ) ) {
-				$found = max( $found, (int) $query->found_posts );
+			$total = count( $posts );
+			if ( 'done' !== $stage ) {
+				$found = max( $total, (int) $found );
 			}
 
-			return array( 'jobs' => $posts, 'total' => count( $posts ), 'found' => $found );
+			// Renderers expect post objects. Resolving IDs one at a time costs a
+			// query each, so prime the post cache for the whole stage in one go.
+			$ids = array();
+			foreach ( $posts as $post_or_id ) {
+				if ( ! is_object( $post_or_id ) ) {
+					$ids[] = (int) $post_or_id;
+				}
+			}
+			if ( ! empty( $ids ) ) {
+				_prime_post_caches( $ids, false, false );
+			}
+
+			$objects = array();
+			foreach ( $posts as $post_or_id ) {
+				$objects[] = is_object( $post_or_id ) ? $post_or_id : get_post( $post_or_id );
+			}
+
+			return array( 'jobs' => $objects, 'total' => $total, 'found' => $found );
 		}
 
 		/**
@@ -799,14 +1078,15 @@ if ( ! class_exists( 'WCRB_REPAIR_FLOW' ) ) :
 			$cutoff = strtotime( '-' . $days . ' days', current_time( 'timestamp' ) );
 			$out    = array();
 
-			foreach ( $posts as $post ) {
-				$date = get_post_meta( $post->ID, '_delivery_date', true );
+			foreach ( $posts as $post_or_id ) {
+				$post_id = is_object( $post_or_id ) ? $post_or_id->ID : (int) $post_or_id;
+				$date    = get_post_meta( $post_id, '_delivery_date', true );
 				if ( '' === $date ) {
-					$date = $post->post_modified;
+					$date = get_post_field( 'post_modified', $post_id );
 				}
 				$ts = strtotime( $date );
 				if ( false === $ts || $ts >= $cutoff ) {
-					$out[] = $post;
+					$out[] = $post_or_id;
 				}
 			}
 
@@ -822,25 +1102,46 @@ if ( ! class_exists( 'WCRB_REPAIR_FLOW' ) ) :
 		private function sort_jobs( $posts ) {
 			$rank = array( 'urgent' => 0, 'high' => 1, 'medium' => 2, 'low' => 3, '' => 4 );
 
-			usort( $posts, function ( $a, $b ) use ( $rank ) {
-				$pa = get_post_meta( $a->ID, '_wc_job_priority', true );
-				$pb = get_post_meta( $b->ID, '_wc_job_priority', true );
-				$ra = isset( $rank[ $pa ] ) ? $rank[ $pa ] : 4;
-				$rb = isset( $rank[ $pb ] ) ? $rank[ $pb ] : 4;
-				if ( $ra !== $rb ) {
-					return $ra - $rb;
+			// Resolve the sort keys once instead of on every comparison.
+			$rows = array();
+			foreach ( array_values( $posts ) as $i => $post_or_id ) {
+				$post_id = is_object( $post_or_id ) ? $post_or_id->ID : (int) $post_or_id;
+				$p       = get_post_meta( $post_id, '_wc_job_priority', true );
+				$d       = get_post_meta( $post_id, '_delivery_date', true );
+
+				// Read post_modified from the already-primed cache rather than
+				// get_post_field(), which issues a query per job.
+				$cached_post = wp_cache_get( $post_id, 'posts' );
+				if ( ! $cached_post ) {
+					$cached_post = get_post( $post_id );
 				}
 
-				$da = get_post_meta( $a->ID, '_delivery_date', true );
-				$db = get_post_meta( $b->ID, '_delivery_date', true );
-				$ta = $da ? strtotime( $da ) : PHP_INT_MAX;
-				$tb = $db ? strtotime( $db ) : PHP_INT_MAX;
-				if ( $ta !== $tb ) {
-					return ( $ta < $tb ) ? -1 : 1;
-				}
+				$rows[] = array(
+					'post'     => $post_or_id,
+					'rank'     => isset( $rank[ $p ] ) ? $rank[ $p ] : 4,
+					'delivery' => $d ? strtotime( $d ) : PHP_INT_MAX,
+					'modified' => $cached_post ? (int) strtotime( $cached_post->post_modified ) : 0,
+					'pos'      => $i, // keeps the original order for full ties
+				);
+			}
 
-				return strtotime( $b->post_modified ) - strtotime( $a->post_modified );
+			usort( $rows, function ( $a, $b ) {
+				if ( $a['rank'] !== $b['rank'] ) {
+					return $a['rank'] - $b['rank'];
+				}
+				if ( $a['delivery'] !== $b['delivery'] ) {
+					return ( $a['delivery'] < $b['delivery'] ) ? -1 : 1;
+				}
+				if ( $a['modified'] !== $b['modified'] ) {
+					return $b['modified'] - $a['modified'];
+				}
+				return $a['pos'] - $b['pos'];
 			} );
+
+			$posts = array();
+			foreach ( $rows as $row ) {
+				$posts[] = $row['post'];
+			}
 
 			return $posts;
 		}

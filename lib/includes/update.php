@@ -309,7 +309,27 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 			KEY `idx_sort_order` (`sort_order`)
 		) ' . $charset_collate . ';';
 		dbDelta($sql);
-					
+
+		/*
+			Expenses: per-expense tax rate + "tax already included" flag.
+			Older installs only had tax_amount, derived from the category.
+		*/
+		$expenses_table = $wpdb->prefix . 'wc_cr_expenses';
+		foreach ( array(
+			'tax_rate'     => "decimal(5,2) NOT NULL DEFAULT 0.00 AFTER `tax_amount`",
+			'tax_included' => "tinyint(1) NOT NULL DEFAULT 0 AFTER `tax_rate`",
+		) as $column => $definition ) {
+			$exists = $wpdb->get_results( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = %s AND `COLUMN_NAME` = %s",
+				$expenses_table,
+				$column
+			) );
+
+			if ( empty( $exists ) ) {
+				$wpdb->query( "ALTER TABLE `{$expenses_table}` ADD `{$column}` {$definition}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			}
+		}
+
 		$sql = 'CREATE TABLE IF NOT EXISTS '.$computer_repair_customer_devices.'(
 			`device_id` bigint(20) NOT NULL AUTO_INCREMENT,
 			`device_post_id` bigint(20) NULL,
@@ -459,7 +479,23 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 			PRIMARY KEY (`status_id`)
 		) '.$charset_collate.';';	
 		dbDelta($sql);
-		
+
+		/*
+			Custom payment methods (on top of the built-in ones).
+			Slugs are immutable so recorded payments keep resolving to the right label.
+		*/
+		$sql = 'CREATE TABLE IF NOT EXISTS ' . $wpdb->prefix . 'wc_cr_payment_methods' . '(
+			`method_id` bigint(20) NOT NULL AUTO_INCREMENT,
+			`method_name` varchar(250) NOT NULL,
+			`method_slug` varchar(100) NOT NULL,
+			`method_description` varchar(250) NOT NULL DEFAULT \'\',
+			`method_type` varchar(20) NOT NULL DEFAULT \'onsite\',
+			`method_status` varchar(20) NOT NULL DEFAULT \'active\',
+			PRIMARY KEY (`method_id`),
+			UNIQUE KEY `method_slug` (`method_slug`)
+		) '.$charset_collate.';';
+		dbDelta($sql);
+
 		/*
 			@Since 3.59
 

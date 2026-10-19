@@ -278,6 +278,9 @@ class WCRB_MYACCOUNT_DASHBOARD {
         }
         $enqueued = true;
 
+        // The requested dashboard screen ('' means "no screen, show the dashboard").
+        $current_screen = isset( $_GET['screen'] ) ? sanitize_text_field( wp_unslash( $_GET['screen'] ) ) : '';
+
         add_filter('show_admin_bar', '__return_false');
 
         // Only dequeue, don't deregister (less destructive)
@@ -327,14 +330,6 @@ class WCRB_MYACCOUNT_DASHBOARD {
             'nonce' => wp_create_nonce('wcrb_dashboard_nonce')
         );
 
-        $current_user = wp_get_current_user();
-        $user_roles = $current_user->roles;
-        $is_customer = in_array('customer', $user_roles);
-
-        // Get chart data
-        $initial_period = $is_customer ? 'yearly' : 'weekly'; // 'yearly' for last 90 days
-        $initial_data = $this->get_real_chart_data($initial_period);
-
         // ====== IMPORTANT: Load wcrb_ajax.js FIRST ======
         wp_enqueue_script( 'wcrb-ajax-handler', MYACCOUNT_FOLDER_URL . '/js/wcrb_ajax.js', ['jquery', 'wcrb-bootstrap-js'], WC_CR_SHOP_VERSION, true );
         wp_localize_script( 'wcrb-ajax-handler', 'wcrb_ajax', $ajax_data );
@@ -349,11 +344,17 @@ class WCRB_MYACCOUNT_DASHBOARD {
         wp_enqueue_script( 'wcrb-dashboard-charts', MYACCOUNT_FOLDER_URL . '/js/wcrbscript.js', ['jquery', 'wcrb-bootstrap-js', 'chart-js', 'wcrb-ajax-handler'], WC_CR_SHOP_VERSION, true );
         
 
-        // Localize chart data
-        wp_localize_script( 'wcrb-dashboard-charts', 'wcrbChartData', $initial_data );
-        
-        // Also localize AJAX data for charts script (using camelCase)
-        wp_localize_script( 'wcrb-dashboard-charts', 'wcrbAjax', $ajax_data );
+        // Charts only exist on the Dashboard / customer dashboard screens. Building
+        // their dataset costs a query per day plus a full totalling pass per job, so
+        // never compute it for the other ~20 dashboard screens.
+        //
+        // On the dashboard itself the data is fetched by wcrbscript.js over AJAX,
+        // so it is not localized here either — that used to run the whole cost
+        // twice on every dashboard load.
+        if ( '' === $current_screen || 'dashboard' === $current_screen ) {
+            // Also localize AJAX data for charts script (using camelCase)
+            wp_localize_script( 'wcrb-dashboard-charts', 'wcrbAjax', $ajax_data );
+        }
 
         // Register scripts for later usages
         if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'timelog' ) {
@@ -866,60 +867,68 @@ class WCRB_MYACCOUNT_DASHBOARD {
             $revenue = array();
             $jobs = array();
             
+            // Last 7 days, one query instead of one query per day. The old loop also
+            // loaded every post column and every meta row per day only to add up a
+            // total, so we fetch IDs and pre-filter cancelled jobs in SQL.
+            $start = date('Y-m-d', strtotime('-6 days'));
+
+            $day_args = array(
+                'post_type'              => 'rep_jobs',
+                'post_status'            => array('publish', 'pending', 'draft', 'private', 'future'),
+                'posts_per_page'         => -1,
+                'fields'                 => 'ids',
+                'no_found_rows'          => true,
+                'update_post_meta_cache' => false,
+                'update_post_term_cache' => false,
+                'meta_query'             => array(
+                    array(
+                        'key'     => '_pickup_date',
+                        'value'   => $start,
+                        'compare' => '>=',
+                        'type'    => 'DATE',
+                    ),
+                ),
+            );
+
+            if (!empty($user_meta_query)) {
+                $day_args['meta_query'][] = $user_meta_query;
+            }
+
+            $job_ids = get_posts($day_args);
+
+            $by_day = array();
             for ($i = 6; $i >= 0; $i--) {
                 $date = date('Y-m-d', strtotime("-$i days"));
-                $day_label = date_i18n('D', strtotime($date));
-                $labels[] = $day_label;
-                
-                $day_revenue = 0;
-                $day_jobs = 0;
-                
-                // Query jobs for this day
-                $args = array(
-                    'post_type' => 'rep_jobs',
-                    'posts_per_page' => -1,
-                    'post_status' => array('publish', 'pending', 'draft', 'private', 'future'),
-                    'meta_query' => array(
-                        array(
-                            'key' => '_pickup_date',
-                            'value' => $date,
-                            'compare' => 'LIKE'
-                        )
-                    )
-                );
-                
-                // Add user condition if needed
-                if (!empty($user_meta_query)) {
-                    $args['meta_query'][] = $user_meta_query;
-                }
-                
-                $day_query = new WP_Query($args);
-                
-                if ($day_query->have_posts()) {
-                    while ($day_query->have_posts()) {
-                        $day_query->the_post();
-                        $job_id = get_the_ID();
-                        
-                        // Get job status
-                        $job_status = get_post_meta($job_id, '_wc_order_status', true);
-                        
-                        // Skip cancelled jobs for revenue
-                        if ($job_status !== $job_status_cancelled) {
-                            // Get total using wc_order_grand_total()
-                            $job_total = wc_order_grand_total($job_id, 'grand_total');
-                            $day_revenue += floatval($job_total);
-                        }
-                        
-                        // Count completed jobs (delivered status only)
-                        if ($job_status === $job_status_delivered) {
-                            $day_jobs++;
-                        }
+                $labels[] = date_i18n('D', strtotime($date));
+                $by_day[$date] = array('revenue' => 0, 'jobs' => 0);
+            }
+
+            if (!empty($job_ids)) {
+                // Prime all meta for the batch (one query), then total each job once.
+                update_meta_cache('post', $job_ids);
+
+                foreach ($job_ids as $job_id) {
+                    $pickup = (string) get_post_meta($job_id, '_pickup_date', true);
+                    // Stored as Y-m-d or Y-m-d H:i:s; the chart groups by the date part.
+                    $day_key = substr($pickup, 0, 10);
+                    if (!isset($by_day[$day_key])) {
+                        continue;
                     }
-                    wp_reset_postdata();
+
+                    $job_status = get_post_meta($job_id, '_wc_order_status', true);
+
+                    if ($job_status !== $job_status_cancelled) {
+                        $by_day[$day_key]['revenue'] += floatval(wc_order_grand_total($job_id, 'grand_total'));
+                    }
+                    if ($job_status === $job_status_delivered) {
+                        $by_day[$day_key]['jobs']++;
+                    }
                 }
-                
-                $revenue[] = $day_revenue;
-                $jobs[] = $day_jobs;
+            }
+
+            foreach ($by_day as $day) {
+                $revenue[] = $day['revenue'];
+                $jobs[]    = $day['jobs'];
             }
             
             $data['revenue'] = array(
@@ -2650,11 +2659,15 @@ class WCRB_MYACCOUNT_DASHBOARD {
 
         $selected_field = !empty( $wc_order_status ) ? $wc_order_status : 'new';
         
-        // Table
-        $computer_repair_job_status = $wpdb->prefix . 'wc_cr_job_status';
+        // Table — this runs once per row, so read the status list once per request.
+        // (Cast to array so a NULL return cannot defeat the cache.)
+        static $select_results = null;
+        if ( null === $select_results ) {
+            $computer_repair_job_status = $wpdb->prefix . 'wc_cr_job_status';
 
-        $select_query = "SELECT * FROM `" . $computer_repair_job_status . "` WHERE `status_status` = 'active'";
-        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+            $select_query   = "SELECT * FROM `" . $computer_repair_job_status . "` WHERE `status_status` = 'active'";
+            $select_results = (array) $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        }
         
         // Get the display name for selected status
         $selected_display_name = esc_html__( "New Order", "computer-repair-shop" );

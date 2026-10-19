@@ -797,14 +797,51 @@ class WCRB_DASHBOARD_JOBS {
 
         $jobs_query = new WP_Query( $jobs_args );
 
+        // Prime the caches the row loop reads from. Without this every row fires
+        // its own meta / user / term lookups (~30 queries per job on a page of 10).
+        $wcrb_prime_ids = wp_list_pluck( $jobs_query->posts, 'ID' );
+        if ( ! empty( $wcrb_prime_ids ) ) {
+            update_meta_cache( 'post', $wcrb_prime_ids );
+        }
+
+        // Loop-invariant data: this used to be re-queried once per row.
+        $payment_status_array = $GLOBALS['PAYMENT_STATUS_OBJ']->wc_generate_payment_status_array( 'all' );
+
         $rows_content = '';
         $pagination_content = '';
 
         if ( $jobs_query->have_posts() ) :
+
+            // Customer users and technicians are only known after the loop starts,
+            // so resolve the whole page's users in one query up front.
+            $wcrb_customer_ids = array();
+            $wcrb_tech_ids     = array();
+            foreach ( $wcrb_prime_ids as $wcrb_pid ) {
+                $wc = (int) get_post_meta( $wcrb_pid, '_customer', true );
+                if ( $wc ) {
+                    $wcrb_customer_ids[] = $wc;
+                }
+                $tech = get_post_meta( $wcrb_pid, '_technician', true );
+                foreach ( (array) $tech as $tid ) {
+                    if ( is_numeric( $tid ) && (int) $tid > 0 ) {
+                        $wcrb_tech_ids[] = (int) $tid;
+                    }
+                }
+            }
+
+            $wcrb_needed_users = array_values( array_unique( array_merge( $wcrb_customer_ids, $wcrb_tech_ids ) ) );
+            if ( ! empty( $wcrb_needed_users ) ) {
+                // Loads users and their meta for the whole page in two queries.
+                cache_users( $wcrb_needed_users );
+                update_meta_cache( 'user', $wcrb_needed_users );
+            }
+
+            $jobs_manager = WCRB_JOBS_MANAGER::getInstance();
+            $WCRB_TIME_MANAGEMENT = WCRB_TIME_MANAGEMENT::getInstance();
+
             while( $jobs_query->have_posts() ) :
                 $jobs_query->the_post();
 
-                $jobs_manager    = WCRB_JOBS_MANAGER::getInstance();
                 $job_data 	     = $jobs_manager->get_job_display_data( $jobs_query->post->ID );
                 $_job_id  	     = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $jobs_query->post->ID;
 
@@ -943,7 +980,8 @@ class WCRB_DASHBOARD_JOBS {
                                     '. wp_kses( $thePrice, $this->_allowedHTML ) .'
                                   </td>';
                 
-                $payment_status = $GLOBALS['PAYMENT_STATUS_OBJ']->wc_generate_payment_status_array( 'all' );
+                // Built once before the loop instead of re-querying per row.
+                $payment_status = $payment_status_array;
 				$wc_payment_status = empty ( $wc_payment_status ) ? "nostatus" : $wc_payment_status;
 
                 $rows_content .= '<td data-label="'. esc_html__( 'Payment', 'computer-repair-shop' ) .'">

@@ -1385,9 +1385,12 @@ if ( ! function_exists( 'wcrb_render_services_grouped' ) ) :
         // Build the group cards first so we can bail out if nothing renders
         $groups_html  = '';
         $has_rendered = false;
+
+        // Fetch every service across all groups in one query (was one per group).
+        $services_by_group = wcrb_get_services_by_types( wp_list_pluck( $service_groups, 'term_id' ), $args );
         
         foreach ( $service_groups as $group ) {
-            $group_services = wcrb_get_services_by_type( $group->term_id, $args );
+            $group_services = isset( $services_by_group[ $group->term_id ] ) ? $services_by_group[ $group->term_id ] : array();
             
             if ( ! empty( $group_services ) ) {
                 $has_rendered = true;
@@ -1615,15 +1618,19 @@ if ( ! function_exists( 'wcrb_get_services_by_type' ) ) :
         $services = array();
         
         if ( $services_query->have_posts() ) {
-            while ( $services_query->have_posts() ) {
-                $services_query->the_post();
-                $service_id = get_the_ID();
-                
+            $service_ids = wp_list_pluck( $services_query->posts, 'ID' );
+
+            // Every service below reads ~6 meta keys; load them once.
+            update_meta_cache( 'post', $service_ids );
+
+            foreach ( $services_query->posts as $service_post ) {
+                $service_id = (int) $service_post->ID;
+
                 // Check if service is active for this device/type/brand
                 if ( wcrb_is_service_active( $service_id, $args ) ) {
                     $services[] = array(
                         'id'    => $service_id,
-                        'title' => get_the_title(),
+                        'title' => get_the_title( $service_id ),
                         'price' => wcrb_get_service_price( $service_id, $args ),
                         'time'  => get_post_meta( $service_id, '_time_required', true ),
                     );
@@ -1633,6 +1640,67 @@ if ( ! function_exists( 'wcrb_get_services_by_type' ) ) :
         
         wp_reset_postdata();
         return $services;
+    }
+endif;
+
+if ( ! function_exists( 'wcrb_get_services_by_types' ) ) :
+    /**
+     * Same result as wcrb_get_services_by_type() for many types, in one query.
+     *
+     * @param array $type_term_ids service_type term IDs.
+     * @param array $args          Device context (device_id / type / brand).
+     * @return array<int,array> Services keyed by service_type term ID.
+     */
+    function wcrb_get_services_by_types( $type_term_ids, $args = array() ) {
+        if ( empty( $type_term_ids ) || ! is_array( $type_term_ids ) ) {
+            return array();
+        }
+
+        $services_query = new WP_Query( array(
+            'post_type'      => 'rep_services',
+            'post_status'    => 'publish',
+            'posts_per_page' => -1,
+            'no_found_rows'  => true,
+            'orderby'        => 'title',
+            'order'          => 'ASC',
+            'tax_query'      => array(
+                array(
+                    'taxonomy' => 'service_type',
+                    'field'    => 'term_id',
+                    'terms'    => array_map( 'intval', $type_term_ids ),
+                ),
+            ),
+        ) );
+
+        $grouped = array();
+        if ( empty( $services_query->posts ) ) {
+            return $grouped;
+        }
+
+        // One meta query for every service instead of ~6 per service.
+        update_meta_cache( 'post', wp_list_pluck( $services_query->posts, 'ID' ) );
+
+        foreach ( $services_query->posts as $service_post ) {
+            if ( ! wcrb_is_service_active( $service_post->ID, $args ) ) {
+                continue;
+            }
+
+            $entry = array(
+                'id'    => (int) $service_post->ID,
+                'title' => get_the_title( $service_post->ID ),
+                'price' => wcrb_get_service_price( $service_post->ID, $args ),
+                'time'  => get_post_meta( $service_post->ID, '_time_required', true ),
+            );
+
+            $terms = get_the_terms( $service_post->ID, 'service_type' );
+            if ( ! empty( $terms ) && ! is_wp_error( $terms ) ) {
+                foreach ( $terms as $term ) {
+                    $grouped[ (int) $term->term_id ][] = $entry;
+                }
+            }
+        }
+
+        return $grouped;
     }
 endif;
 

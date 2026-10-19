@@ -412,12 +412,64 @@ function wcrb_register_all_plugin_assets() {
     wp_register_script( 'wcrb_devicesearch', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/_devicesearch.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );
     wp_register_script( 'rb_booking_system_js', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/booking_system.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );
 
-    // Global AJAX script if needed
-    wp_enqueue_script( 'ajax_script', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/ajax_scripts.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );
+    // Front-end helper (90 KB, fully event-delegated). Only load it on pages that
+    // actually render a plugin form instead of on every page of the site.
+    wp_register_script( 'ajax_script', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/ajax_scripts.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );
     wp_localize_script( 'ajax_script', 'ajax_obj', array( 'ajax_url' => admin_url( 'admin-ajax.php' ) ) );
 
     // Pre-enqueue in head if detected via post_content or WC endpoints (Prevents FOUC)
     wcrb_detect_and_pre_enqueue();
+
+    if ( wcrb_page_needs_ajax_script() ) {
+        wp_enqueue_script( 'ajax_script' );
+    }
+}
+
+/**
+ * Whether the current request renders a plugin form that needs ajax_scripts.js.
+ *
+ * Any page that wcrb_detect_and_pre_enqueue() matched has a plugin form on it.
+ * Pages rendering the shortcode without a pre-enqueue are covered too.
+ *
+ * @return bool
+ */
+function wcrb_page_needs_ajax_script() {
+    global $post;
+
+    // Pages that already enqueued a plugin script via wcrb_enqueue_assets().
+    // Those render the same forms (e.g. the Woo account "repair orders" endpoint
+    // calls wcrb_enqueue_assets() during template output, after this hook ran).
+    foreach ( array( 'foundation-js', 'wc-cr-js', 'wcrb_devicesearch', 'rb_booking_system_js' ) as $handle ) {
+        if ( wp_script_is( $handle, 'enqueued' ) ) {
+            return true;
+        }
+    }
+
+    if ( function_exists( 'is_wc_endpoint_url' )
+        && ( is_wc_endpoint_url( 'rb-repair-estimates' ) || is_wc_endpoint_url( 'rb-repair-orders' ) ) ) {
+        return true;
+    }
+
+    $post_types = array( 'rep_devices', 'rep_devices_other', 'rep_jobs', 'rep_products', 'rep_services', 'rep_reviews' );
+    if ( in_array( get_post_type(), $post_types, true ) || isset( $_GET['review_id'] ) || isset( $_GET['case_number'] ) ) {
+        return true;
+    }
+
+    if ( is_a( $post, 'WP_Post' ) ) {
+        $shortcodes = array(
+            'wcrb_search_and_book', 'wcrb_booking_system', 'wc_book_my_warranty',
+            'wc_book_type_grouped_service', 'wc_start_job_with_device', 'wc_request_quote_form',
+            'wc_order_status_form', 'wc_cr_my_account_old', 'wc_list_services', 'wc_list_products',
+            'wc_book_my_service', 'wc_get_order_feedback', 'wcrb_display_reviews',
+        );
+        foreach ( $shortcodes as $sc ) {
+            if ( has_shortcode( $post->post_content, $sc ) ) {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }
 
 /**

@@ -263,6 +263,8 @@ if ( ! function_exists( 'repairbuddy_create_expense_tables' ) ) :
 			`description` text NOT NULL,
 			`amount` decimal(10,2) NOT NULL,
 			`tax_amount` decimal(10,2) DEFAULT 0.00,
+			`tax_rate` decimal(5,2) DEFAULT 0.00,
+			`tax_included` tinyint(1) DEFAULT 0, -- 1: tax already part of amount
 			`total_amount` decimal(10,2) NOT NULL,
 			`payment_method` varchar(50) NULL, -- cash/credit/debit/bank_transfer/check/online
 			`payment_status` varchar(20) DEFAULT "paid", -- paid/pending/partial/overdue

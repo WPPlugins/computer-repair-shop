@@ -440,13 +440,21 @@ class WCRB_CUSTOMER_CRM {
         global $wpdb;
 
         $customer_id = intval( $customer_id );
-        $user        = get_user_by( 'id', $customer_id );
+
+        // The Customer tab asks for these twice (jobs + insights); compute once.
+        static $stats_cache = array();
+        if ( isset( $stats_cache[ $customer_id ] ) ) {
+            return $stats_cache[ $customer_id ];
+        }
+
+        $user = get_user_by( 'id', $customer_id );
 
         $jobs = get_posts( array(
             'post_type'      => 'rep_jobs',
             'post_status'    => 'any',
             'posts_per_page' => -1,
             'fields'         => 'ids',
+            'no_found_rows'  => true,
             'meta_key'       => '_customer',
             'meta_value'     => $customer_id,
         ) );
@@ -456,6 +464,7 @@ class WCRB_CUSTOMER_CRM {
             'post_status'    => 'any',
             'posts_per_page' => -1,
             'fields'         => 'ids',
+            'no_found_rows'  => true,
             'meta_key'       => '_customer',
             'meta_value'     => $customer_id,
         ) );
@@ -474,11 +483,17 @@ class WCRB_CUSTOMER_CRM {
             'member_since'       => ( $user && ! empty( $user->user_registered ) ) ? $user->user_registered : '',
         );
 
-        // Total spending = payments received across the customer's jobs/estimates.
-        if ( ! empty( $jobs ) || ! empty( $estimates ) ) {
-            $order_ids    = array_values( array_filter( array_map( 'intval', array_merge( $jobs, $estimates ) ) ) );
-            $placeholders = implode( ',', array_fill( 0, count( $order_ids ), '%d' ) );
+        // Everything below works off these two ID lists. When the customer has no
+        // jobs or estimates there is nothing to aggregate, so stop early.
+        if ( empty( $jobs ) && empty( $estimates ) ) {
+            return $stats_cache[ $customer_id ] = $stats;
+        }
 
+        $order_ids = array_values( array_filter( array_map( 'intval', array_merge( $jobs, $estimates ) ) ) );
+
+        // Total spending = payments received across the customer's jobs/estimates.
+        if ( ! empty( $order_ids ) ) {
+            $placeholders   = implode( ',', array_fill( 0, count( $order_ids ), '%d' ) );
             $payments_table = $wpdb->prefix . 'wc_cr_payments';
             $spending       = $wpdb->get_var(
                 $this->prepared(
@@ -491,11 +506,81 @@ class WCRB_CUSTOMER_CRM {
         }
 
         // Outstanding balance across jobs.
-        foreach ( $jobs as $job_id ) {
-            $balance = ( function_exists( 'wc_order_grand_total' ) ) ? (float) wc_order_grand_total( $job_id, 'balance' ) : 0;
-            if ( $balance > 0 ) {
-                $stats['outstanding'] += $balance;
+        //
+        // This used to call wc_order_grand_total() per job, which re-read every
+        // line item of every order the customer ever had just to show a sidebar
+        // figure. Billed amounts now come from one aggregate over the same line
+        // items, mirroring the exclusive/inclusive rules in
+        // wcrb_calculate_order_totals(): qty * price, plus tax when exclusive.
+        if ( ! empty( $jobs ) ) {
+            $job_ids      = array_map( 'intval', $jobs );
+            $placeholders = implode( ',', array_fill( 0, count( $job_ids ), '%d' ) );
+
+            $payments_table = $wpdb->prefix . 'wc_cr_payments';
+            $received       = (float) $wpdb->get_var(
+                $this->prepared(
+                    "SELECT COALESCE(SUM(amount), 0) FROM {$payments_table}
+                     WHERE order_id IN ({$placeholders})
+                       AND status = 'active'
+                       AND NOT (method = 'woocommerce' AND payment_status = 'pending')",
+                    $job_ids
+                )
+            );
+
+            $items_table = $wpdb->prefix . 'wc_cr_order_items';
+            $meta_table  = $wpdb->prefix . 'wc_cr_order_itemmeta';
+
+            $item_rows = $wpdb->get_results(
+                $this->prepared(
+                    "SELECT order_item_id, order_id, order_item_type FROM {$items_table}
+                     WHERE order_id IN ({$placeholders})",
+                    $job_ids
+                )
+            );
+
+            $billed = 0.0;
+            if ( ! empty( $item_rows ) ) {
+                $item_ids = array_map( 'intval', wp_list_pluck( $item_rows, 'order_item_id' ) );
+                $item_ph  = implode( ',', array_fill( 0, count( $item_ids ), '%d' ) );
+
+                $meta_rows = $wpdb->get_results(
+                    $this->prepared(
+                        "SELECT order_item_id, meta_key, meta_value FROM {$meta_table}
+                         WHERE order_item_id IN ({$item_ph})
+                           AND meta_key REGEXP '^wc_(part|product|service|extra)_(qty|price|tax)$'",
+                        $item_ids
+                    )
+                );
+
+                $item_meta = array();
+                foreach ( (array) $meta_rows as $m ) {
+                    $item_meta[ (int) $m->order_item_id ][ $m->meta_key ] = $m->meta_value;
+                }
+
+                // Prices incl./excl. is stored per order.
+                $modes = array();
+                foreach ( $job_ids as $jid ) {
+                    $modes[ $jid ] = get_post_meta( $jid, '_wc_prices_inclu_exclu', true ) ?: 'exclusive';
+                }
+
+                foreach ( $item_rows as $item ) {
+                    $type  = rtrim( $item->order_item_type, 's' );
+                    $meta  = isset( $item_meta[ (int) $item->order_item_id ] ) ? $item_meta[ (int) $item->order_item_id ] : array();
+                    $qty   = isset( $meta[ 'wc_' . $type . '_qty' ] ) ? (float) $meta[ 'wc_' . $type . '_qty' ] : 0;
+                    $price = isset( $meta[ 'wc_' . $type . '_price' ] ) ? (float) $meta[ 'wc_' . $type . '_price' ] : 0;
+                    $tax   = isset( $meta[ 'wc_' . $type . '_tax' ] ) ? (float) $meta[ 'wc_' . $type . '_tax' ] : 0;
+
+                    $row_total = $qty * $price;
+
+                    if ( 'inclusive' === $modes[ (int) $item->order_id ] ) {
+                        $billed += $row_total;
+                    } else {
+                        $billed += $row_total + ( $row_total / 100 ) * $tax;
+                    }
+                }
             }
+
+            $stats['outstanding'] = max( 0, round( $billed, 3 ) - $received );
         }
 
         // Reviews (linked to the customer's jobs).
@@ -505,6 +590,7 @@ class WCRB_CUSTOMER_CRM {
                 'post_status'    => 'any',
                 'posts_per_page' => -1,
                 'fields'         => 'ids',
+                'no_found_rows'  => true,
                 'meta_query'     => array(
                     array(
                         'key'     => '_job_id',
@@ -514,17 +600,21 @@ class WCRB_CUSTOMER_CRM {
                 ),
             ) );
 
-            $rating_sum = 0;
-            $rating_cnt = 0;
-            foreach ( $review_ids as $review_id ) {
-                $rating = (float) get_post_meta( $review_id, '_review_rating', true );
-                if ( $rating > 0 ) {
-                    $rating_sum += $rating;
-                    $rating_cnt++;
+            if ( ! empty( $review_ids ) ) {
+                update_meta_cache( 'post', $review_ids );
+
+                $rating_sum = 0;
+                $rating_cnt = 0;
+                foreach ( $review_ids as $review_id ) {
+                    $rating = (float) get_post_meta( $review_id, '_review_rating', true );
+                    if ( $rating > 0 ) {
+                        $rating_sum += $rating;
+                        $rating_cnt++;
+                    }
                 }
+                $stats['reviews_count']   = count( $review_ids );
+                $stats['reviews_average'] = ( $rating_cnt > 0 ) ? round( $rating_sum / $rating_cnt, 1 ) : 0;
             }
-            $stats['reviews_count']   = count( $review_ids );
-            $stats['reviews_average'] = ( $rating_cnt > 0 ) ? round( $rating_sum / $rating_cnt, 1 ) : 0;
         }
 
         // Devices registered to the customer.
@@ -542,24 +632,34 @@ class WCRB_CUSTOMER_CRM {
         ) );
 
         // Most recent job date + soonest upcoming next service.
-        foreach ( $jobs as $job_id ) {
-            $post_date = get_post_field( 'post_date', $job_id );
-            if ( $post_date && ( $stats['last_job_date'] === '' || $post_date > $stats['last_job_date'] ) ) {
-                $stats['last_job_date'] = $post_date;
+        if ( ! empty( $jobs ) ) {
+            $job_ids = array_map( 'intval', $jobs );
+            update_meta_cache( 'post', $job_ids );
+
+            $last = $wpdb->get_var(
+                $this->prepared(
+                    "SELECT MAX(post_date) FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_fill( 0, count( $job_ids ), '%d' ) ) . ")",
+                    $job_ids
+                )
+            );
+            if ( $last ) {
+                $stats['last_job_date'] = $last;
             }
 
-            $next_service = get_post_meta( $job_id, '_next_service_date', true );
-            if ( ! empty( $next_service ) ) {
-                $timestamp = strtotime( $next_service );
-                if ( $timestamp !== false && $timestamp >= strtotime( current_time( 'Y-m-d' ) ) ) {
-                    if ( $stats['next_service_date'] === '' || $timestamp < strtotime( $stats['next_service_date'] ) ) {
-                        $stats['next_service_date'] = $next_service;
-                    }
+            // Only upcoming dates matter; compare as strings once normalised.
+            $today = current_time( 'Y-m-d' );
+            foreach ( $job_ids as $job_id ) {
+                $next_service = get_post_meta( $job_id, '_next_service_date', true );
+                if ( empty( $next_service ) || substr( (string) $next_service, 0, 10 ) < $today ) {
+                    continue;
+                }
+                if ( $stats['next_service_date'] === '' || strtotime( $next_service ) < strtotime( $stats['next_service_date'] ) ) {
+                    $stats['next_service_date'] = $next_service;
                 }
             }
         }
 
-        return $stats;
+        return $stats_cache[ $customer_id ] = $stats;
     }
 
     /**
@@ -1218,10 +1318,13 @@ class WCRB_CUSTOMER_CRM {
     }
 
     private function render_tab_jobs( $customer_id ) {
+        // A recent-jobs preview, not a full history. 25 rows is enough to be useful
+        // in a side panel and keeps the editor fast for long-standing customers.
         $posts = get_posts( array(
             'post_type'      => 'rep_jobs',
             'post_status'    => 'any',
-            'posts_per_page' => 100,
+            'posts_per_page' => 25,
+            'no_found_rows'  => true,
             'meta_key'       => '_customer',
             'meta_value'     => $customer_id,
             'orderby'        => 'date',
@@ -1231,6 +1334,8 @@ class WCRB_CUSTOMER_CRM {
         if ( empty( $posts ) ) {
             return $this->empty_notice( __( 'No jobs for this customer yet.', 'computer-repair-shop' ) );
         }
+
+        update_meta_cache( 'post', wp_list_pluck( $posts, 'ID' ) );
 
         $dashboard    = WCRB_MYACCOUNT_DASHBOARD::getInstance();
         $jobs_manager = WCRB_JOBS_MANAGER::getInstance();
@@ -1253,8 +1358,10 @@ class WCRB_CUSTOMER_CRM {
             $job_number = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $job_id;
             $link       = get_edit_post_link( $job_id );
 
-            $total       = wc_cr_currency_format( wc_order_grand_total( $job_id, 'grand_total' ) );
+            // 'balance' already includes the grand total, so one call is enough.
             $balance_raw = wc_order_grand_total( $job_id, 'balance' );
+            $grand_raw   = wc_order_grand_total( $job_id, 'grand_total' );
+            $total       = wc_cr_currency_format( $grand_raw );
             $balance     = wc_cr_currency_format( $balance_raw );
             $balance_cls = ( $balance_raw > 0 ) ? 'text-success-emphasis bg-success-subtle border border-success-subtle' : 'text-primary-emphasis bg-primary-subtle border border-primary-subtle';
 

@@ -186,6 +186,10 @@ if ( ! function_exists( 'wc_rb_update_services_list_grouped' ) ) {
             $post_output .= '<ul class="accordion" data-accordion data-allow-all-closed="true">';
 
 			$service_group 	= get_terms( 'service_type', array( 'orderby' => 'name', 'order' => 'ASC' ) );
+
+			// One query for every service in this group set (was one query per
+			// service type), grouped by term below.
+			$wcrb_all_services = wcrb_fetch_services_for_groups( $service_group );
 			
 			$counter = 1; //counter init
 			
@@ -194,7 +198,8 @@ if ( ! function_exists( 'wc_rb_update_services_list_grouped' ) ) {
 				$group_name = $group->name;
                 $group_id   = $group->term_id;
 
-                $outputofservices = wcrb_return_services_for_accordion( $MtheDeviceId, $group_id, $theID );
+                $group_services   = isset( $wcrb_all_services[ $group_id ] ) ? $wcrb_all_services[ $group_id ] : array();
+                $outputofservices = empty( $group_services ) ? '' : wcrb_render_services_for_accordion( $MtheDeviceId, $group_services, $theID );
 
                 if ( ! empty( $outputofservices ) ) {
                     $post_output .= '<li class="accordion-item" data-accordion-item>';
@@ -234,9 +239,72 @@ if ( ! function_exists( 'wc_rb_update_services_list_grouped' ) ) {
 }//End Function Exists
 
 
-function wcrb_return_services_for_accordion( $MtheDeviceId, $term_id, $identifier ) {
+/**
+ * Fetch every service in the given service types in a single query.
+ *
+ * Replaces one WP_Query per service type. Meta is primed here so the render loop
+ * does not fire a query per meta key per service.
+ *
+ * @param array $service_groups service_type term objects.
+ * @return array<int,array> Service posts keyed by service_type term_id.
+ */
+function wcrb_fetch_services_for_groups( $service_groups ) {
+    if ( empty( $service_groups ) || ! is_array( $service_groups ) ) {
+        return array();
+    }
 
-    if ( empty( $MtheDeviceId ) || empty( $term_id ) ) {
+    $term_ids = array();
+    foreach ( $service_groups as $group ) {
+        $term_ids[] = (int) $group->term_id;
+    }
+
+    $query = new WP_Query( array(
+        'posts_per_page' => -1,
+        'post_type'      => 'rep_services',
+        'post_status'    => 'publish',
+        'no_found_rows'  => true,
+        'orderby'        => 'title',
+        'order'          => 'ASC',
+        'tax_query'      => array(
+            array(
+                'taxonomy' => 'service_type',
+                'field'    => 'term_id',
+                'terms'    => $term_ids,
+            ),
+        ),
+    ) );
+
+    // The render loop reads ~8 meta keys per service; load them in one query.
+    if ( ! empty( $query->posts ) ) {
+        update_meta_cache( 'post', wp_list_pluck( $query->posts, 'ID' ) );
+    }
+
+    $grouped = array();
+    foreach ( $query->posts as $post ) {
+        $terms = get_the_terms( $post->ID, 'service_type' );
+        if ( empty( $terms ) || is_wp_error( $terms ) ) {
+            continue;
+        }
+        foreach ( $terms as $term ) {
+            $grouped[ (int) $term->term_id ][] = $post;
+        }
+    }
+
+    wp_reset_postdata();
+
+    return $grouped;
+}
+
+/**
+ * Render the accordion rows for the services of one type.
+ *
+ * @param string $MtheDeviceId Device post ID (or 'load_other_device').
+ * @param array  $the_posts    Service posts already fetched.
+ * @param string $identifier   Unique radio-group identifier for this section.
+ * @return string
+ */
+function wcrb_render_services_for_accordion( $MtheDeviceId, $the_posts, $identifier = '' ) {
+    if ( empty( $MtheDeviceId ) || empty( $the_posts ) ) {
         return '';
     }
 
@@ -245,24 +313,9 @@ function wcrb_return_services_for_accordion( $MtheDeviceId, $term_id, $identifie
 
     $post_output = '';
 
-    $post_query = array(
-            'posts_per_page' => -1,
-            'post_type'      => 'rep_services',
-            'tax_query' => array(
-                array(
-                    'taxonomy' => 'service_type',
-                    'field'    => 'term_id',
-                    'terms'    => $term_id,
-                ),
-            ),
-    );
-    $the_post = new WP_Query( $post_query );
-
-    if( $the_post->have_posts() ) : 
-        $post_output = '<ul class="manufacture_list wc_service_radio">';
-        while( $the_post->have_posts() ): 
-            $the_post->the_post();
-            $service_id   = get_the_ID();
+    $post_output = '<ul class="manufacture_list wc_service_radio">';
+    foreach ( $the_posts as $the_post ) :
+            $service_id   = (int) $the_post->ID;
             $timeRequired = get_post_meta( $service_id, '_time_required', true );
             $thePrice     = get_post_meta( $service_id, '_cost', true );
 
@@ -297,7 +350,7 @@ function wcrb_return_services_for_accordion( $MtheDeviceId, $term_id, $identifie
                 
                 $post_output .= '<li><label>';
                 $post_output .= '<span class="radioHolder"><input type="radio" class="wcrb_select_service_radio" name="wc_rb_select_service_'. esc_attr( $identifier ) .'" value="' . $service_id . '"></span>';
-                $post_output .= '<span class="theServiceTitle">' . get_the_title() . '<br>';
+                $post_output .= '<span class="theServiceTitle">' . get_the_title( $service_id ) . '<br>';
                 $post_output .= ( ! empty( $timeRequired ) ) ? esc_html__( 'Time Required:', 'computer-repair-shop' ) . ' ' . esc_html( $timeRequired ) . '</span>' : '</span>';
                 $post_output .= ( $wcrb_turn_off_service_price != 'on' && ! empty( $thePrice ) ) ? $wcrb_turn_off_service_price . '<span class="theServicePrice">' . esc_html( wc_cr_currency_format( $thePrice ) ) . '</span>' : '<span></span>';
 
@@ -305,10 +358,8 @@ function wcrb_return_services_for_accordion( $MtheDeviceId, $term_id, $identifie
 
                 $returnD = 1;
             endif;
-        endwhile;
-        $post_output .= '</ul>';
-    endif;
-    wp_reset_postdata();
+    endforeach;
+    $post_output .= '</ul>';
 
     return ( isset( $returnD ) && $returnD == 1 ) ? $post_output : '';
 }
