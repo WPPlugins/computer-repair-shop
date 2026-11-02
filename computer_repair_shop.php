@@ -3,7 +3,7 @@
 	Plugin Name: CRM WordPress Plugin - RepairBuddy
 	Plugin URI: https://www.repairbuddycrm.com/
 	Description: WordPress CRM Plugin which helps you manage your jobs, parts, services and extras better client and jobs management system.
-	Version: 4.1234
+	Version: 4.1235
 	Author: Webful Creations
 	Author URI: https://www.webfulcreations.com/
 	License: GPLv2 or later.
@@ -14,7 +14,7 @@
 	Tested up to: 7.1.3
 	Requires PHP: 8.1
 
-	@package : 4.1234
+	@package : 4.1235
  */
 if ( ! defined( 'ABSPATH' ) ) { 
 	exit;
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! defined( 'DS' ) ) {
 	define( 'DS', '/' ); // Defining Directory seprator, not using php default Directory seprator to avoide problem in windows.
 }
-define( 'WC_CR_SHOP_VERSION', '4.1234' );
+define( 'WC_CR_SHOP_VERSION', '4.1235' );
 
 if ( ! function_exists( 'wc_language_plugin_init' ) ) :
 	/**
@@ -120,6 +120,8 @@ if ( ! function_exists( 'wc_cmp_rep_ser_admin_scripts' ) ) :
 
 			wp_enqueue_script( 'ajax_script', plugins_url( 'assets/admin/js/ajax_scripts.js', __FILE__ ), array('jquery'), WC_CR_SHOP_VERSION, true );
 			wp_localize_script( 'ajax_script', 'ajax_obj', array( 'ajax_url' => admin_url( 'admin-ajax.php' ) ) );
+
+			wp_enqueue_script( 'wcrb-calendar-sync', plugins_url( 'assets/js/calendar-sync.js', __FILE__ ), array( 'jquery', 'ajax_script' ), WC_CR_SHOP_VERSION, true );
 
 			if ( $wc_the_page == 'wc-computer-rep-shop-appointments' ) {
 				wp_enqueue_script( 'popper-js', plugins_url( 'assets/admin/js/fullcalendar/popper.min.js', __FILE__ ), array( 'jquery' ), '1.16.1', true );

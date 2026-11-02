@@ -3750,6 +3750,18 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
                 $WCRB_EMAILS->booking_email_to_customer( $post_id, $user_email );
             }
 
+            // Appointment confirmation email (store owner + customer) with the
+            // add-to-calendar buttons. Sent separately from the booking email.
+            if ( ! empty( $appointment_id ) ) {
+                do_action( 'wcrb_appointment_created', $appointment_id, $appointment_data );
+            }
+
+            // Add to calendar links shown on the confirmation screen.
+            $calendar_links = array();
+            if ( ! empty( $appointment_id ) && class_exists( 'WCRB_APPOINTMENT_CALENDAR' ) ) {
+                $calendar_links = WCRB_APPOINTMENT_CALENDAR::getInstance()->get_links_for_js( $appointment_id );
+            }
+
             //Booking SMS To customer
             global $OBJ_SMS_SYSTEM;
             $OBJ_SMS_SYSTEM->wc_rb_status_send_the_sms( $post_id, 'booking_confirmation' );
@@ -3759,6 +3771,7 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
                     'booking_id'         => $post_id,
                     'appointment_id'     => $appointment_id,
                     'appointment_number' => isset($appointment_number) ? $appointment_number : '',
+                    'calendar_links'     => $calendar_links,
                     'message'            => $message,
                 )
             );

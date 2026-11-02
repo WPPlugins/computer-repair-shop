@@ -88,6 +88,10 @@
         total: 'Total',
         booking_id: 'Booking ID',
         appointment_id: 'Appointment ID',
+        add_to_calendar: 'Add this appointment to your calendar:',
+        add_to_google: 'Add to Google Calendar',
+        add_to_outlook: 'Add to Outlook',
+        add_to_apple: 'Add to Apple Calendar',
         
         // Process messages
         processing: 'Processing...',
@@ -506,7 +510,24 @@
                         if (bookingId) confirmationHtml += '<div class="mt-2"><strong>' + wcrb_i18n.booking_id + ':</strong> ' + bookingId + '</div>';
                         if (appointmentId) confirmationHtml += '<div class="mt-1"><strong>' + wcrb_i18n.appointment_id + ':</strong> ' + appointmentId + '</div>';
                         if (appointmentNumber) confirmationHtml += '<div class="mt-1"><strong>' + wcrb_i18n.appointment_number + '</strong> ' + appointmentNumber + '</div>';
-                        
+
+                        // Add to calendar buttons rendered from the booking response.
+                        const calendarLinks = response.data?.calendar_links || {};
+                        if (calendarLinks.google) {
+                            const calBtnStyle = 'display:inline-block;margin:0 8px 8px 0;padding:8px 14px;background:#1f6feb;color:#fff;text-decoration:none;border-radius:4px;font-size:14px;font-weight:600;';
+
+                            confirmationHtml += '<div class="wcrb-appointment-calendar mt-3">' +
+                                '<div class="mb-2"><strong>' + wcrb_i18n.add_to_calendar + '</strong></div>';
+                            confirmationHtml += '<a target="_blank" rel="noopener noreferrer" style="' + calBtnStyle + '" href="' + calendarLinks.google + '">' + wcrb_i18n.add_to_google + '</a>';
+                            if (calendarLinks.outlook) {
+                                confirmationHtml += '<a target="_blank" rel="noopener noreferrer" style="' + calBtnStyle + '" href="' + calendarLinks.outlook + '">' + wcrb_i18n.add_to_outlook + '</a>';
+                            }
+                            if (calendarLinks.apple) {
+                                confirmationHtml += '<a target="_blank" rel="noopener noreferrer" style="' + calBtnStyle + '" href="' + calendarLinks.apple + '">' + wcrb_i18n.add_to_apple + '</a>';
+                            }
+                            confirmationHtml += '</div>';
+                        }
+
                         confirmationHtml += '</div></div></div></div>';
                         $('.confirmation-details').html(confirmationHtml).show();
                         

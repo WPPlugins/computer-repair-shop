@@ -78,6 +78,77 @@ if ( ! function_exists( 'wcrb_license_normalize_site_url' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wcrb_license_site_url' ) ) {
+	/**
+	 * Language-independent URL of this licensed installation.
+	 *
+	 * home_url() / get_home_url() are filtered by multilingual plugins (WPML,
+	 * Polylang, TranslatePress, ...) so their value changes with the language being
+	 * viewed (/de/, /en/, /fr/ ...). A license identifies an *installation*, not the
+	 * language a visitor happens to read it in, so the license code must never use
+	 * those filtered URLs:
+	 *
+	 *  - sending /de/ to the license server made it answer "domain_mismatch";
+	 *  - comparing /de/ with the stored domain invalidated the license locally.
+	 *
+	 * This reads the raw options instead, which no multilingual plugin rewrites:
+	 *  - single site / subdirectory install -> "https://example.com/shop"
+	 *  - multisite subsite                  -> "https://example.com/shop-a"
+	 *  - multisite main site                -> "https://example.com"
+	 *
+	 * Because the subdirectory path comes from the stored option, "one license, one
+	 * location" keeps working: each subfolder install and each multisite subsite
+	 * still resolves to its own distinct URL and therefore still needs its own key.
+	 *
+	 * @return string Canonical site URL without a trailing slash.
+	 */
+	function wcrb_license_site_url() {
+		// Unfiltered, per-site options (on multisite these are the subsite's own).
+		$home    = get_option( 'home' );
+		$siteurl = get_option( 'siteurl' );
+
+		// Standard installs: home_url() is siteurl + the home path.
+		$url = ( ! empty( $home ) ) ? $home : $siteurl;
+
+		// Non-standard layout (WordPress in a subdirectory but served from the root,
+		// i.e. home points inside wp-content): the siteurl is the real install root.
+		if ( ! empty( $siteurl ) && ! empty( $home ) && false !== strpos( (string) $home, '/wp-content' ) ) {
+			$url = $siteurl;
+		}
+
+		if ( empty( $url ) ) {
+			// Last resort: behaves exactly like the previous code.
+			return untrailingslashit( home_url() );
+		}
+
+		$parts = wp_parse_url( $url );
+
+		if ( empty( $parts['host'] ) ) {
+			// Option stores only a path: combine it with siteurl's host.
+			$base  = wp_parse_url( (string) $siteurl );
+			$host  = isset( $base['host'] ) ? $base['host'] : '';
+			$path  = ( isset( $parts['path'] ) ) ? $parts['path'] : '';
+			$port  = ( isset( $base['port'] ) && ! in_array( (int) $base['port'], array( 80, 443 ), true ) ) ? ':' . (int) $base['port'] : '';
+			$maybe = ( isset( $base['scheme'] ) ) ? $base['scheme'] : 'http';
+
+			return untrailingslashit( $maybe . '://' . $host . $port . $path );
+		}
+
+		$scheme = ( ! empty( $parts['scheme'] ) ) ? $parts['scheme'] : 'http';
+
+		// Follow the request protocol so an install that has just moved to HTTPS is
+		// not compared (or registered) against its old http:// value.
+		if ( is_ssl() ) {
+			$scheme = 'https';
+		}
+
+		$port = ( isset( $parts['port'] ) && ! in_array( (int) $parts['port'], array( 80, 443 ), true ) ) ? ':' . (int) $parts['port'] : '';
+		$path = ( isset( $parts['path'] ) ) ? $parts['path'] : '';
+
+		return untrailingslashit( $scheme . '://' . $parts['host'] . $port . $path );
+	}
+}
+
 if ( ! function_exists( 'wcrb_license_is_dev_host' ) ) {
 	/**
 	 * Whether the given site url/domain is a local/dev/staging host.
@@ -119,7 +190,8 @@ function wc_rs_verify_purchase( $userEmail, $purchaseCode ) {
 	// (empty registered_domain). Without this an unregistered domain would only be sent
 	// again after the full 2-day interval. Forced checks are themselves throttled so a
 	// license genuinely locked to another domain cannot hit the server on every load.
-	$current_domain  = wcrb_license_normalize_site_url( home_url() );
+	// Language-independent: home_url() follows WPML/Polylang's current language.
+	$current_domain  = wcrb_license_normalize_site_url( wcrb_license_site_url() );
 	$stored_domain   = ( is_array( $purchase_arr ) && ! empty( $purchase_arr['registered_domain'] ) ) ? $purchase_arr['registered_domain'] : '';
 	$stored_domain   = wcrb_license_normalize_site_url( $stored_domain );
 	$has_credentials = ! empty( get_option( 'wc_cr_purchase_code' ) ) || ( is_array( $purchase_arr ) && ! empty( $purchase_arr['purchase_code'] ) );
@@ -176,7 +248,7 @@ function wc_rs_verify_purchase( $userEmail, $purchaseCode ) {
 			'body'        => array(
 				'user_email'     	=> $user_email,
 				'purchase_code' 	=> $purchase_code,
-				'domain'			=> home_url(),
+				'domain'			=> wcrb_license_site_url(),
 			),
 			'cookies'     => array()
 		);

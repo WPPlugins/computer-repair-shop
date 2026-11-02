@@ -312,7 +312,7 @@
 	
 				</div>
 				<!-- Login Form Ends /-->
-			    <?php wp_nonce_field( 'wcrb_nonce_addclient', 'wcrb_nonce_addclient_field', true, true ); ?>
+			    <?php wp_nonce_field( 'wcrb_nonce_addstaff', 'wcrb_nonce_addstaff_field', true, true ); ?>
 				<input name="userrole" type="hidden" value="store_manager" />
 	
 				<div class="grid-x grid-margin-x">

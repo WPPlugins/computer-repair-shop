@@ -189,13 +189,16 @@ $reports_menu_url = add_query_arg( 'screen', 'reports', $page_url );
 				<?php foreach ( $reports as $slug => $meta ) : ?>
 					<div class="col-xl-4 col-lg-6">
 						<a class="text-decoration-none wcrb-report-card" href="<?php echo esc_url( add_query_arg( array( 'screen' => 'reports', 'report_type' => $slug ), $page_url ) ); ?>">
-							<div class="card h-100 job-widget">
+							<div class="card h-100 job-widget wcrb-report-card-body">
 								<div class="widget-body d-flex align-items-start gap-3">
-									<span class="wcrb-report-icon"><i class="<?php echo esc_attr( $meta['icon'] ); ?>"></i></span>
-									<span class="flex-grow-1">
+									<span class="wcrb-report-icon"><i class="<?php echo esc_attr( $meta['icon'] ); ?>" aria-hidden="true"></i></span>
+									<span class="flex-grow-1 min-w-0">
 										<span class="d-block h5 mb-1 text-body"><?php echo esc_html( $meta['label'] ); ?></span>
 										<span class="d-block text-muted small mb-2"><?php echo esc_html( $meta['desc'] ); ?></span>
-										<span class="small text-primary"><?php esc_html_e( 'Open', 'computer-repair-shop' ); ?> <i class="bi bi-arrow-right-short"></i></span>
+										<span class="wcrb-report-card-link small">
+											<?php esc_html_e( 'Open', 'computer-repair-shop' ); ?>
+											<i class="bi bi-arrow-right-short" aria-hidden="true"></i>
+										</span>
 									</span>
 								</div>
 							</div>

@@ -119,6 +119,12 @@ if ( ! function_exists( 'wcrb_booking_system_register' ) ) :
                 'total' => __('Total', 'computer-repair-shop'),
                 'booking_id' => sprintf( __('%s', 'computer-repair-shop'), $_casenumber_label ),
                 'appointment_id' => __('Appointment ID', 'computer-repair-shop'),
+
+                // Add to calendar buttons on the confirmation screen
+                'add_to_calendar' => __('Add this appointment to your calendar:', 'computer-repair-shop'),
+                'add_to_google'   => __('Add to Google Calendar', 'computer-repair-shop'),
+                'add_to_outlook'  => __('Add to Outlook', 'computer-repair-shop'),
+                'add_to_apple'    => __('Add to Apple Calendar', 'computer-repair-shop'),
                 
                 // Device labels
                 'device_label' => $_device_label,

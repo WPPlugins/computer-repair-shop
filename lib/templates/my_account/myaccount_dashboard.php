@@ -4,6 +4,14 @@
      */
     defined( 'ABSPATH' ) || exit;
 
+    /*
+     * Current screen slug. myaccount_head.php turns it into the body class
+     * `wcrb-screen-<name>`, which the stylesheet uses to size the screens that
+     * render wide tables (Jobs, Appointments, Expenses). The value is sanitised
+     * on the way in so it can never inject markup.
+     */
+    $wcrb_screen_slug = isset( $_GET['screen'] ) ? sanitize_html_class( wp_unslash( $_GET['screen'] ) ) : 'dashboard';
+
     // Optional: get current user and role
     $current_user = wp_get_current_user();
     $role         = $current_user->roles[0] ?? 'guest';

@@ -340,9 +340,19 @@ class WCRB_MYACCOUNT_DASHBOARD {
         // double-bind its handlers (e.g. duplicate "Take Payment" entries).
         wp_register_script( 'wcrb-ajax', false, array( 'jquery', 'wcrb-bootstrap-js', 'wcrb-ajax-handler' ), WC_CR_SHOP_VERSION, true );
 
-        // ====== Load chart script SECOND ======
-        wp_enqueue_script( 'wcrb-dashboard-charts', MYACCOUNT_FOLDER_URL . '/js/wcrbscript.js', ['jquery', 'wcrb-bootstrap-js', 'chart-js', 'wcrb-ajax-handler'], WC_CR_SHOP_VERSION, true );
-        
+        // The sign-in screen renders the same palette dropdown as the top bar, and
+        // wcrbscript.js owns the theme state (shared storage key + user meta). Load
+        // it there too so a choice made before signing in is remembered.
+        //
+        // Signed-in screens get the same handle below, with the chart library; on the
+        // sign-in screen there is no chart, so the lighter dependency set is enough.
+        if ( ! is_user_logged_in() ) {
+            wp_enqueue_script( 'wcrb-dashboard-charts', MYACCOUNT_FOLDER_URL . '/js/wcrbscript.js', ['jquery', 'wcrb-bootstrap-js', 'wcrb-ajax-handler'], WC_CR_SHOP_VERSION, true );
+            wp_localize_script( 'wcrb-dashboard-charts', 'wcrbAjax', $ajax_data );
+        } else {
+            wp_enqueue_script( 'wcrb-dashboard-charts', MYACCOUNT_FOLDER_URL . '/js/wcrbscript.js', ['jquery', 'wcrb-bootstrap-js', 'chart-js', 'wcrb-ajax-handler'], WC_CR_SHOP_VERSION, true );
+        }
+
 
         // Charts only exist on the Dashboard / customer dashboard screens. Building
         // their dataset costs a query per day plus a full totalling pass per job, so
@@ -353,6 +363,10 @@ class WCRB_MYACCOUNT_DASHBOARD {
         // twice on every dashboard load.
         if ( '' === $current_screen || 'dashboard' === $current_screen ) {
             // Also localize AJAX data for charts script (using camelCase)
+            wp_localize_script( 'wcrb-dashboard-charts', 'wcrbAjax', $ajax_data );
+        }
+
+        if ( ! is_user_logged_in() ) {
             wp_localize_script( 'wcrb-dashboard-charts', 'wcrbAjax', $ajax_data );
         }
 
@@ -442,12 +456,25 @@ class WCRB_MYACCOUNT_DASHBOARD {
         // Use unique handle for Bootstrap CSS
         wp_enqueue_style( 'wcrb-bootstrap-css', MYACCOUNT_FOLDER_URL . '/css/bootstrap.min.css', [], '5.3.2', 'all' );
         wp_enqueue_style( 'bootstrap-icons',       MYACCOUNT_FOLDER_URL . '/css/bootstrap-icons.min.css', [], '1.13.1', 'all' );
-        wp_enqueue_style( 'wcrb-dark-mode',        MYACCOUNT_FOLDER_URL . '/css/dark-mode.css', [], WC_CR_SHOP_VERSION, 'all' );
         $dashboard_stylesheet       = MYACCOUNT_TEMP_DIR . 'css' . DS . 'style.css';
         $dashboard_style_version    = filemtime( $dashboard_stylesheet );
         $dashboard_style_version    = false !== $dashboard_style_version ? $dashboard_style_version : WC_CR_SHOP_VERSION;
-        wp_enqueue_style( 'wcrb-myaccount-styles', MYACCOUNT_FOLDER_URL . '/css/style.css', [], $dashboard_style_version, 'all' );
+        /*
+         * Order matters: Bootstrap first (it defines the framework's own light/dark
+         * variables), then the dashboard sheet, then the dark-mode supplement.
+         * Registered this way Bootstrap's `[data-bs-theme=dark]` block can no longer
+         * be re-declared on top of the dashboard tokens.
+         */
+        wp_enqueue_style( 'wcrb-myaccount-styles', MYACCOUNT_FOLDER_URL . '/css/style.css', [ 'wcrb-bootstrap-css', 'bootstrap-icons' ], $dashboard_style_version, 'all' );
+        wp_enqueue_style( 'wcrb-dark-mode',        MYACCOUNT_FOLDER_URL . '/css/dark-mode.css', [ 'wcrb-myaccount-styles' ], $dashboard_style_version, 'all' );
         wp_enqueue_style( 'select2',               WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/css/select2.min.css', [], '4.0.13', 'all' );
+        /*
+         * Follow-up registration: the dashboard sheet also styles the select2
+         * dropdowns, so one copy is loaded again *after* select2 to win that tie —
+         * the browser serves the already-cached file, so this costs no extra
+         * download. Keep the handle and the two registrations in step.
+         */
+        wp_enqueue_style( 'wcrb-myaccount-overrides', MYACCOUNT_FOLDER_URL . '/css/style.css', [ 'wcrb-myaccount-styles', 'select2' ], $dashboard_style_version, 'all' );
         wp_register_style( 'checkstatus-style',     MYACCOUNT_FOLDER_URL . '/css/statuscheck.css', [], WC_CR_SHOP_VERSION, 'all' );
 
         // Conditionally enqueue expenses scripts
@@ -759,6 +786,12 @@ class WCRB_MYACCOUNT_DASHBOARD {
                     'total' => __('Total', 'computer-repair-shop'),
                     'booking_id' => sprintf( __('%s', 'computer-repair-shop'), $_casenumber_label ),
                     'appointment_id' => __('Appointment ID', 'computer-repair-shop'),
+
+                    // Add to calendar buttons on the confirmation screen
+                    'add_to_calendar' => __('Add this appointment to your calendar:', 'computer-repair-shop'),
+                    'add_to_google'   => __('Add to Google Calendar', 'computer-repair-shop'),
+                    'add_to_outlook'  => __('Add to Outlook', 'computer-repair-shop'),
+                    'add_to_apple'    => __('Add to Apple Calendar', 'computer-repair-shop'),
                     
                     // Device labels
                     'device_label' => $_device_label,
@@ -2216,6 +2249,13 @@ class WCRB_MYACCOUNT_DASHBOARD {
             'access' => array( 'customer' ),
         );
         $_nav_array[] = array(
+            'id'     => 'appointments',
+            'title'  => __( 'Appointments', 'computer-repair-shop' ),
+            'icon'   => 'bi bi-bag-check',
+            'url'    => add_query_arg( 'screen', 'appointments', get_permalink() ),
+            'access' => array( 'administrator', 'store_manager', 'technician', 'customer' ),
+        );
+        $_nav_array[] = array(
             'id'     => 'payments',
             'title'  => __( 'Payments', 'computer-repair-shop' ),
             'icon'   => 'bi bi-credit-card',
@@ -2273,13 +2313,6 @@ class WCRB_MYACCOUNT_DASHBOARD {
             'icon'   => 'bi bi-tags',
             'url'    => add_query_arg( 'screen', 'expense_categories', get_permalink() ),
             'access' => array( 'administrator', 'store_manager' ),
-        );
-        $_nav_array[] = array(
-            'id'     => 'appointments',
-            'title'  => __( 'Appointments', 'computer-repair-shop' ),
-            'icon'   => 'bi bi-bag-check',
-            'url'    => add_query_arg( 'screen', 'appointments', get_permalink() ),
-            'access' => array( 'administrator', 'store_manager', 'technician', 'customer' ),
         );
         $_nav_array[] = array(
             'id'     => 'reminder-logs',

@@ -497,6 +497,25 @@ endif;
 		$computer_repair_time_logs 		  = $wpdb->prefix . 'wc_cr_time_logs';
 		$computer_repair_appointments 	  = $wpdb->prefix . 'wc_cr_appointments';
 		$computer_repair_customer_notes   = $wpdb->prefix . 'wc_cr_customer_notes';
+		$computer_repair_calendar_sync    = $wpdb->prefix . 'wc_cr_calendar_sync';
+
+		$sql = 'CREATE TABLE IF NOT EXISTS ' . $computer_repair_calendar_sync . ' (
+			`sync_id` BIGINT(20) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+			`provider` VARCHAR(20) NOT NULL,
+			`source_type` VARCHAR(20) NOT NULL,
+			`source_id` BIGINT(20) UNSIGNED NOT NULL,
+			`remote_event_id` VARCHAR(255) DEFAULT NULL,
+			`remote_calendar_id` VARCHAR(255) DEFAULT NULL,
+			`event_hash` VARCHAR(32) DEFAULT NULL,
+			`sync_status` VARCHAR(20) DEFAULT "pending",
+			`last_error` TEXT,
+			`last_synced_at` DATETIME DEFAULT NULL,
+			`created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+			KEY `provider` (`provider`),
+			KEY `source` (`source_type`, `source_id`),
+			UNIQUE KEY `provider_source` (`provider`, `source_type`, `source_id`)
+		) ' . $charset_collate . ';';
+		dbDelta($sql);
 
 		$sql = 'CREATE TABLE IF NOT EXISTS ' . $computer_repair_appointments . ' (
 			`appointment_id` BIGINT(20) UNSIGNED AUTO_INCREMENT PRIMARY KEY,

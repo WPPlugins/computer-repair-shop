@@ -62,6 +62,7 @@ body > *:not(.dashboard-wrapper):not(.auth-container):not(.select2-container) {
 /* Show only the dashboard wrapper and auth container */
 .dashboard-wrapper, 
 .auth-container {
+    background: var(--wcrb-page-bg, #f4f7fb);
     display: block !important;
     visibility: visible !important;
     opacity: 1 !important;
@@ -71,11 +72,14 @@ body > *:not(.dashboard-wrapper):not(.auth-container):not(.select2-container) {
     z-index: 1 !important;
 }
 
-/* Ensure body doesn't have problematic styling */
+/* Ensure body doesn't have problematic styling.
+   The background reads the --wcrb-page-bg token (inline palette or the defaults in
+   the design-system block below) so the very first paint is already the right
+   colour. A literal #fff here flashed white on every load for dark-mode users. */
 body {
     margin: 0 !important;
     padding: 0 !important;
-    background: #fff !important;
+    background: var(--wcrb-page-bg, #f4f7fb) !important;
     overflow: auto !important;
     position: static !important;
 }
@@ -786,6 +790,13 @@ h6, .h6 {
 /* Utility Classes */
 .text-muted {
     color: #6B7280 !important;
+}
+
+/* Flex children that hold truncating text must be allowed to shrink, otherwise
+   `text-truncate` can't kick in and long job/customer names push the row wider
+   than the card (which then scrolls the whole page on phones). */
+.min-w-0 {
+    min-width: 0;
 }
 
 .text-small {
@@ -1784,6 +1795,13 @@ table.wcrb_payment_table tr td {
     border-radius: 0.75rem;
     overflow: hidden;
 }
+/* An open Actions dropdown must escape the card. The card keeps overflow:hidden
+   so its table corners stay rounded, and only releases it while a menu is open.
+   The class is added by WCRB_APPOINTMENT_ACTIONS on show.bs.dropdown. */
+.wcrb-job-editor .card.job-widget:has(.dropdown-menu.show),
+.wcrb-job-editor .card.job-widget.wcrb-appt-menu-open {
+    overflow: visible;
+}
 @media (max-width: 767.98px) {
     .wcrb-job-action-bar .wcrb-job-action-bar-main {
         padding: 0.6rem 0.9rem;
@@ -2469,6 +2487,12 @@ table.wcrb_payment_table tr td {
     box-shadow: 0 4px 16px rgba(16, 42, 84, .05);
 }
 
+/* See the note further up: release the clipping only while a dropdown is open. */
+.wcrb-job-editor .card.job-widget:has(.dropdown-menu.show),
+.wcrb-job-editor .card.job-widget.wcrb-appt-menu-open {
+    overflow: visible;
+}
+
 .wcrb-job-editor .widget-header {
     padding: .8rem 1rem;
     border-bottom: 1px solid var(--bs-border-color);
@@ -2569,11 +2593,17 @@ table.wcrb_payment_table tr td {
 
 /* Front-end dashboard visual refresh. Keep this CSS-only to avoid adding runtime cost. */
 .dashboard-wrapper {
-    --wcrb-dashboard-bg: #f4f7fb;
-    --wcrb-dashboard-border: #e4eaf2;
-    --wcrb-dashboard-ink: #172338;
+    --wcrb-dashboard-bg: var(--wcrb-page-bg);
+    --wcrb-dashboard-border: var(--wcrb-border);
+    --wcrb-dashboard-ink: var(--wcrb-ink);
     color: var(--wcrb-dashboard-ink);
     background: var(--wcrb-dashboard-bg);
+}
+
+/* The page title is a global h4 with !important ink; let the palette decide. */
+.dashboard-wrapper .top-bar h4,
+.dashboard-wrapper .top-bar h4.wcrb-page-title {
+    color: var(--wcrb-ink) !important;
 }
 
 .dashboard-wrapper .main-content {
@@ -2586,7 +2616,8 @@ table.wcrb_payment_table tr td {
 }
 
 .dashboard-wrapper .top-bar h4 {
-    color: var(--wcrb-dashboard-ink) !important;
+    /* Colour comes from the design-system tokens (--wcrb-ink); hard-coding the
+       light-mode ink here kept the page title dark-on-dark. */
     font-weight: 650;
     letter-spacing: -.02em;
 }
@@ -3279,3 +3310,4908 @@ body.fullscreen .dashboard-wrapper .wcrb-job-action-bar {
 
 /* The generated report view (tables, totals, header, A4 sheet) is styled by
    css/report-view.css, which mirrors the backend report CSS. */
+
+/* ==========================================================================
+   DESIGN SYSTEM PASS
+   --------------------------------------------------------------------------
+   One colour system for the whole portal.
+
+   - Light and dark are both token sets (--wcrb-*); components never hard-code a
+     colour and `[data-bs-theme="dark"]` only swaps the token values. A new
+     surface therefore works in both themes automatically.
+   - The brand tokens come from admin settings (Primary / Secondary), injected
+     as --wcrb-brand / --wcrb-brand-accent in parts/myaccount_head.php.
+   - Breakpoints: phones (<=575), small tablets (<=767), off-canvas (<=991).
+   ========================================================================== */
+
+/* ---------- Tokens ---------- */
+/* Defaults only: the inline palette (class-wcrb_styling) overrides these on :root,
+   so this block must not match `[data-bs-theme="dark"]` or it would clobber the
+   dark values that come from the settings. */
+:root {
+    --wcrb-brand: #063e70;
+    --wcrb-brand-accent: #fd6742;
+    --wcrb-brand-soft: rgba(6, 62, 112, .10);
+
+    --wcrb-page-bg: #f4f7fb;
+    --wcrb-surface: #ffffff;
+    --wcrb-surface-2: #f8fafc;      /* table head, hover rows, inset panels */
+    --wcrb-surface-3: #eef2f7;      /* fills, skeletons, track backgrounds */
+    --wcrb-border: #e4eaf2;
+    --wcrb-border-strong: #d4dce7;
+
+    --wcrb-ink: #172338;
+    --wcrb-ink-soft: #475569;
+    --wcrb-ink-muted: #6b7a90;
+
+    --wcrb-shadow-sm: 0 1px 2px rgba(23, 35, 56, .05);
+    --wcrb-shadow-md: 0 2px 8px rgba(23, 35, 56, .06);
+    --wcrb-shadow-lg: 0 10px 28px rgba(23, 35, 56, .12);
+
+    --wcrb-sidebar-bg: #172338;
+    --wcrb-sidebar-ink: rgba(255, 255, 255, .78);
+    --wcrb-sidebar-ink-strong: #ffffff;
+    --wcrb-sidebar-hover: rgba(255, 255, 255, .08);
+    --wcrb-sidebar-active: rgba(255, 255, 255, .14);
+
+    --wcrb-topbar-bg: #ffffff;
+}
+
+[data-bs-theme="dark"] {
+    --wcrb-brand-soft: rgba(255, 255, 255, .08);
+
+    --wcrb-page-bg: #16181d;
+    --wcrb-surface: #212429;
+    --wcrb-surface-2: #262a30;
+    --wcrb-surface-3: #2f343b;
+    --wcrb-border: #343a42;
+    --wcrb-border-strong: #414954;
+
+    --wcrb-ink: #e8eaed;
+    --wcrb-ink-soft: #c3c8d0;
+    --wcrb-ink-muted: #98a1ae;
+
+    --wcrb-shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
+    --wcrb-shadow-md: 0 2px 8px rgba(0, 0, 0, .40);
+    --wcrb-shadow-lg: 0 10px 28px rgba(0, 0, 0, .55);
+
+    --wcrb-sidebar-bg: #101216;
+    --wcrb-sidebar-ink: rgba(255, 255, 255, .72);
+    --wcrb-sidebar-ink-strong: #ffffff;
+    --wcrb-sidebar-hover: rgba(255, 255, 255, .07);
+    --wcrb-sidebar-active: rgba(255, 255, 255, .12);
+
+    --wcrb-topbar-bg: #212429;
+}
+
+/* Bridge the brand onto Bootstrap's variables: every .btn-primary, .text-primary,
+   .bg-primary, focus ring and link then follows the shop colour instead of the
+   framework blue. These are var() aliases, so they need no per-theme copy. */
+:root {
+    --bs-primary: var(--wcrb-brand);
+    --bs-link-color: var(--wcrb-brand);
+    --bs-link-hover-color: var(--wcrb-brand);
+    --bs-primary-bg-subtle: var(--wcrb-brand-soft);
+    --bs-primary-border-subtle: var(--wcrb-brand-soft);
+    --bs-focus-ring-color: var(--wcrb-brand-soft);
+}
+
+/* ---------- Page shell ---------- */
+body,
+.dashboard-wrapper,
+.dashboard-wrapper .main-content {
+    background-color: var(--wcrb-page-bg);
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .top-bar {
+    background: var(--wcrb-topbar-bg) !important;
+    border-color: var(--wcrb-border) !important;
+    box-shadow: var(--wcrb-shadow-sm) !important;
+}
+
+.dashboard-wrapper .top-bar h4,
+.dashboard-wrapper .card-title,
+.dashboard-wrapper h1,
+.dashboard-wrapper h2,
+.dashboard-wrapper h3,
+.dashboard-wrapper h4,
+.dashboard-wrapper h5 {
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper h6 {
+    color: var(--wcrb-ink-muted);
+}
+
+.dashboard-wrapper .text-muted {
+    color: var(--wcrb-ink-muted) !important;
+}
+
+.dashboard-wrapper a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link) {
+    color: var(--wcrb-brand);
+}
+
+.dashboard-wrapper a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
+    color: var(--wcrb-brand);
+    text-decoration: underline;
+}
+
+/* ---------- Cards & surfaces ---------- */
+.dashboard-wrapper .card,
+.dashboard-wrapper .card.job-widget,
+.dashboard-wrapper .modal-content,
+.dashboard-wrapper .dropdown-menu,
+.dashboard-wrapper .list-group-item,
+.dashboard-wrapper .accordion-item {
+    background-color: var(--wcrb-surface);
+    color: var(--wcrb-ink);
+    border: 1px solid var(--wcrb-border);
+    border-radius: 12px;
+    box-shadow: var(--wcrb-shadow-md);
+}
+
+.dashboard-wrapper .card-header,
+.dashboard-wrapper .card-footer {
+    background-color: transparent;
+    border-color: var(--wcrb-border);
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .dropdown-item {
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .dropdown-item:hover,
+.dashboard-wrapper .dropdown-item:focus {
+    background-color: var(--wcrb-surface-2);
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .dropdown-divider {
+    border-color: var(--wcrb-border);
+}
+
+.dashboard-wrapper .dropdown-header {
+    color: var(--wcrb-ink-muted) !important;
+}
+
+.dashboard-wrapper .modal-header,
+.dashboard-wrapper .modal-footer {
+    border-color: var(--wcrb-border);
+}
+
+.dashboard-wrapper .border,
+.dashboard-wrapper .border-top,
+.dashboard-wrapper .border-bottom,
+.dashboard-wrapper .border-start,
+.dashboard-wrapper .border-end {
+    border-color: var(--wcrb-border) !important;
+}
+
+.dashboard-wrapper hr {
+    border-color: var(--wcrb-border);
+    opacity: 1;
+}
+
+/* Lists inside p-0 cards used hard-coded light greys that stayed visible in dark. */
+.dashboard-wrapper .latest-item,
+.dashboard-wrapper .priority-job-item,
+.dashboard-wrapper .appointment-item,
+.dashboard-wrapper .activity-item {
+    border-color: var(--wcrb-border) !important;
+}
+
+.dashboard-wrapper .activity-item {
+    border-radius: 10px;
+    background: var(--wcrb-surface);
+}
+
+.dashboard-wrapper .bg-light {
+    background-color: var(--wcrb-surface-2) !important;
+    color: var(--wcrb-ink) !important;
+}
+
+.dashboard-wrapper .bg-white {
+    background-color: var(--wcrb-surface) !important;
+}
+
+.dashboard-wrapper .table-light,
+.dashboard-wrapper .table > thead.table-light th {
+    background-color: var(--wcrb-surface-2) !important;
+    color: var(--wcrb-ink) !important;
+}
+
+/* ---------- Top bar ---------- */
+.wcrb-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+    padding: .5rem 0;
+    min-width: 0;
+}
+
+.wcrb-topbar-heading {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+    flex: 0 1 auto;
+}
+
+.wcrb-page-title {
+    font-size: var(--fs-xl);
+    font-weight: 650;
+    letter-spacing: -.02em;
+    line-height: 1.25;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The actions are the thing that must stay usable; the title gives up space to
+   them (it truncates) instead of being squeezed by them. */
+.wcrb-topbar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .5rem;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.wcrb-topbar-actions .btn {
+    white-space: nowrap;
+}
+
+/* Icon-only buttons (fullscreen, palette) keep a square hit area. */
+.dashboard-wrapper .wcrb-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    flex: 0 0 auto;
+}
+
+.dashboard-wrapper .wcrb-user-toggle {
+    padding-top: .2rem;
+    padding-bottom: .2rem;
+    padding-left: .3rem;
+    padding-right: .75rem;
+    max-width: 220px;
+}
+
+.dashboard-wrapper .wcrb-user-toggle .user-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Palette dropdown: three labelled options in one row. */
+.dashboard-wrapper .wcrb-theme-menu {
+    min-width: 15rem;
+    padding: .4rem;
+}
+
+.wcrb-theme-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .35rem;
+}
+
+.wcrb-theme-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .2rem;
+    padding: .5rem .35rem;
+    border: 1px solid var(--wcrb-border);
+    border-radius: 8px;
+    background: var(--wcrb-surface);
+    color: var(--wcrb-ink-soft);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    line-height: 1.1;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.wcrb-theme-option i {
+    font-size: 1rem;
+}
+
+.wcrb-theme-option:hover,
+.wcrb-theme-option:focus-visible {
+    background: var(--wcrb-surface-2);
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-theme-option.active {
+    background: var(--wcrb-brand);
+    border-color: var(--wcrb-brand);
+    color: #fff;
+}
+
+/* ---------- Sidebar ---------- */
+.dashboard-wrapper .sidebar,
+.sidebar {
+    background: var(--wcrb-sidebar-bg);
+    color: var(--wcrb-sidebar-ink-strong);
+    box-shadow: 2px 0 14px rgba(0, 0, 0, .12);
+}
+
+.sidebar-header {
+    position: relative;
+    background: rgba(255, 255, 255, .04);
+    border-color: rgba(255, 255, 255, .08) !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 56px;
+}
+
+/* Brand logos are usually drawn for light backgrounds; a light plate keeps them
+   legible in both themes (the old `.bg-grey` plate turned into a white block in
+   dark mode). */
+.sidebar-header img,
+.sidebar-header .custom-logo-link img {
+    max-height: 40px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    padding: 3px 6px;
+    border-radius: 6px;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+}
+
+.sidebar-header .site-title a {
+    color: #fff;
+}
+
+.wcrb-sidebar-close {
+    position: absolute;
+    right: .5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid rgba(255, 255, 255, .25);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .06);
+    color: #fff;
+    line-height: 1;
+}
+
+.wcrb-sidebar-close:hover,
+.wcrb-sidebar-close:focus-visible {
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+}
+
+.dashboard-wrapper .sidebar-nav .nav-link,
+.sidebar-nav .nav-link {
+    color: var(--wcrb-sidebar-ink);
+    border-radius: 8px;
+}
+
+.dashboard-wrapper .sidebar-nav .nav-link:hover,
+.sidebar-nav .nav-link:hover,
+.sidebar-nav .nav-link:focus-visible {
+    color: var(--wcrb-sidebar-ink-strong);
+    background: var(--wcrb-sidebar-hover);
+}
+
+.dashboard-wrapper .sidebar-nav .nav-link.active,
+.sidebar-nav .nav-link.active,
+.sidebar-nav .wcrb-nav-link.is-active {
+    color: var(--wcrb-sidebar-ink-strong);
+    background: var(--wcrb-sidebar-active);
+    border-left: 3px solid var(--wcrb-brand-accent);
+    font-weight: 600;
+}
+
+.sidebar-nav .collapse ul.nav .nav-link {
+    font-size: .78rem;
+}
+
+/* The menu markup carries Bootstrap's .text-white-50 / .active .text-white utilities
+   (with !important), so a custom Sidebar Text colour had no effect. Let the token win. */
+.sidebar .sidebar-nav .nav-link,
+.sidebar .sidebar-nav .nav-link.text-white-50,
+.sidebar .sidebar-nav .nav-link.active,
+.sidebar .sidebar-nav .nav-link.active.text-white {
+    color: var(--wcrb-sidebar-ink) !important;
+}
+
+.sidebar .sidebar-nav .nav-link.active,
+.sidebar .sidebar-nav .nav-link.active.text-white {
+    color: var(--wcrb-sidebar-ink-strong) !important;
+}
+
+/* Chart period switch (Weekly / Monthly / Yearly): the selected state used
+   Bootstrap's grey with dark ink, which read as "disabled" on a dark card. */
+.dashboard-wrapper .card-header .btn-group .btn.active,
+.dashboard-wrapper .card-header .btn-group .btn:active {
+    background: var(--wcrb-brand) !important;
+    border-color: var(--wcrb-brand) !important;
+    color: var(--wcrb-on-brand, #fff) !important;
+    font-weight: 600;
+}
+
+.dashboard-wrapper .card-header .btn-group .btn:not(.active) {
+    color: var(--wcrb-ink-soft);
+}
+
+/* ---------- Buttons ---------- */
+.dashboard-wrapper .btn-primary {
+    background: var(--wcrb-brand);
+    border-color: var(--wcrb-brand);
+    color: #fff;
+}
+
+.dashboard-wrapper .btn-primary:hover,
+.dashboard-wrapper .btn-primary:focus-visible,
+.dashboard-wrapper .btn-primary:active,
+.dashboard-wrapper .btn-primary.active {
+    background: var(--wcrb-brand) !important;
+    border-color: var(--wcrb-brand) !important;
+    color: #fff !important;
+    filter: brightness(.92);
+}
+
+.dashboard-wrapper .btn-outline-primary {
+    color: var(--wcrb-brand);
+    border-color: var(--wcrb-brand);
+    background: transparent;
+}
+
+.dashboard-wrapper .btn-outline-primary:hover,
+.dashboard-wrapper .btn-outline-primary:focus-visible,
+.dashboard-wrapper .btn-outline-primary.active {
+    background: var(--wcrb-brand) !important;
+    border-color: var(--wcrb-brand) !important;
+    color: #fff !important;
+}
+
+.dashboard-wrapper .btn-outline-secondary {
+    color: var(--wcrb-ink-soft);
+    border-color: var(--wcrb-border-strong);
+}
+
+.dashboard-wrapper .btn-outline-secondary:hover,
+.dashboard-wrapper .btn-outline-secondary:focus-visible {
+    background: var(--wcrb-surface-2) !important;
+    border-color: var(--wcrb-border-strong) !important;
+    color: var(--wcrb-ink) !important;
+}
+
+.dashboard-wrapper .btn-outline-primary.active,
+.dashboard-wrapper .btn-outline-secondary.active {
+    font-weight: 600;
+}
+
+.dashboard-wrapper .btn-group > .btn:not(:last-child):not(.dropdown-toggle) {
+    border-right: 0;
+}
+
+/* ---------- Forms ---------- */
+.dashboard-wrapper .form-control,
+.dashboard-wrapper .form-select,
+.dashboard-wrapper .input-group-text {
+    background-color: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .input-group-text {
+    background-color: var(--wcrb-surface-2);
+    color: var(--wcrb-ink-muted);
+}
+
+.dashboard-wrapper .form-control::placeholder,
+.dashboard-wrapper textarea::placeholder {
+    color: var(--wcrb-ink-muted);
+    opacity: 1;
+}
+
+.dashboard-wrapper .form-control:focus,
+.dashboard-wrapper .form-select:focus {
+    background-color: var(--wcrb-surface);
+    border-color: var(--wcrb-brand);
+    color: var(--wcrb-ink);
+    box-shadow: 0 0 0 .2rem var(--wcrb-brand-soft);
+}
+
+.dashboard-wrapper .form-label,
+.dashboard-wrapper .form-check-label {
+    color: var(--wcrb-ink-soft);
+}
+
+/* Select2 renders outside the control flow; give it the same tokens. */
+.dashboard-wrapper .select2-container--default .select2-selection--single,
+.dashboard-wrapper .select2-container--default .select2-selection--multiple {
+    background-color: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .select2-container--default .select2-selection--single .select2-selection__rendered,
+.dashboard-wrapper .select2-container--default .select2-selection--single .select2-selection__placeholder {
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .select2-dropdown {
+    background-color: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .select2-container--default .select2-results__option--highlighted[aria-selected] {
+    background-color: var(--wcrb-brand);
+    color: #fff;
+}
+
+/* ---------- Tables ---------- */
+.dashboard-wrapper .table {
+    --bs-table-color: var(--wcrb-ink);
+    --bs-table-bg: transparent;
+    --bs-table-border-color: var(--wcrb-border);
+    --bs-table-hover-bg: var(--wcrb-surface-2);
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .table th,
+.dashboard-wrapper #jobsTable_list table thead th {
+    background: var(--wcrb-surface-2);
+    color: var(--wcrb-ink-muted);
+    border-color: var(--wcrb-border);
+}
+
+.dashboard-wrapper .table td {
+    border-color: var(--wcrb-border);
+}
+
+.dashboard-wrapper .table tbody tr:hover td {
+    background-color: var(--wcrb-surface-2);
+}
+
+/* ---------- Badges & alerts ---------- */
+.dashboard-wrapper .badge {
+    font-size: .7rem;
+    font-weight: 600;
+    padding: .35em .6em;
+    border-radius: 6px;
+}
+
+.wcrb-badge-xs {
+    font-size: .68rem !important;
+    padding: .2em .45em !important;
+}
+
+.wcrb-badge-xxs {
+    font-size: .62rem !important;
+    padding: .15em .4em !important;
+}
+
+.wcrb-badge-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: .25rem;
+    min-width: 64px;
+}
+
+.dashboard-wrapper .alert {
+    border-radius: 10px;
+}
+
+/* ---------- Dashboard widgets ---------- */
+.wcrb-item-title {
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--wcrb-ink);
+}
+
+.wcrb-item-title a {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-item-title a:hover {
+    color: var(--wcrb-brand);
+    text-decoration: none;
+}
+
+.wcrb-meta-text {
+    font-size: .8rem;
+    color: var(--wcrb-ink-muted);
+}
+
+.wcrb-meta-text.text-muted {
+    color: var(--wcrb-ink-muted) !important;
+}
+
+.wcrb-scroll-area {
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--wcrb-border-strong) transparent;
+}
+
+.wcrb-scroll-area::-webkit-scrollbar {
+    width: 8px;
+}
+
+.wcrb-scroll-area::-webkit-scrollbar-thumb {
+    background: var(--wcrb-border-strong);
+    border-radius: 8px;
+}
+
+.wcrb-scroll-sm { max-height: 250px; }
+.wcrb-scroll-md { max-height: 300px; }
+.wcrb-scroll-lg { max-height: 550px; }
+
+.wcrb-chart-box {
+    position: relative;
+    height: 250px;
+}
+
+.wcrb-empty-state {
+    color: var(--wcrb-ink-muted);
+}
+
+.appointment-title {
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--wcrb-ink);
+    overflow-wrap: anywhere;
+}
+
+.appointment-meta small {
+    font-size: .75rem;
+}
+
+.appointment-map {
+    height: 150px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--wcrb-border);
+}
+
+.appointment-map iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Stats cards keep their deliberately coloured fills in both themes. */
+.dashboard-wrapper .stats-card {
+    color: #fff;
+}
+
+.dashboard-wrapper .stats-card:hover {
+    box-shadow: var(--wcrb-shadow-lg);
+}
+
+/* Dark mode: a very dark brand colour would make outline buttons and content
+   links unreadable on dark cards, so those inherit the normal ink there. */
+[data-bs-theme="dark"] .dashboard-wrapper .btn-outline-primary {
+    color: var(--wcrb-ink);
+    border-color: var(--wcrb-border-strong);
+}
+
+[data-bs-theme="dark"] .dashboard-wrapper .btn-outline-primary:hover,
+[data-bs-theme="dark"] .dashboard-wrapper .btn-outline-primary:focus-visible {
+    color: #fff !important;
+}
+
+[data-bs-theme="dark"] .dashboard-wrapper a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link),
+[data-bs-theme="dark"] .dashboard-wrapper .wcrb-item-title a {
+    color: var(--wcrb-ink);
+}
+
+[data-bs-theme="dark"] .dashboard-wrapper a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
+    color: #ffffff;
+}
+
+/* Bootstrap paints the dropdown caret with --bs-btn-color; on dark surfaces it
+   disappeared, so invert the outline buttons' caret. */
+[data-bs-theme="dark"] .dashboard-wrapper .btn-outline-secondary.dropdown-toggle::after,
+[data-bs-theme="dark"] .dashboard-wrapper .btn-outline-primary.dropdown-toggle::after {
+    filter: invert(1) brightness(1.6);
+}
+
+/* ---------- Dark-mode cleanups ---------- */
+[data-bs-theme="dark"] .dashboard-wrapper .top-bar {
+    /* Bootstrap's .bg-white utility would otherwise win over .top-bar. */
+    background: var(--wcrb-topbar-bg) !important;
+}
+
+[data-bs-theme="dark"] .dashboard-wrapper .wcrb-user-toggle,
+[data-bs-theme="dark"] .dashboard-wrapper .wcrb-icon-btn {
+    color: var(--wcrb-ink) !important;
+    border-color: var(--wcrb-border-strong) !important;
+    background: transparent !important;
+}
+
+[data-bs-theme="dark"] .dashboard-wrapper .wcrb-user-toggle:hover,
+[data-bs-theme="dark"] .dashboard-wrapper .wcrb-icon-btn:hover {
+    background: var(--wcrb-surface-2) !important;
+}
+
+[data-bs-theme="dark"] .dashboard-wrapper .table-responsive tr,
+[data-bs-theme="dark"] .dashboard-wrapper .latest-item,
+[data-bs-theme="dark"] .dashboard-wrapper .priority-job-item,
+[data-bs-theme="dark"] .dashboard-wrapper .appointment-item {
+    background: var(--wcrb-surface);
+}
+
+[data-bs-theme="dark"] .dashboard-wrapper .bg-grey,
+[data-bs-theme="dark"] .dashboard-wrapper .grey-bg {
+    background-color: var(--wcrb-surface-2) !important;
+    color: var(--wcrb-ink);
+}
+
+[data-bs-theme="dark"] .dashboard-wrapper .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+[data-bs-theme="dark"] .dashboard-wrapper .form-select {
+    background-color: var(--wcrb-surface);
+    color: var(--wcrb-ink);
+}
+
+/* ---------- Off-canvas sidebar (< 992px) ---------- */
+@media (max-width: 991.98px) {
+    .sidebar {
+        transform: translateX(-100%);
+        transition: transform .25s ease;
+        width: min(var(--sidebar-width), 82vw);
+        z-index: 1050;
+    }
+
+    .sidebar.is-open,
+    .sidebar.show {
+        transform: translateX(0);
+        box-shadow: 0 0 40px rgba(0, 0, 0, .35);
+    }
+
+    .main-content {
+        margin-left: 0;
+    }
+
+    .wcrb-sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1040;
+        background: rgba(9, 13, 20, .55);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity .2s ease, visibility .2s ease;
+    }
+
+    .wcrb-sidebar-backdrop.is-visible {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    body.wcrb-sidebar-open {
+        overflow: hidden;
+    }
+}
+
+@media (min-width: 992px) {
+    .wcrb-sidebar-backdrop {
+        display: none;
+    }
+}
+
+/* ---------- Status strips (Jobs / Appointments / Estimates) ----------
+   These are `row g-3` of auto-width `col` children: on a desktop they fit, but with
+   the sidebar taking room (or on a tablet) `col` squeezes them to ~90px and labels
+   break mid-word, and with 11 statuses the last tile stretches across the row.
+   One explicit grid keeps the tiles even at every width. */
+.wcrb-screen-jobs .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card),
+.wcrb-screen-estimates .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card),
+.wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: .75rem;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) > .col {
+    width: auto;
+    max-width: none;
+    padding: 0;
+    min-width: 0;
+}
+
+.dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) .stats-card {
+    height: 100%;
+}
+
+.dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) .stats-card .card-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .2rem;
+    padding: .9rem .6rem;
+    min-height: 76px;
+}
+
+.dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) .stats-card .card-title {
+    margin-bottom: 0;
+    font-size: .68rem;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) .stats-card h4 {
+    font-size: 1.15rem;
+    line-height: 1.1;
+}
+
+@media (max-width: 767.98px) {
+    .wcrb-screen-jobs .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card),
+.wcrb-screen-estimates .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card),
+.wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+        grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+        gap: .5rem;
+    }
+
+    .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) .stats-card .card-body {
+        padding: .7rem .4rem;
+        min-height: 68px;
+    }
+}
+
+/* ---------- Wide data tables (Jobs / Appointments / Expenses) ----------
+   These tables have 9+ columns. Their `.table-responsive` wrapper does scroll, but
+   two other rules undo that on desktop: the generic `.table th` sizing and the
+   "card must keep its rounded corners" clipping. The practical effect on a tablet
+   was a page that scrolled sideways as a whole (docW 1312 on an 820px viewport).
+
+   Keep the table itself `width: auto` with a sane minimum so the wrapper scrolls
+   *inside* the card, and never let the table push the page wider than the screen. */
+/* `overflow-x: visible` (set elsewhere for the row dropdowns) silently disables the
+   scroll container, so the wrapper is pinned back to `auto`; the only element
+   that is allowed to be wider than the card is the table inside it. */
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .table-responsive {
+    max-width: 100%;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+}
+
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .table-responsive > .table {
+    width: 100%;
+    min-width: 980px;
+}
+
+/* The wrapper has to be able to shrink for the table to overflow it. A flex/grid
+   parent otherwise sizes it to the table's intrinsic width and the whole page
+   scrolls sideways instead. */
+.dashboard-wrapper .table-responsive {
+    min-width: 0;
+}
+
+/* Phones keep the stacked (label/value) layout the mobile rules already provide, so
+   the wide-table minimum must not apply there. */
+@media (max-width: 767.98px) {
+    :is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .table-responsive > .table {
+        min-width: 0;
+    }
+}
+
+/* ---------- Final overflow guards ----------
+   Two structural causes remained for a page that scrolls sideways on desktop and
+   tablets:
+
+   1. The tables inside a `.table-responsive` are wider than their card. They must be
+      clipped by that wrapper (which has `overflow-x: auto`), but the bootstrap card
+      body / dashboard main column needed an explicit `min-width: 0` to shrink.
+   2. `.table th` carries `max-width: 200px` together with `white-space: nowrap`; a
+      long "Case # / Tech" header then forces the header row wider than its cells and
+      the table overflows its own column. `max-width: none` lets the header follow
+      the cells again. */
+.dashboard-wrapper .main-content,
+.dashboard-wrapper .main-content .dashboard-content,
+.dashboard-wrapper .dashboard-content .row,
+.dashboard-wrapper .dashboard-content .card,
+.dashboard-wrapper .dashboard-content .card-body {
+    min-width: 0;
+}
+
+.dashboard-wrapper .table th {
+    max-width: none;
+}
+
+/* The status tiles are links wrapping the card; keep them inside their tile. */
+.dashboard-wrapper .dashboard-content > .row > .col > a {
+    display: block;
+    min-width: 0;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+}
+
+/* The table itself is wider than its card (see the wide-table rules above) and must
+   be clipped by the .table-responsive wrapper instead of widening the page. The two
+   screens whose cards do not wrap their table in that element get the same clip on
+   the card body, so nothing can escape the card. */
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .card-body {
+    overflow: hidden;
+}
+/* The horizontal scroll containers need a visible affordance, otherwise a clipped
+   column looks like missing data. A thin track/thumb in the theme colours does it
+   without a custom scrollbar widget. */
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .table-responsive {
+    scrollbar-width: thin;
+    scrollbar-color: var(--wcrb-border-strong) transparent;
+}
+
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .table-responsive::-webkit-scrollbar {
+    height: 10px;
+}
+
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .table-responsive::-webkit-scrollbar-thumb {
+    background: var(--wcrb-border-strong);
+    border-radius: 8px;
+}
+
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .table-responsive::-webkit-scrollbar-track {
+    background: transparent;
+}
+/* ---------- Reports: menu cards ----------
+   `.d-flex` on the widget body is one of the few things that survives the card
+   wrapper, so the icon column and the text column are flex items. Without
+   `min-width: 0` the text span refuses to shrink and a long description widens the
+   card past the column (and the page). The "Open" link also lost its colour in dark
+   mode (`.text-primary` resolves to the very dark brand), so it uses the accent. */
+.wcrb-report-card-body {
+    display: block;
+    height: 100%;
+    padding: .9rem 1rem;
+}
+
+.wcrb-report-card-body .widget-body {
+    padding: 0;
+    height: 100%;
+}
+
+.wcrb-report-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .15rem;
+    font-weight: 600;
+    color: var(--wcrb-brand);
+}
+
+[data-bs-theme="dark"] .wcrb-report-card-link {
+    color: var(--wcrb-brand-accent);
+}
+
+.wcrb-report-card:hover .wcrb-report-card-link {
+    text-decoration: underline;
+}
+
+.wcrb-report-card .wcrb-report-icon {
+    flex: 0 0 auto;
+    /* The generic card-surface rule is `.card` + `.text-body`/icon; keep the icon
+       plate transparent so its glyph stays visible on the dark card. */
+    background: var(--wcrb-brand-soft);
+    color: var(--wcrb-brand);
+}
+
+[data-bs-theme="dark"] .wcrb-report-card .wcrb-report-icon {
+    background: rgba(255, 255, 255, .10);
+    color: #ffffff;
+}
+
+/* The text column must be allowed to shrink; without it a long description
+   widens the card past its grid column. */
+.wcrb-report-card-body .flex-grow-1 {
+    min-width: 0;
+}
+/* ---------- Calendar (FullCalendar) on small screens ----------
+   Month view is a 7-column grid; below ~700px each day cell is ~50px wide, so the
+   toolbar (prev/next/date/view switcher) and the event chips overflow. FullCalendar
+   stacks its toolbar on its own when it can, but the wrapped container also needed a
+   scroll boundary so the grid never widens the page. */
+.calendar-container {
+    background: var(--wcrb-surface);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+[data-bs-theme="dark"] .calendar-container {
+    /* `.bg-white` utility on the wrapper would otherwise stay pure white. */
+    background: var(--wcrb-surface) !important;
+}
+
+.dashboard-wrapper .calendar-container .fc {
+    min-width: 0;
+}
+
+.dashboard-wrapper .calendar-container .fc-toolbar {
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.dashboard-wrapper .calendar-container .fc-toolbar-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .calendar-container .fc .fc-button {
+    font-size: .78rem;
+    padding: .35rem .6rem;
+}
+
+.dashboard-wrapper .calendar-container .calendar-filters {
+    background: var(--wcrb-surface-2) !important;
+    color: var(--wcrb-ink);
+}
+
+@media (max-width: 767.98px) {
+    .dashboard-wrapper .calendar-container {
+        padding: .85rem !important;
+    }
+
+    .dashboard-wrapper .calendar-container .fc-toolbar.fc-header-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .dashboard-wrapper .calendar-container .fc-toolbar-chunk {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: .35rem;
+    }
+
+    .dashboard-wrapper .calendar-container .fc-toolbar-title {
+        font-size: .95rem;
+        text-align: center;
+    }
+
+    /* Day cells keep a usable tap target; the grid scrolls horizontally instead of
+       compressing the labels into unreadable slivers. */
+    .dashboard-wrapper .calendar-container .fc {
+        min-width: 640px;
+    }
+
+    .dashboard-wrapper .calendar-container .fc .fc-daygrid-day-number,
+    .dashboard-wrapper .calendar-container .fc .fc-col-header-cell-cushion {
+        font-size: .72rem;
+    }
+}
+/* ---------- Stats tiles: consistent padding ----------
+   The reminder-logs / reviews / dashboard tiles all use `.stats-card > .card-body`
+   with `p-3`, but the grid rules that size the strip also zero the column padding and
+   the compact tile min-height, which left the icon and the label touching. This gives
+   every tile the same interior rhythm at any width. */
+.dashboard-wrapper .stats-card .card-body {
+    padding: 1rem .85rem !important;
+    gap: .35rem;
+}
+
+.dashboard-wrapper .stats-card .card-title {
+    margin-bottom: 0 !important;
+}
+
+.dashboard-wrapper .stats-card .card-body > .mb-2,
+.dashboard-wrapper .stats-card .card-body > .mb-1 {
+    margin-bottom: .35rem !important;
+}
+
+/* Badges/pills across every list: Bootstrap's default 0.35em is too tight next to
+   12px text, so the label touched the rounded edge (reminder-logs, expenses,
+   reviews, job lists). One shared, roomier padding. */
+.dashboard-wrapper .badge,
+.dashboard-wrapper .badge.rounded-pill,
+.dashboard-wrapper .badge.text-bg-secondary,
+.dashboard-wrapper .badge.text-bg-success,
+.dashboard-wrapper .badge.text-bg-warning {
+    display: inline-flex;
+    align-items: center;
+    gap: .3em;
+    padding: .42em .78em !important;
+    line-height: 1.15;
+    letter-spacing: .01em;
+}
+
+.dashboard-wrapper .badge.rounded-pill {
+    padding-left: .85em !important;
+    padding-right: .85em !important;
+}
+
+/* ==========================================================================
+   DARK MODE + LAYOUT FIX PASS (second sweep)
+   --------------------------------------------------------------------------
+   Everything below targets surfaces that were still hard-coded light after the
+   first dark-mode pass: the Repair Flow board, Select2 (rendered outside the
+   widget), TinyMCE, the device evaluation grid, the attachments dropzone, the
+   job-history timeline, payment/duplicate-job modals and the report builder.
+   Values always come from the --wcrb-* tokens, so a custom palette follows too.
+   ========================================================================== */
+
+/* ---------- Select2 (customer / technician / device pickers) ----------
+   Select2 is injected at <body> level, so a `.dashboard-wrapper` scoped rule never
+   matched it. These are unscoped on purpose and only apply while the dashboard page
+   is open, because style.css is only loaded there. */
+.select2-container--default .select2-selection--single,
+.select2-container--default .select2-selection--multiple {
+    background-color: var(--wcrb-surface);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 8px;
+    color: var(--wcrb-ink);
+    min-height: 38px;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: var(--wcrb-ink);
+    line-height: 1.5;
+    padding-left: .1rem;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__placeholder {
+    color: var(--wcrb-ink-muted);
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow b {
+    border-color: var(--wcrb-ink-muted) transparent transparent transparent;
+}
+
+.select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+    border-color: transparent transparent var(--wcrb-ink-muted) transparent;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__rendered {
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice {
+    background-color: var(--wcrb-surface-2);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 6px;
+    color: var(--wcrb-ink);
+    padding: .1rem .45rem .1rem .2rem;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    color: var(--wcrb-ink-muted);
+    border-right-color: var(--wcrb-border);
+    margin-right: .35rem;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover,
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove:focus {
+    background: transparent;
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default.select2-container--focus .select2-selection--multiple,
+.select2-container--default.select2-container--open .select2-selection--single,
+.select2-container--default.select2-container--open .select2-selection--multiple {
+    border-color: var(--wcrb-brand);
+    box-shadow: 0 0 0 .2rem var(--wcrb-brand-soft);
+}
+
+.select2-dropdown {
+    background-color: var(--wcrb-surface);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 8px;
+    color: var(--wcrb-ink);
+    box-shadow: var(--wcrb-shadow-lg);
+    overflow: hidden;
+}
+
+.select2-container--default .select2-search--dropdown .select2-search__field {
+    background-color: var(--wcrb-surface-2);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 6px;
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default .select2-results__option {
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default .select2-results__option[aria-selected="true"] {
+    background-color: var(--wcrb-surface-2);
+}
+
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+    background-color: var(--wcrb-brand);
+    color: var(--wcrb-on-brand, #fff);
+}
+
+.select2-container--default .select2-results__group,
+.select2-results__message {
+    color: var(--wcrb-ink-muted);
+}
+
+/* Select2's dropdown search box ships a white input (`.select2-search__field`), and
+   the plugin stylesheet loads after ours, so it needs an explicit background/colour
+   rather than relying on inheritance. */
+.select2-container--default .select2-search--dropdown .select2-search__field,
+.select2-container .select2-search--inline .select2-search__field,
+.select2-dropdown .select2-search__field {
+    background-color: var(--wcrb-surface-2) !important;
+    border: 1px solid var(--wcrb-border-strong) !important;
+    border-radius: 6px;
+    color: var(--wcrb-ink) !important;
+    outline: none;
+}
+
+.select2-container--default .select2-search--dropdown .select2-search__field:focus {
+    border-color: var(--wcrb-brand) !important;
+    box-shadow: 0 0 0 .15rem var(--wcrb-brand-soft);
+}
+
+.select2-container--default.select2-container--open .select2-dropdown {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+}
+
+/* The dropdown can open upward (above the filter bar); the search row sits on the
+   surface, so give it the same separator. */
+.select2-container--default .select2-search--dropdown {
+    padding: 6px;
+    background: var(--wcrb-surface);
+}
+
+/* Dark mode polish for the multi-select chips and date fields. */
+[data-bs-theme="dark"] .select2-container--default .select2-selection--multiple .select2-selection__choice {
+    background-color: var(--wcrb-surface-3);
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+/* Native date inputs (and some pickers) size to their own content and were clipped
+   inside narrow grid cells. Let them shrink and keep a sane minimum. */
+.dashboard-wrapper input[type="date"],
+.dashboard-wrapper input[type="datetime-local"],
+.dashboard-wrapper input[type="time"],
+.dashboard-wrapper .wcrb-flow-filter input {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+}
+
+html[dir="rtl"] .dashboard-wrapper input[type="date"],
+html[dir="rtl"] .dashboard-wrapper input[type="datetime-local"],
+html[dir="rtl"] .dashboard-wrapper input[type="time"] {
+    direction: rtl;
+    text-align: right;
+}
+
+/* Select2 in RTL: the arrow and the chips follow the text direction. */
+html[dir="rtl"] .select2-container--default .select2-selection--single .select2-selection__arrow {
+    left: 10px;
+    right: auto;
+}
+
+html[dir="rtl"] .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    border-right: 0;
+    border-left: 1px solid var(--wcrb-border);
+    margin-right: 0;
+    margin-left: .35rem;
+}
+
+/* ---------- Repair Flow board ---------- */
+.wcrb-repair-flow .wcrb-flow-column {
+    background: var(--wcrb-surface-2);
+    border-color: var(--wcrb-border);
+}
+
+.wcrb-repair-flow .wcrb-flow-column-head {
+    border-bottom-color: var(--wcrb-border);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-column-title {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-card {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border);
+    box-shadow: var(--wcrb-shadow-sm);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-card:hover {
+    border-color: var(--wcrb-border-strong);
+    box-shadow: var(--wcrb-shadow-md);
+}
+
+.wcrb-repair-flow .wcrb-flow-order {
+    color: var(--wcrb-brand);
+}
+
+.wcrb-repair-flow .wcrb-flow-order-label,
+.wcrb-repair-flow .wcrb-flow-card-case,
+.wcrb-repair-flow .wcrb-flow-empty {
+    color: var(--wcrb-ink-muted);
+}
+
+.wcrb-repair-flow .wcrb-flow-card-customer,
+.wcrb-repair-flow .wcrb-flow-card-device,
+.wcrb-repair-flow .wcrb-flow-card-meta {
+    color: var(--wcrb-ink-soft);
+}
+
+.wcrb-repair-flow .wcrb-flow-lane {
+    border-color: var(--wcrb-border);
+    background: var(--wcrb-surface);
+}
+
+.wcrb-repair-flow .wcrb-flow-lane-toggle {
+    background: var(--wcrb-surface-2);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-card-id {
+    color: inherit;
+}
+
+.wcrb-repair-flow .wcrb-flow-column.wcrb-flow-dragover,
+.wcrb-repair-flow .wcrb-flow-lane.wcrb-flow-dragover {
+    outline-color: var(--wcrb-brand);
+    background: var(--wcrb-brand-soft);
+}
+
+.wcrb-repair-flow .wcrb-flow-locked-card {
+    background: var(--wcrb-surface);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-locked-overlay {
+    background: color-mix(in srgb, var(--wcrb-page-bg) 55%, transparent);
+}
+
+.wcrb-repair-flow .wcrb-skeleton-line {
+    background: var(--wcrb-surface-3);
+}
+
+/* ---------- TinyMCE (job Details tab) ----------
+   TinyMCE builds its own document and chrome, which never inherited the dashboard
+   palette: white editor body, white toolbar, blue-ish border. */
+.dashboard-wrapper .mce-tinymce {
+    border: 1px solid var(--wcrb-border-strong) !important;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.dashboard-wrapper .mce-tinymce .mce-toolbar-grp,
+.dashboard-wrapper .mce-tinymce .mce-edit-area,
+.dashboard-wrapper .mce-tinymce .mce-stack-layout-item,
+.dashboard-wrapper .mce-panel {
+    background: var(--wcrb-surface) !important;
+    border-color: var(--wcrb-border) !important;
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .mce-tinymce .mce-btn button {
+    background: transparent !important;
+    color: var(--wcrb-ink-soft) !important;
+}
+
+.dashboard-wrapper .mce-tinymce .mce-btn:hover button,
+.dashboard-wrapper .mce-tinymce .mce-btn.mce-active button,
+.dashboard-wrapper .mce-tinymce .mce-btn:focus button {
+    background: var(--wcrb-surface-2) !important;
+    color: var(--wcrb-ink) !important;
+}
+
+.dashboard-wrapper .mce-tinymce .mce-btn.mce-active {
+    border-color: var(--wcrb-border-strong) !important;
+}
+
+.dashboard-wrapper .mce-tinymce iframe {
+    background: var(--wcrb-surface) !important;
+}
+
+/* Quicktags (Code view) share the same chrome. */
+.dashboard-wrapper .quicktags-toolbar {
+    background: var(--wcrb-surface-2) !important;
+    border-bottom: 1px solid var(--wcrb-border) !important;
+}
+
+.dashboard-wrapper .quicktags-toolbar input.ed_button {
+    background: var(--wcrb-surface) !important;
+    border: 1px solid var(--wcrb-border-strong) !important;
+    border-radius: 5px;
+    color: var(--wcrb-ink) !important;
+}
+
+/* ---------- Technician picker (multi-select) ----------
+   The selected chips were left with Select2's white default; also the plain
+   `.form-control-plaintext` read-only holder. */
+.dashboard-wrapper .wcrb-technician-select + .select2-container .select2-selection--multiple,
+.dashboard-wrapper .wcrb-technician-holder .select2-selection--multiple {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+}
+
+.dashboard-wrapper .form-control-plaintext {
+    color: var(--wcrb-ink);
+}
+
+/* ---------- Device evaluation (Pre/Post) ---------- */
+.wcrb-devices-table .evaluation-row > td,
+.device-evaluation-wrapper,
+.eval-section {
+    background-color: var(--wcrb-surface-2) !important;
+    border-color: var(--wcrb-border) !important;
+    color: var(--wcrb-ink);
+}
+
+.eval-section {
+    background: var(--wcrb-surface) !important;
+    box-shadow: var(--wcrb-shadow-sm);
+}
+
+.eval-section h4,
+.eval-item label {
+    color: var(--wcrb-ink) !important;
+}
+
+.eval-item select,
+.eval-status-select {
+    background-color: var(--wcrb-surface);
+    border: 1px solid var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+/* ---------- Attachments dropzone ---------- */
+.wcrb-job-editor .wcrb-dropzone {
+    background: var(--wcrb-surface-2);
+    border-color: var(--wcrb-border-strong);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink-muted);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area:hover,
+.wcrb-job-editor .wcrb-dropzone-area:focus {
+    background: var(--wcrb-surface-3);
+    border-color: var(--wcrb-brand);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area.is-dragover {
+    background: var(--wcrb-brand-soft);
+    border-color: var(--wcrb-brand);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area i {
+    color: var(--wcrb-brand);
+}
+
+.wcrb-job-editor .wcrb-dropzone--locked,
+.wcrb-job-editor .wcrb-dropzone--locked .wcrb-dropzone-area {
+    background: var(--wcrb-surface-2);
+    border-color: var(--wcrb-border);
+    color: var(--wcrb-ink-muted);
+}
+
+/* ---------- Job history timeline ---------- */
+.wcrb-job-editor .wcrb-history-items > li.note {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note .note_content p {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note .meta {
+    color: var(--wcrb-ink-muted);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note .typelabel {
+    background: var(--wcrb-brand-soft);
+    color: var(--wcrb-brand);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note:before {
+    background: var(--wcrb-brand);
+    box-shadow: 0 0 0 3px var(--wcrb-brand-soft);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note_private:before {
+    background: var(--wcrb-brand-accent);
+    box-shadow: 0 0 0 3px var(--wcrb-brand-soft);
+}
+
+/* ---------- Modals: payment + duplicate job ---------- *
+ * Bootstrap already themes `.modal-content`, but these two dialogs are built with
+ * nested containers that kept hard-coded light fills (payment boxes, the duplicate
+ * job list). */
+.dashboard-wrapper .wcrb_the_payment_note,
+.dashboard-wrapper .wcrb_the_payment_date,
+.dashboard-wrapper .wcrb_the_payment_payment,
+.dashboard-wrapper .jobAttachments,
+.dashboard-wrapper .grey-bg {
+    background-color: var(--wcrb-surface-2) !important;
+    border: 1px solid var(--wcrb-border) !important;
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper #wcrbduplicatejobfront table,
+.dashboard-wrapper #wcrbduplicatejobfront .accelerator,
+.dashboard-wrapper .wcrb-duplicate-job ul {
+    background: transparent;
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .modal .form-check-label {
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .modal .list-group-item,
+.dashboard-wrapper .modal .table td,
+.dashboard-wrapper .modal .table th {
+    background-color: transparent;
+    color: var(--wcrb-ink);
+    border-color: var(--wcrb-border);
+}
+
+/* Brand utilities the plugin markup uses (payment summaries, badges). They were
+   hard-coded hex with !important, so they ignored both the palette and dark mode. */
+.dashboard-wrapper .orange-bg,
+.dashboard-wrapper .blue-bg,
+.orange-bg,
+.blue-bg {
+    color: #fff !important;
+}
+
+.dashboard-wrapper .orange-bg,
+.orange-bg {
+    background-color: var(--wcrb-brand-accent) !important;
+}
+
+.dashboard-wrapper .blue-bg,
+.blue-bg {
+    background-color: var(--wcrb-brand) !important;
+}
+
+/* ---------- Report builder form ---------- */
+.wcrb-legacy-form .invoice-box,
+.wcrb-legacy-form form {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-legacy-form h2,
+.wcrb-legacy-form .select-head,
+.wcrb-legacy-form legend,
+.wcrb-legacy-form .cell > label,
+.wcrb-legacy-form fieldset label {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-legacy-form input[type="date"],
+.wcrb-legacy-form input[type="text"],
+.wcrb-legacy-form input[type="number"],
+.wcrb-legacy-form select,
+.wcrb-legacy-form textarea {
+    background: var(--wcrb-surface) !important;
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-legacy-form fieldset,
+.wcrb-legacy-form .fieldset {
+    border-color: var(--wcrb-border);
+}
+
+/* ---------- Generated report sheet ---------- */
+.wcrb-report-view .invoice-box,
+.wcrb-report-view .report-container,
+[data-bs-theme="dark"] .wcrb-report-view .invoice-box,
+[data-bs-theme="dark"] .wcrb-report-view .report-container {
+    background: var(--wcrb-surface);
+    color: var(--wcrb-ink);
+    border-color: var(--wcrb-border);
+}
+
+.wcrb-report-view .wc-rb-report-title h2,
+.wcrb-report-view .wc-rb-report-title h1,
+.wcrb-report-view .report-container .company_info .address-side h2,
+.wcrb-report-view .report-container .company_info .address-side p {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-report-view .invoice-box table tr.heading td,
+.wcrb-report-view .invoice-box table tr.heading th,
+.wcrb-report-view .wc_table th {
+    background: var(--wcrb-surface-2) !important;
+    color: var(--wcrb-ink) !important;
+    border-color: var(--wcrb-border) !important;
+}
+
+.wcrb-report-view .wc_table td,
+.wcrb-report-view .invoice-box table tr.item-row td,
+.wcrb-report-view .invoice-box table td {
+    color: var(--wcrb-ink);
+    border-color: var(--wcrb-border) !important;
+}
+
+.wcrb-report-view .invoice_totals table {
+    border-color: var(--wcrb-border);
+}
+
+.wcrb-report-view .grey-bg {
+    background-color: var(--wcrb-surface-2) !important;
+}
+
+.wcrb-report-view .button,
+.wcrb-report-view .button.button-primary {
+    background: var(--wcrb-brand);
+    color: var(--wcrb-on-brand, #fff);
+}
+
+/* Generated report sheets: every heading inherits the admin sheet's #333, which is
+   invisible on the dark sheet. Force the ink token on the whole container; table
+   cells and totals were already handled above. */
+.wcrb-report-view,
+.wcrb-report-view .invoice-box,
+.wcrb-report-view .report-container {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-report-view h1,
+.wcrb-report-view h2,
+.wcrb-report-view h3,
+.wcrb-report-view h4,
+.wcrb-report-view h5,
+.wcrb-report-view h6,
+.wcrb-report-view strong,
+.wcrb-report-view b,
+.wcrb-report-view td,
+.wcrb-report-view th,
+.wcrb-report-view span,
+.wcrb-report-view p,
+.wcrb-report-view li {
+    color: var(--wcrb-ink);
+}
+
+/* Print buttons inside the sheet follow the brand. */
+.wcrb-report-view .button,
+.wcrb-report-view input.button,
+.wcrb-report-view button {
+    background: var(--wcrb-brand) !important;
+    border-color: var(--wcrb-brand) !important;
+    color: var(--wcrb-on-brand, #fff) !important;
+}
+
+/* report-view.css is enqueued after this sheet and hard-codes #333 for the sheet's
+   section titles, so this must match its specificity *and* come later. */
+.wcrb-report-view .wc-rb-report-title h2,
+.wcrb-report-view .wc-rb-report-title h1,
+.wcrb-report-view .invoice-box h2,
+.wcrb-report-view .invoice-box h3,
+.wcrb-report-view .invoice-box h4,
+.wcrb-report-view .report-container h2,
+.wcrb-report-view .report-container h3,
+.wcrb-report-view .report-container h4,
+[data-bs-theme="dark"] .wcrb-report-view .wc-rb-report-title h2,
+[data-bs-theme="dark"] .wcrb-report-view .wc-rb-report-title h1 {
+    color: var(--wcrb-ink) !important;
+}
+
+/* ---------- Reports menu: "Open" link ---------- */ */ *
+ * `.text-primary` resolves to the brand, which on the dark card was too close to the
+ * card colour. Use the accent with an underline affordance instead. */
+.wcrb-report-card .wcrb-report-card-link {
+    color: var(--wcrb-brand);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+}
+
+.wcrb-report-card:hover .wcrb-report-card-link {
+    border-bottom-color: currentColor;
+}
+
+[data-bs-theme="dark"] .wcrb-report-card .wcrb-report-card-link {
+    color: var(--wcrb-brand-accent);
+}
+
+/* ---------- Recent activity: original casing, readable text ---------- */
+.dashboard-wrapper .activity-content .activity-title {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 600;
+}
+
+.dashboard-wrapper .activity-content .activity-detail,
+.dashboard-wrapper .activity-content .activity-detail p {
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--wcrb-ink);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-wrapper .activity-content .text-muted,
+.dashboard-wrapper .activity-content small {
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--wcrb-ink-muted) !important;
+}
+
+/* ---------- Appointment stats: tiles fill the row ---------- *
+ * The appointments strip is four tiles in a `row g-3` with `col` children; they
+ * collapsed to the left because `col` sizes to content once the table widens the
+ * page. Sharing the row evenly keeps the strip full width. */
+.wcrb-screen-appointments .dashboard-wrapper .stats-tiles,
+.wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+    width: 100%;
+}
+
+.wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) > .col {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* Four tiles across on wide screens: an explicit track instead of auto-fill, which
+   left phantom empty columns and pushed the tiles to the left edge. */
+.wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+}
+
+@media (max-width: 991.98px) {
+    .wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- Right-to-left support ---------- *
+ * The layout is mostly flex/utility based, so Bootstrap's RTL build is not required;
+ * what needs flipping is the handful of explicit sides below. `html[dir="rtl"]` is set
+ * server-side from is_rtl(), and JS may switch it at runtime. */
+html[dir="rtl"] body {
+    direction: rtl;
+    text-align: right;
+}
+
+html[dir="rtl"] .sidebar {
+    left: auto;
+    right: 0;
+}
+
+html[dir="rtl"] .main-content {
+    margin-left: 0;
+    margin-right: var(--sidebar-width);
+}
+
+html[dir="rtl"] .sidebar.wcrb-rail ~ .main-content {
+    margin-right: var(--sidebar-rail-width);
+}
+
+@media (max-width: 991.98px) {
+    html[dir="rtl"] .sidebar {
+        transform: translateX(100%);
+    }
+
+    html[dir="rtl"] .sidebar.is-open,
+    html[dir="rtl"] .sidebar.show {
+        transform: translateX(0);
+    }
+
+    html[dir="rtl"] .main-content {
+        margin-right: 0;
+    }
+}
+
+html[dir="rtl"] .sidebar-nav .nav-link.active,
+html[dir="rtl"] .dashboard-wrapper .sidebar-nav .nav-link.active {
+    border-left: 0;
+    border-right: 3px solid var(--wcrb-brand-accent);
+}
+
+html[dir="rtl"] .dashboard-wrapper .wcrb-page-title,
+html[dir="rtl"] .dashboard-wrapper .card-title,
+html[dir="rtl"] .dashboard-wrapper .activity-content,
+html[dir="rtl"] .dashboard-wrapper .table th,
+html[dir="rtl"] .dashboard-wrapper .table td {
+    text-align: right;
+}
+
+html[dir="rtl"] .dashboard-wrapper .table th.text-end,
+html[dir="rtl"] .dashboard-wrapper .table td.text-end {
+    text-align: left !important;
+}
+
+/* Logical-side utilities used across the templates. */
+html[dir="rtl"] .dashboard-wrapper .me-1,
+html[dir="rtl"] .dashboard-wrapper .me-2,
+html[dir="rtl"] .dashboard-wrapper .me-3 {
+    margin-right: 0 !important;
+}
+
+html[dir="rtl"] .dashboard-wrapper .me-1 { margin-left: .25rem !important; }
+html[dir="rtl"] .dashboard-wrapper .me-2 { margin-left: .5rem !important; }
+html[dir="rtl"] .dashboard-wrapper .me-3 { margin-left: 1rem !important; }
+
+html[dir="rtl"] .dashboard-wrapper .ms-1 { margin-right: .25rem !important; margin-left: 0 !important; }
+html[dir="rtl"] .dashboard-wrapper .ms-2 { margin-right: .5rem !important; margin-left: 0 !important; }
+
+html[dir="rtl"] .dashboard-wrapper .ps-4 { padding-left: 1rem !important; padding-right: 1.5rem !important; }
+html[dir="rtl"] .dashboard-wrapper .pe-4 { padding-right: 1rem !important; padding-left: 1.5rem !important; }
+
+html[dir="rtl"] .dashboard-wrapper .dropdown-menu-end {
+    right: auto;
+    left: 0;
+}
+
+html[dir="rtl"] .wcrb-job-editor .wcrb-history-items > li.note {
+    padding-left: .85rem;
+    padding-right: 2.3rem;
+}
+
+html[dir="rtl"] .wcrb-job-editor .wcrb-history-items > li.note:before {
+    left: auto;
+    right: .9rem;
+}
+
+html[dir="rtl"] .wcrb-repair-flow .wcrb-flow-board,
+html[dir="rtl"] .dashboard-wrapper .wcrb-job-tabs {
+    direction: rtl;
+}
+
+/* Arabic/Persian/Hebrew read best with a slightly larger line-height. */
+html[dir="rtl"] body {
+    line-height: 1.65;
+}
+
+/* ==========================================================================
+   Input groups: the addon must stay inline with its field
+   --------------------------------------------------------------------------
+   Bootstrap's `.input-group` is `display: flex; flex-wrap: wrap`, and the dashboard
+   gives `.form-control` a 150px min-width (set for the Repair Flow filter selects).
+   Inside a narrow filter column the field therefore could not shrink next to its
+   addon and wrapped underneath it — the search icon ended up on a line of its own.
+   A group is a single control row, so it must never wrap, and the field inside it
+   must be allowed to shrink.
+   ========================================================================== */
+.dashboard-wrapper .input-group {
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+.dashboard-wrapper .input-group > .form-control,
+.dashboard-wrapper .input-group > .form-select,
+.dashboard-wrapper .input-group > .form-control-sm,
+.dashboard-wrapper .input-group > .form-select-sm,
+.wcrb-repair-flow .wcrb-flow-filter .input-group .form-control {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.dashboard-wrapper .input-group > .input-group-text {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* The Repair Flow search column already has a sensible flex-basis; the generic
+   150px floor on its inner field is what forced the wrap. */
+.wcrb-repair-flow .wcrb-flow-filter-search .form-control {
+    min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- */@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- *//* ==========================================================================
+   Input groups: the addon must stay inline with its field
+   --------------------------------------------------------------------------
+   Bootstrap's `.input-group` is `display: flex; flex-wrap: wrap`, and the dashboard
+   gives `.form-control` a 150px min-width (set for the Repair Flow filter selects).
+   Inside a narrow filter column the field therefore could not shrink next to its
+   addon and wrapped underneath it — the search icon ended up on a line of its own.
+   A group is a single control row, so it must never wrap, and the field inside it
+   must be allowed to shrink.
+   ========================================================================== */
+.dashboard-wrapper .input-group {
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+.dashboard-wrapper .input-group > .form-control,
+.dashboard-wrapper .input-group > .form-select,
+.dashboard-wrapper .input-group > .form-control-sm,
+.dashboard-wrapper .input-group > .form-select-sm,
+.wcrb-repair-flow .wcrb-flow-filter .input-group .form-control {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.dashboard-wrapper .input-group > .input-group-text {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* The Repair Flow search column already has a sensible flex-basis; the generic
+   150px floor on its inner field is what forced the wrap. */
+.wcrb-repair-flow .wcrb-flow-filter-search .form-control {
+    min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- */@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- *//* ==========================================================================
+   DARK MODE + LAYOUT FIX PASS (second sweep)
+   --------------------------------------------------------------------------
+   Everything below targets surfaces that were still hard-coded light after the
+   first dark-mode pass: the Repair Flow board, Select2 (rendered outside the
+   widget), TinyMCE, the device evaluation grid, the attachments dropzone, the
+   job-history timeline, payment/duplicate-job modals and the report builder.
+   Values always come from the --wcrb-* tokens, so a custom palette follows too.
+   ========================================================================== */
+
+/* ---------- Select2 (customer / technician / device pickers) ----------
+   Select2 is injected at <body> level, so a `.dashboard-wrapper` scoped rule never
+   matched it. These are unscoped on purpose and only apply while the dashboard page
+   is open, because style.css is only loaded there. */
+.select2-container--default .select2-selection--single,
+.select2-container--default .select2-selection--multiple {
+    background-color: var(--wcrb-surface);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 8px;
+    color: var(--wcrb-ink);
+    min-height: 38px;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: var(--wcrb-ink);
+    line-height: 1.5;
+    padding-left: .1rem;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__placeholder {
+    color: var(--wcrb-ink-muted);
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow b {
+    border-color: var(--wcrb-ink-muted) transparent transparent transparent;
+}
+
+.select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+    border-color: transparent transparent var(--wcrb-ink-muted) transparent;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__rendered {
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice {
+    background-color: var(--wcrb-surface-2);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 6px;
+    color: var(--wcrb-ink);
+    padding: .1rem .45rem .1rem .2rem;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    color: var(--wcrb-ink-muted);
+    border-right-color: var(--wcrb-border);
+    margin-right: .35rem;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover,
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove:focus {
+    background: transparent;
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default.select2-container--focus .select2-selection--multiple,
+.select2-container--default.select2-container--open .select2-selection--single,
+.select2-container--default.select2-container--open .select2-selection--multiple {
+    border-color: var(--wcrb-brand);
+    box-shadow: 0 0 0 .2rem var(--wcrb-brand-soft);
+}
+
+.select2-dropdown {
+    background-color: var(--wcrb-surface);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 8px;
+    color: var(--wcrb-ink);
+    box-shadow: var(--wcrb-shadow-lg);
+    overflow: hidden;
+}
+
+.select2-container--default .select2-search--dropdown .select2-search__field {
+    background-color: var(--wcrb-surface-2);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 6px;
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default .select2-results__option {
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default .select2-results__option[aria-selected="true"] {
+    background-color: var(--wcrb-surface-2);
+}
+
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+    background-color: var(--wcrb-brand);
+    color: var(--wcrb-on-brand, #fff);
+}
+
+.select2-container--default .select2-results__group,
+.select2-results__message {
+    color: var(--wcrb-ink-muted);
+}
+
+/* Select2's dropdown search box ships a white input (`.select2-search__field`), and
+   the plugin stylesheet loads after ours, so it needs an explicit background/colour
+   rather than relying on inheritance. */
+.select2-container--default .select2-search--dropdown .select2-search__field,
+.select2-container .select2-search--inline .select2-search__field,
+.select2-dropdown .select2-search__field {
+    background-color: var(--wcrb-surface-2) !important;
+    border: 1px solid var(--wcrb-border-strong) !important;
+    border-radius: 6px;
+    color: var(--wcrb-ink) !important;
+    outline: none;
+}
+
+.select2-container--default .select2-search--dropdown .select2-search__field:focus {
+    border-color: var(--wcrb-brand) !important;
+    box-shadow: 0 0 0 .15rem var(--wcrb-brand-soft);
+}
+
+.select2-container--default.select2-container--open .select2-dropdown {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+}
+
+/* The dropdown can open upward (above the filter bar); the search row sits on the
+   surface, so give it the same separator. */
+.select2-container--default .select2-search--dropdown {
+    padding: 6px;
+    background: var(--wcrb-surface);
+}
+
+/* Dark mode polish for the multi-select chips and date fields. */
+[data-bs-theme="dark"] .select2-container--default .select2-selection--multiple .select2-selection__choice {
+    background-color: var(--wcrb-surface-3);
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+/* Native date inputs (and some pickers) size to their own content and were clipped
+   inside narrow grid cells. Let them shrink and keep a sane minimum. */
+.dashboard-wrapper input[type="date"],
+.dashboard-wrapper input[type="datetime-local"],
+.dashboard-wrapper input[type="time"],
+.dashboard-wrapper .wcrb-flow-filter input {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+}
+
+html[dir="rtl"] .dashboard-wrapper input[type="date"],
+html[dir="rtl"] .dashboard-wrapper input[type="datetime-local"],
+html[dir="rtl"] .dashboard-wrapper input[type="time"] {
+    direction: rtl;
+    text-align: right;
+}
+
+/* Select2 in RTL: the arrow and the chips follow the text direction. */
+html[dir="rtl"] .select2-container--default .select2-selection--single .select2-selection__arrow {
+    left: 10px;
+    right: auto;
+}
+
+html[dir="rtl"] .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    border-right: 0;
+    border-left: 1px solid var(--wcrb-border);
+    margin-right: 0;
+    margin-left: .35rem;
+}
+
+/* ---------- Repair Flow board ---------- */
+.wcrb-repair-flow .wcrb-flow-column {
+    background: var(--wcrb-surface-2);
+    border-color: var(--wcrb-border);
+}
+
+.wcrb-repair-flow .wcrb-flow-column-head {
+    border-bottom-color: var(--wcrb-border);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-column-title {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-card {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border);
+    box-shadow: var(--wcrb-shadow-sm);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-card:hover {
+    border-color: var(--wcrb-border-strong);
+    box-shadow: var(--wcrb-shadow-md);
+}
+
+.wcrb-repair-flow .wcrb-flow-order {
+    color: var(--wcrb-brand);
+}
+
+.wcrb-repair-flow .wcrb-flow-order-label,
+.wcrb-repair-flow .wcrb-flow-card-case,
+.wcrb-repair-flow .wcrb-flow-empty {
+    color: var(--wcrb-ink-muted);
+}
+
+.wcrb-repair-flow .wcrb-flow-card-customer,
+.wcrb-repair-flow .wcrb-flow-card-device,
+.wcrb-repair-flow .wcrb-flow-card-meta {
+    color: var(--wcrb-ink-soft);
+}
+
+.wcrb-repair-flow .wcrb-flow-lane {
+    border-color: var(--wcrb-border);
+    background: var(--wcrb-surface);
+}
+
+.wcrb-repair-flow .wcrb-flow-lane-toggle {
+    background: var(--wcrb-surface-2);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-card-id {
+    color: inherit;
+}
+
+.wcrb-repair-flow .wcrb-flow-column.wcrb-flow-dragover,
+.wcrb-repair-flow .wcrb-flow-lane.wcrb-flow-dragover {
+    outline-color: var(--wcrb-brand);
+    background: var(--wcrb-brand-soft);
+}
+
+.wcrb-repair-flow .wcrb-flow-locked-card {
+    background: var(--wcrb-surface);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-locked-overlay {
+    background: color-mix(in srgb, var(--wcrb-page-bg) 55%, transparent);
+}
+
+.wcrb-repair-flow .wcrb-skeleton-line {
+    background: var(--wcrb-surface-3);
+}
+
+/* ---------- TinyMCE (job Details tab) ----------
+   TinyMCE builds its own document and chrome, which never inherited the dashboard
+   palette: white editor body, white toolbar, blue-ish border. */
+.dashboard-wrapper .mce-tinymce {
+    border: 1px solid var(--wcrb-border-strong) !important;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.dashboard-wrapper .mce-tinymce .mce-toolbar-grp,
+.dashboard-wrapper .mce-tinymce .mce-edit-area,
+.dashboard-wrapper .mce-tinymce .mce-stack-layout-item,
+.dashboard-wrapper .mce-panel {
+    background: var(--wcrb-surface) !important;
+    border-color: var(--wcrb-border) !important;
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .mce-tinymce .mce-btn button {
+    background: transparent !important;
+    color: var(--wcrb-ink-soft) !important;
+}
+
+.dashboard-wrapper .mce-tinymce .mce-btn:hover button,
+.dashboard-wrapper .mce-tinymce .mce-btn.mce-active button,
+.dashboard-wrapper .mce-tinymce .mce-btn:focus button {
+    background: var(--wcrb-surface-2) !important;
+    color: var(--wcrb-ink) !important;
+}
+
+.dashboard-wrapper .mce-tinymce .mce-btn.mce-active {
+    border-color: var(--wcrb-border-strong) !important;
+}
+
+.dashboard-wrapper .mce-tinymce iframe {
+    background: var(--wcrb-surface) !important;
+}
+
+/* Quicktags (Code view) share the same chrome. */
+.dashboard-wrapper .quicktags-toolbar {
+    background: var(--wcrb-surface-2) !important;
+    border-bottom: 1px solid var(--wcrb-border) !important;
+}
+
+.dashboard-wrapper .quicktags-toolbar input.ed_button {
+    background: var(--wcrb-surface) !important;
+    border: 1px solid var(--wcrb-border-strong) !important;
+    border-radius: 5px;
+    color: var(--wcrb-ink) !important;
+}
+
+/* ---------- Technician picker (multi-select) ----------
+   The selected chips were left with Select2's white default; also the plain
+   `.form-control-plaintext` read-only holder. */
+.dashboard-wrapper .wcrb-technician-select + .select2-container .select2-selection--multiple,
+.dashboard-wrapper .wcrb-technician-holder .select2-selection--multiple {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+}
+
+.dashboard-wrapper .form-control-plaintext {
+    color: var(--wcrb-ink);
+}
+
+/* ---------- Device evaluation (Pre/Post) ---------- */
+.wcrb-devices-table .evaluation-row > td,
+.device-evaluation-wrapper,
+.eval-section {
+    background-color: var(--wcrb-surface-2) !important;
+    border-color: var(--wcrb-border) !important;
+    color: var(--wcrb-ink);
+}
+
+.eval-section {
+    background: var(--wcrb-surface) !important;
+    box-shadow: var(--wcrb-shadow-sm);
+}
+
+.eval-section h4,
+.eval-item label {
+    color: var(--wcrb-ink) !important;
+}
+
+.eval-item select,
+.eval-status-select {
+    background-color: var(--wcrb-surface);
+    border: 1px solid var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+/* ---------- Attachments dropzone ---------- */
+.wcrb-job-editor .wcrb-dropzone {
+    background: var(--wcrb-surface-2);
+    border-color: var(--wcrb-border-strong);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink-muted);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area:hover,
+.wcrb-job-editor .wcrb-dropzone-area:focus {
+    background: var(--wcrb-surface-3);
+    border-color: var(--wcrb-brand);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area.is-dragover {
+    background: var(--wcrb-brand-soft);
+    border-color: var(--wcrb-brand);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area i {
+    color: var(--wcrb-brand);
+}
+
+.wcrb-job-editor .wcrb-dropzone--locked,
+.wcrb-job-editor .wcrb-dropzone--locked .wcrb-dropzone-area {
+    background: var(--wcrb-surface-2);
+    border-color: var(--wcrb-border);
+    color: var(--wcrb-ink-muted);
+}
+
+/* ---------- Job history timeline ---------- */
+.wcrb-job-editor .wcrb-history-items > li.note {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note .note_content p {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note .meta {
+    color: var(--wcrb-ink-muted);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note .typelabel {
+    background: var(--wcrb-brand-soft);
+    color: var(--wcrb-brand);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note:before {
+    background: var(--wcrb-brand);
+    box-shadow: 0 0 0 3px var(--wcrb-brand-soft);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note_private:before {
+    background: var(--wcrb-brand-accent);
+    box-shadow: 0 0 0 3px var(--wcrb-brand-soft);
+}
+
+/* ---------- Modals: payment + duplicate job ---------- *
+ * Bootstrap already themes `.modal-content`, but these two dialogs are built with
+ * nested containers that kept hard-coded light fills (payment boxes, the duplicate
+ * job list). */
+.dashboard-wrapper .wcrb_the_payment_note,
+.dashboard-wrapper .wcrb_the_payment_date,
+.dashboard-wrapper .wcrb_the_payment_payment,
+.dashboard-wrapper .jobAttachments,
+.dashboard-wrapper .grey-bg {
+    background-color: var(--wcrb-surface-2) !important;
+    border: 1px solid var(--wcrb-border) !important;
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper #wcrbduplicatejobfront table,
+.dashboard-wrapper #wcrbduplicatejobfront .accelerator,
+.dashboard-wrapper .wcrb-duplicate-job ul {
+    background: transparent;
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .modal .form-check-label {
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .modal .list-group-item,
+.dashboard-wrapper .modal .table td,
+.dashboard-wrapper .modal .table th {
+    background-color: transparent;
+    color: var(--wcrb-ink);
+    border-color: var(--wcrb-border);
+}
+
+/* Brand utilities the plugin markup uses (payment summaries, badges). They were
+   hard-coded hex with !important, so they ignored both the palette and dark mode. */
+.dashboard-wrapper .orange-bg,
+.dashboard-wrapper .blue-bg,
+.orange-bg,
+.blue-bg {
+    color: #fff !important;
+}
+
+.dashboard-wrapper .orange-bg,
+.orange-bg {
+    background-color: var(--wcrb-brand-accent) !important;
+}
+
+.dashboard-wrapper .blue-bg,
+.blue-bg {
+    background-color: var(--wcrb-brand) !important;
+}
+
+/* ---------- Report builder form ---------- */
+.wcrb-legacy-form .invoice-box,
+.wcrb-legacy-form form {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-legacy-form h2,
+.wcrb-legacy-form .select-head,
+.wcrb-legacy-form legend,
+.wcrb-legacy-form .cell > label,
+.wcrb-legacy-form fieldset label {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-legacy-form input[type="date"],
+.wcrb-legacy-form input[type="text"],
+.wcrb-legacy-form input[type="number"],
+.wcrb-legacy-form select,
+.wcrb-legacy-form textarea {
+    background: var(--wcrb-surface) !important;
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-legacy-form fieldset,
+.wcrb-legacy-form .fieldset {
+    border-color: var(--wcrb-border);
+}
+
+/* ---------- Generated report sheet ---------- */
+.wcrb-report-view .invoice-box,
+.wcrb-report-view .report-container,
+[data-bs-theme="dark"] .wcrb-report-view .invoice-box,
+[data-bs-theme="dark"] .wcrb-report-view .report-container {
+    background: var(--wcrb-surface);
+    color: var(--wcrb-ink);
+    border-color: var(--wcrb-border);
+}
+
+.wcrb-report-view .wc-rb-report-title h2,
+.wcrb-report-view .wc-rb-report-title h1,
+.wcrb-report-view .report-container .company_info .address-side h2,
+.wcrb-report-view .report-container .company_info .address-side p {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-report-view .invoice-box table tr.heading td,
+.wcrb-report-view .invoice-box table tr.heading th,
+.wcrb-report-view .wc_table th {
+    background: var(--wcrb-surface-2) !important;
+    color: var(--wcrb-ink) !important;
+    border-color: var(--wcrb-border) !important;
+}
+
+.wcrb-report-view .wc_table td,
+.wcrb-report-view .invoice-box table tr.item-row td,
+.wcrb-report-view .invoice-box table td {
+    color: var(--wcrb-ink);
+    border-color: var(--wcrb-border) !important;
+}
+
+.wcrb-report-view .invoice_totals table {
+    border-color: var(--wcrb-border);
+}
+
+.wcrb-report-view .grey-bg {
+    background-color: var(--wcrb-surface-2) !important;
+}
+
+.wcrb-report-view .button,
+.wcrb-report-view .button.button-primary {
+    background: var(--wcrb-brand);
+    color: var(--wcrb-on-brand, #fff);
+}
+
+/* Generated report sheets: every heading inherits the admin sheet's #333, which is
+   invisible on the dark sheet. Force the ink token on the whole container; table
+   cells and totals were already handled above. */
+.wcrb-report-view,
+.wcrb-report-view .invoice-box,
+.wcrb-report-view .report-container {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-report-view h1,
+.wcrb-report-view h2,
+.wcrb-report-view h3,
+.wcrb-report-view h4,
+.wcrb-report-view h5,
+.wcrb-report-view h6,
+.wcrb-report-view strong,
+.wcrb-report-view b,
+.wcrb-report-view td,
+.wcrb-report-view th,
+.wcrb-report-view span,
+.wcrb-report-view p,
+.wcrb-report-view li {
+    color: var(--wcrb-ink);
+}
+
+/* Print buttons inside the sheet follow the brand. */
+.wcrb-report-view .button,
+.wcrb-report-view input.button,
+.wcrb-report-view button {
+    background: var(--wcrb-brand) !important;
+    border-color: var(--wcrb-brand) !important;
+    color: var(--wcrb-on-brand, #fff) !important;
+}
+
+/* report-view.css is enqueued after this sheet and hard-codes #333 for the sheet's
+   section titles, so this must match its specificity *and* come later. */
+.wcrb-report-view .wc-rb-report-title h2,
+.wcrb-report-view .wc-rb-report-title h1,
+.wcrb-report-view .invoice-box h2,
+.wcrb-report-view .invoice-box h3,
+.wcrb-report-view .invoice-box h4,
+.wcrb-report-view .report-container h2,
+.wcrb-report-view .report-container h3,
+.wcrb-report-view .report-container h4,
+[data-bs-theme="dark"] .wcrb-report-view .wc-rb-report-title h2,
+[data-bs-theme="dark"] .wcrb-report-view .wc-rb-report-title h1 {
+    color: var(--wcrb-ink) !important;
+}
+
+/* ---------- Reports menu: "Open" link ---------- */ */ *
+ * `.text-primary` resolves to the brand, which on the dark card was too close to the
+ * card colour. Use the accent with an underline affordance instead. */
+.wcrb-report-card .wcrb-report-card-link {
+    color: var(--wcrb-brand);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+}
+
+.wcrb-report-card:hover .wcrb-report-card-link {
+    border-bottom-color: currentColor;
+}
+
+[data-bs-theme="dark"] .wcrb-report-card .wcrb-report-card-link {
+    color: var(--wcrb-brand-accent);
+}
+
+/* ---------- Recent activity: original casing, readable text ---------- */
+.dashboard-wrapper .activity-content .activity-title {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 600;
+}
+
+.dashboard-wrapper .activity-content .activity-detail,
+.dashboard-wrapper .activity-content .activity-detail p {
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--wcrb-ink);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-wrapper .activity-content .text-muted,
+.dashboard-wrapper .activity-content small {
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--wcrb-ink-muted) !important;
+}
+
+/* ---------- Appointment stats: tiles fill the row ---------- *
+ * The appointments strip is four tiles in a `row g-3` with `col` children; they
+ * collapsed to the left because `col` sizes to content once the table widens the
+ * page. Sharing the row evenly keeps the strip full width. */
+.wcrb-screen-appointments .dashboard-wrapper .stats-tiles,
+.wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+    width: 100%;
+}
+
+.wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) > .col {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* Four tiles across on wide screens: an explicit track instead of auto-fill, which
+   left phantom empty columns and pushed the tiles to the left edge. */
+.wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+}
+
+@media (max-width: 991.98px) {
+    .wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- Right-to-left support ---------- *
+ * The layout is mostly flex/utility based, so Bootstrap's RTL build is not required;
+ * what needs flipping is the handful of explicit sides below. `html[dir="rtl"]` is set
+ * server-side from is_rtl(), and JS may switch it at runtime. */
+html[dir="rtl"] body {
+    direction: rtl;
+    text-align: right;
+}
+
+html[dir="rtl"] .sidebar {
+    left: auto;
+    right: 0;
+}
+
+html[dir="rtl"] .main-content {
+    margin-left: 0;
+    margin-right: var(--sidebar-width);
+}
+
+html[dir="rtl"] .sidebar.wcrb-rail ~ .main-content {
+    margin-right: var(--sidebar-rail-width);
+}
+
+@media (max-width: 991.98px) {
+    html[dir="rtl"] .sidebar {
+        transform: translateX(100%);
+    }
+
+    html[dir="rtl"] .sidebar.is-open,
+    html[dir="rtl"] .sidebar.show {
+        transform: translateX(0);
+    }
+
+    html[dir="rtl"] .main-content {
+        margin-right: 0;
+    }
+}
+
+html[dir="rtl"] .sidebar-nav .nav-link.active,
+html[dir="rtl"] .dashboard-wrapper .sidebar-nav .nav-link.active {
+    border-left: 0;
+    border-right: 3px solid var(--wcrb-brand-accent);
+}
+
+html[dir="rtl"] .dashboard-wrapper .wcrb-page-title,
+html[dir="rtl"] .dashboard-wrapper .card-title,
+html[dir="rtl"] .dashboard-wrapper .activity-content,
+html[dir="rtl"] .dashboard-wrapper .table th,
+html[dir="rtl"] .dashboard-wrapper .table td {
+    text-align: right;
+}
+
+html[dir="rtl"] .dashboard-wrapper .table th.text-end,
+html[dir="rtl"] .dashboard-wrapper .table td.text-end {
+    text-align: left !important;
+}
+
+/* Logical-side utilities used across the templates. */
+html[dir="rtl"] .dashboard-wrapper .me-1,
+html[dir="rtl"] .dashboard-wrapper .me-2,
+html[dir="rtl"] .dashboard-wrapper .me-3 {
+    margin-right: 0 !important;
+}
+
+html[dir="rtl"] .dashboard-wrapper .me-1 { margin-left: .25rem !important; }
+html[dir="rtl"] .dashboard-wrapper .me-2 { margin-left: .5rem !important; }
+html[dir="rtl"] .dashboard-wrapper .me-3 { margin-left: 1rem !important; }
+
+html[dir="rtl"] .dashboard-wrapper .ms-1 { margin-right: .25rem !important; margin-left: 0 !important; }
+html[dir="rtl"] .dashboard-wrapper .ms-2 { margin-right: .5rem !important; margin-left: 0 !important; }
+
+html[dir="rtl"] .dashboard-wrapper .ps-4 { padding-left: 1rem !important; padding-right: 1.5rem !important; }
+html[dir="rtl"] .dashboard-wrapper .pe-4 { padding-right: 1rem !important; padding-left: 1.5rem !important; }
+
+html[dir="rtl"] .dashboard-wrapper .dropdown-menu-end {
+    right: auto;
+    left: 0;
+}
+
+html[dir="rtl"] .wcrb-job-editor .wcrb-history-items > li.note {
+    padding-left: .85rem;
+    padding-right: 2.3rem;
+}
+
+html[dir="rtl"] .wcrb-job-editor .wcrb-history-items > li.note:before {
+    left: auto;
+    right: .9rem;
+}
+
+html[dir="rtl"] .wcrb-repair-flow .wcrb-flow-board,
+html[dir="rtl"] .dashboard-wrapper .wcrb-job-tabs {
+    direction: rtl;
+}
+
+/* Arabic/Persian/Hebrew read best with a slightly larger line-height. */
+html[dir="rtl"] body {
+    line-height: 1.65;
+}
+
+/* ==========================================================================
+   Input groups: the addon must stay inline with its field
+   --------------------------------------------------------------------------
+   Bootstrap's `.input-group` is `display: flex; flex-wrap: wrap`, and the dashboard
+   gives `.form-control` a 150px min-width (set for the Repair Flow filter selects).
+   Inside a narrow filter column the field therefore could not shrink next to its
+   addon and wrapped underneath it — the search icon ended up on a line of its own.
+   A group is a single control row, so it must never wrap, and the field inside it
+   must be allowed to shrink.
+   ========================================================================== */
+.dashboard-wrapper .input-group {
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+.dashboard-wrapper .input-group > .form-control,
+.dashboard-wrapper .input-group > .form-select,
+.dashboard-wrapper .input-group > .form-control-sm,
+.dashboard-wrapper .input-group > .form-select-sm,
+.wcrb-repair-flow .wcrb-flow-filter .input-group .form-control {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.dashboard-wrapper .input-group > .input-group-text {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* The Repair Flow search column already has a sensible flex-basis; the generic
+   150px floor on its inner field is what forced the wrap. */
+.wcrb-repair-flow .wcrb-flow-filter-search .form-control {
+    min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- */@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- *//* ==========================================================================
+   Input groups: the addon must stay inline with its field
+   --------------------------------------------------------------------------
+   Bootstrap's `.input-group` is `display: flex; flex-wrap: wrap`, and the dashboard
+   gives `.form-control` a 150px min-width (set for the Repair Flow filter selects).
+   Inside a narrow filter column the field therefore could not shrink next to its
+   addon and wrapped underneath it — the search icon ended up on a line of its own.
+   A group is a single control row, so it must never wrap, and the field inside it
+   must be allowed to shrink.
+   ========================================================================== */
+.dashboard-wrapper .input-group {
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+.dashboard-wrapper .input-group > .form-control,
+.dashboard-wrapper .input-group > .form-select,
+.dashboard-wrapper .input-group > .form-control-sm,
+.dashboard-wrapper .input-group > .form-select-sm,
+.wcrb-repair-flow .wcrb-flow-filter .input-group .form-control {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.dashboard-wrapper .input-group > .input-group-text {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* The Repair Flow search column already has a sensible flex-basis; the generic
+   150px floor on its inner field is what forced the wrap. */
+.wcrb-repair-flow .wcrb-flow-filter-search .form-control {
+    min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- */@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- *//* The table itself is wider than its card (see the wide-table rules above) and must
+   be clipped by the .table-responsive wrapper instead of widening the page. The two
+   screens whose cards do not wrap their table in that element get the same clip on
+   the card body, so nothing can escape the card. */
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .card-body {
+    overflow: hidden;
+}
+/* The horizontal scroll containers need a visible affordance, otherwise a clipped
+   column looks like missing data. A thin track/thumb in the theme colours does it
+   without a custom scrollbar widget. */
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .table-responsive {
+    scrollbar-width: thin;
+    scrollbar-color: var(--wcrb-border-strong) transparent;
+}
+
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .table-responsive::-webkit-scrollbar {
+    height: 10px;
+}
+
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .table-responsive::-webkit-scrollbar-thumb {
+    background: var(--wcrb-border-strong);
+    border-radius: 8px;
+}
+
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .table-responsive::-webkit-scrollbar-track {
+    background: transparent;
+}
+/* ---------- Reports: menu cards ----------
+   `.d-flex` on the widget body is one of the few things that survives the card
+   wrapper, so the icon column and the text column are flex items. Without
+   `min-width: 0` the text span refuses to shrink and a long description widens the
+   card past the column (and the page). The "Open" link also lost its colour in dark
+   mode (`.text-primary` resolves to the very dark brand), so it uses the accent. */
+.wcrb-report-card-body {
+    display: block;
+    height: 100%;
+    padding: .9rem 1rem;
+}
+
+.wcrb-report-card-body .widget-body {
+    padding: 0;
+    height: 100%;
+}
+
+.wcrb-report-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .15rem;
+    font-weight: 600;
+    color: var(--wcrb-brand);
+}
+
+[data-bs-theme="dark"] .wcrb-report-card-link {
+    color: var(--wcrb-brand-accent);
+}
+
+.wcrb-report-card:hover .wcrb-report-card-link {
+    text-decoration: underline;
+}
+
+.wcrb-report-card .wcrb-report-icon {
+    flex: 0 0 auto;
+    /* The generic card-surface rule is `.card` + `.text-body`/icon; keep the icon
+       plate transparent so its glyph stays visible on the dark card. */
+    background: var(--wcrb-brand-soft);
+    color: var(--wcrb-brand);
+}
+
+[data-bs-theme="dark"] .wcrb-report-card .wcrb-report-icon {
+    background: rgba(255, 255, 255, .10);
+    color: #ffffff;
+}
+
+/* The text column must be allowed to shrink; without it a long description
+   widens the card past its grid column. */
+.wcrb-report-card-body .flex-grow-1 {
+    min-width: 0;
+}
+/* ---------- Calendar (FullCalendar) on small screens ----------
+   Month view is a 7-column grid; below ~700px each day cell is ~50px wide, so the
+   toolbar (prev/next/date/view switcher) and the event chips overflow. FullCalendar
+   stacks its toolbar on its own when it can, but the wrapped container also needed a
+   scroll boundary so the grid never widens the page. */
+.calendar-container {
+    background: var(--wcrb-surface);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+[data-bs-theme="dark"] .calendar-container {
+    /* `.bg-white` utility on the wrapper would otherwise stay pure white. */
+    background: var(--wcrb-surface) !important;
+}
+
+.dashboard-wrapper .calendar-container .fc {
+    min-width: 0;
+}
+
+.dashboard-wrapper .calendar-container .fc-toolbar {
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.dashboard-wrapper .calendar-container .fc-toolbar-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .calendar-container .fc .fc-button {
+    font-size: .78rem;
+    padding: .35rem .6rem;
+}
+
+.dashboard-wrapper .calendar-container .calendar-filters {
+    background: var(--wcrb-surface-2) !important;
+    color: var(--wcrb-ink);
+}
+
+@media (max-width: 767.98px) {
+    .dashboard-wrapper .calendar-container {
+        padding: .85rem !important;
+    }
+
+    .dashboard-wrapper .calendar-container .fc-toolbar.fc-header-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .dashboard-wrapper .calendar-container .fc-toolbar-chunk {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: .35rem;
+    }
+
+    .dashboard-wrapper .calendar-container .fc-toolbar-title {
+        font-size: .95rem;
+        text-align: center;
+    }
+
+    /* Day cells keep a usable tap target; the grid scrolls horizontally instead of
+       compressing the labels into unreadable slivers. */
+    .dashboard-wrapper .calendar-container .fc {
+        min-width: 640px;
+    }
+
+    .dashboard-wrapper .calendar-container .fc .fc-daygrid-day-number,
+    .dashboard-wrapper .calendar-container .fc .fc-col-header-cell-cushion {
+        font-size: .72rem;
+    }
+}
+/* ---------- Stats tiles: consistent padding ----------
+   The reminder-logs / reviews / dashboard tiles all use `.stats-card > .card-body`
+   with `p-3`, but the grid rules that size the strip also zero the column padding and
+   the compact tile min-height, which left the icon and the label touching. This gives
+   every tile the same interior rhythm at any width. */
+.dashboard-wrapper .stats-card .card-body {
+    padding: 1rem .85rem !important;
+    gap: .35rem;
+}
+
+.dashboard-wrapper .stats-card .card-title {
+    margin-bottom: 0 !important;
+}
+
+.dashboard-wrapper .stats-card .card-body > .mb-2,
+.dashboard-wrapper .stats-card .card-body > .mb-1 {
+    margin-bottom: .35rem !important;
+}
+
+/* Badges/pills across every list: Bootstrap's default 0.35em is too tight next to
+   12px text, so the label touched the rounded edge (reminder-logs, expenses,
+   reviews, job lists). One shared, roomier padding. */
+.dashboard-wrapper .badge,
+.dashboard-wrapper .badge.rounded-pill,
+.dashboard-wrapper .badge.text-bg-secondary,
+.dashboard-wrapper .badge.text-bg-success,
+.dashboard-wrapper .badge.text-bg-warning {
+    display: inline-flex;
+    align-items: center;
+    gap: .3em;
+    padding: .42em .78em !important;
+    line-height: 1.15;
+    letter-spacing: .01em;
+}
+
+.dashboard-wrapper .badge.rounded-pill {
+    padding-left: .85em !important;
+    padding-right: .85em !important;
+}
+
+/* ==========================================================================
+   DARK MODE + LAYOUT FIX PASS (second sweep)
+   --------------------------------------------------------------------------
+   Everything below targets surfaces that were still hard-coded light after the
+   first dark-mode pass: the Repair Flow board, Select2 (rendered outside the
+   widget), TinyMCE, the device evaluation grid, the attachments dropzone, the
+   job-history timeline, payment/duplicate-job modals and the report builder.
+   Values always come from the --wcrb-* tokens, so a custom palette follows too.
+   ========================================================================== */
+
+/* ---------- Select2 (customer / technician / device pickers) ----------
+   Select2 is injected at <body> level, so a `.dashboard-wrapper` scoped rule never
+   matched it. These are unscoped on purpose and only apply while the dashboard page
+   is open, because style.css is only loaded there. */
+.select2-container--default .select2-selection--single,
+.select2-container--default .select2-selection--multiple {
+    background-color: var(--wcrb-surface);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 8px;
+    color: var(--wcrb-ink);
+    min-height: 38px;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: var(--wcrb-ink);
+    line-height: 1.5;
+    padding-left: .1rem;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__placeholder {
+    color: var(--wcrb-ink-muted);
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow b {
+    border-color: var(--wcrb-ink-muted) transparent transparent transparent;
+}
+
+.select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+    border-color: transparent transparent var(--wcrb-ink-muted) transparent;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__rendered {
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice {
+    background-color: var(--wcrb-surface-2);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 6px;
+    color: var(--wcrb-ink);
+    padding: .1rem .45rem .1rem .2rem;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    color: var(--wcrb-ink-muted);
+    border-right-color: var(--wcrb-border);
+    margin-right: .35rem;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover,
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove:focus {
+    background: transparent;
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default.select2-container--focus .select2-selection--multiple,
+.select2-container--default.select2-container--open .select2-selection--single,
+.select2-container--default.select2-container--open .select2-selection--multiple {
+    border-color: var(--wcrb-brand);
+    box-shadow: 0 0 0 .2rem var(--wcrb-brand-soft);
+}
+
+.select2-dropdown {
+    background-color: var(--wcrb-surface);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 8px;
+    color: var(--wcrb-ink);
+    box-shadow: var(--wcrb-shadow-lg);
+    overflow: hidden;
+}
+
+.select2-container--default .select2-search--dropdown .select2-search__field {
+    background-color: var(--wcrb-surface-2);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 6px;
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default .select2-results__option {
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default .select2-results__option[aria-selected="true"] {
+    background-color: var(--wcrb-surface-2);
+}
+
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+    background-color: var(--wcrb-brand);
+    color: var(--wcrb-on-brand, #fff);
+}
+
+.select2-container--default .select2-results__group,
+.select2-results__message {
+    color: var(--wcrb-ink-muted);
+}
+
+/* Select2's dropdown search box ships a white input (`.select2-search__field`), and
+   the plugin stylesheet loads after ours, so it needs an explicit background/colour
+   rather than relying on inheritance. */
+.select2-container--default .select2-search--dropdown .select2-search__field,
+.select2-container .select2-search--inline .select2-search__field,
+.select2-dropdown .select2-search__field {
+    background-color: var(--wcrb-surface-2) !important;
+    border: 1px solid var(--wcrb-border-strong) !important;
+    border-radius: 6px;
+    color: var(--wcrb-ink) !important;
+    outline: none;
+}
+
+.select2-container--default .select2-search--dropdown .select2-search__field:focus {
+    border-color: var(--wcrb-brand) !important;
+    box-shadow: 0 0 0 .15rem var(--wcrb-brand-soft);
+}
+
+.select2-container--default.select2-container--open .select2-dropdown {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+}
+
+/* The dropdown can open upward (above the filter bar); the search row sits on the
+   surface, so give it the same separator. */
+.select2-container--default .select2-search--dropdown {
+    padding: 6px;
+    background: var(--wcrb-surface);
+}
+
+/* Dark mode polish for the multi-select chips and date fields. */
+[data-bs-theme="dark"] .select2-container--default .select2-selection--multiple .select2-selection__choice {
+    background-color: var(--wcrb-surface-3);
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+/* Native date inputs (and some pickers) size to their own content and were clipped
+   inside narrow grid cells. Let them shrink and keep a sane minimum. */
+.dashboard-wrapper input[type="date"],
+.dashboard-wrapper input[type="datetime-local"],
+.dashboard-wrapper input[type="time"],
+.dashboard-wrapper .wcrb-flow-filter input {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+}
+
+html[dir="rtl"] .dashboard-wrapper input[type="date"],
+html[dir="rtl"] .dashboard-wrapper input[type="datetime-local"],
+html[dir="rtl"] .dashboard-wrapper input[type="time"] {
+    direction: rtl;
+    text-align: right;
+}
+
+/* Select2 in RTL: the arrow and the chips follow the text direction. */
+html[dir="rtl"] .select2-container--default .select2-selection--single .select2-selection__arrow {
+    left: 10px;
+    right: auto;
+}
+
+html[dir="rtl"] .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    border-right: 0;
+    border-left: 1px solid var(--wcrb-border);
+    margin-right: 0;
+    margin-left: .35rem;
+}
+
+/* ---------- Repair Flow board ---------- */
+.wcrb-repair-flow .wcrb-flow-column {
+    background: var(--wcrb-surface-2);
+    border-color: var(--wcrb-border);
+}
+
+.wcrb-repair-flow .wcrb-flow-column-head {
+    border-bottom-color: var(--wcrb-border);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-column-title {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-card {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border);
+    box-shadow: var(--wcrb-shadow-sm);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-card:hover {
+    border-color: var(--wcrb-border-strong);
+    box-shadow: var(--wcrb-shadow-md);
+}
+
+.wcrb-repair-flow .wcrb-flow-order {
+    color: var(--wcrb-brand);
+}
+
+.wcrb-repair-flow .wcrb-flow-order-label,
+.wcrb-repair-flow .wcrb-flow-card-case,
+.wcrb-repair-flow .wcrb-flow-empty {
+    color: var(--wcrb-ink-muted);
+}
+
+.wcrb-repair-flow .wcrb-flow-card-customer,
+.wcrb-repair-flow .wcrb-flow-card-device,
+.wcrb-repair-flow .wcrb-flow-card-meta {
+    color: var(--wcrb-ink-soft);
+}
+
+.wcrb-repair-flow .wcrb-flow-lane {
+    border-color: var(--wcrb-border);
+    background: var(--wcrb-surface);
+}
+
+.wcrb-repair-flow .wcrb-flow-lane-toggle {
+    background: var(--wcrb-surface-2);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-card-id {
+    color: inherit;
+}
+
+.wcrb-repair-flow .wcrb-flow-column.wcrb-flow-dragover,
+.wcrb-repair-flow .wcrb-flow-lane.wcrb-flow-dragover {
+    outline-color: var(--wcrb-brand);
+    background: var(--wcrb-brand-soft);
+}
+
+.wcrb-repair-flow .wcrb-flow-locked-card {
+    background: var(--wcrb-surface);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-locked-overlay {
+    background: color-mix(in srgb, var(--wcrb-page-bg) 55%, transparent);
+}
+
+.wcrb-repair-flow .wcrb-skeleton-line {
+    background: var(--wcrb-surface-3);
+}
+
+/* ---------- TinyMCE (job Details tab) ----------
+   TinyMCE builds its own document and chrome, which never inherited the dashboard
+   palette: white editor body, white toolbar, blue-ish border. */
+.dashboard-wrapper .mce-tinymce {
+    border: 1px solid var(--wcrb-border-strong) !important;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.dashboard-wrapper .mce-tinymce .mce-toolbar-grp,
+.dashboard-wrapper .mce-tinymce .mce-edit-area,
+.dashboard-wrapper .mce-tinymce .mce-stack-layout-item,
+.dashboard-wrapper .mce-panel {
+    background: var(--wcrb-surface) !important;
+    border-color: var(--wcrb-border) !important;
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .mce-tinymce .mce-btn button {
+    background: transparent !important;
+    color: var(--wcrb-ink-soft) !important;
+}
+
+.dashboard-wrapper .mce-tinymce .mce-btn:hover button,
+.dashboard-wrapper .mce-tinymce .mce-btn.mce-active button,
+.dashboard-wrapper .mce-tinymce .mce-btn:focus button {
+    background: var(--wcrb-surface-2) !important;
+    color: var(--wcrb-ink) !important;
+}
+
+.dashboard-wrapper .mce-tinymce .mce-btn.mce-active {
+    border-color: var(--wcrb-border-strong) !important;
+}
+
+.dashboard-wrapper .mce-tinymce iframe {
+    background: var(--wcrb-surface) !important;
+}
+
+/* Quicktags (Code view) share the same chrome. */
+.dashboard-wrapper .quicktags-toolbar {
+    background: var(--wcrb-surface-2) !important;
+    border-bottom: 1px solid var(--wcrb-border) !important;
+}
+
+.dashboard-wrapper .quicktags-toolbar input.ed_button {
+    background: var(--wcrb-surface) !important;
+    border: 1px solid var(--wcrb-border-strong) !important;
+    border-radius: 5px;
+    color: var(--wcrb-ink) !important;
+}
+
+/* ---------- Technician picker (multi-select) ----------
+   The selected chips were left with Select2's white default; also the plain
+   `.form-control-plaintext` read-only holder. */
+.dashboard-wrapper .wcrb-technician-select + .select2-container .select2-selection--multiple,
+.dashboard-wrapper .wcrb-technician-holder .select2-selection--multiple {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+}
+
+.dashboard-wrapper .form-control-plaintext {
+    color: var(--wcrb-ink);
+}
+
+/* ---------- Device evaluation (Pre/Post) ---------- */
+.wcrb-devices-table .evaluation-row > td,
+.device-evaluation-wrapper,
+.eval-section {
+    background-color: var(--wcrb-surface-2) !important;
+    border-color: var(--wcrb-border) !important;
+    color: var(--wcrb-ink);
+}
+
+.eval-section {
+    background: var(--wcrb-surface) !important;
+    box-shadow: var(--wcrb-shadow-sm);
+}
+
+.eval-section h4,
+.eval-item label {
+    color: var(--wcrb-ink) !important;
+}
+
+.eval-item select,
+.eval-status-select {
+    background-color: var(--wcrb-surface);
+    border: 1px solid var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+/* ---------- Attachments dropzone ---------- */
+.wcrb-job-editor .wcrb-dropzone {
+    background: var(--wcrb-surface-2);
+    border-color: var(--wcrb-border-strong);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink-muted);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area:hover,
+.wcrb-job-editor .wcrb-dropzone-area:focus {
+    background: var(--wcrb-surface-3);
+    border-color: var(--wcrb-brand);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area.is-dragover {
+    background: var(--wcrb-brand-soft);
+    border-color: var(--wcrb-brand);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area i {
+    color: var(--wcrb-brand);
+}
+
+.wcrb-job-editor .wcrb-dropzone--locked,
+.wcrb-job-editor .wcrb-dropzone--locked .wcrb-dropzone-area {
+    background: var(--wcrb-surface-2);
+    border-color: var(--wcrb-border);
+    color: var(--wcrb-ink-muted);
+}
+
+/* ---------- Job history timeline ---------- */
+.wcrb-job-editor .wcrb-history-items > li.note {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note .note_content p {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note .meta {
+    color: var(--wcrb-ink-muted);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note .typelabel {
+    background: var(--wcrb-brand-soft);
+    color: var(--wcrb-brand);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note:before {
+    background: var(--wcrb-brand);
+    box-shadow: 0 0 0 3px var(--wcrb-brand-soft);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note_private:before {
+    background: var(--wcrb-brand-accent);
+    box-shadow: 0 0 0 3px var(--wcrb-brand-soft);
+}
+
+/* ---------- Modals: payment + duplicate job ---------- *
+ * Bootstrap already themes `.modal-content`, but these two dialogs are built with
+ * nested containers that kept hard-coded light fills (payment boxes, the duplicate
+ * job list). */
+.dashboard-wrapper .wcrb_the_payment_note,
+.dashboard-wrapper .wcrb_the_payment_date,
+.dashboard-wrapper .wcrb_the_payment_payment,
+.dashboard-wrapper .jobAttachments,
+.dashboard-wrapper .grey-bg {
+    background-color: var(--wcrb-surface-2) !important;
+    border: 1px solid var(--wcrb-border) !important;
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper #wcrbduplicatejobfront table,
+.dashboard-wrapper #wcrbduplicatejobfront .accelerator,
+.dashboard-wrapper .wcrb-duplicate-job ul {
+    background: transparent;
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .modal .form-check-label {
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .modal .list-group-item,
+.dashboard-wrapper .modal .table td,
+.dashboard-wrapper .modal .table th {
+    background-color: transparent;
+    color: var(--wcrb-ink);
+    border-color: var(--wcrb-border);
+}
+
+/* Brand utilities the plugin markup uses (payment summaries, badges). They were
+   hard-coded hex with !important, so they ignored both the palette and dark mode. */
+.dashboard-wrapper .orange-bg,
+.dashboard-wrapper .blue-bg,
+.orange-bg,
+.blue-bg {
+    color: #fff !important;
+}
+
+.dashboard-wrapper .orange-bg,
+.orange-bg {
+    background-color: var(--wcrb-brand-accent) !important;
+}
+
+.dashboard-wrapper .blue-bg,
+.blue-bg {
+    background-color: var(--wcrb-brand) !important;
+}
+
+/* ---------- Report builder form ---------- */
+.wcrb-legacy-form .invoice-box,
+.wcrb-legacy-form form {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-legacy-form h2,
+.wcrb-legacy-form .select-head,
+.wcrb-legacy-form legend,
+.wcrb-legacy-form .cell > label,
+.wcrb-legacy-form fieldset label {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-legacy-form input[type="date"],
+.wcrb-legacy-form input[type="text"],
+.wcrb-legacy-form input[type="number"],
+.wcrb-legacy-form select,
+.wcrb-legacy-form textarea {
+    background: var(--wcrb-surface) !important;
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-legacy-form fieldset,
+.wcrb-legacy-form .fieldset {
+    border-color: var(--wcrb-border);
+}
+
+/* ---------- Generated report sheet ---------- */
+.wcrb-report-view .invoice-box,
+.wcrb-report-view .report-container,
+[data-bs-theme="dark"] .wcrb-report-view .invoice-box,
+[data-bs-theme="dark"] .wcrb-report-view .report-container {
+    background: var(--wcrb-surface);
+    color: var(--wcrb-ink);
+    border-color: var(--wcrb-border);
+}
+
+.wcrb-report-view .wc-rb-report-title h2,
+.wcrb-report-view .wc-rb-report-title h1,
+.wcrb-report-view .report-container .company_info .address-side h2,
+.wcrb-report-view .report-container .company_info .address-side p {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-report-view .invoice-box table tr.heading td,
+.wcrb-report-view .invoice-box table tr.heading th,
+.wcrb-report-view .wc_table th {
+    background: var(--wcrb-surface-2) !important;
+    color: var(--wcrb-ink) !important;
+    border-color: var(--wcrb-border) !important;
+}
+
+.wcrb-report-view .wc_table td,
+.wcrb-report-view .invoice-box table tr.item-row td,
+.wcrb-report-view .invoice-box table td {
+    color: var(--wcrb-ink);
+    border-color: var(--wcrb-border) !important;
+}
+
+.wcrb-report-view .invoice_totals table {
+    border-color: var(--wcrb-border);
+}
+
+.wcrb-report-view .grey-bg {
+    background-color: var(--wcrb-surface-2) !important;
+}
+
+.wcrb-report-view .button,
+.wcrb-report-view .button.button-primary {
+    background: var(--wcrb-brand);
+    color: var(--wcrb-on-brand, #fff);
+}
+
+/* Generated report sheets: every heading inherits the admin sheet's #333, which is
+   invisible on the dark sheet. Force the ink token on the whole container; table
+   cells and totals were already handled above. */
+.wcrb-report-view,
+.wcrb-report-view .invoice-box,
+.wcrb-report-view .report-container {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-report-view h1,
+.wcrb-report-view h2,
+.wcrb-report-view h3,
+.wcrb-report-view h4,
+.wcrb-report-view h5,
+.wcrb-report-view h6,
+.wcrb-report-view strong,
+.wcrb-report-view b,
+.wcrb-report-view td,
+.wcrb-report-view th,
+.wcrb-report-view span,
+.wcrb-report-view p,
+.wcrb-report-view li {
+    color: var(--wcrb-ink);
+}
+
+/* Print buttons inside the sheet follow the brand. */
+.wcrb-report-view .button,
+.wcrb-report-view input.button,
+.wcrb-report-view button {
+    background: var(--wcrb-brand) !important;
+    border-color: var(--wcrb-brand) !important;
+    color: var(--wcrb-on-brand, #fff) !important;
+}
+
+/* report-view.css is enqueued after this sheet and hard-codes #333 for the sheet's
+   section titles, so this must match its specificity *and* come later. */
+.wcrb-report-view .wc-rb-report-title h2,
+.wcrb-report-view .wc-rb-report-title h1,
+.wcrb-report-view .invoice-box h2,
+.wcrb-report-view .invoice-box h3,
+.wcrb-report-view .invoice-box h4,
+.wcrb-report-view .report-container h2,
+.wcrb-report-view .report-container h3,
+.wcrb-report-view .report-container h4,
+[data-bs-theme="dark"] .wcrb-report-view .wc-rb-report-title h2,
+[data-bs-theme="dark"] .wcrb-report-view .wc-rb-report-title h1 {
+    color: var(--wcrb-ink) !important;
+}
+
+/* ---------- Reports menu: "Open" link ---------- */ */ *
+ * `.text-primary` resolves to the brand, which on the dark card was too close to the
+ * card colour. Use the accent with an underline affordance instead. */
+.wcrb-report-card .wcrb-report-card-link {
+    color: var(--wcrb-brand);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+}
+
+.wcrb-report-card:hover .wcrb-report-card-link {
+    border-bottom-color: currentColor;
+}
+
+[data-bs-theme="dark"] .wcrb-report-card .wcrb-report-card-link {
+    color: var(--wcrb-brand-accent);
+}
+
+/* ---------- Recent activity: original casing, readable text ---------- */
+.dashboard-wrapper .activity-content .activity-title {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 600;
+}
+
+.dashboard-wrapper .activity-content .activity-detail,
+.dashboard-wrapper .activity-content .activity-detail p {
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--wcrb-ink);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-wrapper .activity-content .text-muted,
+.dashboard-wrapper .activity-content small {
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--wcrb-ink-muted) !important;
+}
+
+/* ---------- Appointment stats: tiles fill the row ---------- *
+ * The appointments strip is four tiles in a `row g-3` with `col` children; they
+ * collapsed to the left because `col` sizes to content once the table widens the
+ * page. Sharing the row evenly keeps the strip full width. */
+.wcrb-screen-appointments .dashboard-wrapper .stats-tiles,
+.wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+    width: 100%;
+}
+
+.wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) > .col {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* Four tiles across on wide screens: an explicit track instead of auto-fill, which
+   left phantom empty columns and pushed the tiles to the left edge. */
+.wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+}
+
+@media (max-width: 991.98px) {
+    .wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- Right-to-left support ---------- *
+ * The layout is mostly flex/utility based, so Bootstrap's RTL build is not required;
+ * what needs flipping is the handful of explicit sides below. `html[dir="rtl"]` is set
+ * server-side from is_rtl(), and JS may switch it at runtime. */
+html[dir="rtl"] body {
+    direction: rtl;
+    text-align: right;
+}
+
+html[dir="rtl"] .sidebar {
+    left: auto;
+    right: 0;
+}
+
+html[dir="rtl"] .main-content {
+    margin-left: 0;
+    margin-right: var(--sidebar-width);
+}
+
+html[dir="rtl"] .sidebar.wcrb-rail ~ .main-content {
+    margin-right: var(--sidebar-rail-width);
+}
+
+@media (max-width: 991.98px) {
+    html[dir="rtl"] .sidebar {
+        transform: translateX(100%);
+    }
+
+    html[dir="rtl"] .sidebar.is-open,
+    html[dir="rtl"] .sidebar.show {
+        transform: translateX(0);
+    }
+
+    html[dir="rtl"] .main-content {
+        margin-right: 0;
+    }
+}
+
+html[dir="rtl"] .sidebar-nav .nav-link.active,
+html[dir="rtl"] .dashboard-wrapper .sidebar-nav .nav-link.active {
+    border-left: 0;
+    border-right: 3px solid var(--wcrb-brand-accent);
+}
+
+html[dir="rtl"] .dashboard-wrapper .wcrb-page-title,
+html[dir="rtl"] .dashboard-wrapper .card-title,
+html[dir="rtl"] .dashboard-wrapper .activity-content,
+html[dir="rtl"] .dashboard-wrapper .table th,
+html[dir="rtl"] .dashboard-wrapper .table td {
+    text-align: right;
+}
+
+html[dir="rtl"] .dashboard-wrapper .table th.text-end,
+html[dir="rtl"] .dashboard-wrapper .table td.text-end {
+    text-align: left !important;
+}
+
+/* Logical-side utilities used across the templates. */
+html[dir="rtl"] .dashboard-wrapper .me-1,
+html[dir="rtl"] .dashboard-wrapper .me-2,
+html[dir="rtl"] .dashboard-wrapper .me-3 {
+    margin-right: 0 !important;
+}
+
+html[dir="rtl"] .dashboard-wrapper .me-1 { margin-left: .25rem !important; }
+html[dir="rtl"] .dashboard-wrapper .me-2 { margin-left: .5rem !important; }
+html[dir="rtl"] .dashboard-wrapper .me-3 { margin-left: 1rem !important; }
+
+html[dir="rtl"] .dashboard-wrapper .ms-1 { margin-right: .25rem !important; margin-left: 0 !important; }
+html[dir="rtl"] .dashboard-wrapper .ms-2 { margin-right: .5rem !important; margin-left: 0 !important; }
+
+html[dir="rtl"] .dashboard-wrapper .ps-4 { padding-left: 1rem !important; padding-right: 1.5rem !important; }
+html[dir="rtl"] .dashboard-wrapper .pe-4 { padding-right: 1rem !important; padding-left: 1.5rem !important; }
+
+html[dir="rtl"] .dashboard-wrapper .dropdown-menu-end {
+    right: auto;
+    left: 0;
+}
+
+html[dir="rtl"] .wcrb-job-editor .wcrb-history-items > li.note {
+    padding-left: .85rem;
+    padding-right: 2.3rem;
+}
+
+html[dir="rtl"] .wcrb-job-editor .wcrb-history-items > li.note:before {
+    left: auto;
+    right: .9rem;
+}
+
+html[dir="rtl"] .wcrb-repair-flow .wcrb-flow-board,
+html[dir="rtl"] .dashboard-wrapper .wcrb-job-tabs {
+    direction: rtl;
+}
+
+/* Arabic/Persian/Hebrew read best with a slightly larger line-height. */
+html[dir="rtl"] body {
+    line-height: 1.65;
+}
+
+/* ==========================================================================
+   Input groups: the addon must stay inline with its field
+   --------------------------------------------------------------------------
+   Bootstrap's `.input-group` is `display: flex; flex-wrap: wrap`, and the dashboard
+   gives `.form-control` a 150px min-width (set for the Repair Flow filter selects).
+   Inside a narrow filter column the field therefore could not shrink next to its
+   addon and wrapped underneath it — the search icon ended up on a line of its own.
+   A group is a single control row, so it must never wrap, and the field inside it
+   must be allowed to shrink.
+   ========================================================================== */
+.dashboard-wrapper .input-group {
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+.dashboard-wrapper .input-group > .form-control,
+.dashboard-wrapper .input-group > .form-select,
+.dashboard-wrapper .input-group > .form-control-sm,
+.dashboard-wrapper .input-group > .form-select-sm,
+.wcrb-repair-flow .wcrb-flow-filter .input-group .form-control {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.dashboard-wrapper .input-group > .input-group-text {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* The Repair Flow search column already has a sensible flex-basis; the generic
+   150px floor on its inner field is what forced the wrap. */
+.wcrb-repair-flow .wcrb-flow-filter-search .form-control {
+    min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- */@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- *//* ==========================================================================
+   Input groups: the addon must stay inline with its field
+   --------------------------------------------------------------------------
+   Bootstrap's `.input-group` is `display: flex; flex-wrap: wrap`, and the dashboard
+   gives `.form-control` a 150px min-width (set for the Repair Flow filter selects).
+   Inside a narrow filter column the field therefore could not shrink next to its
+   addon and wrapped underneath it — the search icon ended up on a line of its own.
+   A group is a single control row, so it must never wrap, and the field inside it
+   must be allowed to shrink.
+   ========================================================================== */
+.dashboard-wrapper .input-group {
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+.dashboard-wrapper .input-group > .form-control,
+.dashboard-wrapper .input-group > .form-select,
+.dashboard-wrapper .input-group > .form-control-sm,
+.dashboard-wrapper .input-group > .form-select-sm,
+.wcrb-repair-flow .wcrb-flow-filter .input-group .form-control {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.dashboard-wrapper .input-group > .input-group-text {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* The Repair Flow search column already has a sensible flex-basis; the generic
+   150px floor on its inner field is what forced the wrap. */
+.wcrb-repair-flow .wcrb-flow-filter-search .form-control {
+    min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- */@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- *//* ==========================================================================
+   DARK MODE + LAYOUT FIX PASS (second sweep)
+   --------------------------------------------------------------------------
+   Everything below targets surfaces that were still hard-coded light after the
+   first dark-mode pass: the Repair Flow board, Select2 (rendered outside the
+   widget), TinyMCE, the device evaluation grid, the attachments dropzone, the
+   job-history timeline, payment/duplicate-job modals and the report builder.
+   Values always come from the --wcrb-* tokens, so a custom palette follows too.
+   ========================================================================== */
+
+/* ---------- Select2 (customer / technician / device pickers) ----------
+   Select2 is injected at <body> level, so a `.dashboard-wrapper` scoped rule never
+   matched it. These are unscoped on purpose and only apply while the dashboard page
+   is open, because style.css is only loaded there. */
+.select2-container--default .select2-selection--single,
+.select2-container--default .select2-selection--multiple {
+    background-color: var(--wcrb-surface);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 8px;
+    color: var(--wcrb-ink);
+    min-height: 38px;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: var(--wcrb-ink);
+    line-height: 1.5;
+    padding-left: .1rem;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__placeholder {
+    color: var(--wcrb-ink-muted);
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow b {
+    border-color: var(--wcrb-ink-muted) transparent transparent transparent;
+}
+
+.select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+    border-color: transparent transparent var(--wcrb-ink-muted) transparent;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__rendered {
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice {
+    background-color: var(--wcrb-surface-2);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 6px;
+    color: var(--wcrb-ink);
+    padding: .1rem .45rem .1rem .2rem;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    color: var(--wcrb-ink-muted);
+    border-right-color: var(--wcrb-border);
+    margin-right: .35rem;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover,
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove:focus {
+    background: transparent;
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default.select2-container--focus .select2-selection--multiple,
+.select2-container--default.select2-container--open .select2-selection--single,
+.select2-container--default.select2-container--open .select2-selection--multiple {
+    border-color: var(--wcrb-brand);
+    box-shadow: 0 0 0 .2rem var(--wcrb-brand-soft);
+}
+
+.select2-dropdown {
+    background-color: var(--wcrb-surface);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 8px;
+    color: var(--wcrb-ink);
+    box-shadow: var(--wcrb-shadow-lg);
+    overflow: hidden;
+}
+
+.select2-container--default .select2-search--dropdown .select2-search__field {
+    background-color: var(--wcrb-surface-2);
+    border: 1px solid var(--wcrb-border-strong);
+    border-radius: 6px;
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default .select2-results__option {
+    color: var(--wcrb-ink);
+}
+
+.select2-container--default .select2-results__option[aria-selected="true"] {
+    background-color: var(--wcrb-surface-2);
+}
+
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+    background-color: var(--wcrb-brand);
+    color: var(--wcrb-on-brand, #fff);
+}
+
+.select2-container--default .select2-results__group,
+.select2-results__message {
+    color: var(--wcrb-ink-muted);
+}
+
+/* Select2's dropdown search box ships a white input (`.select2-search__field`), and
+   the plugin stylesheet loads after ours, so it needs an explicit background/colour
+   rather than relying on inheritance. */
+.select2-container--default .select2-search--dropdown .select2-search__field,
+.select2-container .select2-search--inline .select2-search__field,
+.select2-dropdown .select2-search__field {
+    background-color: var(--wcrb-surface-2) !important;
+    border: 1px solid var(--wcrb-border-strong) !important;
+    border-radius: 6px;
+    color: var(--wcrb-ink) !important;
+    outline: none;
+}
+
+.select2-container--default .select2-search--dropdown .select2-search__field:focus {
+    border-color: var(--wcrb-brand) !important;
+    box-shadow: 0 0 0 .15rem var(--wcrb-brand-soft);
+}
+
+.select2-container--default.select2-container--open .select2-dropdown {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+}
+
+/* The dropdown can open upward (above the filter bar); the search row sits on the
+   surface, so give it the same separator. */
+.select2-container--default .select2-search--dropdown {
+    padding: 6px;
+    background: var(--wcrb-surface);
+}
+
+/* Dark mode polish for the multi-select chips and date fields. */
+[data-bs-theme="dark"] .select2-container--default .select2-selection--multiple .select2-selection__choice {
+    background-color: var(--wcrb-surface-3);
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+/* Native date inputs (and some pickers) size to their own content and were clipped
+   inside narrow grid cells. Let them shrink and keep a sane minimum. */
+.dashboard-wrapper input[type="date"],
+.dashboard-wrapper input[type="datetime-local"],
+.dashboard-wrapper input[type="time"],
+.dashboard-wrapper .wcrb-flow-filter input {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+}
+
+html[dir="rtl"] .dashboard-wrapper input[type="date"],
+html[dir="rtl"] .dashboard-wrapper input[type="datetime-local"],
+html[dir="rtl"] .dashboard-wrapper input[type="time"] {
+    direction: rtl;
+    text-align: right;
+}
+
+/* Select2 in RTL: the arrow and the chips follow the text direction. */
+html[dir="rtl"] .select2-container--default .select2-selection--single .select2-selection__arrow {
+    left: 10px;
+    right: auto;
+}
+
+html[dir="rtl"] .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    border-right: 0;
+    border-left: 1px solid var(--wcrb-border);
+    margin-right: 0;
+    margin-left: .35rem;
+}
+
+/* ---------- Repair Flow board ---------- */
+.wcrb-repair-flow .wcrb-flow-column {
+    background: var(--wcrb-surface-2);
+    border-color: var(--wcrb-border);
+}
+
+.wcrb-repair-flow .wcrb-flow-column-head {
+    border-bottom-color: var(--wcrb-border);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-column-title {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-card {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border);
+    box-shadow: var(--wcrb-shadow-sm);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-card:hover {
+    border-color: var(--wcrb-border-strong);
+    box-shadow: var(--wcrb-shadow-md);
+}
+
+.wcrb-repair-flow .wcrb-flow-order {
+    color: var(--wcrb-brand);
+}
+
+.wcrb-repair-flow .wcrb-flow-order-label,
+.wcrb-repair-flow .wcrb-flow-card-case,
+.wcrb-repair-flow .wcrb-flow-empty {
+    color: var(--wcrb-ink-muted);
+}
+
+.wcrb-repair-flow .wcrb-flow-card-customer,
+.wcrb-repair-flow .wcrb-flow-card-device,
+.wcrb-repair-flow .wcrb-flow-card-meta {
+    color: var(--wcrb-ink-soft);
+}
+
+.wcrb-repair-flow .wcrb-flow-lane {
+    border-color: var(--wcrb-border);
+    background: var(--wcrb-surface);
+}
+
+.wcrb-repair-flow .wcrb-flow-lane-toggle {
+    background: var(--wcrb-surface-2);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-card-id {
+    color: inherit;
+}
+
+.wcrb-repair-flow .wcrb-flow-column.wcrb-flow-dragover,
+.wcrb-repair-flow .wcrb-flow-lane.wcrb-flow-dragover {
+    outline-color: var(--wcrb-brand);
+    background: var(--wcrb-brand-soft);
+}
+
+.wcrb-repair-flow .wcrb-flow-locked-card {
+    background: var(--wcrb-surface);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-repair-flow .wcrb-flow-locked-overlay {
+    background: color-mix(in srgb, var(--wcrb-page-bg) 55%, transparent);
+}
+
+.wcrb-repair-flow .wcrb-skeleton-line {
+    background: var(--wcrb-surface-3);
+}
+
+/* ---------- TinyMCE (job Details tab) ----------
+   TinyMCE builds its own document and chrome, which never inherited the dashboard
+   palette: white editor body, white toolbar, blue-ish border. */
+.dashboard-wrapper .mce-tinymce {
+    border: 1px solid var(--wcrb-border-strong) !important;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.dashboard-wrapper .mce-tinymce .mce-toolbar-grp,
+.dashboard-wrapper .mce-tinymce .mce-edit-area,
+.dashboard-wrapper .mce-tinymce .mce-stack-layout-item,
+.dashboard-wrapper .mce-panel {
+    background: var(--wcrb-surface) !important;
+    border-color: var(--wcrb-border) !important;
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .mce-tinymce .mce-btn button {
+    background: transparent !important;
+    color: var(--wcrb-ink-soft) !important;
+}
+
+.dashboard-wrapper .mce-tinymce .mce-btn:hover button,
+.dashboard-wrapper .mce-tinymce .mce-btn.mce-active button,
+.dashboard-wrapper .mce-tinymce .mce-btn:focus button {
+    background: var(--wcrb-surface-2) !important;
+    color: var(--wcrb-ink) !important;
+}
+
+.dashboard-wrapper .mce-tinymce .mce-btn.mce-active {
+    border-color: var(--wcrb-border-strong) !important;
+}
+
+.dashboard-wrapper .mce-tinymce iframe {
+    background: var(--wcrb-surface) !important;
+}
+
+/* Quicktags (Code view) share the same chrome. */
+.dashboard-wrapper .quicktags-toolbar {
+    background: var(--wcrb-surface-2) !important;
+    border-bottom: 1px solid var(--wcrb-border) !important;
+}
+
+.dashboard-wrapper .quicktags-toolbar input.ed_button {
+    background: var(--wcrb-surface) !important;
+    border: 1px solid var(--wcrb-border-strong) !important;
+    border-radius: 5px;
+    color: var(--wcrb-ink) !important;
+}
+
+/* ---------- Technician picker (multi-select) ----------
+   The selected chips were left with Select2's white default; also the plain
+   `.form-control-plaintext` read-only holder. */
+.dashboard-wrapper .wcrb-technician-select + .select2-container .select2-selection--multiple,
+.dashboard-wrapper .wcrb-technician-holder .select2-selection--multiple {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+}
+
+.dashboard-wrapper .form-control-plaintext {
+    color: var(--wcrb-ink);
+}
+
+/* ---------- Device evaluation (Pre/Post) ---------- */
+.wcrb-devices-table .evaluation-row > td,
+.device-evaluation-wrapper,
+.eval-section {
+    background-color: var(--wcrb-surface-2) !important;
+    border-color: var(--wcrb-border) !important;
+    color: var(--wcrb-ink);
+}
+
+.eval-section {
+    background: var(--wcrb-surface) !important;
+    box-shadow: var(--wcrb-shadow-sm);
+}
+
+.eval-section h4,
+.eval-item label {
+    color: var(--wcrb-ink) !important;
+}
+
+.eval-item select,
+.eval-status-select {
+    background-color: var(--wcrb-surface);
+    border: 1px solid var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+/* ---------- Attachments dropzone ---------- */
+.wcrb-job-editor .wcrb-dropzone {
+    background: var(--wcrb-surface-2);
+    border-color: var(--wcrb-border-strong);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink-muted);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area:hover,
+.wcrb-job-editor .wcrb-dropzone-area:focus {
+    background: var(--wcrb-surface-3);
+    border-color: var(--wcrb-brand);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area.is-dragover {
+    background: var(--wcrb-brand-soft);
+    border-color: var(--wcrb-brand);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-job-editor .wcrb-dropzone-area i {
+    color: var(--wcrb-brand);
+}
+
+.wcrb-job-editor .wcrb-dropzone--locked,
+.wcrb-job-editor .wcrb-dropzone--locked .wcrb-dropzone-area {
+    background: var(--wcrb-surface-2);
+    border-color: var(--wcrb-border);
+    color: var(--wcrb-ink-muted);
+}
+
+/* ---------- Job history timeline ---------- */
+.wcrb-job-editor .wcrb-history-items > li.note {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note .note_content p {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note .meta {
+    color: var(--wcrb-ink-muted);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note .typelabel {
+    background: var(--wcrb-brand-soft);
+    color: var(--wcrb-brand);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note:before {
+    background: var(--wcrb-brand);
+    box-shadow: 0 0 0 3px var(--wcrb-brand-soft);
+}
+
+.wcrb-job-editor .wcrb-history-items > li.note_private:before {
+    background: var(--wcrb-brand-accent);
+    box-shadow: 0 0 0 3px var(--wcrb-brand-soft);
+}
+
+/* ---------- Modals: payment + duplicate job ---------- *
+ * Bootstrap already themes `.modal-content`, but these two dialogs are built with
+ * nested containers that kept hard-coded light fills (payment boxes, the duplicate
+ * job list). */
+.dashboard-wrapper .wcrb_the_payment_note,
+.dashboard-wrapper .wcrb_the_payment_date,
+.dashboard-wrapper .wcrb_the_payment_payment,
+.dashboard-wrapper .jobAttachments,
+.dashboard-wrapper .grey-bg {
+    background-color: var(--wcrb-surface-2) !important;
+    border: 1px solid var(--wcrb-border) !important;
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper #wcrbduplicatejobfront table,
+.dashboard-wrapper #wcrbduplicatejobfront .accelerator,
+.dashboard-wrapper .wcrb-duplicate-job ul {
+    background: transparent;
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .modal .form-check-label {
+    color: var(--wcrb-ink);
+}
+
+.dashboard-wrapper .modal .list-group-item,
+.dashboard-wrapper .modal .table td,
+.dashboard-wrapper .modal .table th {
+    background-color: transparent;
+    color: var(--wcrb-ink);
+    border-color: var(--wcrb-border);
+}
+
+/* Brand utilities the plugin markup uses (payment summaries, badges). They were
+   hard-coded hex with !important, so they ignored both the palette and dark mode. */
+.dashboard-wrapper .orange-bg,
+.dashboard-wrapper .blue-bg,
+.orange-bg,
+.blue-bg {
+    color: #fff !important;
+}
+
+.dashboard-wrapper .orange-bg,
+.orange-bg {
+    background-color: var(--wcrb-brand-accent) !important;
+}
+
+.dashboard-wrapper .blue-bg,
+.blue-bg {
+    background-color: var(--wcrb-brand) !important;
+}
+
+/* ---------- Report builder form ---------- */
+.wcrb-legacy-form .invoice-box,
+.wcrb-legacy-form form {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-legacy-form h2,
+.wcrb-legacy-form .select-head,
+.wcrb-legacy-form legend,
+.wcrb-legacy-form .cell > label,
+.wcrb-legacy-form fieldset label {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-legacy-form input[type="date"],
+.wcrb-legacy-form input[type="text"],
+.wcrb-legacy-form input[type="number"],
+.wcrb-legacy-form select,
+.wcrb-legacy-form textarea {
+    background: var(--wcrb-surface) !important;
+    border-color: var(--wcrb-border-strong);
+    color: var(--wcrb-ink);
+}
+
+.wcrb-legacy-form fieldset,
+.wcrb-legacy-form .fieldset {
+    border-color: var(--wcrb-border);
+}
+
+/* ---------- Generated report sheet ---------- */
+.wcrb-report-view .invoice-box,
+.wcrb-report-view .report-container,
+[data-bs-theme="dark"] .wcrb-report-view .invoice-box,
+[data-bs-theme="dark"] .wcrb-report-view .report-container {
+    background: var(--wcrb-surface);
+    color: var(--wcrb-ink);
+    border-color: var(--wcrb-border);
+}
+
+.wcrb-report-view .wc-rb-report-title h2,
+.wcrb-report-view .wc-rb-report-title h1,
+.wcrb-report-view .report-container .company_info .address-side h2,
+.wcrb-report-view .report-container .company_info .address-side p {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-report-view .invoice-box table tr.heading td,
+.wcrb-report-view .invoice-box table tr.heading th,
+.wcrb-report-view .wc_table th {
+    background: var(--wcrb-surface-2) !important;
+    color: var(--wcrb-ink) !important;
+    border-color: var(--wcrb-border) !important;
+}
+
+.wcrb-report-view .wc_table td,
+.wcrb-report-view .invoice-box table tr.item-row td,
+.wcrb-report-view .invoice-box table td {
+    color: var(--wcrb-ink);
+    border-color: var(--wcrb-border) !important;
+}
+
+.wcrb-report-view .invoice_totals table {
+    border-color: var(--wcrb-border);
+}
+
+.wcrb-report-view .grey-bg {
+    background-color: var(--wcrb-surface-2) !important;
+}
+
+.wcrb-report-view .button,
+.wcrb-report-view .button.button-primary {
+    background: var(--wcrb-brand);
+    color: var(--wcrb-on-brand, #fff);
+}
+
+/* Generated report sheets: every heading inherits the admin sheet's #333, which is
+   invisible on the dark sheet. Force the ink token on the whole container; table
+   cells and totals were already handled above. */
+.wcrb-report-view,
+.wcrb-report-view .invoice-box,
+.wcrb-report-view .report-container {
+    color: var(--wcrb-ink);
+}
+
+.wcrb-report-view h1,
+.wcrb-report-view h2,
+.wcrb-report-view h3,
+.wcrb-report-view h4,
+.wcrb-report-view h5,
+.wcrb-report-view h6,
+.wcrb-report-view strong,
+.wcrb-report-view b,
+.wcrb-report-view td,
+.wcrb-report-view th,
+.wcrb-report-view span,
+.wcrb-report-view p,
+.wcrb-report-view li {
+    color: var(--wcrb-ink);
+}
+
+/* Print buttons inside the sheet follow the brand. */
+.wcrb-report-view .button,
+.wcrb-report-view input.button,
+.wcrb-report-view button {
+    background: var(--wcrb-brand) !important;
+    border-color: var(--wcrb-brand) !important;
+    color: var(--wcrb-on-brand, #fff) !important;
+}
+
+/* report-view.css is enqueued after this sheet and hard-codes #333 for the sheet's
+   section titles, so this must match its specificity *and* come later. */
+.wcrb-report-view .wc-rb-report-title h2,
+.wcrb-report-view .wc-rb-report-title h1,
+.wcrb-report-view .invoice-box h2,
+.wcrb-report-view .invoice-box h3,
+.wcrb-report-view .invoice-box h4,
+.wcrb-report-view .report-container h2,
+.wcrb-report-view .report-container h3,
+.wcrb-report-view .report-container h4,
+[data-bs-theme="dark"] .wcrb-report-view .wc-rb-report-title h2,
+[data-bs-theme="dark"] .wcrb-report-view .wc-rb-report-title h1 {
+    color: var(--wcrb-ink) !important;
+}
+
+/* ---------- Reports menu: "Open" link ---------- */ */ *
+ * `.text-primary` resolves to the brand, which on the dark card was too close to the
+ * card colour. Use the accent with an underline affordance instead. */
+.wcrb-report-card .wcrb-report-card-link {
+    color: var(--wcrb-brand);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+}
+
+.wcrb-report-card:hover .wcrb-report-card-link {
+    border-bottom-color: currentColor;
+}
+
+[data-bs-theme="dark"] .wcrb-report-card .wcrb-report-card-link {
+    color: var(--wcrb-brand-accent);
+}
+
+/* ---------- Recent activity: original casing, readable text ---------- */
+.dashboard-wrapper .activity-content .activity-title {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 600;
+}
+
+.dashboard-wrapper .activity-content .activity-detail,
+.dashboard-wrapper .activity-content .activity-detail p {
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--wcrb-ink);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-wrapper .activity-content .text-muted,
+.dashboard-wrapper .activity-content small {
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--wcrb-ink-muted) !important;
+}
+
+/* ---------- Appointment stats: tiles fill the row ---------- *
+ * The appointments strip is four tiles in a `row g-3` with `col` children; they
+ * collapsed to the left because `col` sizes to content once the table widens the
+ * page. Sharing the row evenly keeps the strip full width. */
+.wcrb-screen-appointments .dashboard-wrapper .stats-tiles,
+.wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+    width: 100%;
+}
+
+.wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) > .col {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* Four tiles across on wide screens: an explicit track instead of auto-fill, which
+   left phantom empty columns and pushed the tiles to the left edge. */
+.wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+}
+
+@media (max-width: 991.98px) {
+    .wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .wcrb-screen-appointments .dashboard-wrapper .dashboard-content > .row.g-3:has(> .col > .stats-card) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- Right-to-left support ---------- *
+ * The layout is mostly flex/utility based, so Bootstrap's RTL build is not required;
+ * what needs flipping is the handful of explicit sides below. `html[dir="rtl"]` is set
+ * server-side from is_rtl(), and JS may switch it at runtime. */
+html[dir="rtl"] body {
+    direction: rtl;
+    text-align: right;
+}
+
+html[dir="rtl"] .sidebar {
+    left: auto;
+    right: 0;
+}
+
+html[dir="rtl"] .main-content {
+    margin-left: 0;
+    margin-right: var(--sidebar-width);
+}
+
+html[dir="rtl"] .sidebar.wcrb-rail ~ .main-content {
+    margin-right: var(--sidebar-rail-width);
+}
+
+@media (max-width: 991.98px) {
+    html[dir="rtl"] .sidebar {
+        transform: translateX(100%);
+    }
+
+    html[dir="rtl"] .sidebar.is-open,
+    html[dir="rtl"] .sidebar.show {
+        transform: translateX(0);
+    }
+
+    html[dir="rtl"] .main-content {
+        margin-right: 0;
+    }
+}
+
+html[dir="rtl"] .sidebar-nav .nav-link.active,
+html[dir="rtl"] .dashboard-wrapper .sidebar-nav .nav-link.active {
+    border-left: 0;
+    border-right: 3px solid var(--wcrb-brand-accent);
+}
+
+html[dir="rtl"] .dashboard-wrapper .wcrb-page-title,
+html[dir="rtl"] .dashboard-wrapper .card-title,
+html[dir="rtl"] .dashboard-wrapper .activity-content,
+html[dir="rtl"] .dashboard-wrapper .table th,
+html[dir="rtl"] .dashboard-wrapper .table td {
+    text-align: right;
+}
+
+html[dir="rtl"] .dashboard-wrapper .table th.text-end,
+html[dir="rtl"] .dashboard-wrapper .table td.text-end {
+    text-align: left !important;
+}
+
+/* Logical-side utilities used across the templates. */
+html[dir="rtl"] .dashboard-wrapper .me-1,
+html[dir="rtl"] .dashboard-wrapper .me-2,
+html[dir="rtl"] .dashboard-wrapper .me-3 {
+    margin-right: 0 !important;
+}
+
+html[dir="rtl"] .dashboard-wrapper .me-1 { margin-left: .25rem !important; }
+html[dir="rtl"] .dashboard-wrapper .me-2 { margin-left: .5rem !important; }
+html[dir="rtl"] .dashboard-wrapper .me-3 { margin-left: 1rem !important; }
+
+html[dir="rtl"] .dashboard-wrapper .ms-1 { margin-right: .25rem !important; margin-left: 0 !important; }
+html[dir="rtl"] .dashboard-wrapper .ms-2 { margin-right: .5rem !important; margin-left: 0 !important; }
+
+html[dir="rtl"] .dashboard-wrapper .ps-4 { padding-left: 1rem !important; padding-right: 1.5rem !important; }
+html[dir="rtl"] .dashboard-wrapper .pe-4 { padding-right: 1rem !important; padding-left: 1.5rem !important; }
+
+html[dir="rtl"] .dashboard-wrapper .dropdown-menu-end {
+    right: auto;
+    left: 0;
+}
+
+html[dir="rtl"] .wcrb-job-editor .wcrb-history-items > li.note {
+    padding-left: .85rem;
+    padding-right: 2.3rem;
+}
+
+html[dir="rtl"] .wcrb-job-editor .wcrb-history-items > li.note:before {
+    left: auto;
+    right: .9rem;
+}
+
+html[dir="rtl"] .wcrb-repair-flow .wcrb-flow-board,
+html[dir="rtl"] .dashboard-wrapper .wcrb-job-tabs {
+    direction: rtl;
+}
+
+/* Arabic/Persian/Hebrew read best with a slightly larger line-height. */
+html[dir="rtl"] body {
+    line-height: 1.65;
+}
+
+/* ==========================================================================
+   Input groups: the addon must stay inline with its field
+   --------------------------------------------------------------------------
+   Bootstrap's `.input-group` is `display: flex; flex-wrap: wrap`, and the dashboard
+   gives `.form-control` a 150px min-width (set for the Repair Flow filter selects).
+   Inside a narrow filter column the field therefore could not shrink next to its
+   addon and wrapped underneath it — the search icon ended up on a line of its own.
+   A group is a single control row, so it must never wrap, and the field inside it
+   must be allowed to shrink.
+   ========================================================================== */
+.dashboard-wrapper .input-group {
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+.dashboard-wrapper .input-group > .form-control,
+.dashboard-wrapper .input-group > .form-select,
+.dashboard-wrapper .input-group > .form-control-sm,
+.dashboard-wrapper .input-group > .form-select-sm,
+.wcrb-repair-flow .wcrb-flow-filter .input-group .form-control {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.dashboard-wrapper .input-group > .input-group-text {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* The Repair Flow search column already has a sensible flex-basis; the generic
+   150px floor on its inner field is what forced the wrap. */
+.wcrb-repair-flow .wcrb-flow-filter-search .form-control {
+    min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- */@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- *//* ==========================================================================
+   Input groups: the addon must stay inline with its field
+   --------------------------------------------------------------------------
+   Bootstrap's `.input-group` is `display: flex; flex-wrap: wrap`, and the dashboard
+   gives `.form-control` a 150px min-width (set for the Repair Flow filter selects).
+   Inside a narrow filter column the field therefore could not shrink next to its
+   addon and wrapped underneath it — the search icon ended up on a line of its own.
+   A group is a single control row, so it must never wrap, and the field inside it
+   must be allowed to shrink.
+   ========================================================================== */
+.dashboard-wrapper .input-group {
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+.dashboard-wrapper .input-group > .form-control,
+.dashboard-wrapper .input-group > .form-select,
+.dashboard-wrapper .input-group > .form-control-sm,
+.dashboard-wrapper .input-group > .form-select-sm,
+.wcrb-repair-flow .wcrb-flow-filter .input-group .form-control {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.dashboard-wrapper .input-group > .input-group-text {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* The Repair Flow search column already has a sensible flex-basis; the generic
+   150px floor on its inner field is what forced the wrap. */
+.wcrb-repair-flow .wcrb-flow-filter-search .form-control {
+    min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- */@media (max-width: 991.98px) {
+    .wcrb-topbar .wcrb-fullscreen-btn {
+        display: none !important;
+    }
+}
+
+/* ---------- Responsive pass ---------- *//* ---------- Responsive pass ---------- */
+@media (max-width: 1199.98px) {
+    .wcrb-topbar-secondary {
+        /* Two creation buttons + the palette is too much for a portrait tablet. */
+        display: none;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .dashboard-wrapper .dashboard-content {
+        padding: 1rem .85rem !important;
+    }
+
+    .wcrb-topbar {
+        gap: .5rem;
+        flex-wrap: nowrap;
+    }
+
+    .wcrb-page-title {
+        font-size: var(--fs-base);
+    }
+
+    /* Phones: the title becomes secondary to the actions. Keep it (it is the page
+       heading for assistive tech) but let a long title truncate to a short width so
+       the New Job button and the account menu are never cut off. */
+    .wcrb-topbar-heading {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: 5.5rem;
+    }
+
+    .wcrb-topbar-actions {
+        flex: 0 0 auto;
+        overflow-x: visible;
+    }
+
+    /* Inline creation buttons are secondary on a phone: New Job stays reachable,
+       New Estimate is available from the menu instead of being cut off. */
+    .wcrb-topbar-secondary {
+        display: none !important;
+    }
+
+    .wcrb-user-toggle .user-name {
+        display: none;
+    }
+
+    .wcrb-user-toggle {
+        padding-right: .55rem;
+    }
+
+    .wcrb-chart-box {
+        height: 210px;
+    }
+
+    .appointment-map {
+        height: 130px;
+    }
+
+    .dashboard-wrapper .card-header {
+        padding: .85rem .95rem;
+    }
+
+    .dashboard-wrapper .latest-item,
+    .dashboard-wrapper .priority-job-item {
+        padding: .75rem .85rem !important;
+    }
+
+    /* The status strip on Jobs/Estimates used `col` auto-sizing, which squeezed a
+       six-status row into unreadable slivers; two per row reads far better. */
+    .dashboard-content > .row.g-3 > .col {
+        flex: 1 0 50%;
+        max-width: 50%;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .wcrb-theme-menu {
+        min-width: 12rem;
+    }
+
+    .dashboard-content > .row.g-3 > .col {
+        flex: 1 0 100%;
+        max-width: 100%;
+    }
+
+    .wcrb-scroll-sm,
+    .wcrb-scroll-md,
+    .wcrb-scroll-lg {
+        max-height: none;
+    }
+}
+
+/* ---------- Legacy generator markup (Reports) ---------- */
+/* The report generators are written for Foundation, which the dashboard does not
+   load: `small-12 medium-6 cell` became a plain div per column, so criteria
+   fields stacked one per line and the sheet overflowed on phones. */
+.wcrb-legacy-form .grid-x {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+.wcrb-legacy-form .cell,
+.wcrb-legacy-form .grid-x > .cell {
+    flex: 1 1 240px;
+    max-width: 100%;
+}
+
+.wcrb-legacy-form .small-12,
+.wcrb-legacy-form .large-12 {
+    flex-basis: 100%;
+}
+
+.wcrb-legacy-form fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem 1rem;
+    align-items: center;
+}
+
+@media (max-width: 767.98px) {
+    .wcrb-legacy-form .cell,
+    .wcrb-legacy-form .grid-x > .cell {
+        flex-basis: 100%;
+    }
+}
+
+/* ---------- Reports screen: sheet that fits the viewport ---------- */
+.wcrb-report-view {
+    background: var(--wcrb-surface);
+    border-color: var(--wcrb-border);
+    max-width: 100%;
+}
+
+@media (max-width: 991.98px) {
+    .wcrb-report-view {
+        padding: .75rem .5rem;
+    }
+
+    /* The sheet is a fixed 800px A4 preview; on tablets/phones it has to shrink
+       and scroll rather than spill out of the card. */
+    .wcrb-report-view .invoice-box,
+    .wcrb-report-view .report-container {
+        max-width: 100%;
+        padding: 1rem;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .wcrb-report-view .report-container .company_info {
+        flex-wrap: wrap;
+        gap: .75rem;
+        text-align: left;
+    }
+
+    .wcrb-report-view .invoice_totals table {
+        float: none;
+        margin-left: auto;
+    }
+}
+
+/* ---------- Sign-in card ---------- */
+.auth-container {
+    background: linear-gradient(135deg, var(--wcrb-brand) 0%, #0b1f38 100%);
+}
+
+.auth-card {
+    background: var(--wcrb-surface);
+    color: var(--wcrb-ink);
+    border: 1px solid var(--wcrb-border);
+}
+
+.auth-tabs .nav-link {
+    color: var(--wcrb-ink-muted);
+}
+
+.auth-tabs .nav-link.active {
+    color: var(--wcrb-brand);
+    border-bottom-color: var(--wcrb-brand);
+}
+
+/* ---------- Print: no chrome ---------- */
+@media print {
+    .wcrb-topbar,
+    .wcrb-sidebar-backdrop {
+        display: none !important;
+    }
+}

@@ -2,7 +2,7 @@
     defined( 'ABSPATH' ) || exit;
 ?>
 <!-- Sidebar -->
-<nav class="sidebar bg-dark text-white" id="sidebar">
+<nav class="sidebar bg-dark text-white" id="sidebar" aria-label="<?php esc_attr_e( 'Dashboard navigation', 'computer-repair-shop' ); ?>">
     <div class="bg-grey sidebar-header p-2 border-bottom border-secondary">
         <?php
             $logoUrl = wc_rb_return_logo_url_with_img( 'shoplogo' );
@@ -11,6 +11,16 @@
 
             echo wp_kses_post( $content );
         ?>
+        <?php
+        /*
+         * Close button for the off-canvas menu on small screens. The top bar's
+         * hamburger is behind the sidebar while it is open, so a close affordance
+         * has to live inside the panel. Hidden on the desktop layout.
+         */
+        ?>
+        <button type="button" class="wcrb-sidebar-close d-lg-none" data-wcrb-sidebar-toggle aria-label="<?php esc_attr_e( 'Close navigation', 'computer-repair-shop' ); ?>" title="<?php esc_attr_e( 'Close navigation', 'computer-repair-shop' ); ?>">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
     </div>
 
     <div class="sidebar-nav p-3">
@@ -40,3 +50,12 @@
         </button>
     </div>
 </nav>
+
+<?php
+/*
+ * Off-canvas backdrop. It is only shown while the sidebar is open on small screens
+ * (`.wcrb-sidebar-open` on <body>); clicking it closes the menu. Kept as a sibling of
+ * the nav so the dimmed overlay can sit above the page without covering the panel.
+ */
+?>
+<div class="wcrb-sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>

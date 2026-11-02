@@ -374,6 +374,16 @@ Job Details are listed below.
             }
         }
 
+        // Handle arbitrary file attachments passed by the caller (e.g. the .ics
+        // calendar file attached to appointment emails).
+        if ( ! empty( $arguments ) && isset( $arguments['attachments'] ) && is_array( $arguments['attachments'] ) ) {
+            foreach ( $arguments['attachments'] as $extra_attachment ) {
+                if ( ! empty( $extra_attachment ) && file_exists( $extra_attachment ) ) {
+                    $attachments[] = $extra_attachment;
+                }
+            }
+        }
+
         // Send email
         try {
             $result = wp_mail( $to, $subject, $body_output, $headers, $attachments );

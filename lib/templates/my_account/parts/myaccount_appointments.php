@@ -373,11 +373,22 @@
             <div class="d-flex gap-2">
                 <?php // Every "Add Appointment" trigger opens the same modal; its body shows the
                       // form when licensed and the Pro notice when not (see the modal below). ?>
-                <button type="button" class="btn btn-outline-primary btn-sm" 
-                        data-bs-toggle="modal" data-bs-target="#addAppointmentModal">
-                    <i class="bi <?php echo wc_rs_license_state() ? 'bi-plus-circle' : 'bi-lock'; ?> me-1"></i>
-                    <?php esc_html_e('Add Appointment', 'computer-repair-shop'); ?>
-                </button>
+                <?php
+                // Licensed users open the modal; unlicensed users get the Pro notice
+                // instead of a modal they cannot submit.
+                if ( wc_rs_license_state() ) : ?>
+                    <button type="button" class="btn btn-outline-primary btn-sm"
+                            data-bs-toggle="modal" data-bs-target="#addAppointmentModal">
+                        <i class="bi bi-plus-circle me-1"></i>
+                        <?php esc_html_e('Add Appointment', 'computer-repair-shop'); ?>
+                    </button>
+                <?php else : ?>
+                    <button type="button" class="btn btn-outline-primary btn-sm wcrb-add-appointment-locked"
+                            data-wcrb-pro-message="<?php echo esc_attr__( 'Adding appointments to your calendar is a Pro feature. Please activate the plugin to add appointments.', 'computer-repair-shop' ); ?>">
+                        <i class="bi bi-lock me-1"></i>
+                        <?php esc_html_e('Add Appointment', 'computer-repair-shop'); ?>
+                    </button>
+                <?php endif; ?>
 
                 <div class="dropdown">
                     <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
@@ -388,6 +399,11 @@
                             <li>
                                 <a class="dropdown-item export-csv" href="#" data-type="appointments">
                                     <i class="bi bi-filetype-csv me-2"></i><?php esc_html_e('CSV', 'computer-repair-shop'); ?>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item export-ics" href="#" data-type="appointments">
+                                    <i class="bi bi-calendar-event me-2"></i><?php esc_html_e('Calendar (.ics)', 'computer-repair-shop'); ?>
                                 </a>
                             </li>
                             <li>
@@ -414,8 +430,8 @@
             </div>
         </div>
         <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0 table-striped">
+            <div class="wcrb-appt-table-wrap">
+                <table class="table table-hover mb-0 table-striped wcrb-appt-table">
                     <thead class="table-light">
                         <tr>
                             <th class="ps-4"><?php esc_html_e('ID', 'computer-repair-shop'); ?></th>
@@ -471,18 +487,31 @@
                                         </span>
                                     </td>
                                     <td>
-                                        <?php if ($appointment->job_id): 
-                                            $job_data = $jobs_manager->get_job_display_data($appointment->job_id);
-                                            $job_number = !empty($job_data['formatted_job_number']) ? $job_data['formatted_job_number'] : '#' . $appointment->job_id;
+                                        <?php
+                                        if ( $appointment->job_id ) {
+                                            $job_data    = $jobs_manager->get_job_display_data( $appointment->job_id );
+                                            $job_number  = ! empty( $job_data['formatted_job_number'] ) ? $job_data['formatted_job_number'] : $appointment->job_id;
+                                            $job_post    = get_post( $appointment->job_id );
+                                            $job_is_est  = ( $job_post && 'rep_estimates' === $job_post->post_type );
+
+                                            // Estimates and jobs live on different My Account screens.
+                                            $job_screen  = $job_is_est ? 'edit-estimate' : 'edit-job';
+                                            $job_link    = add_query_arg(
+                                                array(
+                                                    'screen'  => $job_screen,
+                                                    'job_id'  => $appointment->job_id,
+                                                    'wcrb_tab' => 'details',
+                                                ),
+                                                get_permalink()
+                                            );
                                         ?>
-                                            <a href="<?php echo esc_url(admin_url('post.php?post=' . $appointment->job_id . '&action=edit')); ?>" 
-                                               class="text-decoration-none" target="_blank">
-                                                <?php echo esc_html($job_number); ?>
+                                            <a href="<?php echo esc_url( $job_link ); ?>" class="text-decoration-none">
+                                                <?php echo esc_html( $job_number ); ?>
                                             </a>
-                                            <div class="text-muted small"><?php echo esc_html(wp_trim_words($appointment->job_title, 3)); ?></div>
-                                        <?php else: ?>
-                                            <span class="text-muted"><?php esc_html_e('No Job', 'computer-repair-shop'); ?></span>
-                                        <?php endif; ?>
+                                            <div class="text-muted small"><?php echo esc_html( wp_trim_words( $appointment->job_title, 3 ) ); ?></div>
+                                        <?php } else { ?>
+                                            <span class="text-muted"><?php esc_html_e( 'No Job', 'computer-repair-shop' ); ?></span>
+                                        <?php } ?>
                                     </td>
                                     <td>
                                         <?php if ($appointment->technician_name): ?>
@@ -506,38 +535,12 @@
                                         </div>
                                     </td>
                                     <td class="text-end pe-4">
-                                        <div class="dropdown">
-                                            <button class="btn btn-outline-primary btn-sm dropdown-toggle" 
-                                                    type="button" data-bs-toggle="dropdown">
-                                                <i class="bi bi-gear me-1"></i> <?php esc_html_e('Actions', 'computer-repair-shop'); ?>
-                                            </button>
-                                            <ul class="dropdown-menu shadow-sm">
-                                                <li>
-                                                    <a class="dropdown-item" href="#" 
-                                                       data-bs-toggle="modal" data-bs-target="#viewAppointmentModal"
-                                                       data-appointment-id="<?php echo $appointment->appointment_id; ?>">
-                                                        <i class="bi bi-eye text-info me-2"></i>
-                                                        <?php esc_html_e('View Details', 'computer-repair-shop'); ?>
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <a class="dropdown-item" href="#" 
-                                                       data-bs-toggle="modal" data-bs-target="#changeStatusModal"
-                                                       data-appointment-id="<?php echo $appointment->appointment_id; ?>"
-                                                       data-current-status="<?php echo esc_attr($appointment->status); ?>">
-                                                        <i class="bi bi-arrow-repeat text-warning me-2"></i>
-                                                        <?php esc_html_e('Change Status', 'computer-repair-shop'); ?>
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <a class="dropdown-item text-danger delete-appointment-btn" href="#" 
-                                                    data-appointment-id="<?php echo $appointment->appointment_id; ?>">
-                                                        <i class="bi bi-trash text-danger me-2"></i>
-                                                        <?php esc_html_e('Delete', 'computer-repair-shop'); ?>
-                                                    </a>
-                                                </li>
-                                            </ul>
-                                        </div>
+                                        <?php
+                                        // Shared across the appointments screen, the job / estimate
+                                        // editor and the customer CRM so the actions behave the same
+                                        // everywhere and there is only one implementation to maintain.
+                                        echo WCRB_APPOINTMENT_ACTIONS::getInstance()->get_actions_dropdown( $appointment ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped while building.
+                                        ?>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -648,18 +651,9 @@
                             <small class="text-muted d-block mt-1" id="job_count_text"><?php esc_html_e('No customer selected', 'computer-repair-shop'); ?></small>
                         </div>
                         
-                        <!-- Date and Time -->
+                        <!-- Technician first: available time slots depend on who is selected -->
                         <div class="col-md-6">
-                            <label for="appointment_date" class="form-label">
-                                <?php esc_html_e('Date *', 'computer-repair-shop'); ?>
-                            </label>
-                            <input type="date" class="form-control" id="appointment_date" 
-                                   name="appointment_date" value="<?php echo $appointment_manager->current_date('Y-m-d'); ?>" required>
-                        </div>
-
-                        <!-- Technician Assignment -->
-                        <div class="col-md-6">
-                            <label for="technician_id" class="form-label">
+                            <label for="technician_idadd" class="form-label">
                                 <?php esc_html_e('Technician (Optional)', 'computer-repair-shop'); ?>
                             </label>
                             <?php
@@ -674,6 +668,16 @@
                                                                     );
                                 echo wp_kses( $tech_options, $allowedHTML );
                             ?>
+                            <small class="text-muted d-block mt-1"><?php esc_html_e('Choose a technician first so their available time slots load.', 'computer-repair-shop'); ?></small>
+                        </div>
+
+                        <!-- Date -->
+                        <div class="col-md-6">
+                            <label for="appointment_date" class="form-label">
+                                <?php esc_html_e('Date *', 'computer-repair-shop'); ?>
+                            </label>
+                            <input type="date" class="form-control" id="appointment_date" 
+                                   name="appointment_date" value="<?php echo $appointment_manager->current_date('Y-m-d'); ?>" required>
                         </div>
                         
                         <div class="col-md-6">
@@ -761,106 +765,12 @@
     </div>
 </div>
 
-<!-- View Appointment Modal -->
-<div class="modal fade" id="viewAppointmentModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="bi bi-calendar-check me-2"></i>
-                    <?php esc_html_e('Appointment Details', 'computer-repair-shop'); ?>
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <?php if ( !wc_rs_license_state() ) : ?>
-                    <div class="alert alert-info d-flex align-items-center" role="alert">
-                        <i class="bi bi-info-circle-fill me-2"></i>
-                        <div>
-                            <?php echo esc_html__( 'Pro feature ', 'computer-repair-shop' ); ?>
-                            <a href="https://www.repairbuddycrm.com/pricing/" target="_blank" class="alert-link">
-                                <?php echo esc_html__( 'Upgrade to Pro', 'computer-repair-shop' ); ?>
-                            </a>
-                        </div>
-                    </div>
-                <?php else: ?>
-                <div class="appointment-details">
-                    <!-- AJAX content will be loaded here -->
-                </div>
-                <?php endif; ?>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-primary" id="printAppointmentBtn" style="display: none;">
-                    <i class="bi bi-printer me-1"></i>
-                    <?php esc_html_e('Print', 'computer-repair-shop'); ?>
-                </button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    <?php esc_html_e('Close', 'computer-repair-shop'); ?>
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Change Status Modal -->
-<div class="modal fade" id="changeStatusModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><?php esc_html_e('Change Appointment Status', 'computer-repair-shop'); ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <?php if ( !wc_rs_license_state() ) : ?>
-                    <div class="alert alert-info d-flex align-items-center" role="alert">
-                        <i class="bi bi-info-circle-fill me-2"></i>
-                        <div>
-                            <?php echo esc_html__( 'Pro feature ', 'computer-repair-shop' ); ?>
-                            <a href="https://www.repairbuddycrm.com/pricing/" target="_blank" class="alert-link">
-                                <?php echo esc_html__( 'Upgrade to Pro', 'computer-repair-shop' ); ?>
-                            </a>
-                        </div>
-                    </div>
-                <?php else: ?>
-                    <form id="changeStatusForm" data-async method="post">
-                        <input type="hidden" name="action" value="wcrb_change_appointment_status">
-                        <input type="hidden" name="nonce" value="<?php echo wp_create_nonce('wcrb_appointment_nonce'); ?>">
-                        <input type="hidden" name="appointment_id" id="status_appointment_id">
-                        
-                        <div class="mb-3">
-                            <label for="new_status" class="form-label">
-                                <?php esc_html_e('New Status', 'computer-repair-shop'); ?>
-                            </label>
-                            <select class="form-select" id="new_status" name="new_status" required>
-                                <?php foreach ($appointment_statuses as $key => $label): ?>
-                                    <option value="<?php echo esc_attr($key); ?>">
-                                        <?php echo esc_html($label); ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="status_notes" class="form-label">
-                                <?php esc_html_e('Status Change Notes (Optional)', 'computer-repair-shop'); ?>
-                            </label>
-                            <textarea class="form-control" id="status_notes" name="status_notes" 
-                                    rows="3" placeholder="<?php esc_attr_e('Reason for status change...', 'computer-repair-shop'); ?>"></textarea>
-                        </div>
-                    </form>
-                <?php endif; ?>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    <?php esc_html_e('Cancel', 'computer-repair-shop'); ?>
-                </button>
-                <button type="button" class="btn btn-primary" id="submitChangeStatusForm">
-                    <?php esc_html_e('Update Status', 'computer-repair-shop'); ?>
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
+<!-- View Details modal: shared component, used by every appointment list. -->
+<?php
+if ( class_exists( 'WCRB_APPOINTMENT_ACTIONS' ) ) {
+    WCRB_APPOINTMENT_ACTIONS::getInstance()->render_view_modal();
+}
+?>
 
 <!-- JavaScript for dynamic functionality -->
 <script>
@@ -868,10 +778,18 @@ jQuery(document).ready(function($) {
     var ajax_url = '<?php echo admin_url("admin-ajax.php"); ?>';
     var appointment_nonce = '<?php echo wp_create_nonce("wcrb_appointment_nonce"); ?>';
 
-    // Global Select2 initialization for modals
-    $(document).on('shown.bs.modal', function(e) {
-        var $modal = $(e.target);
-        
+    // Global Select2 initialization for modals.
+    //
+    // Initialising on shown.bs.modal alone left the technician dropdown 1px
+    // wide on the first open: the modal is still mid-transition when Select2
+    // measures its container, so it reads a width of 0 and falls back to its
+    // 1px minimum. Closing and reopening worked only because the layout was
+    // already settled by then.
+    //
+    // Fix: initialise, then re-apply the width once the browser has finished
+    // painting the open modal. Select2 exposes no cheap "resize" method, so the
+    // width is set via the container element directly.
+    function wcrbInitModalSelect2($modal) {
         // Initialize Select2 for customer dropdowns with AJAX
         $modal.find('select.wcrb_select_customers').each(function() {
             if ($(this).hasClass('select2-hidden-accessible')) {
@@ -908,9 +826,9 @@ jQuery(document).ready(function($) {
                 placeholder: $(this).find('option[value=""]').text() || 'Select Customer...'
             });
         });
+
         // Initialize Select2 for technician dropdowns in modals
         $modal.find('select.selecte2loader, [name="job_id"]').each(function() {
-            console.log('Initializing technician dropdown:', $(this).attr('id'));
             if ($(this).hasClass('select2-hidden-accessible')) {
                 $(this).select2('destroy');
             }
@@ -920,6 +838,39 @@ jQuery(document).ready(function($) {
                 placeholder: $(this).find('option[value=""]').text() || 'Select...'
             });
         });
+
+        // Re-apply the width after the open animation has settled. Runs twice
+        // (next frame + after the transition) so a slow device still ends up
+        // with the correct width.
+        var fixWidths = function() {
+            $modal.find('select.selecte2loader, select.wcrb_select_customers, [name="job_id"]').each(function() {
+                var $container = $(this).next('span.select2-container');
+
+                if ($container.length) {
+                    $container.css('width', '100%');
+                }
+            });
+        };
+
+        window.requestAnimationFrame(function() {
+            fixWidths();
+            window.setTimeout(fixWidths, 350);
+        });
+    }
+
+    $(document).on('shown.bs.modal', function(e) {
+        wcrbInitModalSelect2($(e.target));
+    });
+
+    // Belt and braces: if the modal opens without Select2 having been
+    // initialised (e.g. shown.bs.modal was missed), fix it on the first click.
+    $(document).on('click', '#addAppointmentModal .select2-container', function() {
+        var $modal = $('#addAppointmentModal');
+        var $select = $modal.find('select.selecte2loader');
+
+        if ($select.length && ! $select.hasClass('select2-hidden-accessible')) {
+            wcrbInitModalSelect2($modal);
+        }
     });
 
     // Clean up Select2 when modal closes
@@ -1106,25 +1057,39 @@ $('#addAppointmentModal').on('shown.bs.modal', function() {
     }
 });
 
-    // Load time slots when date changes
+    // Load time slots when the date changes.
+    // The technician select is #technician_idadd in the add modal; other
+    // screens prefix their fields with edit_.
     $('#appointment_date, #edit_appointment_date').on('change', function() {
-        var date = $(this).val();
-        var modalPrefix = $(this).attr('id').startsWith('edit_') ? 'edit_' : '';
-        var technicianId = $('#' + modalPrefix + 'technician_id').val();
-        var timeSelect = $('#' + modalPrefix + 'appointment_time');
-        
+        var isEdit      = $(this).attr('id').indexOf('edit_') === 0;
+        var technicianId = isEdit ? $('#edit_technician_id').val() : $('#technician_idadd').val();
+        var date        = $(this).val();
+        var timeSelect  = $(isEdit ? '#edit_appointment_time' : '#appointment_time');
+
         loadTimeSlots(date, technicianId, timeSelect);
     });
 
-    // Also load time slots when technician changes (for technician-specific availability)
-    $('#technician_idadd').on('change', function() {
-        var modalPrefix = $(this).attr('id').startsWith('edit_') ? 'edit_' : '';
-        var date = $('#' + modalPrefix + 'appointment_date').val();
+    // Reload slots when the technician changes, since availability is per person.
+    // Also fires on first selection so a pre-filled date gets slots immediately.
+    $('#technician_idadd, #edit_technician_id').on('change', function() {
+        var isEdit      = $(this).attr('id').indexOf('edit_') === 0;
+        var date        = $(isEdit ? '#edit_appointment_date' : '#appointment_date').val();
         var technicianId = $(this).val();
-        var timeSelect = $('#' + modalPrefix + 'appointment_time');
-        
+        var timeSelect  = $(isEdit ? '#edit_appointment_time' : '#appointment_time');
+
         if (date) {
             loadTimeSlots(date, technicianId, timeSelect);
+        }
+    });
+
+    // On opening the add modal, if a technician is already chosen and a date is
+    // set, populate the slots so the Time field is never mysteriously empty.
+    $('#addAppointmentModal').on('shown.bs.modal', function() {
+        var date = $('#appointment_date').val();
+        var technicianId = $('#technician_idadd').val();
+
+        if (date && technicianId) {
+            loadTimeSlots(date, technicianId, $('#appointment_time'));
         }
     });
 
@@ -1147,271 +1112,29 @@ $('#addAppointmentModal').on('shown.bs.modal', function() {
         submitAppointmentForm(form, 'add');
     });
     
-    $('#submitChangeStatusForm').on('click', function() {
-        var form = $('#changeStatusForm');
-        var submitBtn = $(this);
-        var btnOriginalText = submitBtn.text();
-        
-        // Update the action name
-        form.find('input[name="action"]').val('wcrb_update_appointment_status');
-
-        $.ajax({
-            url: ajax_url,
-            type: 'POST',
-            data: form.serialize(),
-            dataType: 'json',
-            beforeSend: function() {
-                submitBtn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Updating...');
-            },
-            success: function(response) {
-                if (response.success) {
-                    $('#changeStatusModal').modal('hide');
-                    showAlert(response.data.message, 'success');
-                    // Reload after a short delay to show the alert
-                    setTimeout(function() {
-                        location.reload();
-                    }, 1500);
-                } else {
-                    var errorMsg = response.data && response.data.message ? response.data.message : 'Failed to update status';
-                    showAlert(errorMsg, 'error');
-                }
-            },
-            error: function(xhr, status, error) {
-                var errorMsg = 'Server error: ' + error;
-                showAlert(errorMsg, 'error');
-                console.error('AJAX Error:', xhr.responseText);
-            },
-            complete: function() {
-                submitBtn.prop('disabled', false).text(btnOriginalText);
-            }
-        });
-    });
     
-    // Print appointment functionality
-    $('#printAppointmentBtn').on('click', function() {
-        printAppointment();
-    });
+    // View / status / reminder / delete handlers live in assets/js/appointment-actions.js.
 
-    function printAppointment() {
-        var printContent = $('.appointment-details-enhanced').clone();
-        
-        // Create a print-friendly version
-        var printWindow = window.open('', '_blank');
-        printWindow.document.write('<html><head><title>Appointment Details - ' + $('#viewAppointmentModal .modal-title').text() + '</title>');
-        printWindow.document.write('<style>');
-        printWindow.document.write(`
-            body { font-family: Arial, sans-serif; font-size: 12px; padding: 20px; }
-            .print-header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #000; padding-bottom: 10px; }
-            .print-header h1 { margin: 0; font-size: 18px; }
-            .print-header .subtitle { color: #666; font-size: 14px; margin-top: 5px; }
-            .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
-            .info-card { border: 1px solid #ddd; padding: 10px; border-radius: 4px; }
-            .info-label { font-weight: bold; color: #555; margin-bottom: 5px; font-size: 11px; text-transform: uppercase; }
-            .info-value { font-size: 13px; }
-            .badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 10px; font-weight: bold; color: white; }
-            .text-block { margin-top: 20px; }
-            .text-block h3 { font-size: 14px; margin-bottom: 5px; }
-            .text-block-content { border: 1px solid #ddd; padding: 10px; border-radius: 4px; white-space: pre-wrap; }
-            .print-footer { margin-top: 30px; padding-top: 10px; border-top: 1px solid #ddd; font-size: 10px; color: #777; }
-            @media print {
-                .no-print { display: none !important; }
-            }
-        `);
-        printWindow.document.write('</style>');
-        printWindow.document.write('</head><body>');
-        
-        // Add print header
-        printWindow.document.write('<div class="print-header">');
-        printWindow.document.write('<h1>Appointment Details</h1>');
-        printWindow.document.write('<div class="subtitle">Generated on ' + new Date().toLocaleDateString() + '</div>');
-        printWindow.document.write('</div>');
-        
-        // Add appointment details
-        printWindow.document.write('<div class="info-grid">');
-        
-        // Extract and format data from the info cards
-        printWindow.document.write('<div class="info-card">');
-        printWindow.document.write('<div class="info-label">Appointment #</div>');
-        printWindow.document.write('<div class="info-value">' + $('.appointment-number-card .info-value').text() + '</div>');
-        printWindow.document.write('</div>');
-        
-        printWindow.document.write('<div class="info-card">');
-        printWindow.document.write('<div class="info-label">Date & Time</div>');
-        printWindow.document.write('<div class="info-value">' + $('.date-card .info-value').text() + ' ' + $('.time-card .info-value').text() + '</div>');
-        printWindow.document.write('</div>');
-        
-        printWindow.document.write('<div class="info-card">');
-        printWindow.document.write('<div class="info-label">Customer</div>');
-        printWindow.document.write('<div class="info-value">' + $('.customer-card .info-value').text() + '</div>');
-        printWindow.document.write('</div>');
-        
-        printWindow.document.write('<div class="info-card">');
-        printWindow.document.write('<div class="info-label">Email</div>');
-        printWindow.document.write('<div class="info-value">' + $('.email-card .info-value').text().replace('mailto:', '') + '</div>');
-        printWindow.document.write('</div>');
-        
-        printWindow.document.write('<div class="info-card">');
-        printWindow.document.write('<div class="info-label">Appointment Type</div>');
-        printWindow.document.write('<div class="info-value">' + $('.type-card .type-badge').text() + '</div>');
-        printWindow.document.write('</div>');
-        
-        printWindow.document.write('<div class="info-card">');
-        printWindow.document.write('<div class="info-label">Status</div>');
-        printWindow.document.write('<div class="info-value">' + $('.status-card .status-badge').text() + '</div>');
-        printWindow.document.write('</div>');
-        
-        if ($('.technician-card .info-value').text() !== 'Unassigned') {
-            printWindow.document.write('<div class="info-card">');
-            printWindow.document.write('<div class="info-label">Technician</div>');
-            printWindow.document.write('<div class="info-value">' + $('.technician-card .info-value').text() + '</div>');
-            printWindow.document.write('</div>');
-        }
-        
-        if ($('.job-card .info-value').text() !== 'No Job') {
-            printWindow.document.write('<div class="info-card">');
-            printWindow.document.write('<div class="info-label">Job</div>');
-            printWindow.document.write('<div class="info-value">' + $('.job-card .info-value').text() + '</div>');
-            printWindow.document.write('</div>');
-        }
-        
-        printWindow.document.write('</div>'); // Close info-grid
-        
-        // Add location details if exists
-        if ($('.location-text').length) {
-            printWindow.document.write('<div class="text-block">');
-            printWindow.document.write('<h3>Location Details</h3>');
-            printWindow.document.write('<div class="text-block-content">' + $('.location-text').html() + '</div>');
-            printWindow.document.write('</div>');
-        }
-        
-        // Add notes if exists
-        if ($('.notes-text').length) {
-            printWindow.document.write('<div class="text-block">');
-            printWindow.document.write('<h3>Notes</h3>');
-            printWindow.document.write('<div class="text-block-content">' + $('.notes-text').html() + '</div>');
-            printWindow.document.write('</div>');
-        }
-        
-        // Add footer
-        printWindow.document.write('<div class="print-footer">');
-        printWindow.document.write('Created by: ' + $('.created-by-card .info-value').text() + ' on ' + $('.created-at-card .info-value').text());
-        printWindow.document.write('</div>');
-        
-        printWindow.document.write('</body></html>');
-        printWindow.document.close();
-        printWindow.focus();
-        
-        // Wait for content to load then print
-        setTimeout(function() {
-            printWindow.print();
-            printWindow.close();
-        }, 250);
-    }
-
-    $('#viewAppointmentModal').on('show.bs.modal', function(e) {
-        var button = $(e.relatedTarget);
-        var appointmentId = button.data('appointment-id');
-        var modal = $(this);
-        
-        // Hide print button initially
-        $('#printAppointmentBtn').hide();
-        // Show loading state
-        modal.find('.appointment-details').html('<div class="text-center p-5"><div class="spinner-border text-primary"></div><p class="mt-2">Loading appointment details...</p></div>');
-        
-        $.ajax({
-            url: ajax_url,
-            type: 'POST',
-            data: {
-                action: 'wcrb_get_appointment_details',
-                nonce: appointment_nonce,
-                appointment_id: appointmentId
-            },
-            success: function(response) {
-                if (response.success) {
-                    modal.find('.appointment-details').html(response.data.html);
-                    // Show print button after content loads
-                    setTimeout(function() {
-                        $('#printAppointmentBtn').show();
-                    }, 100);
-                } else {
-                    var errorMsg = response.data && response.data.message ? response.data.message : 'Failed to load appointment details';
-                    modal.find('.appointment-details').html('<div class="alert alert-danger">' + errorMsg + '</div>');
-                    showAlert(errorMsg, 'error');
-                }
-            },
-            error: function(xhr, status, error) {
-                var errorMsg = 'Error loading appointment details: ' + error;
-                modal.find('.appointment-details').html('<div class="alert alert-danger">' + errorMsg + '</div>');
-                showAlert(errorMsg, 'error');
-                console.error('AJAX Error:', xhr.responseText);
-            }
-        });
-    });
-
-    // Hide print button when modal closes
-    $('#viewAppointmentModal').on('hidden.bs.modal', function() {
-        $('#printAppointmentBtn').hide();
-    });
-    
-    // Set appointment ID for status change modal
-    $('#changeStatusModal').on('show.bs.modal', function(e) {
-        var button = $(e.relatedTarget);
-        var appointmentId = button.data('appointment-id');
-        var currentStatus = button.data('current-status');
-        
-        $('#status_appointment_id').val(appointmentId);
-        $('#new_status').val(currentStatus);
-    });
-    
-    // Delete appointment
-    $('.delete-appointment-btn').on('click', function(e) {
-        e.preventDefault();
-        var appointmentId = $(this).data('appointment-id');
-        var button = $(this);
-        var btnOriginalText = button.html();
-        
-        if (confirm('<?php esc_html_e("Are you sure you want to delete this appointment?", "computer-repair-shop"); ?>')) {
-            button.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span>');
-            
-            $.ajax({
-                url: ajax_url,
-                type: 'POST',
-                data: {
-                    action: 'wcrb_delete_appointment',
-                    nonce: appointment_nonce,
-                    appointment_id: appointmentId
-                },
-                success: function(response) {
-                    if (response.success) {
-                        showAlert(response.data.message, 'success');
-                        // Remove the row from table or reload
-                        button.closest('tr').fadeOut(400, function() {
-                            $(this).remove();
-                        });
-                    } else {
-                        var errorMsg = response.data && response.data.message ? response.data.message : 'Failed to delete appointment';
-                        showAlert(errorMsg, 'error');
-                        button.prop('disabled', false).html(btnOriginalText);
-                    }
-                },
-                error: function(xhr, status, error) {
-                    var errorMsg = 'Server error: ' + error;
-                    showAlert(errorMsg, 'error');
-                    console.error('AJAX Error:', xhr.responseText);
-                    button.prop('disabled', false).html(btnOriginalText);
-                }
-            });
-        }
-    });
     
     // Export functionality
-    $('.export-csv, .export-pdf').on('click', function(e) {
+    $('.export-csv, .export-pdf, .export-ics').on('click', function(e) {
         e.preventDefault();
-        var exportType = $(this).data('type');
-        var format = $(this).parent().hasClass('export-csv') ? 'csv' : 'pdf';
-        
-        // Get current filters
-        var filters = {
+
+        var $link = $(this);
+        var exportType = $link.data('type');
+
+        // The format class lives on the link itself, not on its parent.
+        var format = 'csv';
+        if ($link.hasClass('export-pdf')) {
+            format = 'pdf';
+        } else if ($link.hasClass('export-ics')) {
+            format = 'ics';
+        }
+
+        // Send the filters flat so the PHP handlers can read them from $_POST.
+        var payload = {
+            action: 'wcrb_export_appointments_' + format,
+            nonce: '<?php echo esc_js( wp_create_nonce( "wcrb_appointment_nonce" ) ); ?>',
             search: '<?php echo esc_js($search); ?>',
             appointment_type: '<?php echo esc_js($appointment_type); ?>',
             status: '<?php echo esc_js($status); ?>',
@@ -1421,32 +1144,49 @@ $('#addAppointmentModal').on('shown.bs.modal', function() {
             end_date: '<?php echo esc_js($end_date); ?>',
             job_id: '<?php echo esc_js($job_id); ?>'
         };
-        
+
         $.ajax({
             url: ajax_url,
             type: 'POST',
-            data: {
-                action: 'wcrb_export_appointments_' + format,
-                nonce: '<?php echo wp_create_nonce("wcrb_appointment_nonce"); ?>',
-                filters: filters
-            },
+            data: payload,
             success: function(response) {
-                if (response.success) {
-                    // Create download link
-                    var blob = new Blob([format === 'csv' ? response.data.content : atob(response.data.content)], {
-                        type: format === 'csv' ? 'text/csv' : 'application/pdf'
-                    });
-                    var url = window.URL.createObjectURL(blob);
-                    var a = document.createElement('a');
-                    a.href = url;
-                    a.download = response.data.filename;
-                    document.body.appendChild(a);
-                    a.click();
-                    window.URL.revokeObjectURL(url);
-                    document.body.removeChild(a);
+                if (!response || !response.success) {
+                    var msg = (response && response.data && response.data.message) ? response.data.message : 'Export failed.';
+                    showAlert(msg, 'error');
+                    return;
                 }
+
+                var mime = 'text/csv';
+                var content = response.data.content;
+
+                if (format === 'pdf') {
+                    mime = 'application/pdf';
+                    content = atob(response.data.content);
+                } else if (format === 'ics') {
+                    mime = 'text/calendar';
+                }
+
+                var blob = new Blob([content], { type: mime + ';charset=utf-8' });
+                var url = window.URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = response.data.filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            },
+            error: function() {
+                showAlert('Export request failed. Please try again.', 'error');
             }
         });
+    });
+
+    // Locked "Add Appointment" button: explain why and offer the upgrade.
+    $('.wcrb-add-appointment-locked').on('click', function(e) {
+        e.preventDefault();
+        var message = $(this).data('wcrb-pro-message') || '<?php echo esc_js( __( 'This is a Pro feature. Please activate the plugin.', 'computer-repair-shop' ) ); ?>';
+        showAlert(message, 'error');
     });
     
     function submitAppointmentForm(form, type) {

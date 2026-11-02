@@ -2064,6 +2064,13 @@ class WCRB_JOB_EDITOR {
                             'quicktags'     => true,
                             'editor_height' => 130,
                             'resize'        => true,
+                            /*
+                             * Mirror the page direction so Arabic/Persian/Hebrew sites get
+                             * an RTL editor (text aligned right, toolbar order flipped).
+                             */
+                            'tinymce'       => array(
+                                'directionality' => is_rtl() ? 'rtl' : 'ltr',
+                            ),
                         );
                         wp_editor( wp_kses_post( $case_detail ), 'wcrb_case_detail_editor', $settings );
                         ?>
@@ -3030,7 +3037,7 @@ class WCRB_JOB_EDITOR {
                                 </div>
                             </div>
                             <input type="hidden" name="userrole" value="technician">
-                            <?php wp_nonce_field( 'wcrb_nonce_addclient', 'wcrb_nonce_addclient_field' ); ?>
+                            <?php wp_nonce_field( 'wcrb_nonce_addstaff', 'wcrb_nonce_addstaff_field' ); ?>
                             <p class="text-muted small mt-3 mb-0"><?php esc_html_e( '(*) fields are required.', 'computer-repair-shop' ); ?></p>
                         </div>
                         <div class="modal-footer">
@@ -4359,13 +4366,17 @@ class WCRB_JOB_EDITOR {
             'rescheduled' => 'warning',
         );
 
-        $html  = '<div class="table-responsive"><table class="table table-sm align-middle wcrb-items-table">';
+        // No .table-responsive wrapper here on purpose: it sets overflow-x:auto,
+        // which clips the Actions dropdown at the table edge. The table is narrow
+        // enough to fit, and .wcrb-appt-table-wrap keeps the menu on top.
+        $html  = '<div class="wcrb-appt-table-wrap"><table class="table table-sm align-middle wcrb-items-table wcrb-appt-table">';
         $html .= '<thead><tr>';
         $html .= '<th>#</th><th>' . esc_html__( 'Date & Time', 'computer-repair-shop' ) . '</th>';
         $html .= '<th>' . esc_html__( 'Type', 'computer-repair-shop' ) . '</th>';
         $html .= '<th>' . esc_html__( 'Technician', 'computer-repair-shop' ) . '</th>';
         $html .= '<th>' . esc_html__( 'Duration', 'computer-repair-shop' ) . '</th>';
         $html .= '<th>' . esc_html__( 'Status', 'computer-repair-shop' ) . '</th>';
+        $html .= '<th class="text-end">' . esc_html__( 'Actions', 'computer-repair-shop' ) . '</th>';
         $html .= '</tr></thead><tbody>';
 
         foreach ( $appointments as $appointment ) {
@@ -4382,11 +4393,19 @@ class WCRB_JOB_EDITOR {
             $html .= '<td>' . esc_html( $tech_name ) . '</td>';
             $html .= '<td>' . esc_html( $appointment->duration_minutes ) . ' ' . esc_html__( 'min', 'computer-repair-shop' ) . '</td>';
             $html .= '<td><span class="badge bg-' . esc_attr( $status_css ) . '">' . esc_html( $status_label ) . '</span></td>';
+            $html .= '<td class="text-end">' . WCRB_APPOINTMENT_ACTIONS::getInstance()->get_actions_dropdown( $appointment ) . '</td>';
             $html .= '</tr>';
         }
 
         $html .= '</tbody></table></div>';
-        return $html;
+
+        // This string is returned, sometimes over AJAX, and must be self-contained:
+        // reset first so the modal is always included even if another screen
+        // already printed one earlier in the request.
+        $actions = WCRB_APPOINTMENT_ACTIONS::getInstance();
+        $actions->reset_modal_flag();
+
+        return $html . $actions->render_view_modal_html();
     }
 
     private function render_appointment_modal( $job_id ) {
@@ -4423,6 +4442,22 @@ class WCRB_JOB_EDITOR {
 
                         <div class="row g-3">
                             <div class="col-md-6">
+                                <label class="form-label fw-semibold"><?php esc_html_e( 'Technician', 'computer-repair-shop' ); ?></label>
+                                <?php
+                                if ( function_exists( 'wcrb_dropdown_users_multiple_roles' ) ) {
+                                    echo wcrb_dropdown_users_multiple_roles( array(
+                                        'show_option_all' => esc_html__( 'Select technician', 'computer-repair-shop' ),
+                                        'name'            => 'wcrb_appt_technician_idadd',
+                                        'role__in'        => array( 'technician', 'store_manager', 'administrator' ),
+                                        'selected'        => '',
+                                        'show_roles'      => false,
+                                        'class'           => 'form-select wcrb-appt-tech',
+                                    ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                }
+                                ?>
+                                <small class="text-muted d-block mt-1"><?php esc_html_e( 'Choose a technician first so their available time slots load.', 'computer-repair-shop' ); ?></small>
+                            </div>
+                            <div class="col-md-6">
                                 <label class="form-label fw-semibold"><?php esc_html_e( 'Date', 'computer-repair-shop' ); ?></label>
                                 <input type="date" class="form-control" id="wcrbApptDate" value="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>">
                             </div>
@@ -4438,21 +4473,6 @@ class WCRB_JOB_EDITOR {
                                         <option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></option>
                                     <?php endforeach; ?>
                                 </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold"><?php esc_html_e( 'Technician', 'computer-repair-shop' ); ?></label>
-                                <?php
-                                if ( function_exists( 'wcrb_dropdown_users_multiple_roles' ) ) {
-                                    echo wcrb_dropdown_users_multiple_roles( array(
-                                        'show_option_all' => esc_html__( 'Select technician', 'computer-repair-shop' ),
-                                        'name'            => 'wcrb_appt_technician_idadd',
-                                        'role__in'        => array( 'technician', 'store_manager', 'administrator' ),
-                                        'selected'        => '',
-                                        'show_roles'      => false,
-                                        'class'           => 'form-select',
-                                    ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                }
-                                ?>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold"><?php esc_html_e( 'Duration (minutes)', 'computer-repair-shop' ); ?></label>

@@ -999,15 +999,13 @@ class WCRB_MY_ACCOUNT {
 			$content .= '<td>' . esc_html( $order_total ) . '</td>';
 			$content .= '<td>' . esc_html( $job_status ) . '</td>';
 
-			$cas_num_slug = ( isset( $page_slug ) && ! empty( $page_slug ) ) ? '/rb-repair-orders/?wc_case_number' : '?wc_case_number';
-			$cas_num_slug = ( isset( $_GET['page_id'] ) ) ? '&wc_case_number' : $cas_num_slug;
-			$cas_num_slug = ( isset( $_GET['page_id'] ) && isset( $_GET['rb-repair-orders'] ) ) ? '&rb-repair-orders&wc_case_number' : $cas_num_slug;
+			$cas_num_url = wcrb_get_myaccount_endpoint_url( ( ! empty( $page_slug ) ) ? $page_slug : 'rb-repair-orders', array( 'wc_case_number' => $case_number, 'print' => 'yes', 'my_account' => 'yes', 'order_id' => $job_id ) );
 
 			$content .= '<td class="text-center">';
-			$content .= '<a class="smallbtnwcrb" href="'.get_the_permalink( $page_id ) . $cas_num_slug . '=' . esc_attr( $case_number ) . '&print=yes&my_account=yes&order_id=' . esc_attr( $job_id ) . '">' . esc_html__( 'View Estimate', 'computer-repair-shop' ) . '</a>';
+			$content .= '<a class="smallbtnwcrb" href="' . esc_url( $cas_num_url ) . '">' . esc_html__( 'View Estimate', 'computer-repair-shop' ) . '</a>';
 			$dl_link = wcrb_download_pdf_link( $job_id );
 			$content .= '<a class="smallbtnwcrb" href="'. esc_url( $dl_link ) .'">' . esc_html__( 'Download Estimate', 'computer-repair-shop' ) . '</a>';
-			$content .= '<a class="smallbtnwcrb" href="'.get_the_permalink( $page_id ) . $cas_num_slug . '=' . esc_attr( $case_number ) . '&print=yes&my_account=yes&order_id=' . esc_attr( $job_id ) . '">' . esc_html__( 'Add message/files', 'computer-repair-shop' ) . '</a>';
+			$content .= '<a class="smallbtnwcrb" href="' . esc_url( $cas_num_url ) . '">' . esc_html__( 'Add message/files', 'computer-repair-shop' ) . '</a>';
 
 			$selected_page = get_option( 'wc_rb_status_check_page_id' );
 			$page_link = get_the_permalink( $selected_page );
@@ -1160,15 +1158,13 @@ class WCRB_MY_ACCOUNT {
 			$content .= '<td>' . esc_html( $job_status ) . '</td>';
 			$content .= '<td>' . esc_html( $payment_status ) . '</td>';
 
-			$cas_num_slug = ( isset( $page_slug ) && ! empty( $page_slug ) ) ? '/rb-repair-orders/?wc_case_number' : '?wc_case_number';
-			$cas_num_slug = ( isset( $_GET['page_id'] ) ) ? '&wc_case_number' : $cas_num_slug;
-			$cas_num_slug = ( isset( $_GET['page_id'] ) && isset( $_GET['rb-repair-orders'] ) ) ? '&rb-repair-orders&wc_case_number' : $cas_num_slug;
+			$cas_num_url = wcrb_get_myaccount_endpoint_url( ( ! empty( $page_slug ) ) ? $page_slug : 'rb-repair-orders', array( 'wc_case_number' => $case_number, 'print' => 'yes', 'my_account' => 'yes', 'order_id' => $job_id ) );
 
 			$content .= '<td class="text-center">';
-			$content .= '<a class="smallbtnwcrb" href="'.get_the_permalink( $page_id ) . $cas_num_slug . '=' . esc_attr( $case_number ) . '&print=yes&my_account=yes&order_id=' . esc_attr( $job_id ) . '">' . esc_html__( 'View Job', 'computer-repair-shop' ) . '</a>';
+			$content .= '<a class="smallbtnwcrb" href="' . esc_url( $cas_num_url ) . '">' . esc_html__( 'View Job', 'computer-repair-shop' ) . '</a>';
 			$dl_link = wcrb_download_pdf_link( $job_id );
 			$content .= '<a class="smallbtnwcrb" href="'. esc_url( $dl_link ) .'">' . esc_html__( 'Download Invoice', 'computer-repair-shop' ) . '</a>';
-			$content .= '<a class="smallbtnwcrb" href="'.get_the_permalink( $page_id ) . $cas_num_slug . '=' . esc_attr( $case_number ) . '&print=yes&my_account=yes&order_id=' . esc_attr( $job_id ) . '">' . esc_html__( 'Add message/files', 'computer-repair-shop' ) . '</a>';
+			$content .= '<a class="smallbtnwcrb" href="' . esc_url( $cas_num_url ) . '">' . esc_html__( 'Add message/files', 'computer-repair-shop' ) . '</a>';
 			$content .= '</td>';
 			$content .= '</tr>';
 
@@ -1311,20 +1307,14 @@ class WCRB_MY_ACCOUNT {
 				$content .= '<td>' . esc_html( $job_status ) . '</td>';
 				$content .= '<td>' . esc_html( $payment_status ) . '</td>';
 	
-				$cas_num_slug = ( isset( $page_slug ) && ! empty( $page_slug ) ) ? '/rb-repair-orders/?wc_case_number' : '?wc_case_number';
+				$_record_endpoint = ( ! empty( $page_slug ) ) ? $page_slug : 'rb-repair-orders';
+				$cas_num_url = wcrb_get_myaccount_endpoint_url( $_record_endpoint, array( 'wc_case_number' => $case_number, 'print' => 'yes', 'my_account' => 'yes', 'order_id' => $job_id ) );
 
-				if ( isset( $_POST['page_id_yes'] ) && $_POST['page_id_yes'] == 'YES' ) {
-					$cas_num_slug = '&wc_case_number';
-					if ( isset( $_POST['rb-repair-orders_yes'] ) && $_POST['rb-repair-orders_yes'] == 'YES' ) {
-						$cas_num_slug = '&rb-repair-orders&wc_case_number';
-					}
-				}
-	
 				$content .= '<td class="text-center">';
-				$content .= '<a class="smallbtnwcrb" href="'.get_the_permalink( $page_id ) . $cas_num_slug . '=' . esc_attr( $case_number ) . '&print=yes&my_account=yes&order_id=' . esc_attr( $job_id ) . '">' . esc_html__( 'View Job', 'computer-repair-shop' ) . '</a>';
+				$content .= '<a class="smallbtnwcrb" href="' . esc_url( $cas_num_url ) . '">' . esc_html__( 'View Job', 'computer-repair-shop' ) . '</a>';
 				$dl_link = wcrb_download_pdf_link( $job_id );
 				$content .= '<a class="smallbtnwcrb" href="'. esc_url( $dl_link ) .'">' . esc_html__( 'Download Estimate', 'computer-repair-shop' ) . '</a>';
-				$content .= '<a class="smallbtnwcrb" href="'.get_the_permalink( $page_id ) . $cas_num_slug . '=' . esc_attr( $case_number ) . '&print=yes&my_account=yes&order_id=' . esc_attr( $job_id ) . '">' . esc_html__( 'Add message/files', 'computer-repair-shop' ) . '</a>';
+				$content .= '<a class="smallbtnwcrb" href="' . esc_url( $cas_num_url ) . '">' . esc_html__( 'Add message/files', 'computer-repair-shop' ) . '</a>';
 				$content .= '</td>';
 				$content .= '</tr>';
 	

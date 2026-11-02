@@ -51,7 +51,9 @@
 	function wc_job_features( $post_type ) {
 		global $WCRB_REVIEWS_OBJ, $post;
 		
-		if ( 'rep_jobs' !== $post_type ) {
+		$wcrb_appt_post_types = array( 'rep_jobs', 'rep_estimates' );
+
+		if ( ! in_array( $post_type, $wcrb_appt_post_types, true ) ) {
 			return;
 		}
 		
@@ -66,6 +68,20 @@
 			if ( ! $dashboard->have_job_access( $post_id ) ) {
 				return;
 			}
+		}
+
+		// Estimates only get the appointments box. Everything else below is
+		// specific to the job screens.
+		if ( 'rep_estimates' === $post_type ) {
+			add_meta_box(
+				'wcrb_job_appointments',
+				esc_html__( 'Appointments', 'computer-repair-shop' ),
+				'wcrb_render_job_appointments_metabox',
+				'rep_estimates',
+				'advanced',
+				'high'
+			);
+			return;
 		}
 
 		// Add meta boxes only if user has access
@@ -120,7 +136,7 @@
 		// Add Appointment metabox to Job post type
 		add_meta_box(
 			'wcrb_job_appointments',
-			esc_html__('Appointments', 'computer-repair-shop'),
+			esc_html__( 'Appointments', 'computer-repair-shop' ),
 			'wcrb_render_job_appointments_metabox',
 			'rep_jobs',
 			'advanced',

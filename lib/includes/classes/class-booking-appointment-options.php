@@ -351,6 +351,9 @@ The average repair time is around two business days, depending on the issue and 
 
         $setting_body .= '</div>'; // End grid-x
 
+        // APPOINTMENT NOTIFICATIONS
+        $setting_body .= $this->get_notification_settings_html();
+
 		$setting_body .= '<div class="text-right mt-4">';
 		$setting_body .= '<input type="hidden" name="form_type" value="wcrb_update_settings_form" />';
 		$setting_body .= '<input type="hidden" name="form_action" value="wcrb_update_appointment_options" />';
@@ -368,6 +371,123 @@ The average repair time is around two business days, depending on the issue and 
 
 		$allowedHTML = ( function_exists( 'wc_return_allowed_tags' ) ) ? wc_return_allowed_tags() : '';
 		echo wp_kses( $setting_body, $allowedHTML );
+    }
+
+    /**
+     * Renders the "Appointment Notifications" box: the editable email subject /
+     * body for the customer and the store owner, plus the appointment SMS.
+     *
+     * @return string
+     */
+    private function get_notification_settings_html() {
+        if ( ! class_exists( 'WCRB_APPOINTMENT_NOTIFICATIONS' ) ) {
+            return '';
+        }
+
+        $defaults = WCRB_APPOINTMENT_NOTIFICATIONS::get_defaults();
+        $placeholders = implode( ' ', WCRB_APPOINTMENT_NOTIFICATIONS::get_placeholders() );
+
+        $output  = '<div class="wc-rb-grey-bg-box mt-3">';
+        $output .= '<h3 class="mb-3 border-bottom pb-2">' . esc_html__( 'Appointment Notifications', 'computer-repair-shop' ) . '</h3>';
+        $output .= '<p class="help-text mb-3">' . esc_html__( 'These emails are sent every time an appointment is created, from the booking system, the My Account screens and the admin area. The store owner email always receives a copy and the customer receives one when an email address is available.', 'computer-repair-shop' ) . '</p>';
+
+        // Master toggle.
+        $notify_disabled = ( get_option( 'wcrb_appointment_notify_disabled' ) === 'on' );
+        $output .= '<div class="grid-x grid-padding-x align-middle mb-3">';
+        $output .= '<div class="cell medium-4">';
+        $output .= '<div class="grid-x align-middle">';
+        $output .= '<div class="cell shrink">';
+        $output .= '<div class="switch tiny">';
+        $output .= '<input class="switch-input" id="wcrb_appointment_notify_disabled" name="wcrb_appointment_notify_disabled" type="checkbox" value="on" ' . checked( $notify_disabled, true, false ) . '>';
+        $output .= '<label class="switch-paddle" for="wcrb_appointment_notify_disabled"><span class="show-for-sr">' . esc_html__( 'Disable appointment notifications', 'computer-repair-shop' ) . '</span></label>';
+        $output .= '</div>';
+        $output .= '</div>';
+        $output .= '<div class="cell auto">';
+        $output .= '<label for="wcrb_appointment_notify_disabled" class="day-label">' . esc_html__( 'Disable appointment notifications', 'computer-repair-shop' ) . '</label>';
+        $output .= '</div>';
+        $output .= '</div>';
+        $output .= '</div>';
+        $output .= '</div>';
+
+        // Channel toggles.
+        $output .= '<div class="grid-x grid-padding-x">';
+
+        $toggles = array(
+            'wcrb_appointment_notify_customer' => esc_html__( 'Email the customer', 'computer-repair-shop' ),
+            'wcrb_appointment_notify_admin'    => esc_html__( 'Email the store owner', 'computer-repair-shop' ),
+            'wcrb_appointment_notify_sms'      => esc_html__( 'Send SMS to the customer', 'computer-repair-shop' ),
+        );
+
+        foreach ( $toggles as $field => $label ) {
+            $value = get_option( $field, 'on' );
+
+            $output .= '<div class="cell medium-4">';
+            $output .= '<label class="small-label">';
+            $output .= '<input type="hidden" name="' . esc_attr( $field ) . '" value="off" />';
+            $output .= '<input type="checkbox" name="' . esc_attr( $field ) . '" id="' . esc_attr( $field ) . '" value="on" ' . checked( $value, 'on', false ) . ' /> ';
+            $output .= esc_html( $label );
+            $output .= '</label>';
+            $output .= '</div>';
+        }
+
+        $output .= '</div>';
+
+        $output .= '<p class="help-text mt-2"><strong>' . esc_html__( 'Available keywords:', 'computer-repair-shop' ) . '</strong> <code>' . esc_html( $placeholders ) . '</code></p>';
+        $output .= '<p class="help-text">' . esc_html__( 'Write the body as plain text - line breaks are kept as you type them, exactly like the booking emails. Use {{appointment_details}} to print the formatted table (date, time, type, location, reference), {{customer_details}} for the customer contact block and {{calendar_buttons}} for the Add to Google / Outlook / Apple Calendar buttons.', 'computer-repair-shop' ) . '</p>';
+
+        $fields = array(
+            'wcrb_appointment_email_subject_customer' => array(
+                'label'   => esc_html__( 'Customer email subject', 'computer-repair-shop' ),
+                'default' => $defaults['customer_subject'],
+                'type'    => 'input',
+            ),
+            'wcrb_appointment_email_body_customer'    => array(
+                'label'   => esc_html__( 'Customer email body', 'computer-repair-shop' ),
+                'default' => $defaults['customer_body'],
+                'type'    => 'textarea',
+            ),
+            'wcrb_appointment_email_subject_admin'    => array(
+                'label'   => esc_html__( 'Store owner email subject', 'computer-repair-shop' ),
+                'default' => $defaults['admin_subject'],
+                'type'    => 'input',
+            ),
+            'wcrb_appointment_email_body_admin'       => array(
+                'label'   => esc_html__( 'Store owner email body', 'computer-repair-shop' ),
+                'default' => $defaults['admin_body'],
+                'type'    => 'textarea',
+            ),
+            'wcrb_appointment_sms_message'            => array(
+                'label'   => esc_html__( 'Appointment SMS message', 'computer-repair-shop' ),
+                'default' => $defaults['sms_message'],
+                'type'    => 'textarea',
+            ),
+        );
+
+        foreach ( $fields as $field => $field_data ) {
+            $value = get_option( $field, '' );
+            if ( '' === $value ) {
+                $value = $field_data['default'];
+            }
+
+            $output .= '<div class="grid-x grid-padding-x mt-2">';
+            $output .= '<div class="cell medium-12">';
+            $output .= '<label for="' . esc_attr( $field ) . '" class="small-label">' . esc_html( $field_data['label'] ) . '</label>';
+
+            if ( 'textarea' === $field_data['type'] ) {
+                $output .= '<textarea class="form-control" name="' . esc_attr( $field ) . '" id="' . esc_attr( $field ) . '" rows="10">' . esc_textarea( $value ) . '</textarea>';
+            } else {
+                $output .= '<input type="text" class="form-control" name="' . esc_attr( $field ) . '" id="' . esc_attr( $field ) . '" value="' . esc_attr( $value ) . '" />';
+            }
+
+            $output .= '</div>';
+            $output .= '</div>';
+        }
+
+        $output .= '<p class="help-text mt-2">' . esc_html__( 'Empty fields fall back to the plugin defaults shown above. The appointment email also attaches an .ics calendar file.', 'computer-repair-shop' ) . '</p>';
+
+        $output .= '</div>'; // End Appointment Notifications box
+
+        return $output;
     }
 
     // Helper function to generate time options
@@ -476,6 +596,45 @@ The average repair time is around two business days, depending on the issue and 
                 if (isset($_POST[$end_field]) && $enabled == '1') {
                     update_option($end_field, sanitize_text_field($_POST[$end_field]));
                 }
+            }
+
+            // Save Appointment Notification settings
+            $notification_toggles = array(
+                'wcrb_appointment_notify_customer',
+                'wcrb_appointment_notify_admin',
+                'wcrb_appointment_notify_sms',
+                'wcrb_appointment_notify_disabled'
+            );
+
+            foreach ($notification_toggles as $toggle) {
+                $value = (isset($_POST[$toggle]) && $_POST[$toggle] === 'on') ? 'on' : 'off';
+                update_option($toggle, $value);
+            }
+
+            $notification_texts = array(
+                'wcrb_appointment_email_subject_customer' => 'subject',
+                'wcrb_appointment_email_body_customer' => 'body',
+                'wcrb_appointment_email_subject_admin' => 'subject',
+                'wcrb_appointment_email_body_admin' => 'body',
+                'wcrb_appointment_sms_message' => 'body'
+            );
+
+            foreach ($notification_texts as $field => $type) {
+                if (!isset($_POST[$field])) {
+                    continue;
+                }
+
+                // Bodies keep their line breaks (same as the booking emails),
+                // so they are stored as plain text, never as HTML.
+                $raw_value = wp_unslash($_POST[$field]);
+
+                if ($type === 'subject') {
+                    $value = sanitize_text_field($raw_value);
+                } else {
+                    $value = sanitize_textarea_field($raw_value);
+                }
+
+                update_option($field, $value);
             }
 
 			$message = esc_html__( 'Appointment settings updated successfully!', 'computer-repair-shop' );

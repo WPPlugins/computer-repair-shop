@@ -217,6 +217,25 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 
 		$expense_categories = $wpdb->prefix . 'wc_cr_expense_categories';
 		$computer_repair_appointments = $wpdb->prefix . 'wc_cr_appointments';
+		$computer_repair_calendar_sync = $wpdb->prefix . 'wc_cr_calendar_sync';
+
+		$sql = 'CREATE TABLE IF NOT EXISTS ' . $computer_repair_calendar_sync . ' (
+			`sync_id` BIGINT(20) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+			`provider` VARCHAR(20) NOT NULL,
+			`source_type` VARCHAR(20) NOT NULL,
+			`source_id` BIGINT(20) UNSIGNED NOT NULL,
+			`remote_event_id` VARCHAR(255) DEFAULT NULL,
+			`remote_calendar_id` VARCHAR(255) DEFAULT NULL,
+			`event_hash` VARCHAR(32) DEFAULT NULL,
+			`sync_status` VARCHAR(20) DEFAULT "pending",
+			`last_error` TEXT,
+			`last_synced_at` DATETIME DEFAULT NULL,
+			`created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+			KEY `provider` (`provider`),
+			KEY `source` (`source_type`, `source_id`),
+			UNIQUE KEY `provider_source` (`provider`, `source_type`, `source_id`)
+		) ' . $charset_collate . ';';
+		dbDelta($sql);
 		$computer_repair_customer_notes = $wpdb->prefix . 'wc_cr_customer_notes';
 
 		$sql = 'CREATE TABLE IF NOT EXISTS ' . $computer_repair_appointments . ' (
@@ -645,6 +664,17 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 		wc_computer_repair_shop_default_status_data();
 		wc_computer_repair_shop_default_payment_data();
 		wcrb_update_customers_meta();
+
+		/*
+		 * Multilingual installs (WPML/Polylang) stored a language-prefixed domain
+		 * ("https://example.com/de/") because the license code used the filtered
+		 * home_url(). Their cached license is therefore "invalid" with a bogus
+		 * registered_domain, and the 2-day check throttle would keep it that way.
+		 * Drop the throttle once so the next load re-registers/validates against
+		 * the language-independent URL (wcrb_license_site_url()).
+		 */
+		wcrb_reset_license_throttle_for_multilingual();
+
 		wc_rs_verify_purchase( '', '' );
 		wcrb_update_shipping_address_customers();
 		wcrb_migrate_existing_jobs_to_table();
@@ -655,7 +685,57 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 
 		update_option( "wc_cr_shop_version", WC_CR_SHOP_VERSION );
 	}//end of function wc_restaurant_install()
-endif;	
+endif;
+
+if ( ! function_exists( 'wcrb_reset_license_throttle_for_multilingual' ) ) :
+	/**
+	 * One-off repair for licenses poisoned by language-prefixed home_url().
+	 *
+	 * Before wcrb_license_site_url(), the license request sent whatever home_url()
+	 * returned, so multilingual sites registered "https://site.com/de/" and had the
+	 * answer cached as invalid. Clear the check throttle (and the cached state) so
+	 * the very next page load re-validates against the canonical URL. Only touches
+	 * installs whose stored registered_domain gained a path segment that is not part
+	 * of the real site URL - a genuine subfolder/multisite domain is left alone.
+	 */
+	function wcrb_reset_license_throttle_for_multilingual() {
+		$purchase_arr = get_option( 'wc_cr_license_details' );
+
+		if ( ! is_array( $purchase_arr ) || empty( $purchase_arr['registered_domain'] ) ) {
+			return;
+		}
+
+		/*
+		 * Compare against the site URL WordPress itself writes into the option, NOT
+		 * against wcrb_license_site_url(). That function follows the request scheme
+		 * (is_ssl()), so on a mixed http/https setup - or behind a proxy - it could
+		 * differ from the stored value for reasons unrelated to languages, and
+		 * flushing the throttle there would cause a needless license-server call.
+		 * A WPML prefix, by contrast, is never present in the raw option.
+		 */
+		$site_url   = get_option( 'siteurl' );
+		$registered = wcrb_license_normalize_site_url( $purchase_arr['registered_domain'] );
+		$canonical  = wcrb_license_normalize_site_url( $site_url );
+
+		// Nothing stored, or it already matches the real install URL.
+		if ( empty( $registered ) || empty( $canonical ) || $registered === $canonical ) {
+			return;
+		}
+
+		// A language-prefixed value is the canonical URL plus exactly one extra
+		// segment, e.g. "example.com/de" or "example.com/shop/de". A different
+		// domain (site moved) or a nested path (real subfolder/multisite subsite)
+		// is left alone - those are handled by the existing mismatch logic.
+		$is_language_prefixed = ( 0 === strpos( $registered, $canonical . '/' ) );
+
+		if ( ! $is_language_prefixed ) {
+			return;
+		}
+
+		delete_option( '_last_license_checked' );
+		delete_option( '_last_license_force_checked' );
+	}
+endif;
 
 if ( ! function_exists( 'reset_all_users_metaboxes_for_post_types' ) ) :
 	function reset_all_users_metaboxes_for_post_types() {

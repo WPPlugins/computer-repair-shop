@@ -162,7 +162,7 @@
                                 </a>
                             </div>
                             <div class="card-body p-0">
-                                <div class="latest-items-list" style="max-height: 250px; overflow-y: auto;">
+                                <div class="latest-items-list wcrb-scroll-area wcrb-scroll-sm">
                                     <?php
                                     // Get current customer ID
                                     $current_user = wp_get_current_user();
@@ -223,20 +223,20 @@
                                             
                                             <div class="latest-item p-3 border-bottom">
                                                 <div class="d-flex justify-content-between align-items-center">
-                                                    <div class="flex-grow-1" style="min-width: 0;">
-                                                        <h6 class="mb-1" style="font-size: 0.9rem;" title="<?php echo esc_attr($job_title); ?>">
+                                                    <div class="flex-grow-1">
+                                                        <h6 class="mb-1 wcrb-item-title" title="<?php echo esc_attr($job_title); ?>">
                                                             <a href="<?php echo esc_url( $_editlink ); ?>" class="text-decoration-none text-truncate d-block">
                                                                 <?php echo esc_html($display_title); ?>
                                                             </a>
                                                         </h6>
                                                         <div class="small text-muted">
-                                                            <span style="font-size: 0.8rem;"><?php echo esc_html( $formatted_total ) . ' '. esc_html__( 'Job', 'computer-repair-shop' ) . '# ' . esc_html($job_number); ?></span>
+                                                            <span class="wcrb-meta-text"><?php echo esc_html( $formatted_total ) . ' '. esc_html__( 'Job', 'computer-repair-shop' ) . '# ' . esc_html($job_number); ?></span>
                                                             <span class="mx-1">•</span>
-                                                            <span style="font-size: 0.8rem;"><?php echo esc_html($job_date); ?></span>
+                                                            <span class="wcrb-meta-text"><?php echo esc_html($job_date); ?></span>
                                                         </div>
                                                     </div>
                                                     <div class="flex-shrink-0 ms-2">
-                                                        <span class="badge <?php echo esc_attr($status_badge_class); ?>" style="font-size: 0.7rem; padding: 0.2em 0.4em;">
+                                                        <span class="badge <?php echo esc_attr($status_badge_class); ?>" wcrb-badge-xs>
                                                             <?php echo esc_html($status_display); ?>
                                                         </span>
                                                     </div>
@@ -266,7 +266,7 @@
                                 </a>
                             </div>
                             <div class="card-body p-0">
-                                <div class="latest-items-list" style="max-height: 250px; overflow-y: auto;">
+                                <div class="latest-items-list wcrb-scroll-area wcrb-scroll-sm">
                                     <?php
                                     // Query for latest estimates (5-6 to fit the space)
                                     $latest_estimates_args = array(
@@ -320,20 +320,20 @@
                                             
                                             <div class="latest-item p-3 border-bottom">
                                                 <div class="d-flex justify-content-between align-items-center">
-                                                    <div class="flex-grow-1" style="min-width: 0;">
-                                                        <h6 class="mb-1" style="font-size: 0.9rem;" title="<?php echo esc_attr($estimate_title); ?>">
+                                                    <div class="flex-grow-1">
+                                                        <h6 class="mb-1 wcrb-item-title" title="<?php echo esc_attr($estimate_title); ?>">
                                                             <a href="<?php echo esc_url( $_editlink ); ?>" class="text-decoration-none text-truncate d-block">
                                                                 <?php echo esc_html($display_title); ?>
                                                             </a>
                                                         </h6>
                                                         <div class="small text-muted">
-                                                            <span style="font-size: 0.8rem;"><?php echo esc_html($formatted_total); ?></span>
+                                                            <span class="wcrb-meta-text"><?php echo esc_html($formatted_total); ?></span>
                                                             <span class="mx-1">•</span>
-                                                            <span style="font-size: 0.8rem;"><?php echo esc_html($estimate_date); ?></span>
+                                                            <span class="wcrb-meta-text"><?php echo esc_html($estimate_date); ?></span>
                                                         </div>
                                                     </div>
                                                     <div class="flex-shrink-0 ms-2">
-                                                        <span class="badge <?php echo esc_attr($status_badge_class); ?>" style="font-size: 0.7rem; padding: 0.2em 0.4em;">
+                                                        <span class="badge <?php echo esc_attr($status_badge_class); ?>" wcrb-badge-xs>
                                                             <?php echo esc_html($status_display); ?>
                                                         </span>
                                                     </div>
@@ -360,7 +360,7 @@
                             <h5 class="card-title mb-0"><?php echo esc_html__( 'Device Types', 'computer-repair-shop' ); ?></h5>
                         </div>
                         <div class="card-body">
-                            <div class="chart-container" style="height: 250px;">
+                            <div class="chart-container wcrb-chart-box">
                                 <canvas id="deviceTypeChart"></canvas>
                             </div>
                         </div>
@@ -374,7 +374,7 @@
                             <h5 class="card-title mb-0"><?php echo esc_html__( 'Performance', 'computer-repair-shop' ); ?></h5>
                         </div>
                         <div class="card-body">
-                            <div class="chart-container" style="height: 250px;">
+                            <div class="chart-container wcrb-chart-box">
                                 <canvas id="performanceChart"></canvas>
                             </div>
                         </div>
@@ -459,7 +459,7 @@
                                 <a href="#" class="btn btn-sm btn-outline-primary"><?php echo esc_html__( 'View All', 'computer-repair-shop' ); ?></a>
                             </div>
                             <div class="card-body">
-                                <div class="activity-timeline" style="max-height: 550px; overflow-y: auto;">
+                                <div class="activity-timeline wcrb-scroll-area wcrb-scroll-lg">
                                     <?php
                                     // Display activities
                                     if (!empty($activities)) :
@@ -531,7 +531,7 @@
                                                     <i class="bi <?php echo esc_attr( $activity_icon ); ?> text-white"></i>
                                                 </div>
                                                 <div class="activity-content flex-grow-1">
-                                                    <h6 class="mb-1">
+                                                    <h6 class="mb-1 activity-title">
                                                         <?php 
                                                             $_editlink = '';
                                                             if ( $is_customer ) {
@@ -544,7 +544,15 @@
                                                             <?php echo esc_html( $name ); ?>
                                                         </a>
                                                     </h6>
-                                                    <p class="text-strong">
+                                                    <?php
+                                                        /*
+                                                         * The detail line is stored history text (often an email
+                                                         * subject or a change description). It is shown as written:
+                                                         * the stylesheet used to force this block to uppercase,
+                                                         * which made every log line shout.
+                                                         */
+                                                    ?>
+                                                    <p class="text-strong activity-detail">
                                                         <?php
                                                             $_change_detail = $history_logs->return_change_detail_by_field( $change_detail, $field, $type ); 
                                                             echo wp_kses( $_change_detail, $allowedHTML );
@@ -593,7 +601,7 @@
                             <span class="badge bg-danger"><?php echo esc_html__( 'High Priority', 'computer-repair-shop' ); ?></span>
                         </div>
                         <div class="card-body p-0">
-                            <div class="priority-jobs-list" style="max-height: 300px; overflow-y: auto;">
+                            <div class="priority-jobs-list wcrb-scroll-area wcrb-scroll-md">
                                 <?php
                                 // Get current user info for filtering
                                 $current_user = wp_get_current_user();
@@ -777,8 +785,8 @@
                                         
                                         <div class="priority-job-item p-3 border-bottom <?php echo ($priority === 'urgent') ? 'urgent-job' : ''; ?>">
                                             <div class="d-flex justify-content-between align-items-start">
-                                                <div class="flex-grow-1 me-2" style="min-width: 0;">
-                                                    <h6 class="mb-1" style="font-size: 0.9rem;">
+                                                <div class="flex-grow-1 me-2 min-w-0">
+                                                    <h6 class="mb-1 wcrb-item-title">
                                                         <?php
                                                             $_editlink = '';
                                                             if ( $is_customer ) {
@@ -793,24 +801,24 @@
                                                     </h6>
                                                     <div class="small text-muted">
                                                         <?php if ($customer_name && !$is_customer) : ?>
-                                                            <div class="text-truncate" style="font-size: 0.8rem;" title="<?php echo esc_attr($customer_name); ?>">
+                                                            <div class="text-truncate wcrb-meta-text" title="<?php echo esc_attr($customer_name); ?>">
                                                                 <?php echo esc_html__('C:', 'computer-repair-shop') . ' ' . esc_html($customer_name); ?>
                                                             </div>
                                                         <?php endif; ?>
-                                                        <div style="font-size: 0.8rem;"><?php echo esc_html__('Job #:', 'computer-repair-shop') . ' ' . esc_html($_job_id); ?></div>
+                                                        <div class="wcrb-meta-text"><?php echo esc_html__('Job #:', 'computer-repair-shop') . ' ' . esc_html($_job_id); ?></div>
                                                         <?php if ($formatted_date) : ?>
-                                                            <div style="font-size: 0.8rem;"><?php echo esc_html__('Pickup:', 'computer-repair-shop') . ' ' . esc_html($formatted_date); ?></div>
+                                                            <div class="wcrb-meta-text"><?php echo esc_html__('Pickup:', 'computer-repair-shop') . ' ' . esc_html($formatted_date); ?></div>
                                                         <?php endif; ?>
                                                     </div>
                                                 </div>
-                                                <div class="flex-shrink-0 text-end" style="min-width: 70px;">
+                                                <div class="flex-shrink-0 text-end wcrb-badge-stack">
                                                     <div class="mb-1">
-                                                        <span class="badge <?php echo esc_attr($priority_badge_class); ?>" style="font-size: 0.7rem; padding: 0.2em 0.4em;">
+                                                        <span class="badge <?php echo esc_attr($priority_badge_class); ?>" wcrb-badge-xs>
                                                             <?php echo esc_html($priority_label); ?>
                                                         </span>
                                                     </div>
                                                     <div>
-                                                        <small class="badge <?php echo esc_attr($status_badge_class); ?>" style="font-size: 0.65rem; padding: 0.15em 0.3em;">
+                                                        <small class="badge <?php echo esc_attr($status_badge_class); ?>" wcrb-badge-xxs>
                                                             <?php echo esc_html(ucfirst($status_label)); ?>
                                                         </small>
                                                     </div>
@@ -819,7 +827,7 @@
                                             
                                             <?php if ($priority === 'urgent') : ?>
                                                 <div class="urgent-alert mt-1">
-                                                    <small class="text-danger d-flex align-items-center" style="font-size: 0.7rem;">
+                                                    <small class="text-danger d-flex align-items-center wcrb-meta-text">
                                                         <i class="bi bi-exclamation-triangle-fill me-1"></i>
                                                         <?php echo esc_html__('Urgent', 'computer-repair-shop'); ?>
                                                     </small>
@@ -831,7 +839,7 @@
                                     
                                     <?php if ($priority_count < 4) : ?>
                                         <div class="text-center text-muted p-3">
-                                            <small style="font-size: 0.8rem;">
+                                            <small class="wcrb-meta-text">
                                                 <i class="bi bi-check-circle me-1"></i>
                                                 <?php 
                                                 echo sprintf(
@@ -846,8 +854,8 @@
                                 <?php else : ?>
                                     <div class="text-center p-4">
                                         <i class="bi bi-check-circle display-6 text-success mb-2"></i>
-                                        <h6 class="text-muted" style="font-size: 0.9rem;"><?php echo esc_html__('No Priority Jobs', 'computer-repair-shop'); ?></h6>
-                                        <p class="small text-muted" style="font-size: 0.8rem;"><?php echo esc_html__('All jobs at normal priority', 'computer-repair-shop'); ?></p>
+                                        <h6 class="text-muted wcrb-item-title"><?php echo esc_html__('No Priority Jobs', 'computer-repair-shop'); ?></h6>
+                                        <p class="small text-muted wcrb-meta-text"><?php echo esc_html__('All jobs at normal priority', 'computer-repair-shop'); ?></p>
                                     </div>
                                 <?php endif; ?>
                                 
@@ -874,42 +882,13 @@
                 </div>
 
                 <!-- Upcoming Appointments -->
-                <style type="css">
-                    /* Add this to your stylesheet */
-                    .appointment-item .badge {
-                        white-space: nowrap;
-                    }
-
-                    .appointment-map {
-                        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-                    }
-
-                    .appointment-map iframe {
-                        border-radius: 4px;
-                    }
-
-                    /* Mobile responsiveness */
-                    @media (max-width: 768px) {
-                        .appointment-item .row {
-                            flex-direction: column;
-                        }
-                        
-                        .appointment-item .col-md-5 {
-                            margin-top: 10px;
-                        }
-                        
-                        .appointment-map {
-                            height: 120px !important;
-                        }
-                    }
-                </style>
                 <div class="col-12">
                     <div class="card">
                         <div class="card-header">
                             <h5 class="card-title mb-0"><?php echo esc_html__( 'Upcoming Appointments', 'computer-repair-shop' ); ?></h5>
                         </div>
                         <div class="card-body p-0">
-                            <div class="appointment-list" style="height:350px; overflow-y:scroll;">
+                            <div class="appointment-list wcrb-scroll-area">
                                 <?php
                                 // Get current user and their role
                                 $current_user = wp_get_current_user();
@@ -953,9 +932,9 @@
                                 $appointment_types = $appointments_manager->get_appointment_types();
                                 
                                 if ( empty( $appointments ) ) : ?>
-                                    <div class="text-center p-5">
-                                        <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
-                                        <p class="text-muted"><?php echo esc_html__('No upcoming appointments found.', 'computer-repair-shop'); ?></p>
+                                    <div class="text-center p-4 wcrb-empty-state">
+                                        <i class="bi bi-calendar-x display-6 text-muted mb-2" aria-hidden="true"></i>
+                                        <p class="text-muted mb-0"><?php echo esc_html__('No upcoming appointments found.', 'computer-repair-shop'); ?></p>
                                     </div>
                                 <?php else : 
                                     foreach ($appointments as $appointment) : 
@@ -1115,38 +1094,46 @@
                                         }
                                         ?>
                                         
+                                        <?php
+                                            /*
+                                             * One date badge (the old markup rendered two: one for
+                                             * small and one for large screens with `d-block` /
+                                             * `d-none d-lg-block`, so phones showed both). Badges use
+                                             * the dashboard scale -- no inline font sizes.
+                                             */
+                                        ?>
                                         <!-- Appointment Item -->
                                         <div class="appointment-item p-3 border-bottom">
-                                            <div class="row">
+                                            <div class="row g-2">
                                                 <!-- Left Column: Appointment Details -->
                                                 <div class="col-lg-8 <?php echo $show_map ? 'col-md-7' : 'col-12'; ?>">
-                                                    <div class="d-flex justify-content-between align-items-start mb-1">
-                                                        <div>
+                                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                                        <div class="min-w-0">
                                                             <?php if (!empty($appointment_link) && isset($appointment->appointment_number)) : ?>
-                                                                <h6 class="mb-1" style="font-size: 0.9rem;">
+                                                                <h6 class="appointment-title mb-1">
                                                                     <a href="<?php echo esc_url($appointment_link); ?>" class="text-decoration-none">
                                                                         <?php echo esc_html($service_title); ?>
                                                                     </a>
                                                                 </h6>
                                                             <?php else : ?>
-                                                                <h6 class="mb-1" style="font-size: 0.9rem;"><?php echo esc_html($service_title); ?></h6>
+                                                                <h6 class="appointment-title mb-1"><?php echo esc_html($service_title); ?></h6>
                                                             <?php endif; ?>
-                                                            <div class="d-flex align-items-center flex-wrap">
+                                                            <div class="appointment-meta d-flex align-items-center flex-wrap">
                                                                 <?php if (!empty($job_number)) : ?>
-                                                                    <small class="text-muted me-2" style="font-size: 0.75rem;">
-                                                                        <i class="fas fa-briefcase me-1"></i>
+                                                                    <small class="text-muted me-2">
+                                                                        <i class="bi bi-briefcase me-1" aria-hidden="true"></i>
                                                                         <?php echo esc_html__('Job', 'computer-repair-shop') . ' #' . esc_html($job_number); ?>
                                                                     </small>
                                                                 <?php endif; ?>
                                                                 <?php if (isset($appointment->appointment_type) && isset($appointment_types[$appointment->appointment_type])) : ?>
-                                                                    <small class="text-muted me-2" style="font-size: 0.75rem;">
-                                                                        <i class="fas fa-calendar-check me-1"></i>
+                                                                    <small class="text-muted me-2">
+                                                                        <i class="bi bi-calendar-check me-1" aria-hidden="true"></i>
                                                                         <?php echo esc_html($appointment_types[$appointment->appointment_type]); ?>
                                                                     </small>
                                                                 <?php endif; ?>
                                                                 <?php if (isset($appointment->appointment_number) && !empty($appointment->appointment_number)) : ?>
-                                                                    <small class="text-muted" style="font-size: 0.75rem;">
-                                                                        <i class="fas fa-hashtag me-1"></i>
+                                                                    <small class="text-muted">
+                                                                        <i class="bi bi-hash me-1" aria-hidden="true"></i>
                                                                         <?php 
                                                                         if (!empty($appointment_link)) {
                                                                             echo '<a href="' . esc_url($appointment_link) . '" class="text-decoration-none">' . esc_html($appointment->appointment_number) . '</a>';
@@ -1158,28 +1145,25 @@
                                                                 <?php endif; ?>
                                                             </div>
                                                         </div>
-                                                        <div class="d-flex flex-column align-items-end">
-                                                            <span class="badge <?php echo esc_attr($badge_class); ?> d-lg-none d-md-none d-block mb-1" style="font-size: 0.7rem;">
+                                                        <div class="appointment-badges d-flex flex-column align-items-end gap-1 flex-shrink-0">
+                                                            <span class="badge <?php echo esc_attr($badge_class); ?>">
                                                                 <?php echo esc_html($date_badge); ?>
                                                             </span>
-                                                            <span class="badge <?php echo esc_attr($badge_class); ?> d-none d-lg-block d-md-block mb-1" style="font-size: 0.7rem;">
-                                                                <?php echo esc_html($date_badge); ?>
-                                                            </span>
-                                                            <span class="badge <?php echo esc_attr($status_badge); ?>" style="font-size: 0.6rem;">
+                                                            <span class="badge <?php echo esc_attr($status_badge); ?>">
                                                                 <?php echo esc_html($status_display); ?>
                                                             </span>
                                                         </div>
                                                     </div>
                                                     
                                                     <!-- Full formatted date -->
-                                                    <small class="text-muted d-block mb-1" style="font-size: 0.8rem;">
-                                                        <i class="fas fa-calendar-alt me-1"></i>
+                                                    <small class="text-muted d-block mb-1">
+                                                        <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>
                                                         <?php echo date_i18n(get_option('date_format', 'F j, Y'), $appointment_timestamp); ?>
                                                     </small>
                                                     
                                                     <?php if (!empty($appointment_time_display)) : ?>
-                                                        <small class="text-muted d-block mb-2" style="font-size: 0.8rem;">
-                                                            <i class="fas fa-clock me-1"></i>
+                                                        <small class="text-muted d-block mb-2">
+                                                            <i class="bi bi-clock me-1" aria-hidden="true"></i>
                                                             <?php echo esc_html($appointment_time_display); ?>
                                                         </small>
                                                     <?php endif; ?>
@@ -1187,8 +1171,8 @@
                                                     <!-- Customer Address -->
                                                     <?php if (!empty($display_address)) : ?>
                                                         <div class="customer-address mb-2">
-                                                            <small class="text-muted d-flex align-items-start" style="font-size: 0.8rem;">
-                                                                <i class="fas fa-map-marker-alt me-1 mt-1"></i>
+                                                            <small class="text-muted d-flex align-items-start">
+                                                                <i class="bi bi-geo-alt me-1 mt-1" aria-hidden="true"></i>
                                                                 <span><?php echo $display_address; ?></span>
                                                             </small>
                                                         </div>
@@ -1197,12 +1181,12 @@
                                                     <!-- Customer Info -->
                                                     <?php if (!empty($customer_name)) : ?>
                                                         <div class="customer-info">
-                                                            <small class="text-muted d-flex align-items-center flex-wrap" style="font-size: 0.8rem;">
-                                                                <i class="fas fa-user me-1"></i>
+                                                            <small class="text-muted d-flex align-items-center flex-wrap">
+                                                                <i class="bi bi-person me-1" aria-hidden="true"></i>
                                                                 <?php echo esc_html($customer_name); ?>
                                                                 <?php if (!empty($customer_phone)) : ?>
                                                                     <span class="mx-1">•</span>
-                                                                    <i class="fas fa-phone me-1"></i>
+                                                                    <i class="bi bi-telephone me-1" aria-hidden="true"></i>
                                                                     <?php echo esc_html($customer_phone); ?>
                                                                 <?php endif; ?>
                                                             </small>
@@ -1212,8 +1196,8 @@
                                                     <!-- Technician Info (for admin/manager views) -->
                                                     <?php if ((in_array('administrator', $user_roles) || in_array('store_manager', $user_roles)) && isset($appointment->technician_name) && !empty($appointment->technician_name)) : ?>
                                                         <div class="technician-info mt-1">
-                                                            <small class="text-muted d-flex align-items-center" style="font-size: 0.8rem;">
-                                                                <i class="fas fa-user-cog me-1"></i>
+                                                            <small class="text-muted d-flex align-items-center">
+                                                                <i class="bi bi-person-gear me-1" aria-hidden="true"></i>
                                                                 <?php echo esc_html__('Tech:', 'computer-repair-shop'); ?> 
                                                                 <?php echo esc_html($appointment->technician_name); ?>
                                                             </small>
@@ -1223,8 +1207,8 @@
                                                     <!-- Notes -->
                                                     <?php if (isset($appointment->notes) && !empty($appointment->notes)) : ?>
                                                         <div class="appointment-notes mt-2">
-                                                            <small class="text-muted d-flex align-items-start" style="font-size: 0.75rem;">
-                                                                <i class="fas fa-sticky-note me-1 mt-1"></i>
+                                                            <small class="text-muted d-flex align-items-start">
+                                                                <i class="bi bi-sticky me-1 mt-1" aria-hidden="true"></i>
                                                                 <span><?php echo nl2br(esc_html($appointment->notes)); ?></span>
                                                             </small>
                                                         </div>
@@ -1234,7 +1218,7 @@
                                                 <!-- Right Column: Map (only for pickup and onsite appointments) -->
                                                 <?php if ($show_map) : ?>
                                                     <div class="col-lg-4 col-md-5 mt-2 mt-md-0">
-                                                        <div class="appointment-map" style="height: 150px; border-radius: 4px; overflow: hidden;">
+                                                        <div class="appointment-map">
                                                             <!-- Google Maps Embed -->
                                                             <iframe 
                                                                 src="<?php echo esc_url($maps_url); ?>" 

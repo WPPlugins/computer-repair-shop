@@ -25,12 +25,94 @@
     }
 ?>
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="light">
+<?php
+    /*
+     * The sign-in screen carries the same palette dropdown as the dashboard, but it is
+     * rendered before any dashboard script runs. Resolve the stored preference here so
+     * the first paint is already correct, and expose the same markup the dashboard
+     * script expects (`data-bs-theme` + the wcrb-theme-* class).
+     */
+    $_signin_theme = 'light';
+    if ( is_user_logged_in() ) {
+        $_signin_pref = get_user_meta( get_current_user_id(), 'wcrb_theme_preference', true );
+        if ( in_array( $_signin_pref, array( 'light', 'dark' ), true ) ) {
+            $_signin_theme = $_signin_pref;
+        }
+    }
+
+    /* Same RTL handling as the dashboard head (see parts/myaccount_head.php). */
+    $_auth_dir = is_rtl() ? 'rtl' : 'ltr';
+?>
+<html lang="<?php echo esc_attr( get_bloginfo( 'language' ) ); ?>" dir="<?php echo esc_attr( $_auth_dir ); ?>" data-bs-theme="<?php echo esc_attr( $_signin_theme ); ?>" class="wcrb-theme-<?php echo esc_attr( $_signin_theme ); ?>" style="color-scheme: <?php echo esc_attr( $_signin_theme ); ?>">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="<?php bloginfo( 'charset' ); ?>">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title><?php echo esc_html( $_thepagetitle ); ?></title>
+    <?php
+        /*
+         * The sign-in screen is part of the front-end dashboard, so it follows the
+         * dashboard palette (not the admin-side wcrb_primary_color options).
+         */
+        $_wcrb_primary   = ( class_exists( 'WCRB_STYLING' ) ) ? WCRB_STYLING::get_color( 'primary' ) : '';
+        $_wcrb_secondary = ( class_exists( 'WCRB_STYLING' ) ) ? WCRB_STYLING::get_color( 'secondary' ) : '';
+    ?>
+    <style id="wcrb-brand-vars">
+        :root {
+            --wcrb-brand: <?php echo esc_attr( ! empty( $_wcrb_primary ) ? $_wcrb_primary : '#063e70' ); ?>;
+            --wcrb-brand-accent: <?php echo esc_attr( ! empty( $_wcrb_secondary ) ? $_wcrb_secondary : '#fd6742' ); ?>;
+        }
+    </style>
     <?php wp_head(); ?>
+    <?php
+    /*
+     * Theme bootstrap for the sign-in screen: the dashboard script (which normally
+     * owns the theme state) is only loaded for signed-in screens. The script below
+     * mirrors its storage key and markup, so a choice made here carries over after
+     * signing in.
+     */
+    ?>
+    <script>
+    ( function () {
+        var KEY = 'wcrb_theme';
+        var root = document.documentElement;
+
+        function resolve( pref ) {
+            if ( pref === 'auto' ) {
+                var dark = window.matchMedia && window.matchMedia( '(prefers-color-scheme: dark)' ).matches;
+                return dark ? 'dark' : 'light';
+            }
+            return pref === 'dark' ? 'dark' : 'light';
+        }
+
+        function apply( pref ) {
+            var actual = resolve( pref );
+            root.setAttribute( 'data-bs-theme', actual );
+            root.classList.remove( 'wcrb-theme-light', 'wcrb-theme-dark' );
+            root.classList.add( 'wcrb-theme-' + actual );
+            root.style.colorScheme = actual;
+            document.querySelectorAll( '.theme-option' ).forEach( function ( option ) {
+                var on = option.getAttribute( 'data-theme' ) === pref;
+                option.classList.toggle( 'active', on );
+                option.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+            } );
+        }
+
+        var stored = 'light';
+        try { stored = localStorage.getItem( KEY ) || 'light'; } catch ( e ) {}
+
+        document.addEventListener( 'DOMContentLoaded', function () {
+            apply( stored );
+            document.querySelectorAll( '.theme-option' ).forEach( function ( option ) {
+                option.addEventListener( 'click', function ( e ) {
+                    e.preventDefault();
+                    var pref = option.getAttribute( 'data-theme' );
+                    try { localStorage.setItem( KEY, pref ); } catch ( err ) {}
+                    apply( pref );
+                } );
+            } );
+        } );
+    } )();
+    </script>
 </head>
 
 <body class="bg-light">

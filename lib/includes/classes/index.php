@@ -40,6 +40,14 @@
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-wcrb_signature.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-expense-manager.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-appointments-manager.php';
+	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-appointment-calendar.php';
+	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-appointment-notifications.php';
+	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-appointment-actions.php';
+	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-caldav-provider.php';
+	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-google-provider.php';
+	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-outlook-provider.php';
+	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-calendar-sync.php';
+	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-calendar-sync-settings.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-weekly-analytics-report.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-device-service-manage.php';
 	require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'includes' . DS . 'classes' . DS . 'class-import-export.php';
@@ -72,3 +80,11 @@
 	$WCRB_PLUGIN_DEAC_OBJ 	  = PLUGIN_DEACTIVATE_LINK::getInstance();
 	$WCRB_JOB_EDITOR          = WCRB_JOB_EDITOR::getInstance();
 	$WCRB_REPAIR_FLOW         = WCRB_REPAIR_FLOW::getInstance();
+	$WCRB_APPT_CALENDAR       = WCRB_APPOINTMENT_CALENDAR::getInstance();
+	$WCRB_APPT_NOTIFICATIONS  = WCRB_APPOINTMENT_NOTIFICATIONS::getInstance();
+	$WCRB_APPT_ACTIONS        = WCRB_APPOINTMENT_ACTIONS::getInstance();
+	$WCRB_CALDAV_PROVIDER     = WCRB_CALDAV_PROVIDER::getInstance();
+	$WCRB_GOOGLE_PROVIDER     = WCRB_GOOGLE_PROVIDER::getInstance();
+	$WCRB_OUTLOOK_PROVIDER    = WCRB_OUTLOOK_PROVIDER::getInstance();
+	$WCRB_CALENDAR_SYNC       = WCRB_CALENDAR_SYNC::getInstance();
+	$WCRB_CALENDAR_SYNC_TAB   = WCRB_CALENDAR_SYNC_SETTINGS::getInstance();

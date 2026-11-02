@@ -77,6 +77,14 @@ $stats_html        = $WCRB_CUSTOMER_CRM->render_stats();
     </div>
 
     <?php
+    // The customer detail panel is replaced with innerHTML over AJAX, so any
+    // markup we return there cannot carry a working <script>. Load the shared
+    // appointment-actions script with the page instead.
+    if ( class_exists( 'WCRB_APPOINTMENT_ACTIONS' ) ) {
+        WCRB_APPOINTMENT_ACTIONS::getInstance()->print_script();
+        WCRB_APPOINTMENT_ACTIONS::getInstance()->render_view_modal();
+    }
+
     if ( function_exists( 'wc_rs_license_state' ) && wc_rs_license_state() ) {
         echo $WCRB_CUSTOMER_CRM->render_add_customer_modal(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside the method.
     }

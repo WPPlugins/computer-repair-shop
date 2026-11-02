@@ -48,27 +48,46 @@ class WC_CR_Appointments_Manager {
         return $datetime->getTimestamp();
     }
     
+    /**
+     * Builds the next appointment reference, e.g. APT-2026-0042.
+     *
+     * Uses the highest sequence number already issued this year, not the number
+     * attached to the newest row. Taking the newest row's number meant that
+     * deleting the most recent appointment caused the next booking to reuse its
+     * number, which then collided with the UNIQUE index on appointment_number.
+     *
+     * Deleted appointments keep their number, so this stays monotonic.
+     */
     public function generate_appointment_number() {
         global $wpdb;
         $table_name = $wpdb->prefix . 'wc_cr_appointments';
-        
+
         $year = date( 'Y', $this->current_timestamp() );
-        
-        // Get last appointment number for this year
-        $last_number = $wpdb->get_var($wpdb->prepare(
-            "SELECT appointment_number FROM $table_name 
-             WHERE appointment_number LIKE %s 
-             ORDER BY appointment_id DESC LIMIT 1",
+
+        // Pull every reference for this year and take the highest sequence.
+        // The suffix is 4+ digits, so a plain string sort would be wrong once the
+        // sequence passes 9999; compare as integers instead.
+        $numbers = $wpdb->get_col( $wpdb->prepare(
+            "SELECT appointment_number FROM $table_name WHERE appointment_number LIKE %s",
             "APT-$year-%"
-        ));
-        
-        if ( $last_number ) {
-            $parts = explode( '-', $last_number );
-            $last_seq = intval($parts[2]);
-            $new_seq = str_pad( $last_seq + 1, 4, '0', STR_PAD_LEFT );
-        } else {
-            $new_seq = '0001';
+        ) );
+
+        $max_seq = 0;
+
+        foreach ( (array) $numbers as $number ) {
+            $parts = explode( '-', (string) $number );
+
+            if ( isset( $parts[2] ) ) {
+                $seq = intval( $parts[2] );
+
+                if ( $seq > $max_seq ) {
+                    $max_seq = $seq;
+                }
+            }
         }
+
+        $new_seq = str_pad( $max_seq + 1, 4, '0', STR_PAD_LEFT );
+
         return "APT-$year-$new_seq";
     }
     
@@ -253,7 +272,16 @@ class WC_CR_Appointments_Manager {
         $buffer_time
     );
     
-    // Filter out booked slots
+    // Filter out booked slots and slots that are too soon to book.
+    //
+    // The booking form applies the "minimum booking notice" setting
+    // (wcrb_booking_lead_time) so a customer cannot book a slot that starts
+    // before now + lead time. This method must apply the same rule, otherwise
+    // the two systems offer different times for the same day.
+    $lead_time_hours       = intval( $this->get_booking_lead_time() );
+    $now_timestamp         = current_time( 'timestamp' );
+    $min_allowed_timestamp = $now_timestamp + ( $lead_time_hours * HOUR_IN_SECONDS );
+
     $available_slots = array();
     foreach ($slots as $slot) {
         $is_booked = false;
@@ -269,10 +297,19 @@ class WC_CR_Appointments_Manager {
                 }
             }
         }
-        
-        if (!$is_booked) {
-            $available_slots[] = $slot;
+
+        if ( $is_booked ) {
+            continue;
         }
+
+        // Skip slots that fall inside the lead time, matching the booking form.
+        $slot_timestamp = strtotime( $date . ' ' . $slot['start'] );
+
+        if ( false !== $slot_timestamp && $slot_timestamp < $min_allowed_timestamp ) {
+            continue;
+        }
+
+        $available_slots[] = $slot;
     }
     
     return $available_slots;
@@ -286,7 +323,6 @@ class WC_CR_Appointments_Manager {
         if (empty($data['appointment_number'])) {
             $data['appointment_number'] = $this->generate_appointment_number();
         }
-        
         // Calculate datetime if date and time are provided
         if (!empty($data['appointment_date']) && !empty($data['appointment_time'])) {
             $time_start                   = explode(' - ', $data['appointment_time'])[0];
@@ -311,9 +347,30 @@ class WC_CR_Appointments_Manager {
         
         $data = wp_parse_args( $data, $defaults );
         
-        $wpdb->insert( $table_name, $data );
-        
-        $appointment_id = $wpdb->insert_id;
+        // Insert, retrying if the reference collides.
+        //
+        // appointment_number is UNIQUE. Two bookings arriving at the same moment
+        // can compute the same next number; on a duplicate-key error we take the
+        // next one and try again. Any other error is reported as before.
+        $appointment_id = 0;
+
+        for ( $attempt = 0; $attempt < 5; $attempt++ ) {
+            $result = $wpdb->insert( $table_name, $data );
+
+            if ( false !== $result ) {
+                $appointment_id = $wpdb->insert_id;
+                break;
+            }
+
+            $is_duplicate = ( false !== stripos( (string) $wpdb->last_error, 'duplicate' ) );
+
+            if ( ! $is_duplicate ) {
+                break;
+            }
+
+            // Refresh the number and try once more.
+            $data['appointment_number'] = $this->generate_appointment_number();
+        }
         
         // Log to job history if job_id exists
         $_jobid = $data['job_id'] ?? 0;
@@ -339,6 +396,19 @@ class WC_CR_Appointments_Manager {
                 $WCRB_JOB_HISTORY_LOGS->wc_record_job_history($history_data);
             }
         }
+
+        /**
+         * Fires after an appointment row has been created.
+         *
+         * Every appointment entry point (booking system, My Account screens,
+         * job / estimate editor and wp-admin) writes through this method, so
+         * one listener here covers all of them.
+         *
+         * @param int   $appointment_id New appointment id.
+         * @param array $data           Appointment data used for the insert.
+         */
+        do_action( 'wcrb_appointment_created', $appointment_id, $data );
+
         return $appointment_id;
     }
     
@@ -373,7 +443,12 @@ class WC_CR_Appointments_Manager {
             );
             $WCRB_JOB_HISTORY_LOGS->wc_record_job_history($history_data);
         }
-        
+
+        // Keep the external calendar in step with the new status.
+        if ( $result ) {
+            do_action( 'wcrb_appointment_status_changed', $appointment_id, $new_status );
+        }
+
         return $result;
     }
     
@@ -1028,6 +1103,400 @@ function wcrb_customer_request_appointment_ajax() {
 add_action('wp_ajax_wcrb_get_appointment_details', 'wcrb_get_appointment_details_ajax');
 add_action('wp_ajax_nopriv_wcrb_get_appointment_details', 'wcrb_get_appointment_details_ajax');
 
+/**
+ * Exports appointments as a bulk .ics calendar file.
+ *
+ * A Pro feature: the export control in the UI is already license-gated, and
+ * this repeats the check server-side so the request cannot be replayed.
+ */
+add_action( 'wp_ajax_wcrb_export_appointments_ics', 'wcrb_export_appointments_ics_ajax' );
+
+function wcrb_export_appointments_ics_ajax() {
+    if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'wcrb_appointment_nonce' ) ) {
+        wp_send_json_error( array( 'message' => __( 'Security check failed', 'computer-repair-shop' ) ) );
+    }
+
+    if ( ! function_exists( 'wc_rs_license_state' ) || ! wc_rs_license_state() ) {
+        wp_send_json_error( array( 'message' => __( 'Exporting appointments is a Pro feature. Please activate the plugin.', 'computer-repair-shop' ) ) );
+    }
+
+    $role = wcrb_current_user_role();
+    if ( ! in_array( $role, array( 'administrator', 'store_manager', 'technician' ), true ) ) {
+        wp_send_json_error( array( 'message' => __( 'You do not have permission to export appointments.', 'computer-repair-shop' ) ) );
+    }
+
+    $manager = WC_CR_APPOINTMENTS_MANAGEMENT();
+    $args    = wcrb_appointments_export_args();
+
+    $result       = $manager->get_appointments( $args );
+    $appointments = isset( $result['appointments'] ) ? $result['appointments'] : array();
+
+    $calendar = WCRB_APPOINTMENT_CALENDAR::getInstance();
+
+    $lines   = array();
+    $lines[] = 'BEGIN:VCALENDAR';
+    $lines[] = 'VERSION:2.0';
+    $lines[] = 'PRODID:-//RepairBuddy//Appointments Export//EN';
+    $lines[] = 'CALSCALE:GREGORIAN';
+    $lines[] = 'METHOD:PUBLISH';
+    $lines[] = 'X-WR-CALNAME:' . $calendar->escape_ics( get_bloginfo( 'name' ) . ' - ' . __( 'Appointments', 'computer-repair-shop' ) );
+
+    $exported = 0;
+
+    foreach ( (array) $appointments as $appointment ) {
+        $event = $calendar->get_appointment_event( $appointment->appointment_id );
+
+        if ( false === $event ) {
+            continue;
+        }
+
+        $lines[] = $calendar->build_vevent( $event );
+        $exported++;
+    }
+
+    $lines[] = 'END:VCALENDAR';
+
+    $ics = $calendar->fold_lines( implode( "\r\n", $lines ) . "\r\n" );
+
+    wp_send_json_success(
+        array(
+            'filename' => 'appointments-' . gmdate( 'Y-m-d' ) . '.ics',
+            'content'  => $ics,
+            'count'    => $exported,
+        )
+    );
+}
+
+/**
+ * Builds the filter arguments shared by the appointment exports.
+ *
+ * @return array
+ */
+function wcrb_appointments_export_args() {
+    $manager = WC_CR_APPOINTMENTS_MANAGEMENT();
+
+    $start_date = isset( $_POST['start_date'] ) ? sanitize_text_field( wp_unslash( $_POST['start_date'] ) ) : '';
+    $end_date   = isset( $_POST['end_date'] ) ? sanitize_text_field( wp_unslash( $_POST['end_date'] ) ) : '';
+
+    return array(
+        'limit'            => 0,
+        'offset'           => 0,
+        'orderby'          => 'appointment_datetime',
+        'order'            => 'DESC',
+        'search'           => isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '',
+        'appointment_type' => isset( $_POST['appointment_type'] ) ? sanitize_text_field( wp_unslash( $_POST['appointment_type'] ) ) : '',
+        'status'           => isset( $_POST['status'] ) ? sanitize_text_field( wp_unslash( $_POST['status'] ) ) : '',
+        'technician_id'    => isset( $_POST['technician_id'] ) ? sanitize_text_field( wp_unslash( $_POST['technician_id'] ) ) : '',
+        'customer_id'      => isset( $_POST['customer_id'] ) ? sanitize_text_field( wp_unslash( $_POST['customer_id'] ) ) : '',
+        'job_id'           => isset( $_POST['job_id'] ) ? sanitize_text_field( wp_unslash( $_POST['job_id'] ) ) : '',
+        'start_date'       => $start_date,
+        'end_date'         => $end_date,
+        'include_trashed'  => false,
+    );
+}
+
+/**
+ * Exports appointments as CSV. Pro feature.
+ */
+add_action( 'wp_ajax_wcrb_export_appointments_csv', 'wcrb_export_appointments_csv_ajax' );
+
+function wcrb_export_appointments_csv_ajax() {
+    if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'wcrb_appointment_nonce' ) ) {
+        wp_send_json_error( array( 'message' => __( 'Security check failed', 'computer-repair-shop' ) ) );
+    }
+
+    if ( ! function_exists( 'wc_rs_license_state' ) || ! wc_rs_license_state() ) {
+        wp_send_json_error( array( 'message' => __( 'Exporting appointments is a Pro feature. Please activate the plugin.', 'computer-repair-shop' ) ) );
+    }
+
+    $role = wcrb_current_user_role();
+    if ( ! in_array( $role, array( 'administrator', 'store_manager', 'technician' ), true ) ) {
+        wp_send_json_error( array( 'message' => __( 'You do not have permission to export appointments.', 'computer-repair-shop' ) ) );
+    }
+
+    $manager      = WC_CR_APPOINTMENTS_MANAGEMENT();
+    $result       = $manager->get_appointments( wcrb_appointments_export_args() );
+    $appointments = isset( $result['appointments'] ) ? $result['appointments'] : array();
+
+    $date_format = get_option( 'date_format' );
+    $time_format = get_option( 'time_format' );
+
+    $header = array(
+        __( 'Appointment #', 'computer-repair-shop' ),
+        __( 'Date', 'computer-repair-shop' ),
+        __( 'Time', 'computer-repair-shop' ),
+        __( 'Type', 'computer-repair-shop' ),
+        __( 'Status', 'computer-repair-shop' ),
+        __( 'Duration (min)', 'computer-repair-shop' ),
+        __( 'Customer', 'computer-repair-shop' ),
+        __( 'Customer Email', 'computer-repair-shop' ),
+        __( 'Technician', 'computer-repair-shop' ),
+        __( 'Job ID', 'computer-repair-shop' ),
+        __( 'Location', 'computer-repair-shop' ),
+        __( 'Notes', 'computer-repair-shop' ),
+        __( 'Created At', 'computer-repair-shop' ),
+    );
+
+    ob_start();
+    $output = fopen( 'php://output', 'w' );
+
+    // UTF-8 BOM so Excel opens accented characters correctly.
+    fwrite( $output, chr( 0xEF ) . chr( 0xBB ) . chr( 0xBF ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
+
+    fputcsv( $output, $header );
+
+    $appointment_types = $manager->get_appointment_types();
+
+    foreach ( (array) $appointments as $appointment ) {
+        $type_label = isset( $appointment->appointment_type ) ? $appointment->appointment_type : '';
+
+        if ( is_array( $appointment_types ) ) {
+            foreach ( $appointment_types as $key => $value ) {
+                $slug  = is_array( $value ) ? ( isset( $value['value'] ) ? $value['value'] : $key ) : $key;
+                $label = is_array( $value ) ? ( isset( $value['label'] ) ? $value['label'] : '' ) : $value;
+
+                if ( $slug === $appointment->appointment_type && is_string( $label ) ) {
+                    $type_label = $label;
+                    break;
+                }
+            }
+        }
+
+        $date_value = '';
+        if ( ! empty( $appointment->appointment_datetime ) ) {
+            $timestamp  = strtotime( $appointment->appointment_datetime );
+            $date_value = $timestamp ? date_i18n( $date_format, $timestamp ) : $appointment->appointment_date;
+        } elseif ( ! empty( $appointment->appointment_date ) ) {
+            $date_value = date_i18n( $date_format, strtotime( $appointment->appointment_date ) );
+        }
+
+        fputcsv(
+            $output,
+            array(
+                $appointment->appointment_number,
+                $date_value,
+                $appointment->appointment_time,
+                $type_label,
+                $appointment->status,
+                $appointment->duration_minutes,
+                isset( $appointment->customer_full_name ) ? $appointment->customer_full_name : $appointment->customer_name,
+                isset( $appointment->customer_email ) ? $appointment->customer_email : '',
+                isset( $appointment->technician_name ) ? $appointment->technician_name : '',
+                ! empty( $appointment->job_id ) ? $appointment->job_id : '',
+                $appointment->location_details,
+                $appointment->notes,
+                $appointment->created_at,
+            )
+        );
+    }
+
+    fclose( $output ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+
+    $csv = ob_get_clean();
+
+    wp_send_json_success(
+        array(
+            'filename' => 'appointments-' . gmdate( 'Y-m-d-H-i-s' ) . '.csv',
+            'content'  => $csv,
+        )
+    );
+}
+
+/**
+ * Exports appointments as a PDF. Pro feature.
+ */
+add_action( 'wp_ajax_wcrb_export_appointments_pdf', 'wcrb_export_appointments_pdf_ajax' );
+
+function wcrb_export_appointments_pdf_ajax() {
+    if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'wcrb_appointment_nonce' ) ) {
+        wp_send_json_error( array( 'message' => __( 'Security check failed', 'computer-repair-shop' ) ) );
+    }
+
+    if ( ! function_exists( 'wc_rs_license_state' ) || ! wc_rs_license_state() ) {
+        wp_send_json_error( array( 'message' => __( 'Exporting appointments is a Pro feature. Please activate the plugin.', 'computer-repair-shop' ) ) );
+    }
+
+    $role = wcrb_current_user_role();
+    if ( ! in_array( $role, array( 'administrator', 'store_manager', 'technician' ), true ) ) {
+        wp_send_json_error( array( 'message' => __( 'You do not have permission to export appointments.', 'computer-repair-shop' ) ) );
+    }
+
+    if ( ! class_exists( 'WCRB_PDF_MAKER' ) ) {
+        wp_send_json_error( array( 'message' => __( 'The PDF library is not available.', 'computer-repair-shop' ) ) );
+    }
+
+    $manager      = WC_CR_APPOINTMENTS_MANAGEMENT();
+    $result       = $manager->get_appointments( wcrb_appointments_export_args() );
+    $appointments = isset( $result['appointments'] ) ? $result['appointments'] : array();
+
+    $html = wcrb_appointments_pdf_html( $appointments, $manager );
+
+    $pdf_maker = WCRB_PDF_MAKER::getInstance();
+    $pdf       = $pdf_maker->generate_pdf_from_html( $html, 'appointments-' . gmdate( 'Y-m-d-H-i-s' ) );
+
+    if ( empty( $pdf ) ) {
+        wp_send_json_error( array( 'message' => __( 'The PDF could not be generated. Please try again.', 'computer-repair-shop' ) ) );
+    }
+
+    wp_send_json_success(
+        array(
+            'filename' => 'appointments-' . gmdate( 'Y-m-d-H-i-s' ) . '.pdf',
+            'content'  => base64_encode( $pdf ),
+        )
+    );
+}
+
+/**
+ * Builds the printable HTML for the appointments PDF.
+ *
+ * Uses plain tables and inline styles because Dompdf has limited CSS support.
+ *
+ * @param array  $appointments Appointment rows.
+ * @param object $manager      Appointments manager.
+ * @return string
+ */
+function wcrb_appointments_pdf_html( $appointments, $manager ) {
+    $business_name = wp_unslash( get_option( 'wc_rb_business_name' ) );
+    if ( empty( $business_name ) ) {
+        $business_name = get_bloginfo( 'name' );
+    }
+
+    $business_address = wp_unslash( get_option( 'wc_rb_business_address' ) );
+    $business_phone   = wp_unslash( get_option( 'wc_rb_business_phone' ) );
+    $business_email   = function_exists( 'wcrb_admin_email' ) ? wcrb_admin_email( '' ) : get_option( 'admin_email' );
+
+    $date_format = get_option( 'date_format' );
+    $time_format = get_option( 'time_format' );
+
+    $appointment_types = $manager->get_appointment_types();
+
+    $html  = '<!DOCTYPE html><html><head><meta charset="utf-8" /><style>';
+    $html .= 'body { font-family: dejavusans, sans-serif; font-size: 10px; color: #333; }';
+    $html .= 'h1 { font-size: 16px; margin: 0 0 2px 0; }';
+    $html .= '.company { font-size: 9px; color: #666; margin-bottom: 14px; }';
+    $html .= '.meta { font-size: 9px; color: #666; margin-bottom: 10px; }';
+    $html .= 'table { width: 100%; border-collapse: collapse; }';
+    $html .= 'th { background: #eeeeee; border: 1px solid #cccccc; padding: 5px 4px; text-align: left; font-size: 9px; }';
+    $html .= 'td { border: 1px solid #dddddd; padding: 4px; font-size: 9px; vertical-align: top; }';
+    $html .= 'tr:nth-child(even) td { background: #fafafa; }';
+    $html .= '.muted { color: #888888; }';
+    $html .= '</style></head><body>';
+
+    $html .= '<h1>' . esc_html( $business_name ) . '</h1>';
+    $html .= '<div class="company">';
+    if ( ! empty( $business_address ) ) {
+        $html .= esc_html( $business_address ) . '<br />';
+    }
+    if ( ! empty( $business_phone ) ) {
+        $html .= esc_html( $business_phone ) . ' &nbsp; ';
+    }
+    if ( ! empty( $business_email ) ) {
+        $html .= esc_html( $business_email );
+    }
+    $html .= '</div>';
+
+    $html .= '<h1>' . esc_html__( 'Appointments', 'computer-repair-shop' ) . '</h1>';
+    $html .= '<div class="meta">';
+    $html .= esc_html( sprintf( __( '%d record(s) generated on %s', 'computer-repair-shop' ), count( $appointments ), date_i18n( $date_format . ' ' . $time_format ) ) );
+    $html .= '</div>';
+
+    $html .= '<table><thead><tr>';
+    $html .= '<th>' . esc_html__( 'Appointment #', 'computer-repair-shop' ) . '</th>';
+    $html .= '<th>' . esc_html__( 'Date', 'computer-repair-shop' ) . '</th>';
+    $html .= '<th>' . esc_html__( 'Time', 'computer-repair-shop' ) . '</th>';
+    $html .= '<th>' . esc_html__( 'Type', 'computer-repair-shop' ) . '</th>';
+    $html .= '<th>' . esc_html__( 'Customer', 'computer-repair-shop' ) . '</th>';
+    $html .= '<th>' . esc_html__( 'Technician', 'computer-repair-shop' ) . '</th>';
+    $html .= '<th>' . esc_html__( 'Status', 'computer-repair-shop' ) . '</th>';
+    $html .= '<th>' . esc_html__( 'Job', 'computer-repair-shop' ) . '</th>';
+    $html .= '</tr></thead><tbody>';
+
+    if ( empty( $appointments ) ) {
+        $html .= '<tr><td colspan="8" class="muted">' . esc_html__( 'No appointments found.', 'computer-repair-shop' ) . '</td></tr>';
+    }
+
+    foreach ( $appointments as $appointment ) {
+        $type_label = isset( $appointment->appointment_type ) ? $appointment->appointment_type : '';
+
+        if ( is_array( $appointment_types ) ) {
+            foreach ( $appointment_types as $key => $value ) {
+                $slug  = is_array( $value ) ? ( isset( $value['value'] ) ? $value['value'] : $key ) : $key;
+                $label = is_array( $value ) ? ( isset( $value['label'] ) ? $value['label'] : '' ) : $value;
+
+                if ( $slug === $appointment->appointment_type && is_string( $label ) ) {
+                    $type_label = $label;
+                    break;
+                }
+            }
+        }
+
+        $date_value = '';
+        if ( ! empty( $appointment->appointment_datetime ) ) {
+            $timestamp  = strtotime( $appointment->appointment_datetime );
+            $date_value = $timestamp ? date_i18n( $date_format, $timestamp ) : $appointment->appointment_date;
+        } elseif ( ! empty( $appointment->appointment_date ) ) {
+            $date_value = date_i18n( $date_format, strtotime( $appointment->appointment_date ) );
+        }
+
+        $customer = isset( $appointment->customer_full_name ) && ! empty( $appointment->customer_full_name )
+            ? $appointment->customer_full_name
+            : ( isset( $appointment->customer_name ) ? $appointment->customer_name : '' );
+
+        $html .= '<tr>';
+        $html .= '<td>' . esc_html( $appointment->appointment_number ) . '</td>';
+        $html .= '<td>' . esc_html( $date_value ) . '</td>';
+        $html .= '<td>' . esc_html( $appointment->appointment_time ) . '</td>';
+        $html .= '<td>' . esc_html( $type_label ) . '</td>';
+        $html .= '<td>' . esc_html( $customer ) . '</td>';
+        $html .= '<td>' . esc_html( isset( $appointment->technician_name ) ? $appointment->technician_name : '' ) . '</td>';
+        $html .= '<td>' . esc_html( ucfirst( str_replace( '_', ' ', $appointment->status ) ) ) . '</td>';
+        $html .= '<td>' . ( ! empty( $appointment->job_id ) ? esc_html( $appointment->job_id ) : '<span class="muted">-</span>' ) . '</td>';
+        $html .= '</tr>';
+    }
+
+    $html .= '</tbody></table>';
+    $html .= '</body></html>';
+
+    return $html;
+}
+
+/**
+ * AJAX handler for re-sending the appointment confirmation as a reminder.
+ *
+ * Pro feature: the action lives in the appointments screen alongside the other
+ * licensed tools.
+ */
+add_action( 'wp_ajax_wcrb_send_appointment_reminder', 'wcrb_send_appointment_reminder_ajax' );
+
+function wcrb_send_appointment_reminder_ajax() {
+    if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'wcrb_appointment_nonce' ) ) {
+        wp_send_json_error( array( 'message' => __( 'Security check failed', 'computer-repair-shop' ) ) );
+    }
+
+    if ( ! function_exists( 'wc_rs_license_state' ) || ! wc_rs_license_state() ) {
+        wp_send_json_error( array( 'message' => __( 'Sending appointment reminders is a Pro feature. Please activate the plugin.', 'computer-repair-shop' ) ) );
+    }
+
+    $role = wcrb_current_user_role();
+    if ( ! in_array( $role, array( 'administrator', 'store_manager', 'technician' ), true ) ) {
+        wp_send_json_error( array( 'message' => __( 'You do not have permission to send reminders.', 'computer-repair-shop' ) ) );
+    }
+
+    $appointment_id = isset( $_POST['appointment_id'] ) ? absint( $_POST['appointment_id'] ) : 0;
+
+    if ( empty( $appointment_id ) ) {
+        wp_send_json_error( array( 'message' => __( 'Appointment ID is required', 'computer-repair-shop' ) ) );
+    }
+
+    $result = WCRB_APPOINTMENT_NOTIFICATIONS::getInstance()->send_reminder( $appointment_id );
+
+    if ( is_wp_error( $result ) ) {
+        wp_send_json_error( array( 'message' => $result->get_error_message() ) );
+    }
+
+    wp_send_json_success( array( 'message' => __( 'Reminder sent to the customer.', 'computer-repair-shop' ) ) );
+}
+
 function wcrb_get_appointment_details_ajax() {
     // Verify nonce
     if (!isset($_POST['nonce']) || !wp_verify_nonce($_POST['nonce'], 'wcrb_appointment_nonce')) {
@@ -1183,14 +1652,40 @@ function wcrb_get_appointment_details_ajax() {
     
     // Job Information
     if ($appointment->job_id && $appointment->job_title) {
-        $job_link = admin_url('post.php?post=' . $appointment->job_id . '&action=edit');
+        // Link to the front-end editor on the My Account page, matching the
+        // appointments list. Estimates and jobs live on different screens.
+        $job_post   = get_post($appointment->job_id);
+        $job_is_est = ( $job_post && 'rep_estimates' === $job_post->post_type );
+
+        $job_screen = $job_is_est ? 'edit-estimate' : 'edit-job';
+
+        $my_account_page_id = get_option('wc_rb_my_account_page_id');
+        $job_base_url       = ! empty($my_account_page_id) ? get_permalink($my_account_page_id) : home_url('/');
+
+        if ( empty($job_base_url) ) {
+            $job_base_url = home_url('/');
+        }
+
+        $job_link = add_query_arg(
+            array(
+                'screen'  => $job_screen,
+                'job_id'  => $appointment->job_id,
+                'wcrb_tab' => 'details',
+            ),
+            $job_base_url
+        );
+
+        // Show the job number the Jobs list uses, falling back to the title.
+        $job_number = WCRB_APPOINTMENT_NOTIFICATIONS::getInstance()->get_job_number($appointment->job_id);
+        $job_label  = ! empty($job_number) ? $job_number : wp_trim_words($appointment->job_title, 4);
+
         $html .= '
             <div class="col-md-6 mb-2">
                 <div class="info-card job-card">
-                    <div class="info-label">' . __('Job', 'computer-repair-shop') . '</div>
+                    <div class="info-label">' . ( $job_is_est ? esc_html__('Estimate', 'computer-repair-shop') : esc_html__('Job', 'computer-repair-shop') ) . '</div>
                     <div class="info-value">
-                        <a href="' . esc_url($job_link) . '" target="_blank" class="text-decoration-none">
-                            ' . esc_html(wp_trim_words($appointment->job_title, 4)) . '
+                        <a href="' . esc_url($job_link) . '" class="text-decoration-none">
+                            ' . esc_html($job_label) . '
                         </a>
                     </div>
                 </div>
@@ -1233,6 +1728,39 @@ function wcrb_get_appointment_details_ajax() {
             </div>';
     }
     
+    // Add to calendar buttons (Pro). Reuses the same links as the emails so the
+    // owner sees an identical set of options wherever they view an appointment.
+    $html .= '
+            <div class="col-12 mb-2">
+                <div class="info-card calendar-links-card">
+                    <div class="info-label">' . __('Add to Calendar', 'computer-repair-shop') . '</div>
+                    <div class="info-value">';
+
+    if ( function_exists( 'wc_rs_license_state' ) && wc_rs_license_state() && class_exists( 'WCRB_APPOINTMENT_CALENDAR' ) ) {
+        $calendar_links = WCRB_APPOINTMENT_CALENDAR::getInstance()->get_links( $appointment );
+
+        $html .= '<div class="wcrb-appointment-calendar">';
+        $html .= '<a class="btn btn-sm btn-outline-primary me-1 mb-1" target="_blank" rel="noopener noreferrer" href="' . esc_url( $calendar_links['google'] ) . '">'
+            . '<i class="bi bi-google me-1"></i>' . esc_html__( 'Google Calendar', 'computer-repair-shop' ) . '</a>';
+
+        $html .= '<a class="btn btn-sm btn-outline-primary me-1 mb-1" target="_blank" rel="noopener noreferrer" href="' . esc_url( $calendar_links['outlook'] ) . '">'
+            . '<i class="bi bi-microsoft me-1"></i>' . esc_html__( 'Outlook', 'computer-repair-shop' ) . '</a>';
+
+        $html .= '<a class="btn btn-sm btn-outline-primary me-1 mb-1" rel="noopener noreferrer" href="' . esc_url( $calendar_links['apple'] ) . '">'
+            . '<i class="bi bi-apple me-1"></i>' . esc_html__( 'Apple Calendar', 'computer-repair-shop' ) . '</a>';
+
+        $html .= '</div>';
+    } else {
+        $html .= '<div class="text-muted small">'
+            . wp_kses_post( wcrb_pro_required_notice( esc_html__( 'Add to Google, Outlook or Apple Calendar is a Pro feature. Plugin activation required.', 'computer-repair-shop' ) ) )
+            . '</div>';
+    }
+
+    $html .= '
+                    </div>
+                </div>
+            </div>';
+
     // Metadata
     $html .= '
             <!-- Created Information -->

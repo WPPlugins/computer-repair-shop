@@ -559,8 +559,32 @@
 			//Register User
 			$first_name = $last_name = $company = $customer_phone = $message = $user_id = $email = '';
 
-			if ( ! isset( $_POST['wcrb_nonce_addclient_field'] ) || ! wp_verify_nonce( $_POST['wcrb_nonce_addclient_field'], 'wcrb_nonce_addclient' ) ) {
+			/*
+			 * Security (CWE-862 / CWE-269): this endpoint had no capability check, so any
+			 * logged-in user holding the shared customer nonce could post userrole=store_manager
+			 * and mint a privileged account they control. Two nonce actions now exist:
+			 * staff accounts use wcrb_nonce_addstaff (managers only).
+			 */
+			$is_staff_nonce = wcrb_addclient_nonce_is_staff();
+			$is_customer_nonce = wcrb_addclient_nonce_is_customer();
+			$requested_role = ( isset( $_POST['userrole'] ) ) ? sanitize_key( wp_unslash( $_POST['userrole'] ) ) : '';
+
+			if ( $is_staff_nonce ) {
+				// Creating a technician / store manager account.
+				if ( ! wcrb_user_is_manager() ) {
+					wp_send_json_error( esc_html__( 'You are not allowed to create staff accounts.', 'computer-repair-shop' ), 403 );
+				}
+
+				$user_role = ( 'store_manager' === $requested_role ) ? 'store_manager' : 'technician';
+			} else {
+				// Customer creation: never privileged, whatever the request claims.
+				$user_role = 'customer';
+			}
+
+			if ( ! $is_staff_nonce && ! $is_customer_nonce ) {
 				$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
+			} elseif ( ! $is_staff_nonce && ! wcrb_user_can_create_customers() ) {
+				wp_send_json_error( esc_html__( 'You are not allowed to create accounts.', 'computer-repair-shop' ), 403 );
 			} else {
 				// $country
 				$first_name 		= ( isset( $_POST["reg_fname"] ) ) ? sanitize_text_field( $_POST["reg_fname"] ) : '';
@@ -578,12 +602,8 @@
 				$zip_code 			= ( isset( $_POST["zip_code"] ) ) ? sanitize_text_field( $_POST["zip_code"] ) : '';
 				$state 				= ( isset( $_POST["state_province"] ) ) ? sanitize_text_field( $_POST["state_province"] ) : '';
 				$country 			= ( isset( $_POST["country"] ) ) ? sanitize_text_field( $_POST["country"] ) : '';
-				$user_role 			= ( isset( $_POST["userrole"] ) && ! empty( $_POST["userrole"] ) ) ? "technician" : "customer";
 
-				if ( isset( $_POST["userrole"] ) && $_POST["userrole"] == "store_manager" ) {
-					$user_role = "store_manager";
-				}
-
+				// $user_role was resolved above from the nonce action, never from raw input.
 				$password 	= wp_generate_password(8, false );
 
 				if ( ! empty( $username ) && username_exists( $username ) ) {
@@ -1739,6 +1759,11 @@
 
 	//wc_update_user_form
 	function wc_add_user_form() {
+		// Security: customers cannot create accounts; this modal is staff-only.
+		if ( ! wcrb_user_can_create_customers() ) {
+			return;
+		}
+
 		wp_enqueue_script("intl-tel-input");
 		wp_enqueue_style("intl-tel-input");
 
@@ -1905,12 +1930,21 @@
 					$_current_user_id = get_current_user_id();
 					$_current_user_role = wc_get_user_roles_by_user_id( $_current_user_id );
 
-					if ( in_array( 'store_manager', $_current_user_role ) || in_array( 'editor', $_current_user_role ) || in_array( 'technician', $_current_user_role ) || in_array( 'customer', $_current_user_role ) || in_array( 'administrator', $_current_user_role ) ) {
-						if ( in_array( 'customer', $_current_user_role ) && $_current_user_id != $user_id ) {
-							$message = esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
-						} elseif ( in_array( 'technician', $_current_user_role ) && ! in_array( 'customer', $user_role ) ) {
-							$message = esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
-						} elseif ( in_array( 'customer', $user_role ) || in_array( 'technician', $user_role ) ) {
+					/*
+					 * Security (CWE-862): the old guard let any technician edit technician
+					 * accounts and any customer edit their own record regardless of role,
+					 * and it was only as wide as the nonce above. Rules now:
+					 *  - managers may edit customers and technicians
+					 *  - a customer may edit only their own record, and never a staff one
+					 *  - technicians get no write access to user records at all
+					 */
+					$is_manager         = wcrb_user_is_manager();
+					$is_own_customer    = ( (int) $_current_user_id === (int) $user_id )
+						&& in_array( 'customer', (array) $user_role, true );
+					$is_editable_target = (bool) array_intersect( (array) $user_role, array( 'customer', 'technician' ) );
+					$can_update         = ( $is_manager && $is_editable_target ) || $is_own_customer;
+
+					if ( $can_update ) {
 							$first_name = ( isset( $_POST["reg_fname"] ) ) ? sanitize_text_field( $_POST["reg_fname"] ) : '';
 							$last_name = ( isset( $_POST["reg_lname"] ) ) ? sanitize_text_field($_POST["reg_lname"]) : '';
 							$useremail = ( isset( $_POST["reg_email"] ) ) ? sanitize_email($_POST["reg_email"]) : '';
@@ -1969,7 +2003,6 @@
 				
 								$message = ( $update_type == 'technician' ) ? esc_html__("Technician Updated!", "computer-repair-shop") : esc_html__("Customer Updated!", "computer-repair-shop");
 							}
-						}
 					}
 					
 					$values['message'] = $message;
@@ -1994,6 +2027,12 @@
 	*/
 	if(!function_exists("wc_update_user_form")):
 		function wc_update_user_form() {
+			// Security: managers edit staff records; customers edit their own only.
+			// The handler enforces the same rule server-side.
+			if ( ! is_user_logged_in() ) {
+				return;
+			}
+
 			wp_enqueue_script("intl-tel-input");
 			wp_enqueue_style("intl-tel-input");
 
@@ -2197,6 +2236,11 @@
 	 * 
 	*/
 	function wc_add_technician_form() {
+		// Security: staff accounts use their own nonce action, and only managers get the form.
+		if ( ! wcrb_user_is_manager() ) {
+			return;
+		}
+
 		wp_enqueue_script("intl-tel-input");
 		wp_enqueue_style("intl-tel-input");
 
@@ -2282,7 +2326,7 @@
 				</div>
 				<!-- Login Form Ends /-->
 				<input name="userrole" type="hidden" value="technician" />
-				<?php wp_nonce_field( 'wcrb_nonce_addclient', 'wcrb_nonce_addclient_field', true, true ); ?>
+				<?php wp_nonce_field( 'wcrb_nonce_addstaff', 'wcrb_nonce_addstaff_field', true, true ); ?>
 	
 				<div class="grid-x grid-margin-x">
 					<fieldset class="cell medium-6">
@@ -3264,6 +3308,41 @@
 
 
 	/**
+	 * Returns the base URL of a My Account endpoint.
+	 *
+	 * Builds the URL from the WooCommerce account page permalink so the result
+	 * is always absolute and never gets glued onto an empty permalink or an
+	 * extra slash. Falls back to the page_id query string when permalinks are
+	 * disabled.
+	 *
+	 * @Snce 4.1234
+	 *
+	 * @param string $endpoint Endpoint slug, e.g. rb-repair-orders.
+	 * @param array  $args     Optional query args to append.
+	 *
+	 * @return string URL without any escaped output.
+	 */
+	if ( ! function_exists( "wcrb_get_myaccount_endpoint_url" ) ):
+		function wcrb_get_myaccount_endpoint_url( $endpoint, $args = array() ) {
+			$endpoint = ( is_string( $endpoint ) ) ? trim( $endpoint, '/' ) : '';
+
+			$account_page_id = ( function_exists( 'wc_get_page_id' ) ) ? wc_get_page_id( 'myaccount' ) : 0;
+			$account_link    = ( $account_page_id > 0 ) ? get_permalink( $account_page_id ) : '';
+			$account_link    = ( ! empty( $account_link ) ) ? $account_link : home_url( '/' );
+
+			if ( ! empty( $endpoint ) && ! empty( get_option( 'permalink_structure' ) ) ) {
+				$url = untrailingslashit( $account_link ) . '/' . $endpoint . '/';
+			} elseif ( ! empty( $endpoint ) && $account_page_id > 0 ) {
+				$url = add_query_arg( 'page_id', $account_page_id, home_url( '/' ) );
+			} else {
+				$url = $account_link;
+			}
+
+			return ( ! empty( $args ) ) ? add_query_arg( $args, $url ) : $url;
+		}
+	endif;
+
+	/**
 	 * Function Creates Job Status links
 	 * 
 	 * @Snce 3.2
@@ -3282,11 +3361,8 @@
 				$selected_field = sanitize_text_field( $_GET['job_status'] );
 			}
 			
-			$woo_end_point = ( ! empty( $woo_end_point ) && $woo_end_point == 'rb-repair-orders' ) ? 'rb-repair-orders/' : '';
-			$woo_end_point = ( isset( $_GET['page_id'] ) && isset( $_GET['rb-repair-orders'] ) ) ? '&rb-repair-orders' : $woo_end_point;
+			$woo_end_point = ( ! empty( $woo_end_point ) && $woo_end_point == 'rb-repair-orders' ) ? 'rb-repair-orders' : '';
 
-			$job_status_link = ( isset( $_GET['page_id'] ) ) ? '&job_status' : '?job_status';
-			
 			//Table
 			$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
 
@@ -3303,7 +3379,7 @@
 				}
 
 				$output .= '<li '.$selected.'>';
-				$output .= '<a href="' . get_the_permalink() . $woo_end_point . $job_status_link . '='.esc_attr($result->$field_to_select).'">';
+				$output .= '<a href="' . esc_url( wcrb_get_myaccount_endpoint_url( $woo_end_point, array( 'job_status' => $result->$field_to_select ) ) ) . '">';
 				$output .= esc_attr($result->status_name);
 				$output .= '</a></li>';
 
@@ -3321,11 +3397,8 @@
 				$estimate_status = sanitize_text_field( $_GET['estimate_status'] );
 			}
 			
-			$woo_end_point = ( ! empty( $woo_end_point ) && $woo_end_point == 'rb-repair-estimates' ) ? 'rb-repair-estimates/' : '';
-			$woo_end_point = ( isset( $_GET['page_id'] ) && isset( $_GET['rb-repair-estimates'] ) ) ? '&rb-repair-estimates' : $woo_end_point;
+			$woo_end_point = ( ! empty( $woo_end_point ) && $woo_end_point == 'rb-repair-estimates' ) ? 'rb-repair-estimates' : '';
 
-			$_status_link = ( isset( $_GET['page_id'] ) ) ? '&estimate_screen=yes&estimate_status' : '?estimate_screen=yes&estimate_status';
-			
 			$_approved_sel = ( $estimate_status == 'approved' ) ? 'class="active"' : '';
 			$_rej_sel 	   = ( $estimate_status == 'rejected' ) ? 'class="active"' : '';
 			$_all_sel 	   = ( empty( $estimate_status ) || $estimate_status == 'all' ) ? 'class="active"' : '';
@@ -3334,17 +3407,17 @@
 			$output = '';
 
 			$output .= '<li '.$_all_sel.'>';
-			$output .= '<a href="' . get_the_permalink() . $woo_end_point . $_status_link . '='.esc_attr('all').'">';
+			$output .= '<a href="' . esc_url( wcrb_get_myaccount_endpoint_url( $woo_end_point, array( 'estimate_screen' => 'yes', 'estimate_status' => 'all' ) ) ) . '">';
 			$output .= esc_html__( 'All', 'computer-repair-shop' );
 			$output .= '</a></li>';
 
 			$output .= '<li '.$_approved_sel.'>';
-			$output .= '<a href="' . get_the_permalink() . $woo_end_point . $_status_link . '='.esc_attr('approved').'">';
+			$output .= '<a href="' . esc_url( wcrb_get_myaccount_endpoint_url( $woo_end_point, array( 'estimate_screen' => 'yes', 'estimate_status' => 'approved' ) ) ) . '">';
 			$output .= esc_html__( 'Approved', 'computer-repair-shop' );
 			$output .= '</a></li>';
 
 			$output .= '<li '.$_rej_sel.'>';
-			$output .= '<a href="' . get_the_permalink() . $woo_end_point . $_status_link . '='.esc_attr('rejected').'">';
+			$output .= '<a href="' . esc_url( wcrb_get_myaccount_endpoint_url( $woo_end_point, array( 'estimate_screen' => 'yes', 'estimate_status' => 'rejected' ) ) ) . '">';
 			$output .= esc_html__( 'Rejected', 'computer-repair-shop' );
 			$output .= '</a></li>';
 
@@ -4548,9 +4621,12 @@
 
 			// The registered domain must match this site exactly (host + subdirectory),
 			// so each multisite subsite requires its own license. Dev/staging hosts are exempt.
+			// wcrb_license_site_url() is used instead of home_url() because WPML/Polylang
+			// make home_url() follow the current language, which would invalidate the
+			// license whenever a translated URL (/de/, /fr/ ...) was requested.
 			$registered_domain = ( isset( $purchase_arr['registered_domain'] ) && ! empty( $purchase_arr['registered_domain'] ) ) ? $purchase_arr['registered_domain'] : '';
 			if ( ! empty( $registered_domain ) ) {
-				$current_domain = wcrb_license_normalize_site_url( home_url() );
+				$current_domain = wcrb_license_normalize_site_url( wcrb_license_site_url() );
 				if ( ! wcrb_license_is_dev_host( $current_domain ) && wcrb_license_normalize_site_url( $registered_domain ) !== $current_domain ) {
 					return FALSE;
 				}
@@ -5389,6 +5465,27 @@
 	endif;
 
 	/**
+	 * Prints a settings tab body with the correct escaping.
+	 *
+	 * Settings tabs are markup strings built in PHP and echoed out. They must
+	 * be filtered with wc_return_allowed_tags(), which includes form controls.
+	 * WordPress's default list used by wp_kses_post() does NOT include input,
+	 * select or option, so using it silently deletes every checkbox, radio,
+	 * dropdown and nonce field - leaving a tab that renders but cannot be used.
+	 *
+	 * Always render a settings tab through this helper.
+	 *
+	 * @param string $html Settings tab markup.
+	 */
+	if ( ! function_exists( 'wcrb_output_settings_tab' ) ) :
+		function wcrb_output_settings_tab( $html ) {
+			$allowed_tags = ( function_exists( 'wc_return_allowed_tags' ) ) ? wc_return_allowed_tags() : '';
+
+			echo wp_kses( $html, $allowed_tags );
+		}
+	endif;
+
+	/**
 	 * Set new  way of job device
 	 * Accepts Job ID
 	 * Set _wc_device_data as serliazed array
@@ -5983,6 +6080,73 @@
 		}
 	endif;
 
+	if ( ! function_exists( 'wcrb_user_is_manager' ) ) :
+		/**
+		 * Is the current user a repair-shop manager (administrator / store_manager)?
+		 *
+		 * Mirrors WCRB_JOB_EDITOR::user_is_manager(): technicians are staff but must not
+		 * be able to create accounts or edit other people's records (CWE-862).
+		 *
+		 * @return bool
+		 */
+		function wcrb_user_is_manager() {
+			if ( ! is_user_logged_in() ) {
+				return false;
+			}
+
+			$roles = (array) wp_get_current_user()->roles;
+
+			return (bool) array_intersect( $roles, array( 'administrator', 'store_manager' ) );
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_user_can_create_customers' ) ) :
+		/**
+		 * May the current user create customer records?
+		 *
+		 * Administrators, store managers and technicians are staff and may add customers
+		 * (the job screens rely on it). Customers cannot add other customers.
+		 *
+		 * @return bool
+		 */
+		function wcrb_user_can_create_customers() {
+			return wcrb_user_is_manager() || ( wcrb_user_is_staff() && current_user_can( 'edit_rep_jobs' ) );
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_addclient_nonce_is_staff' ) ) :
+		/**
+		 * Does the request carry the staff ("add technician / manager") nonce?
+		 *
+		 * Staff account creation uses its own nonce action so that the shared customer
+		 * nonce - which technicians can read - can never mint a privileged account.
+		 *
+		 * @return bool
+		 */
+		function wcrb_addclient_nonce_is_staff() {
+			if ( empty( $_POST['wcrb_nonce_addstaff_field'] ) ) {
+				return false;
+			}
+
+			return (bool) wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wcrb_nonce_addstaff_field'] ) ), 'wcrb_nonce_addstaff' );
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_addclient_nonce_is_customer' ) ) :
+		/**
+		 * Does the request carry the shared customer-creation nonce?
+		 *
+		 * @return bool
+		 */
+		function wcrb_addclient_nonce_is_customer() {
+			if ( empty( $_POST['wcrb_nonce_addclient_field'] ) ) {
+				return false;
+			}
+
+			return (bool) wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wcrb_nonce_addclient_field'] ) ), 'wcrb_nonce_addclient' );
+		}
+	endif;
+
 	if ( ! function_exists( 'wcrb_user_can_edit_job_meta' ) ) :
 		/**
 		 * May the current user change meta on this particular job / estimate?
@@ -6342,6 +6506,40 @@
 			$return_type 			= ( $wcrb_turn_estimates_on == 'on' ) ? 'rep_jobs' : $return_type;
 			
 			return $return_type;
+		}
+	endif;
+
+	/**
+	 * Whether the current request is the front-end dashboard, so shared markup can
+	 * build front-end links instead of wp-admin ones.
+	 *
+	 * The dashboard renders itself through a page template (`?screen=...`), and several
+	 * classes (customer CRM, job lists) are shared with wp-admin. Those classes used
+	 * `get_edit_post_link()`, which always points at wp-admin/post.php — so "Open"
+	 * buttons inside the job editor jumped to the backend. This helper lets them pick
+	 * the right target without duplicating the template logic.
+	 *
+	 * @return bool
+	 */
+	if ( ! function_exists( 'wcrb_front_end_editing' ) ) :
+		function wcrb_front_end_editing() {
+			// A real wp-admin request (AJAX saves from the front end are handled there,
+			// so they must not count as backend screens).
+			if ( is_admin() && ! wp_doing_ajax() ) {
+				return false;
+			}
+
+			if ( ! isset( $_GET['screen'] ) ) {
+				return false;
+			}
+
+			$screen = sanitize_text_field( wp_unslash( $_GET['screen'] ) );
+
+			return in_array(
+				$screen,
+				array( 'edit-job', 'edit-estimate', 'jobs', 'jobs_card', 'estimates', 'estimates_card', 'customers', 'dashboard' ),
+				true
+			);
 		}
 	endif;
 

@@ -1294,6 +1294,43 @@ class WCRB_CUSTOMER_CRM {
     }
 
     /**
+     * Link to a job, using whichever editor the request is rendered in.
+     *
+     * This CRM serves both wp-admin and the front-end dashboard. `get_edit_post_link()`
+     * always points at wp-admin/post.php, so a "customer jobs" table on the front end
+     * (e.g. the job editor's Customer tab) used to throw the user into the backend.
+     * On the front end every reference must stay on the front end instead.
+     *
+     * @param int  $job_id    Job post ID.
+     * @param bool $is_estimate Whether the post is an estimate.
+     * @return string URL, or '' when the current user cannot edit the post.
+     */
+    private function get_job_link( $job_id, $is_estimate = false ) {
+        if ( ! current_user_can( 'edit_post', $job_id ) ) {
+            return '';
+        }
+
+        $on_front_end = function_exists( 'wcrb_front_end_editing' ) ? wcrb_front_end_editing() : false;
+
+        if ( $on_front_end ) {
+            $page_id = (int) get_option( 'wc_rb_my_account_page_id' );
+            $base    = $page_id ? get_permalink( $page_id ) : home_url( '/' );
+
+            $url = add_query_arg(
+                array(
+                    'screen' => $is_estimate ? 'edit-estimate' : 'edit-job',
+                    'job_id' => $job_id,
+                ),
+                $base
+            );
+
+            return $url ? $url : '';
+        }
+
+        return (string) get_edit_post_link( $job_id );
+    }
+
+    /**
      * Payment status label for a job.
      */
     private function get_job_payment_label( $job_id ) {
@@ -1356,7 +1393,7 @@ class WCRB_CUSTOMER_CRM {
             $job_id     = $post->ID;
             $job_data   = $jobs_manager->get_job_display_data( $job_id );
             $job_number = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $job_id;
-            $link       = get_edit_post_link( $job_id );
+            $link       = $this->get_job_link( $job_id, false );
 
             // 'balance' already includes the grand total, so one call is enough.
             $balance_raw = wc_order_grand_total( $job_id, 'balance' );
@@ -1416,7 +1453,7 @@ class WCRB_CUSTOMER_CRM {
             $job_id     = $post->ID;
             $job_data   = $jobs_manager->get_job_display_data( $job_id );
             $job_number = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $job_id;
-            $link       = get_edit_post_link( $job_id );
+            $link       = $this->get_job_link( $job_id, true );
             $total      = wc_cr_currency_format( wc_order_grand_total( $job_id, 'grand_total' ) );
 
             $estimate_status = get_post_meta( $job_id, '_wc_estimate_status', true );
@@ -1455,13 +1492,16 @@ class WCRB_CUSTOMER_CRM {
             return $this->empty_notice( __( 'No appointments for this customer yet.', 'computer-repair-shop' ) );
         }
 
-        $html  = '<div class="table-responsive"><table class="table table-hover table-striped align-middle mb-0">';
+        // No .table-responsive wrapper: it sets overflow-x:auto and clips the
+        // Actions dropdown. .wcrb-appt-table-wrap keeps the menu on top instead.
+        $html  = '<div class="wcrb-appt-table-wrap"><table class="table table-hover table-striped align-middle mb-0 wcrb-appt-table">';
         $html .= '<thead class="table-light"><tr>';
         $html .= '<th>' . esc_html__( 'Date', 'computer-repair-shop' ) . '</th>';
         $html .= '<th>' . esc_html__( 'Time', 'computer-repair-shop' ) . '</th>';
         $html .= '<th>' . esc_html__( 'Type', 'computer-repair-shop' ) . '</th>';
         $html .= '<th>' . esc_html__( 'Status', 'computer-repair-shop' ) . '</th>';
         $html .= '<th>' . esc_html__( 'Notes', 'computer-repair-shop' ) . '</th>';
+        $html .= '<th class="text-end">' . esc_html__( 'Actions', 'computer-repair-shop' ) . '</th>';
         $html .= '</tr></thead><tbody>';
 
         $date_format = get_option( 'date_format' );
@@ -1471,16 +1511,33 @@ class WCRB_CUSTOMER_CRM {
             $appointment_date = ! empty( $row->appointment_date ) ? date_i18n( $date_format, strtotime( $row->appointment_date ) ) : '';
             $appointment_time = $this->format_time_range( $row->appointment_time, $time_format );
 
+            // get_appointment() supplies the joined customer / technician data
+            // the shared actions dropdown needs.
+            $appointment = function_exists( 'WC_CR_APPOINTMENTS_MANAGEMENT' )
+                ? WC_CR_APPOINTMENTS_MANAGEMENT()->get_appointment( $row->appointment_id )
+                : null;
+
             $html .= '<tr>';
             $html .= '<td>' . ( $appointment_date !== '' ? esc_html( $appointment_date ) : '<span class="text-muted">&mdash;</span>' ) . '</td>';
             $html .= '<td>' . ( $appointment_time !== '' ? esc_html( $appointment_time ) : '<span class="text-muted">&mdash;</span>' ) . '</td>';
             $html .= '<td>' . esc_html( $row->appointment_type ) . '</td>';
             $html .= '<td>' . esc_html( $row->status ) . '</td>';
             $html .= '<td>' . ( ! empty( $row->notes ) ? esc_html( wp_trim_words( $row->notes, 15 ) ) : '<span class="text-muted">&mdash;</span>' ) . '</td>';
+            $html .= '<td class="text-end">';
+
+            if ( $appointment ) {
+                $html .= WCRB_APPOINTMENT_ACTIONS::getInstance()->get_actions_dropdown( $appointment, array( 'show_delete' => true ) );
+            }
+
+            $html .= '</td>';
             $html .= '</tr>';
         }
 
         $html .= '</tbody></table></div>';
+
+        // The view modal and the actions script are printed once by the customer
+        // screen shell (myaccount_content_customers.php), because this tab is
+        // injected with innerHTML and <script> tags would never run.
         return $html;
     }
 

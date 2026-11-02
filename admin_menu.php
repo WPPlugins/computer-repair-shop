@@ -193,11 +193,34 @@ function wc_add_comp_rep_pages() {
 			'wc-computer-repshop-hourlyrates', 'wcrb_manage_hourly_rates', 1400 );	
 	}
 
-	// Payments runs on the front-end My Account page now: this entry is the landing
-	// page that links to it (the old table stays available behind crs_legacy_view).
+	// Appointments runs on the front-end My Account page: this entry is the landing
+	// page that links to it (the old calendar stays available behind crs_legacy_view).
 	// WordPress orders submenus by registration order (not by the position arg), so
 	// this is registered here to sit directly above Expenses, with the other
 	// front-end screens.
+	add_submenu_page( 
+		'wc-computer-rep-shop-handle', 
+		__( 'Appointments', 'computer-repair-shop' ), 
+		__( 'Appointments', 'computer-repair-shop' ), 
+		'delete_posts', 
+		'wc-computer-rep-shop-appointments', 
+		function() use ( $WCRB_APPOINTMENTS ) {
+			if ( isset( $_GET['crs_legacy_view'] ) ) {
+				$WCRB_APPOINTMENTS->appointments_page_output();
+				return;
+			}
+			wcrb_render_myaccount_screen_page(
+				'calendar',
+				__( 'Appointments', 'computer-repair-shop' ),
+				__( 'Open the appointment calendar on your My Account page.', 'computer-repair-shop' ),
+				add_query_arg( 'crs_legacy_view', '1', admin_url( 'admin.php?page=wc-computer-rep-shop-appointments' ) )
+			);
+		},
+		1390 );
+
+	// Payments runs on the front-end My Account page now: this entry is the landing
+	// page that links to it (the old table stays available behind crs_legacy_view).
+	// Registered after Appointments so they swap places in the menu.
 	add_submenu_page( 
 		'wc-computer-rep-shop-handle', 
 		__( 'Payments', 'computer-repair-shop' ), 
@@ -216,7 +239,7 @@ function wc_add_comp_rep_pages() {
 				add_query_arg( 'crs_legacy_view', '1', admin_url( 'admin.php?page=wc-computer-rep-shop-payments' ) )
 			);
 		},
-		1390 );
+		1400 );
 
 	add_submenu_page(
 		'wc-computer-rep-shop-handle',
@@ -257,27 +280,6 @@ function wc_add_comp_rep_pages() {
 			);
 		},
 		700 );
-
-	// Connected front-end screens: registered after Expenses so they appear below it.
-	add_submenu_page( 
-		'wc-computer-rep-shop-handle', 
-		__( 'Appointments', 'computer-repair-shop' ), 
-		__( 'Appointments', 'computer-repair-shop' ), 
-		'delete_posts', 
-		'wc-computer-rep-shop-appointments', 
-		function() use ( $WCRB_APPOINTMENTS ) {
-			if ( isset( $_GET['crs_legacy_view'] ) ) {
-				$WCRB_APPOINTMENTS->appointments_page_output();
-				return;
-			}
-			wcrb_render_myaccount_screen_page(
-				'calendar',
-				__( 'Appointments', 'computer-repair-shop' ),
-				__( 'Open the appointment calendar on your My Account page.', 'computer-repair-shop' ),
-				add_query_arg( 'crs_legacy_view', '1', admin_url( 'admin.php?page=wc-computer-rep-shop-appointments' ) )
-			);
-		},
-		1410 );
 
 	add_submenu_page( 'wc-computer-rep-shop-handle', __( 'Reviews on Jobs', 'computer-repair-shop' ), __( 'Job Reviews', 'computer-repair-shop' ), 
 	'manage_options', 'wcrb_reviews',
