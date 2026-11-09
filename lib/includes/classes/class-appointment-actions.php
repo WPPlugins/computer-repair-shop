@@ -31,8 +31,72 @@ class WCRB_APPOINTMENT_ACTIONS {
 	static public function getInstance() {
 		if ( self::$instance === NULL ) {
 			self::$instance = new self();
+
+			// The appointments table is usually rendered inside page content, which
+			// runs *after* wp_footer has printed. Enqueueing at that point is lost,
+			// so the script and its config would never reach the browser (that left
+			// the inline copy with no ajaxUrl/nonce and every action failing).
+			//
+			// Hook as early as possible; if the class is first touched after
+			// wp_enqueue_scripts has already fired, enqueue immediately instead.
+			if ( did_action( 'wp_enqueue_scripts' ) ) {
+				add_action( 'wp_footer', array( self::$instance, 'enqueue_script' ), 1 );
+			} else {
+				add_action( 'wp_enqueue_scripts', array( self::$instance, 'enqueue_script' ), 5 );
+			}
 		}
 		return self::$instance;
+	}
+
+	/**
+	 * Shared script config (ajax URL, nonce and the status/label lists).
+	 *
+	 * @return array
+	 */
+	private function get_script_config() {
+		return array(
+			'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
+			'nonce'    => wp_create_nonce( 'wcrb_appointment_nonce' ),
+			'statuses' => $this->get_status_options(),
+			'labels'   => array(
+				'confirmReminder' => __( 'Send the appointment confirmation email again to this customer?', 'computer-repair-shop' ),
+				'confirmDelete'   => __( 'Are you sure you want to delete this appointment?', 'computer-repair-shop' ),
+				'confirmStatus'   => __( 'Change the status of this appointment?', 'computer-repair-shop' ),
+				'loading'         => __( 'Loading appointment details...', 'computer-repair-shop' ),
+				'failedLoad'      => __( 'Failed to load appointment details.', 'computer-repair-shop' ),
+				'sending'         => __( 'Sending...', 'computer-repair-shop' ),
+				'statusTitle'     => __( 'Change appointment status', 'computer-repair-shop' ),
+				'statusLabel'     => __( 'New status', 'computer-repair-shop' ),
+				'statusNotes'     => __( 'Notes (optional)', 'computer-repair-shop' ),
+				'cancel'          => __( 'Cancel', 'computer-repair-shop' ),
+				'save'            => __( 'Update Status', 'computer-repair-shop' ),
+				'notifyCustomer'  => __( 'Email the customer about this change', 'computer-repair-shop' ),
+			),
+		);
+	}
+
+	/**
+	 * Enqueue the shared script on every front-end page (it is small and only
+	 * binds delegated click handlers, so screens without appointments are unaffected).
+	 */
+	public function enqueue_script() {
+		$handle = 'wcrb-appointment-actions';
+
+		if ( ! wp_script_is( $handle, 'registered' ) ) {
+			wp_register_script(
+				$handle,
+				WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/appointment-actions.js',
+				array(),
+				WC_CR_SHOP_VERSION,
+				true
+			);
+		}
+
+		wp_localize_script( $handle, 'wcrbAppointmentActionsData', $this->get_script_config() );
+
+		if ( ! wp_script_is( $handle, 'enqueued' ) ) {
+			wp_enqueue_script( $handle );
+		}
 	}
 
 	/**
@@ -228,41 +292,12 @@ class WCRB_APPOINTMENT_ACTIONS {
 
 		self::$script_printed = true;
 
-		$config = array(
-			'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
-			'nonce'    => wp_create_nonce( 'wcrb_appointment_nonce' ),
-			'statuses' => $this->get_status_options(),
-			'labels'   => array(
-				'confirmReminder' => __( 'Send the appointment confirmation email again to this customer?', 'computer-repair-shop' ),
-				'confirmDelete'   => __( 'Are you sure you want to delete this appointment?', 'computer-repair-shop' ),
-				'confirmStatus'   => __( 'Change the status of this appointment?', 'computer-repair-shop' ),
-				'loading'         => __( 'Loading appointment details...', 'computer-repair-shop' ),
-				'failedLoad'      => __( 'Failed to load appointment details.', 'computer-repair-shop' ),
-				'sending'         => __( 'Sending...', 'computer-repair-shop' ),
-				'statusTitle'     => __( 'Change appointment status', 'computer-repair-shop' ),
-				'statusLabel'     => __( 'New status', 'computer-repair-shop' ),
-				'statusNotes'     => __( 'Notes (optional)', 'computer-repair-shop' ),
-				'cancel'          => __( 'Cancel', 'computer-repair-shop' ),
-				'save'            => __( 'Update Status', 'computer-repair-shop' ),
-			),
-		);
+		$config = $this->get_script_config();
 
-		// Enqueue the file version. This is the copy that runs on screens whose
-		// appointments table arrives over AJAX (the customer CRM).
-		$handle = 'wcrb-appointment-actions';
-
-		if ( ! wp_script_is( $handle, 'registered' ) ) {
-			wp_register_script(
-				$handle,
-				WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/appointment-actions.js',
-				array(),
-				WC_CR_SHOP_VERSION,
-				true
-			);
-		}
-
-		wp_localize_script( $handle, 'wcrbAppointmentActionsData', $config );
-		wp_enqueue_script( $handle );
+		// Best effort: if this runs before the footer (the usual case), the
+		// enqueue is honoured. The inline copy below always works regardless,
+		// because it carries the same config literally.
+		$this->enqueue_script();
 
 		// The inline copy also carries the styles.
 		?>
@@ -320,19 +355,101 @@ class WCRB_APPOINTMENT_ACTIONS {
 		return;
 	}
 
-	var cfg = window.wcrbAppointmentActionsData || <?php echo wp_json_encode( $config ); ?>;
+	// The inline copy owns the config: the enqueued copy is localised separately
+	// and may not have printed at all, so a shared window value is not trusted.
+	var cfg = <?php echo wp_json_encode( $config ); ?>;
+
+	window.wcrbAppointmentActionsData = cfg;
 
 	cfg.labels = cfg.labels || {};
 	cfg.statuses = cfg.statuses || [];
 
 	/* ---------- toast ---------- */
+
+	/**
+	 * Where floating UI (toasts, dialogs) should be attached.
+	 *
+	 * The dashboard stylesheet hides every <body> child that is not
+	 * .dashboard-wrapper, so appending to <body> produced invisible toasts.
+	 */
+	function uiRoot() {
+		return document.querySelector( '.dashboard-wrapper' ) || document.body;
+	}
+
+	/**
+	 * Refresh every appointment table row showing this appointment.
+	 *
+	 * The same appointment is listed on the My Account screen, the job / estimate
+	 * editor and the customer CRM. A page reload would lose unsaved work on the
+	 * editors, so each row is redrawn from the server's current data instead.
+	 */
+	function refreshAppointmentRows( appointmentId ) {
+		post( 'wcrb_get_appointment_row', { appointment_id: String( appointmentId ) } )
+			.then( function ( response ) {
+				if ( response && response.success && response.data ) {
+					applyAppointmentRow( String( appointmentId ), response.data );
+				}
+			} )
+			.catch( function () {} );
+	}
+
+	function applyAppointmentRow( id, data ) {
+		var selector = '[data-appointment-id="' + id + '"]';
+
+		document.querySelectorAll( '.wcrb-appt-table tr' ).forEach( function ( row ) {
+			if ( ! row.querySelector( '.wcrb-appt-status' + selector + ', .wcrb-appt-view' + selector ) ) {
+				return;
+			}
+
+			// Status badge. Rows carry a Type badge too, so target the status one
+			// explicitly (this used to repaint the Type badge instead).
+			var badge = row.querySelector( '.wcrb-appt-status-cell .wcrb-appt-status-badge' )
+				|| row.querySelector( '.wcrb-appt-status-cell .badge' );
+
+			if ( badge && data.status_label ) {
+				if ( data.status_css ) {
+					badge.className = badge.className.replace( /bg-[a-z]+/g, 'bg-' + data.status_css );
+				}
+				badge.textContent = data.status_label;
+			}
+
+			// Stored status on the action links.
+			row.querySelectorAll( '[data-appointment-status]' ).forEach( function ( el ) {
+				el.setAttribute( 'data-appointment-status', data.status );
+			} );
+			row.querySelectorAll( '.wcrb-appt-status' ).forEach( function ( el ) {
+				el.setAttribute( 'data-current-status', data.status );
+			} );
+
+			// Rebuild the Actions dropdown so it carries the new status.
+			var dropdown = row.querySelector( '.dropdown' );
+			if ( dropdown && data.actions_html ) {
+				dropdown.outerHTML = data.actions_html;
+			}
+
+			// Status note cell: add, update or remove it to match the server.
+			var noteCell = row.querySelector( '.wcrb-appt-status-note' );
+			if ( data.status_note ) {
+				if ( ! noteCell ) {
+					noteCell = document.createElement( 'td' );
+					noteCell.className = 'wcrb-appt-status-note small text-muted';
+					noteCell.colSpan = row.children.length;
+					row.appendChild( noteCell );
+				}
+				noteCell.textContent = data.status_note;
+			} else if ( noteCell ) {
+				noteCell.remove();
+			}
+		} );
+	}
+
 	function toast( message, isError ) {
 		var wrap = document.querySelector( '.wcrb-appt-toast-wrap' );
 
 		if ( ! wrap ) {
 			wrap = document.createElement( 'div' );
 			wrap.className = 'wcrb-appt-toast-wrap';
-			document.body.appendChild( wrap );
+			uiRoot().appendChild( wrap );
 		}
 
 		var el = document.createElement( 'div' );
@@ -393,9 +510,14 @@ class WCRB_APPOINTMENT_ACTIONS {
 	function openView( appointmentId, status, email ) {
 		var modalEl = getModal();
 
-		if ( ! modalEl || ! window.bootstrap ) {
+		if ( ! modalEl ) {
+			toast( cfg.labels.failedLoad, true );
 			return;
 		}
+
+		// Bootstrap may not be loaded on every screen; show the dialog with the
+		// plain classes in that case instead of returning silently.
+		var bootstrapModal = ( window.bootstrap && window.bootstrap.Modal ) || null;
 
 		var body = modalEl.querySelector( '.wcrb-appt-modal-body' );
 		var remind = modalEl.querySelector( '.wcrb-appt-modal-remind' );
@@ -411,7 +533,13 @@ class WCRB_APPOINTMENT_ACTIONS {
 		body.innerHTML = '<div class="text-center p-5"><div class="spinner-border text-primary"></div><p class="mt-2 mb-0">'
 			+ cfg.labels.loading + '</p></div>';
 
-		window.bootstrap.Modal.getOrCreateInstance( modalEl ).show();
+		if ( bootstrapModal ) {
+			bootstrapModal.getOrCreateInstance( modalEl ).show();
+		} else {
+			modalEl.classList.add( 'show' );
+			modalEl.style.display = 'block';
+			modalEl.removeAttribute( 'aria-hidden' );
+		}
 
 		post( 'wcrb_get_appointment_details', { appointment_id: appointmentId } )
 			.then( function ( response ) {
@@ -441,8 +569,11 @@ class WCRB_APPOINTMENT_ACTIONS {
 		var original = trigger ? trigger.innerHTML : null;
 
 		if ( trigger ) {
-			trigger.innerHTML = cfg.labels.sending;
+			// Keep the icon and append a spinner so the click visibly registers.
+			trigger.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>'
+				+ cfg.labels.sending;
 			trigger.style.pointerEvents = 'none';
+			trigger.setAttribute( 'aria-busy', 'true' );
 		}
 
 		post( 'wcrb_send_appointment_reminder', { appointment_id: appointmentId } )
@@ -460,6 +591,7 @@ class WCRB_APPOINTMENT_ACTIONS {
 				if ( trigger ) {
 					trigger.innerHTML = original;
 					trigger.style.pointerEvents = '';
+					trigger.removeAttribute( 'aria-busy' );
 				}
 			} );
 	}
@@ -496,7 +628,49 @@ class WCRB_APPOINTMENT_ACTIONS {
 	function changeStatus( appointmentId, currentStatus ) {
 		if ( ! appointmentId ) { return; }
 
-		// Build a small native prompt-free dialog using a Bootstrap modal.
+		// Bootstrap's JS is printed after this script on some screens, so resolve
+		// it at click time instead of at load time.
+		var bootstrapModal = ( window.bootstrap && window.bootstrap.Modal ) || null;
+
+		function submitStatus( newStatus, notes, notify ) {
+			post( 'wcrb_update_appointment_status', {
+				appointment_id: appointmentId,
+				new_status: newStatus,
+				status_notes: notes || '',
+				send_notification: notify === false ? '0' : '1'
+			} ).then( function ( response ) {
+				if ( response && response.success ) {
+					toast( response.data.message, false );
+					document.dispatchEvent( new CustomEvent( 'wcrb:appointment-changed', { detail: { id: appointmentId, action: 'status', status: newStatus } } ) );
+					refreshAppointmentRows( appointmentId );
+				} else {
+					toast( ( response && response.data && response.data.message ) || cfg.labels.failedLoad, true );
+				}
+			} ).catch( function () {
+				toast( cfg.labels.failedLoad, true );
+			} );
+		}
+
+		if ( ! bootstrapModal ) {
+			// No Bootstrap JS here: a native prompt still changes the status.
+			var choices = cfg.statuses.map( function ( s ) { return s.value; } ).join( ', ' );
+			var picked  = window.prompt( cfg.labels.statusTitle + ' (' + choices + ')', currentStatus || '' );
+
+			if ( picked === null ) { return; }
+
+			picked = String( picked ).trim();
+
+			var known = cfg.statuses.filter( function ( s ) { return s.value === picked; }).length;
+			if ( ! known ) {
+				toast( picked, true );
+				return;
+			}
+
+			submitStatus( picked, '', true );
+			return;
+		}
+
+		// Build a small prompt-free dialog using a Bootstrap modal.
 		var options = cfg.statuses.map( function ( s ) {
 			return '<option value="' + s.value + '"' + ( s.value === currentStatus ? ' selected' : '' ) + '>' + s.label + '</option>';
 		} ).join( '' );
@@ -512,6 +686,10 @@ class WCRB_APPOINTMENT_ACTIONS {
 						'<select class="form-select wcrb-status-select">' + options + '</select>' +
 						'<label class="form-label small mt-3"></label>' +
 						'<textarea class="form-control wcrb-status-notes" rows="2"></textarea>' +
+						'<div class="form-check mt-3">' +
+							'<input type="checkbox" class="form-check-input wcrb-status-notify" id="wcrbStatusNotifyInline" checked>' +
+							'<label class="form-check-label small" for="wcrbStatusNotifyInline"></label>' +
+						'</div>' +
 					'</div>' +
 					'<div class="modal-footer">' +
 						'<button type="button" class="btn btn-secondary" data-bs-dismiss="modal"></button>' +
@@ -521,7 +699,7 @@ class WCRB_APPOINTMENT_ACTIONS {
 			'</div>';
 
 		var modalEl = host.firstChild;
-		document.body.appendChild( modalEl );
+		uiRoot().appendChild( modalEl );
 
 		var labels = modalEl.querySelectorAll( '.modal-title, .form-label, .btn-secondary, .wcrb-status-save' );
 		modalEl.querySelector( '.modal-title' ).textContent = cfg.labels.statusTitle;
@@ -529,34 +707,18 @@ class WCRB_APPOINTMENT_ACTIONS {
 		modalEl.querySelectorAll( '.form-label' )[ 1 ].textContent = cfg.labels.statusNotes;
 		modalEl.querySelector( '.btn-secondary' ).textContent = cfg.labels.cancel;
 		modalEl.querySelector( '.wcrb-status-save' ).textContent = cfg.labels.save;
+		modalEl.querySelector( '.form-check-label' ).textContent = cfg.labels.notifyCustomer || 'Email the customer about this change';
 
-		var instance = window.bootstrap.Modal.getOrCreateInstance( modalEl );
+		var instance = bootstrapModal.getOrCreateInstance( modalEl );
 		instance.show();
 
 		modalEl.querySelector( '.wcrb-status-save' ).addEventListener( 'click', function () {
-			var btn = this;
 			var newStatus = modalEl.querySelector( '.wcrb-status-select' ).value;
 			var notes = modalEl.querySelector( '.wcrb-status-notes' ).value;
+			var notifyEl = modalEl.querySelector( '.wcrb-status-notify' );
 
-			btn.disabled = true;
-
-			post( 'wcrb_update_appointment_status', {
-				appointment_id: appointmentId,
-				new_status: newStatus,
-				status_notes: notes
-			} ).then( function ( response ) {
-				if ( response && response.success ) {
-					toast( response.data.message, false );
-					instance.hide();
-					document.dispatchEvent( new CustomEvent( 'wcrb:appointment-changed', { detail: { id: appointmentId, action: 'status', status: newStatus } } ) );
-				} else {
-					toast( ( response && response.data && response.data.message ) || cfg.labels.failedLoad, true );
-				}
-			} ).catch( function () {
-				toast( cfg.labels.failedLoad, true );
-			} ).finally( function () {
-				btn.disabled = false;
-			} );
+			instance.hide();
+			submitStatus( newStatus, notes, ! notifyEl || notifyEl.checked );
 		} );
 
 		modalEl.addEventListener( 'hidden.bs.modal', function () { modalEl.remove(); } );

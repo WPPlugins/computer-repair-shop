@@ -654,6 +654,21 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 			$wpdb->query("ALTER TABLE `" . $computer_repair_payments . "` ADD `currency` varchar(30) NULL AFTER `discount`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		}
 
+		/*
+		 * Appointments: the note typed in the "Change status" dialog.
+		 *
+		 * One value per appointment (replaced on every status update, never
+		 * appended) and only shown while the status is "rescheduled".
+		 */
+		$computer_repair_appointments = $wpdb->prefix . 'wc_cr_appointments';
+		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+			WHERE `TABLE_NAME` = '".$computer_repair_appointments."' AND `COLUMN_NAME` = 'status_note'" );
+
+		if ( empty( $row ) ){
+			$wpdb->query("ALTER TABLE `" . $computer_repair_appointments . "` ADD `status_note` TEXT NULL AFTER `notes`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+
 		$payment_methods = get_option( 'wc_rb_payment_methods_active' );
 		if ( empty ( $payment_methods ) ) {
 			$default_methods = array( 'cash', 'bank-transfer', 'check', 'card-swipe', 'mobile-payment' );
@@ -775,6 +790,94 @@ endif;
 if ( ! empty( $current_plugin_version ) && $current_plugin_version != WC_CR_SHOP_VERSION ) {
 	add_action( 'wp_loaded', 'wc_computer_repair_shop_update' );
 }
+
+/**
+ * Apply the 4.1236 device/service capability change to existing installs.
+ *
+ * `wc_capability_store_manager()` only runs on activation, so editing it does
+ * nothing for a site that is merely updated. This runs once and does two things:
+ *
+ * 1. Grants Store Managers the device/service delete caps, so the Devices &
+ *    Services delete button keeps working for them (they had no delete caps).
+ * 2. Removes the RepairBuddy caps the Editor role was previously given admin
+ *    parity with. Only caps this plugin granted are removed; Editor's normal
+ *    WordPress/WooCommerce rights are untouched.
+ *
+ * @since 4.1236
+ */
+if ( ! function_exists( 'wcrb_migrate_device_service_caps' ) ) :
+	function wcrb_migrate_device_service_caps() {
+		$migrated = get_option( 'wcrb_device_service_caps_version' );
+
+		if ( '4.1236' === $migrated ) {
+			return;
+		}
+
+		// 1. Store Manager: add the delete caps.
+		$store_manager = get_role( 'store_manager' );
+
+		if ( $store_manager && function_exists( 'wc_store_manager_capabilities' ) ) {
+			foreach ( array( 'rep_device' => 'rep_devices', ) as $singular => $plural ) {
+				$caps = wc_store_manager_capabilities( $singular, $plural );
+
+				foreach ( $caps as $cap ) {
+					if ( 0 === strpos( $cap, 'delete_' ) ) {
+						$store_manager->add_cap( $cap );
+					}
+				}
+			}
+		}
+
+		// 2. Editor: drop the RepairBuddy caps previously granted via
+		// activate.php (which gave Editor the same caps as Administrator).
+		$editor = get_role( 'editor' );
+
+		if ( $editor ) {
+			$plugin_caps = array(
+				'edit_rep_job', 'read_rep_job', 'delete_rep_job',
+				'edit_rep_jobs', 'edit_others_rep_jobs', 'publish_rep_jobs',
+				'read_private_rep_jobs', 'delete_rep_jobs', 'delete_private_rep_jobs',
+				'delete_published_rep_jobs', 'delete_others_rep_jobs',
+				'edit_private_rep_jobs', 'edit_published_rep_jobs',
+
+				'edit_rep_device', 'read_rep_device', 'delete_rep_device',
+				'edit_rep_devices', 'edit_others_rep_devices', 'publish_rep_devices',
+				'read_private_rep_devices', 'delete_rep_devices', 'delete_private_rep_devices',
+				'delete_published_rep_devices', 'delete_others_rep_devices',
+				'edit_private_rep_devices', 'edit_published_rep_devices',
+
+				'edit_repair_service', 'read_repair_service', 'delete_repair_service',
+				'edit_repair_services', 'edit_others_repair_services', 'publish_repair_services',
+				'read_private_repair_services', 'delete_repair_services',
+				'delete_private_repair_services', 'delete_published_repair_services',
+				'delete_others_repair_services', 'edit_private_repair_services',
+				'edit_published_repair_services',
+
+				'edit_rep_product', 'read_rep_product', 'delete_rep_product',
+				'edit_rep_products', 'edit_others_rep_products', 'publish_rep_products',
+				'read_private_rep_products', 'delete_rep_products',
+				'delete_private_rep_products', 'delete_published_rep_products',
+				'delete_others_rep_products', 'edit_private_rep_products',
+				'edit_published_rep_products',
+
+				'delete_rep_service', 'edit_rep_service', 'edit_rep_services',
+				'publish_rep_services', 'edit_others_rep_services',
+				'delete_rep_services', 'edit_published_rep_services',
+
+				'manage_rep_products', 'edit_rep_products', 'show_service_menu',
+			);
+
+			foreach ( array_unique( $plugin_caps ) as $cap ) {
+				$editor->remove_cap( $cap );
+			}
+		}
+
+		update_option( 'wcrb_device_service_caps_version', '4.1236' );
+	}
+endif;
+
+// Also run on activation, so a fresh install matches an updated one.
+add_action( 'init', 'wcrb_migrate_device_service_caps' );
 
 /**
  * File the built-in job statuses under their Repair Flow stage.

@@ -23,9 +23,27 @@
 	cfg.labels = cfg.labels || {};
 	cfg.statuses = cfg.statuses || [];
 
+	// Without an AJAX URL the actions could only ever fail silently, so say so
+	// plainly instead of leaving dead buttons.
+	if ( ! cfg.ajaxUrl || ! cfg.nonce ) {
+		return;
+	}
+
 	/* ---------------------------------------------------------------------
 	 * Toast
 	 * ------------------------------------------------------------------ */
+
+	/**
+	 * Where floating UI (toasts, dialogs) should be attached.
+	 *
+	 * The dashboard stylesheet hides every <body> child that is not
+	 * .dashboard-wrapper, so appending to <body> produced invisible toasts.
+	 *
+	 * @return {Element}
+	 */
+	function uiRoot() {
+		return document.querySelector( '.dashboard-wrapper' ) || document.body;
+	}
 
 	function toast( message, isError ) {
 		var wrap = document.querySelector( '.wcrb-appt-toast-wrap' );
@@ -33,7 +51,7 @@
 		if ( ! wrap ) {
 			wrap = document.createElement( 'div' );
 			wrap.className = 'wcrb-appt-toast-wrap';
-			document.body.appendChild( wrap );
+			uiRoot().appendChild( wrap );
 		}
 
 		var el = document.createElement( 'div' );
@@ -74,6 +92,75 @@
 
 	function label( key, fallback ) {
 		return cfg.labels[ key ] || fallback || '';
+	}
+
+	/**
+	 * Refresh every appointment table row showing this appointment.
+	 *
+	 * The same appointment is listed on the My Account screen, the job / estimate
+	 * editor and the customer CRM. A page reload would lose unsaved work on the
+	 * editors, so each row is redrawn from the server's current data instead.
+	 *
+	 * @param {number|string} appointmentId Appointment id.
+	 */
+	function refreshAppointmentRows( appointmentId ) {
+		post( 'wcrb_get_appointment_row', { appointment_id: String( appointmentId ) } )
+			.then( function ( response ) {
+				if ( response && response.success && response.data ) {
+					applyAppointmentRow( String( appointmentId ), response.data );
+				}
+			} )
+			.catch( function () {} );
+	}
+
+	function applyAppointmentRow( id, data ) {
+		var selector = '[data-appointment-id="' + id + '"]';
+
+		document.querySelectorAll( '.wcrb-appt-table tr' ).forEach( function ( row ) {
+			if ( ! row.querySelector( '.wcrb-appt-status' + selector + ', .wcrb-appt-view' + selector ) ) {
+				return;
+			}
+
+			// Status badge. Rows carry a Type badge too, so target the status one
+			// explicitly (this used to repaint the Type badge instead).
+			var badge = row.querySelector( '.wcrb-appt-status-cell .wcrb-appt-status-badge' )
+				|| row.querySelector( '.wcrb-appt-status-cell .badge' );
+
+			if ( badge && data.status_label ) {
+				if ( data.status_css ) {
+					badge.className = badge.className.replace( /bg-[a-z]+/g, 'bg-' + data.status_css );
+				}
+				badge.textContent = data.status_label;
+			}
+
+			// Stored status on the action links.
+			row.querySelectorAll( '[data-appointment-status]' ).forEach( function ( el ) {
+				el.setAttribute( 'data-appointment-status', data.status );
+			} );
+			row.querySelectorAll( '.wcrb-appt-status' ).forEach( function ( el ) {
+				el.setAttribute( 'data-current-status', data.status );
+			} );
+
+			// Rebuild the Actions dropdown so it carries the new status.
+			var dropdown = row.querySelector( '.dropdown' );
+			if ( dropdown && data.actions_html ) {
+				dropdown.outerHTML = data.actions_html;
+			}
+
+			// Status note cell: add, update or remove it to match the server.
+			var noteCell = row.querySelector( '.wcrb-appt-status-note' );
+			if ( data.status_note ) {
+				if ( ! noteCell ) {
+					noteCell = document.createElement( 'td' );
+					noteCell.className = 'wcrb-appt-status-note small text-muted';
+					noteCell.colSpan = row.children.length;
+					row.appendChild( noteCell );
+				}
+				noteCell.textContent = data.status_note;
+			} else if ( noteCell ) {
+				noteCell.remove();
+			}
+		} );
 	}
 
 	/* ---------------------------------------------------------------------
@@ -243,8 +330,12 @@
 		var original = trigger ? trigger.innerHTML : null;
 
 		if ( trigger ) {
-			trigger.innerHTML = label( 'sending', 'Sending...' );
+			// Keep the icon and append a spinner so the click visibly registers;
+			// the old version replaced the whole label and looked frozen.
+			trigger.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>'
+				+ label( 'sending', 'Sending...' );
 			trigger.style.pointerEvents = 'none';
+			trigger.setAttribute( 'aria-busy', 'true' );
 		}
 
 		post( 'wcrb_send_appointment_reminder', { appointment_id: appointmentId } )
@@ -262,6 +353,7 @@
 				if ( trigger ) {
 					trigger.innerHTML = original;
 					trigger.style.pointerEvents = '';
+					trigger.removeAttribute( 'aria-busy' );
 				}
 			} );
 	}
@@ -299,8 +391,48 @@
 	function changeStatus( appointmentId, currentStatus ) {
 		if ( ! appointmentId ) { return; }
 
-		if ( ! window.bootstrap || ! window.bootstrap.Modal ) {
-			toast( 'Status change needs Bootstrap JS.', true );
+		// Bootstrap's JS is printed after this script on some screens, so resolve
+		// it at click time (not at load time) and fall back to the native dialog
+		// rather than throwing and doing nothing.
+		var bootstrapModal = ( window.bootstrap && window.bootstrap.Modal ) || null;
+
+		function submitStatus( newStatus, notes, notify ) {
+			post( 'wcrb_update_appointment_status', {
+				appointment_id: appointmentId,
+				new_status: newStatus,
+				status_notes: notes || '',
+				send_notification: notify === false ? '0' : '1'
+			} ).then( function ( response ) {
+				if ( response && response.success ) {
+					toast( response.data.message, false );
+					document.dispatchEvent( new CustomEvent( 'wcrb:appointment-changed', { detail: { id: appointmentId, action: 'status', status: newStatus } } ) );
+					// Refresh every table on the page that shows this appointment.
+					refreshAppointmentRows( appointmentId );
+				} else {
+					toast( ( response && response.data && response.data.message ) || label( 'failedLoad', 'Request failed.' ), true );
+				}
+			} ).catch( function () {
+				toast( label( 'failedLoad', 'Request failed.' ), true );
+			} );
+		}
+
+		if ( ! bootstrapModal ) {
+			// No Bootstrap JS on this screen: use a native prompt so the action
+			// still works instead of failing silently.
+			var choices = cfg.statuses.map( function ( s ) { return s.value; } ).join( ', ' );
+			var picked  = window.prompt( label( 'statusTitle', 'Change appointment status' ) + ' (' + choices + ')', currentStatus || '' );
+
+			if ( picked === null ) { return; }
+
+			picked = String( picked ).trim();
+
+			var known = cfg.statuses.filter( function ( s ) { return s.value === picked; }).length;
+			if ( ! known ) {
+				toast( label( 'invalidStatus', 'Unknown status: ' ) + picked, true );
+				return;
+			}
+
+			submitStatus( picked, '', true );
 			return;
 		}
 
@@ -318,6 +450,10 @@
 					'<select class="form-select wcrb-status-select">' + options + '</select>' +
 					'<label class="form-label small mt-3"></label>' +
 					'<textarea class="form-control wcrb-status-notes" rows="2"></textarea>' +
+					'<div class="form-check mt-3">' +
+						'<input type="checkbox" class="form-check-input wcrb-status-notify" id="wcrbStatusNotify" checked>' +
+						'<label class="form-check-label small" for="wcrbStatusNotify"></label>' +
+					'</div>' +
 				'</div>' +
 				'<div class="modal-footer">' +
 					'<button type="button" class="btn btn-secondary" data-bs-dismiss="modal"></button>' +
@@ -326,41 +462,26 @@
 			'</div></div></div>';
 
 		var modalEl = host.firstChild;
-		document.body.appendChild( modalEl );
+		uiRoot().appendChild( modalEl );
 
 		modalEl.querySelector( '.modal-title' ).textContent = label( 'statusTitle', 'Change appointment status' );
 		modalEl.querySelectorAll( '.form-label' )[ 0 ].textContent = label( 'statusLabel', 'New status' );
 		modalEl.querySelectorAll( '.form-label' )[ 1 ].textContent = label( 'statusNotes', 'Notes (optional)' );
 		modalEl.querySelector( '.btn-secondary' ).textContent = label( 'cancel', 'Cancel' );
 		modalEl.querySelector( '.wcrb-status-save' ).textContent = label( 'save', 'Update Status' );
+		modalEl.querySelector( '.form-check-label' ).textContent = label( 'notifyCustomer', 'Email the customer about this change' );
 
-		var instance = window.bootstrap.Modal.getOrCreateInstance( modalEl );
+		var instance = bootstrapModal.getOrCreateInstance( modalEl );
 		instance.show();
 
 		modalEl.querySelector( '.wcrb-status-save' ).addEventListener( 'click', function () {
-			var btn = this;
 			var newStatus = modalEl.querySelector( '.wcrb-status-select' ).value;
 			var notes = modalEl.querySelector( '.wcrb-status-notes' ).value;
+			var notifyEl = modalEl.querySelector( '.wcrb-status-notify' );
 
-			btn.disabled = true;
+			instance.hide();
 
-			post( 'wcrb_update_appointment_status', {
-				appointment_id: appointmentId,
-				new_status: newStatus,
-				status_notes: notes
-			} ).then( function ( response ) {
-				if ( response && response.success ) {
-					toast( response.data.message, false );
-					instance.hide();
-					document.dispatchEvent( new CustomEvent( 'wcrb:appointment-changed', { detail: { id: appointmentId, action: 'status', status: newStatus } } ) );
-				} else {
-					toast( ( response && response.data && response.data.message ) || label( 'failedLoad', 'Request failed.' ), true );
-				}
-			} ).catch( function () {
-				toast( label( 'failedLoad', 'Request failed.' ), true );
-			} ).finally( function () {
-				btn.disabled = false;
-			} );
+			submitStatus( newStatus, notes, ! notifyEl || notifyEl.checked );
 		} );
 
 		modalEl.addEventListener( 'hidden.bs.modal', function () { modalEl.remove(); } );

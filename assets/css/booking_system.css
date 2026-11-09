@@ -5,17 +5,23 @@
    ========================================================================== */
 .repair-buddy-container.wcrb_container,
 :root {
-    --primary-color: #3b82f6;
-    --primary-dark: #2563eb;
-    --primary-light: #93c5fd;
-    --secondary-color: #10b981;
-    --light-bg: #f8fafc;
-    --light-bg-alt: #f1f5f9;
-    --text-dark: #1e293b;
-    --text-medium: #475569;
-    --text-light: #64748b;
-    --border-color: #e2e8f0;
-    --border-dark: #cbd5e1;
+    /*
+     * The booking form follows the dashboard palette from the Styling screen
+     * (Front-end Dashboard Colors): the --wcrb-* tokens are printed by
+     * class-wcrb_styling.php on :root. The fallbacks keep the form readable when
+     * that block is not on the page, and each keeps the original look.
+     */
+    --primary-color: var(--wcrb-brand, #3b82f6);
+    --primary-dark: var(--wcrb-brand, #2563eb);
+    --primary-light: var(--wcrb-brand, #93c5fd);
+    --secondary-color: var(--wcrb-brand-accent, #10b981);
+    --light-bg: var(--wcrb-surface-2, #f8fafc);
+    --light-bg-alt: var(--wcrb-surface-3, #f1f5f9);
+    --text-dark: var(--wcrb-ink, #1e293b);
+    --text-medium: var(--wcrb-ink-soft, #475569);
+    --text-light: var(--wcrb-ink-muted, #64748b);
+    --border-color: var(--wcrb-border, #e2e8f0);
+    --border-dark: var(--wcrb-border-strong, #cbd5e1);
     --success-color: #10b981;
     --warning-color: #f59e0b;
     --danger-color: #ef4444;
@@ -106,6 +112,17 @@ input.customer_phone_ol {
 .wcrb_container .section-header {
     margin-bottom: 1rem;
 }
+/* The theme gives every h3 a large size (~22px) with a heavier selector, so
+   these element rules must keep the specificity of the old `.section-header h3`
+   to stay in charge of the booking form's headings. */
+.wcrb_container h3,
+.wcrb_container h2 {
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-dark);
+}
+
 .wcrb_container .section-header h3,
 .wcrb_container .section-header h2 {
     font-size: 1.3rem;
@@ -223,7 +240,7 @@ input.customer_phone_ol {
 
 .wcrb_container .search-input-container:focus-within {
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    box-shadow: 0 0 0 3px var(--wcrb-brand-soft, rgba(59, 130, 246, 0.1));
 }
 
 .wcrb_container .search-icon {
@@ -449,52 +466,88 @@ input.customer_phone_ol {
 
 /* ==========================================================================
    CATEGORIES & DEVICES
+   Shared card look for the Type / Brand / Device steps. The rules below only
+   adjust presentation (size, spacing, hover, a selected state) - the markup,
+   classes and click behaviour stay exactly the same.
    ========================================================================== */
 .wcrb_container .devices-grid,
 .wcrb_container .categories-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(179px, 1fr));
-    gap: 1.5rem;
-    margin-top: 1.5rem;
+    gap: 1rem;
+    margin-top: 1.25rem;
 }
 
 .wcrb_container .category-card {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 12px;
-    background: white;
-    border: 2px solid var(--border-color);
+    justify-content: flex-start;
+    padding: 14px 12px 16px;
+    background: #fff;
+    border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
     text-decoration: none;
     color: inherit;
 }
 
 .wcrb_container .category-card:hover {
-    transform: translateY(-4px);
+    transform: translateY(-3px);
     border-color: var(--primary-color);
-    box-shadow: var(--shadow);
+    box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.18);
+}
+
+.wcrb_container .category-card:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* The type/brand the visitor just picked (class added by the booking script). */
+.wcrb_container .category-card.selected {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px var(--wcrb-brand-soft, rgba(59, 130, 246, 0.18));
+}
+
+.wcrb_container .category-card.selected::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--primary-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center / 11px no-repeat;
+}
+
+/* "Other <model>" card: reads as an action, not a product. */
+.wcrb_container .category-card.wcrb-other-color {
+    border-style: dashed;
+    background: var(--light-bg);
+}
+
+.wcrb_container .category-card.wcrb-other-color:hover {
+    background: #fff;
 }
 
 .wcrb_container .category-icon {
-    width: 164px;
-    height: 164px;
-    margin-bottom: 8px;
+    width: 100%;
+    max-width: 132px;
+    aspect-ratio: 1 / 1;
+    height: auto;
+    margin-bottom: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, var(--light-bg), white);
-    border-radius: var(--radius-md);
-    padding: 0.75rem;
+    background: var(--light-bg);
+    border-radius: 50%;
+    padding: 14px;
     object-fit: contain;
     background-size: contain;
     background-position: center center;
-    max-width: 90%;
     background-repeat: no-repeat;
-    background-size:contain;
 }
 
 .wcrb_container .category-name {
@@ -506,50 +559,129 @@ input.customer_phone_ol {
 
 /* Popular Devices */
 .wcrb_container .popular-devices {
-    margin-top: 3rem;
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.wcrb_container .popular-devices .section-header {
+    margin-bottom: 0;
+}
+
+.wcrb_container .popular-devices .section-header h3 {
+    font-size: 1.1rem;
+}
+
+.wcrb_container .popular-devices .section-header p {
+    font-size: 0.95rem;
 }
 
 .wcrb_container .device-card {
-    background: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #fff;
     border-radius: var(--radius-lg);
-    padding: 1rem;
-    border: 2px solid var(--border-color);
+    padding: 12px 12px 16px;
+    border: 1px solid var(--border-color);
     cursor: pointer;
-    transition: all 0.3s ease;
-    text-align:center;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    text-align: center;
 }
-.wcrb_container .category-count,
-.wcrb_container .device-card .device-brand {
+.wcrb_container .category-count {
     font-size: 12px;
     color: var(--text-light);
-    margin-bottom: 4px;
-    line-height:1.5;
+    margin-top: 2px;
+    line-height: 1.4;
+}
+
+.wcrb_container .device-card .device-brand {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    margin-bottom: 2px;
+    line-height: 1.5;
 }
 .wcrb_container .category-name,
 .wcrb_container .device-card .device-model {
-    font-size: 14.5px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--text-dark);
-    line-height:1.5;
+    line-height: 1.4;
 }
 .wcrb_container .device-card:hover {
     border-color: var(--primary-color);
-    transform: translateY(-2px);
-    box-shadow: var(--shadow);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.18);
+}
+
+.wcrb_container .device-card:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
 }
 
 .wcrb_container .device-image {
     width: 100%;
     height: auto;
-    max-height:110px;
+    max-height: 110px;
     object-fit: contain;
     margin-bottom: 0px;
-    margin-top:15px;
+    margin-top: 10px;
+    border-radius: var(--radius-sm);
 }
 .wcrb_container .device-card .device-description {
-    font-size: 14px; 
-    color: #888;
-    padding: 10px 0px;
+    font-size: 13px;
+    color: var(--text-light);
+    padding: 8px 0px 0px;
+    line-height: 1.5;
+}
+
+/* "Other model" card inside the device grid. */
+.wcrb_container .device-card.other-device-option {
+    justify-content: center;
+    border-style: dashed;
+    background: var(--light-bg);
+    color: var(--text-medium);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.wcrb_container .device-card.other-device-option:hover {
+    background: #fff;
+}
+
+/* Device step: sub-brand filter strip */
+.wcrb_container .wcrb-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 1rem 0 0.25rem;
+}
+
+.wcrb_container .wcrb-filter-chip {
+    padding: 7px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--text-medium);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.wcrb_container .wcrb-filter-chip:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.wcrb_container .wcrb-filter-chip.is-active {
+    border-color: var(--primary-color);
+    background: var(--primary-color);
+    color: #fff;
 }
 
 /* ==========================================================================
@@ -626,7 +758,7 @@ input.customer_phone_ol {
 .wcrb_container .device-field input:focus {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    box-shadow: 0 0 0 3px var(--wcrb-brand-soft, rgba(59, 130, 246, 0.1));
 }
 
 .wcrb_container select, .wcrb_container textarea, .wcrb_container input[type=email], .wcrb_container input[type=date], .wcrb_container input[type=text] {
@@ -648,27 +780,36 @@ input.customer_phone_ol {
 .wcrb_container .service-group-card {
     background: white;
     border: 1px solid var(--border-color);
-    margin-bottom: 15px;
+    margin-bottom: 10px;
     border-radius: var(--radius-md);
     overflow: hidden;
-    transition: all 0.3s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .wcrb_container .service-group-card:last-child {
     margin-bottom:0px;
 }
 .wcrb_container .service-group-card:hover {
     border-color: var(--primary-color);
-    box-shadow: var(--shadow);
+}
+
+/* An open group is clearly the active one. */
+.wcrb_container .service-group-card.active {
+    border-color: var(--primary-color);
+    box-shadow: var(--shadow-sm);
 }
 
 .wcrb_container .service-group-header {
-    padding: 20px;
+    padding: 16px 18px;
     background: var(--light-bg);
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
     cursor: pointer;
-    transition: background 0.3s ease;
+    transition: background 0.2s ease;
+}
+.wcrb_container .service-group-card.active .service-group-header {
+    background: var(--wcrb-brand-soft, rgba(59, 130, 246, 0.06));
 }
 .wcrb_container .service-group-header span,
 .wcrb_container .service-group-header h4 {
@@ -681,24 +822,31 @@ input.customer_phone_ol {
 
 .wcrb_container .service-group-title {
     margin: 0;
-    font-size: 18px;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 16px;
     font-weight: 600;
+    line-height: 1.3;
     color: var(--text-dark);
 }
 
 .wcrb_container .service-group-count {
-    font-size: 14px;
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 500;
     color: var(--text-light);
-    background: var(--light-bg-alt);
-    padding: 4px 12px;
-    border-radius: 12px;
+    background: #fff;
+    border: 1px solid var(--border-color);
+    padding: 3px 10px;
+    border-radius: 999px;
 }
 
 .wcrb_container .group-toggle-icon {
-    width: 20px;
-    height: 20px;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
     color: var(--text-light);
-    transition: transform 0.3s ease;
+    transition: transform 0.25s ease;
 }
 
 .wcrb_container .service-group-card.active .group-toggle-icon {
@@ -718,21 +866,36 @@ input.customer_phone_ol {
 /* Services Grid */
 .wcrb_container .services-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
-    gap: 15px;
-    padding: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    padding: 16px;
+}
+
+/* Ungrouped mode lists every service at once, which can run to dozens of
+   cards. Keep that list in its own scroll area so the step's navigation and
+   the booking summary stay within reach. */
+.wcrb_container .services-grid-ungrouped {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    padding: 16px;
+    max-height: 62vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--light-bg);
 }
 
 .wcrb_container .service-card {
     background: white;
-    border: 1px solid var(--border-color);
+    border: 2px solid var(--border-color);
     border-radius: var(--radius-md);
-    transition: all 0.2s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .wcrb_container .service-card:hover {
     border-color: var(--primary-color);
-    transform: translateY(-2px);
     box-shadow: var(--shadow-sm);
 }
 
@@ -745,21 +908,25 @@ input.customer_phone_ol {
     display: none;
 }
 
+/* The checkbox itself is hidden: the whole label is the hit area and the
+   selected state is shown on the card (class added by the booking script). */
 .wcrb_container .service-checkbox:checked + .service-label {
-    background: rgba(59, 130, 246, 0.05);
+    background: var(--wcrb-brand-soft, rgba(59, 130, 246, 0.06));
     border-color: var(--primary-color);
 }
 
 .wcrb_container .service-label {
     flex: 1;
-    display: block;
+    display: flex;
+    flex-direction: column;
     cursor: pointer;
-    padding: 20px;
+    padding: 14px 16px;
     border-radius: var(--radius-sm);
     border: 2px solid var(--border-color);
-    transition: all 0.2s ease;
+    transition: border-color 0.2s ease, background 0.2s ease;
     margin: 0;
     height: 100%;
+    min-height: 96px;
     box-sizing: border-box;
 }
 
@@ -769,41 +936,83 @@ input.customer_phone_ol {
 }
 
 .wcrb_container .service-title {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
+    line-height: 1.35;
     color: var(--text-dark);
-    margin-bottom: 8px;
+    margin-bottom: 6px;
+    /* Prices line up at the bottom of every card in a row. */
+    flex: 1 1 auto;
 }
 
 .wcrb_container .service-meta {
     display: flex;
     align-items: center;
     gap: 15px;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 
 .wcrb_container .service-time {
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 14px;
+    font-size: 13px;
     color: var(--text-light);
 }
 
 .wcrb_container .service-time svg {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
 }
 
 .wcrb_container .service-price {
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
+    line-height: 1.2;
     color: var(--primary-color);
+    font-variant-numeric: tabular-nums;
+}
+
+/* "Included" marker for services rendered without a price. */
+.wcrb_container .service-label::after {
+    content: 'Included';
+    align-self: flex-start;
+    margin-top: 2px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--light-bg-alt);
+    color: var(--text-light);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.wcrb_container .service-label:has(.service-price)::after {
+    content: none;
+}
+
+/* Ticked state: brand border plus a tick in the top-right corner. */
+.wcrb_container .service-card:has(.service-checkbox:checked) {
+    position: relative;
+    border-color: var(--primary-color);
+}
+
+.wcrb_container .service-card:has(.service-checkbox:checked)::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 26px;
+    height: 26px;
+    border-bottom-left-radius: var(--radius-md);
+    background: var(--primary-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center / 14px no-repeat;
+    pointer-events: none;
 }
 
 /* Selected Service Styling */
 .wcrb_container .service-selected {
-    background: rgba(59, 130, 246, 0.1) !important;
+    background: var(--wcrb-brand-soft, rgba(59, 130, 246, 0.1)) !important;
     border-color: var(--primary-color) !important;
 }
 
@@ -954,8 +1163,8 @@ input.customer_phone_ol {
 /* Selected state */
 .wcrb_container .store_selector_radio_output li label:has(input[type="radio"]:checked) {
     border-color: var(--primary-color);
-    background: rgba(59, 130, 246, 0.05);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    background: var(--wcrb-brand-soft, rgba(59, 130, 246, 0.05));
+    box-shadow: 0 0 0 3px var(--wcrb-brand-soft, rgba(59, 130, 246, 0.1));
 }
 
 /* Radio button styling - matches appointment option selector */
@@ -1002,7 +1211,7 @@ input.customer_phone_ol {
 .wcrb_container .radioHolder:has(input[type="radio"]:checked):before {
     border-color: var(--primary-color);
     background: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    box-shadow: 0 0 0 3px var(--wcrb-brand-soft, rgba(59, 130, 246, 0.1));
 }
 
 .wcrb_container input[type="radio"]:checked + .radioHolder:after,
@@ -1319,7 +1528,7 @@ input.customer_phone_ol {
 
 .wcrb_container .appointment-option-card.selected {
     border-color: var(--primary-color);
-    background: rgba(59, 130, 246, 0.05);
+    background: var(--wcrb-brand-soft, rgba(59, 130, 246, 0.05));
 }
 
 .wcrb_container .appointment-option-header {
@@ -1427,7 +1636,7 @@ input.customer_phone_ol {
 .wcrb_container .appointment-extra-field textarea:focus {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    box-shadow: 0 0 0 3px var(--wcrb-brand-soft, rgba(59, 130, 246, 0.1));
 }
 
 .wcrb_container .appointment-extra-field textarea {
@@ -1567,7 +1776,7 @@ input.customer_phone_ol {
 
 .wcrb_container .date-slide.selected .dateOfWeek {
     border-color: var(--primary-color);
-    background: rgba(59, 130, 246, 0.05);
+    background: var(--wcrb-brand-soft, rgba(59, 130, 246, 0.05));
 }
 
 .wcrb_container .date-slide.is_day_off .dateOfWeek {
@@ -1625,7 +1834,7 @@ input.customer_phone_ol {
 
 .wcrb_container .time-box.selected {
     border-color: var(--primary-color);
-    background: rgba(59, 130, 246, 0.05);
+    background: var(--wcrb-brand-soft, rgba(59, 130, 246, 0.05));
     color: var(--primary-color);
     font-weight: 600;
 }
@@ -1671,7 +1880,7 @@ input.customer_phone_ol {
     margin-bottom:1rem;
 }
 .other-service-content {
-    padding:15px;
+    padding: 15px;
 }
 .other-service-content .custom-checkbox label,
 .other-service-content .custom-checkbox {
@@ -1679,19 +1888,69 @@ input.customer_phone_ol {
     margin-left:0px;
     margin-right:0px;
 }
+
+/* "Describe your own service" (grouped accordion card and ungrouped card) */
+.wcrb_container .services-accordion .other-service-card {
+    border-style: dashed;
+}
+.wcrb_container .services-accordion .other-service-card .service-group-header {
+    background: #fff;
+}
+.wcrb_container .services-accordion .other-service-card.active .service-group-header {
+    background: var(--light-bg);
+}
+
+.wcrb_container .other-service-content .custom-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.wcrb_container .other-service-content .custom-checkbox input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--primary-color);
+    cursor: pointer;
+}
+.wcrb_container .other-service-content .custom-checkbox label {
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text-dark);
+}
+.wcrb_container .other-service-content .other-service-description {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    background: #fff;
+    transition: border-color 0.2s ease;
+}
+.wcrb_container .other-service-content .other-service-description:focus {
+    outline: none;
+    border-color: var(--primary-color);
+}
+
 .other-service-card-ungrouped {
     cursor: pointer;
-    padding: 20px;
-    border-radius: var(--radius-sm);
-    border: 2px solid var(--border-color);
-    transition: all 0.2s ease;
+    padding: 16px;
+    border-radius: var(--radius-md);
+    border: 2px dashed var(--border-color);
+    background: #fff;
+    transition: border-color 0.2s ease;
     margin: 0;
     height: 100%;
     box-sizing: border-box;
 }
+.other-service-card-ungrouped:hover {
+    border-color: var(--primary-color);
+}
 .other-service-card-ungrouped h4 {
-    margin-bottom:20px;
-    margin-top:20px;
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-dark);
 }
 .other-service-card-ungrouped .other-service-content {
     padding:0px;
@@ -1719,7 +1978,7 @@ input.customer_phone_ol {
 .wcrb_container .form-field textarea:focus {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    box-shadow: 0 0 0 3px var(--wcrb-brand-soft, rgba(59, 130, 246, 0.1));
 }
 
 .wcrb_container .form-field textarea {
@@ -1744,177 +2003,312 @@ input.customer_phone_ol {
    margin-top:15px !important;
 }
 
+/*
+ * The submit button also carries Foundation's `.button primary` classes, and
+ * foundation.min.css paints those with a fixed blue (#1779ba) using a higher
+ * specificity. These rules keep the final Submit Booking button on the dashboard
+ * palette like every other primary button in the form.
+ */
+.wcrb_container button.submit_booking_btn,
+.wcrb_container button.submit_booking_btn.button.primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 0.875rem 1.275rem;
+    margin-top: 15px;
+    margin-bottom: 0;
+    border: 1px solid var(--primary-color);
+    border-radius: var(--radius-md);
+    background-color: var(--primary-color);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: none;
+}
+
+.wcrb_container button.submit_booking_btn:hover,
+.wcrb_container button.submit_booking_btn:focus,
+.wcrb_container button.submit_booking_btn:active,
+.wcrb_container button.submit_booking_btn.button.primary:hover,
+.wcrb_container button.submit_booking_btn.button.primary:focus {
+    background-color: var(--primary-color);
+    color: #fff;
+    filter: brightness(.92);
+    box-shadow: var(--shadow);
+}
+
+.wcrb_container button.submit_booking_btn[disabled],
+.wcrb_container button.submit_booking_btn.is-loading {
+    opacity: .7;
+    cursor: progress;
+    filter: none;
+}
+
 /* ==========================================================================
    BOOKING SUMMARY
+   Only the classes the summary actually renders are styled here:
+   .booking-summary-section, .summary-header/h3, .toggle-summary-btn,
+   .summary-empty, .summary-items, .device-summary-group + .device-group-heading,
+   .service-summary-list + .service-summary-item, .device-summary-item,
+   .appointment-summary-item + .appointment-summary-heading/.appointment-summary-name,
+   .datetime-summary-item + .datetime-summary-heading/.datetime-summary-details,
+   .summary-footer, .summary-actions, .summary-total (+ .total-amount,.summary-total-note).
    ========================================================================== */
 .wcrb_container .booking-summary-section {
     width: 320px;
     flex-shrink: 0;
-    background: white;
+    align-self: flex-start;
+    position: sticky;
+    top: 20px;
+    max-height: calc(100vh - 40px);
+    display: flex;
+    flex-direction: column;
+    background: #fff;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
     overflow: hidden;
-    box-shadow: var(--shadow);
 }
 
+/* Header */
 .wcrb_container .summary-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 20px;
+    gap: 10px;
+    padding: 14px 16px;
     background: var(--light-bg);
     border-bottom: 1px solid var(--border-color);
 }
 
-.wcrb_container .summary-header h3 {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--text-dark);
+/* The theme's `.blog-text .post-content h3` rule loads after this file and has
+   the same specificity, so it wins ties. Bump the summary heading past it (and
+   pin the other properties it sets: weight, line-height, clear, margin, border). */
+.wcrb_container .booking-summary-section .summary-header h3,
+.wcrb_container .booking-summary-section .summary-header h3 span,
+.wcrb_container .booking-summary-section .summary-header h3 a {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    clear: none;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+    color: var(--text-dark);
+}
+
+.wcrb_container .booking-summary-section .summary-header h3 svg {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    color: var(--primary-color);
 }
 
 .wcrb_container .toggle-summary-btn {
-    background: none;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
     border: none;
-    cursor: pointer;
-    padding: 5px;
-    border-radius: 4px;
-    transition: transform 0.3s ease;
+    border-radius: var(--radius-sm);
+    background: transparent;
     color: var(--text-light);
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
 }
 
 .wcrb_container .toggle-summary-btn:hover {
-    background: var(--light-bg-alt);
+    background: #fff;
+    color: var(--text-dark);
 }
+
+.wcrb_container .toggle-summary-btn svg {
+    transition: transform 0.25s ease;
+}
+
+.wcrb_container .toggle-summary-btn svg.rotate-180 {
+    transform: rotate(180deg);
+}
+
+/* Body - scrolls on its own so a long booking never pushes the total away. */
+.wcrb_container .summary-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.wcrb_container .summary-items {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
 .wcrb_container .summary-empty {
+    padding: 32px 18px;
     text-align: center;
-    padding: 40px 20px;
+    font-size: 13px;
     color: var(--text-light);
 }
 
-/* Summary Items */
-.wcrb_container .selected-services-list,
-.wcrb_container .device-services-list {
-    margin-top: 10px;
-    padding-left: 20px;
-}
-.wcrb_container .service-summary-item {
-    border-bottom: 1px solid var(--light-bg);
-    color: var(--text-medium);
-}
-.wcrb_container .service-summary-item:last-child {
-    border-bottom: none;
-}
-.wcrb_container .service-label-text {
-    font-size: 14px;
-    color: var(--text-medium);
-}
-.wcrb_container .device-summary-heading {
-    font-weight: 600;
-    color: var(--text-dark);
-    margin: 15px 0 5px;
-    padding-bottom: 5px;
-    border-bottom: 2px solid var(--border-color);
-}
-.wcrb_container .device-services-summary {
-    margin-bottom: 20px;
+/* Sections inside the summary */
+.wcrb_container .device-summary-group,
+.wcrb_container .appointment-summary-item,
+.wcrb_container .datetime-summary-item {
+    margin: 0;
+    padding: 10px 12px;
+    background: var(--light-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
 }
 
+.wcrb_container .device-group-heading,
+.wcrb_container .appointment-summary-heading,
+.wcrb_container .datetime-summary-heading {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.02em;
+    color: var(--text-light);
+    /* A small brand accent before each section title. */
+    padding-left: 10px;
+    border-left: 3px solid var(--primary-color);
+}
+
+.wcrb_container .service-summary-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wcrb_container .service-summary-item {
+    padding: 6px 0 6px 14px;
+    border-top: 1px solid var(--border-color);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-medium);
+    /* Single-line overflow instead of a box around every row. */
+    position: relative;
+}
+
+.wcrb_container .service-summary-item::before {
+    content: '';
+    position: absolute;
+    top: 13px;
+    left: 2px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--primary-color);
+}
+
+/* Device rows (built by updateBookingSummary) */
 .wcrb_container .device-summary-item {
-    padding: 10px 0;
-    border-bottom: 1px solid var(--border-color);
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--light-bg);
+    font-size: 13px;
+    line-height: 1.4;
     color: var(--text-medium);
 }
 
 .wcrb_container .device-label-text {
+    display: block;
     font-weight: 500;
     color: var(--text-dark);
 }
 
+.wcrb_container .appointment-summary-name,
+.wcrb_container .datetime-summary-details {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-dark);
+}
+
+.wcrb_container .datetime-summary-details > div + div {
+    margin-top: 2px;
+    color: var(--text-medium);
+}
+
+/* Footer: estimate + step actions */
 .wcrb_container .summary-footer {
-    padding: 20px;
+    flex-shrink: 0;
+    padding: 14px 16px 16px;
     border-top: 1px solid var(--border-color);
-    background: var(--light-bg);
+    background: #fff;
 }
 
 .wcrb_container .summary-actions {
     width: 100%;
-    text-align: right;
+    margin-top: 12px;
 }
 
-/* Service Summary Groups */
-.device-summary-group,
-.appointment-summary-item,
-.datetime-summary-item,
-.service-summary-group,
-.device-summary-group {
-    margin: 8px;
-    padding-bottom: 15px;
-    border-bottom: 0px solid #eaeaea;
-}
-.device-group-heading,
-.appointment-summary-heading,
-.datetime-summary-heading,
-.service-group-heading,
-.device-group-heading {
-    font-size: 16px;
-    font-weight: 600;
-    margin: 0 0 10px;
-    color: #333;
-    padding: 0px 0px;
-    background: #f8f9fa;
-    border-radius: 6px;
-}
-
-.service-summary-item {
-    padding: 8px 12px;
-    margin-bottom: 5px;
-    background: #f8f9fa;
-    border-radius: 6px;
-    border-left: 3px solid #007cba;
-    font-size: 14px;
-    color: #555;
-}
-
-.service-summary-item:last-child {
-    margin-bottom: 0;
-}
-
-/* Additional device summary styles */
-.device-summary-group,
-.appointment-summary-item,
-.datetime-summary-item,
-.service-summary-group,
-.device-summary-group,
-.device-summary-group {
-    padding: 12px;
-    background: #f8f9fa;
-    border-radius: 8px;
-    border: 1px solid #e9ecef;
-}
-
-.device-group-heading {
-    margin: 0 0 10px;
-    font-size: 16px;
-    color: #333;
-    font-weight: 600;
-}
-.service-summary-list {
-    list-style: none;
+.wcrb_container .summary-total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 12px;
     margin: 0;
-    padding-left: 0px;
-    list-style-type: none;
-    margin-left:0px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-medium);
 }
-.service-summary-item, .appointment-summary-name, .datetime-summary-details {
-    margin-bottom: 5px;
-    padding: 8px 12px;
-    background: white;
-    border-radius: 4px;
-    border: 1px solid #dee2e6;
+
+.wcrb_container .summary-total .total-amount {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-dark);
+    font-variant-numeric: tabular-nums;
+}
+
+/* A total that is not a real estimate yet ("Not calculated yet",
+   "Price on request") is shown as a label, not as a price. */
+.wcrb_container .summary-total .total-amount.is-pending {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-medium);
+}
+
+.wcrb_container .summary-total-note {
+    flex-basis: 100%;
+    margin: 6px 0 0;
+    padding: 6px 10px;
+    border-left: 3px solid var(--warning-color);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    background: rgba(245, 158, 11, 0.08);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--text-medium);
+}
+
+/* The desktop layout uses the card's own navigation; the phone layout pulls
+   those buttons into a fixed bottom bar (see RESPONSIVE DESIGN). */
+.wcrb_container .summary-footer .bookingsummarynavigation {
+    display: flex;
+    gap: 10px;
+}
+
+.wcrb_container .summary-footer .bookingsummarynavigation .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.75rem 0.5rem;
+    font-size: 0.9rem;
+    line-height: 1.2;
 }
 
 /* ==========================================================================
@@ -1946,11 +2340,18 @@ input.customer_phone_ol {
 
 .wcrb_container .btn-primary {
     background: var(--primary-color);
-    color: white;
+    border-color: var(--primary-color);
+    color: #fff;
 }
 
-.wcrb_container .btn-primary:hover {
-    background: var(--primary-dark);
+.wcrb_container .btn-primary:hover,
+.wcrb_container .btn-primary:focus-visible,
+.wcrb_container .btn-primary:active {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: #fff;
+    /* Same shade treatment as the dashboard buttons. */
+    filter: brightness(.92);
     transform: translateY(-1px);
     box-shadow: var(--shadow);
 }
@@ -1977,10 +2378,14 @@ input.customer_phone_ol {
     padding-top: 20px;
     border-top: 1px solid var(--border-color);
 }
-.summary-total {
-    text-align:center;
-    font-weight:600;
-    color:var(--text-dark);
+
+/* Give the step navigation buttons a comfortable tap target. */
+.wcrb_container .services-navigation .btn,
+.wcrb_container .appointment-navigation .btn,
+.wcrb_container .datetime-navigation .btn,
+.wcrb_container .confirmation-actions .btn {
+    flex: 0 1 auto;
+    min-width: 150px;
 }
 
 /* ==========================================================================
@@ -1992,6 +2397,26 @@ input.customer_phone_ol {
     }
 }
 
+/* Between the phone and desktop layouts the summary card (320px) leaves the
+   main column too narrow for the service/device grids. Stack the summary
+   underneath sooner and keep it after the step content, so the action bar
+   sits right below the choices instead of past a long summary card. */
+@media (max-width: 900px) {
+    .wcrb_container .rb-booking-main-content-wrapper.bookingsummaryincluded {
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .wcrb_container .booking-summary-section {
+        order: 2;
+        width: 100%;
+        /* The card is stacked below the step content here: it should grow with
+           its content instead of sticking to the viewport. */
+        position: static;
+        max-height: none;
+    }
+}
+
 @media (max-width: 768px) {
     .wcrb_container .repair-buddy-container {
         padding: 1rem;
@@ -2000,6 +2425,9 @@ input.customer_phone_ol {
     .wcrb_container .rb-booking-main-content-wrapper.bookingsummaryincluded {
         flex-direction: column;
         gap: 20px;
+        /* .bookingsummaryincluded sets margin-top: 20px, which overrides the
+           15px above at this width for the device flow. */
+        margin-top: 15px;
     }
     
     .wcrb_container .booking-summary-section {
@@ -2016,25 +2444,42 @@ input.customer_phone_ol {
         gap: 1rem;
     }
 
+    /* Keep the two-up cards compact on small screens. */
+    .wcrb_container .category-card {
+        padding: 10px 8px 12px;
+    }
+
+    .wcrb_container .category-icon {
+        max-width: 92px;
+        padding: 10px;
+        margin-bottom: 8px;
+    }
+
     .wcrb_container .services-grid {
         grid-template-columns: 1fr;
         gap: 10px;
+        padding: 12px;
     }
 
     .wcrb_container .service-group-header {
-        padding: 15px;
+        padding: 14px;
     }
 
     .wcrb_container .service-group-title {
-        font-size: 16px;
+        font-size: 15px;
     }
 
     .wcrb_container .service-label {
-        padding: 15px;
+        padding: 12px 14px;
+        min-height: 0;
     }
 
     .wcrb_container .service-title {
         font-size: 15px;
+    }
+
+    .wcrb_container .service-price {
+        font-size: 16px;
     }
 
     .wcrb_container .service-carousel-nav {
@@ -2059,20 +2504,80 @@ input.customer_phone_ol {
     .wcrb_container .appointment-options-grid {
         grid-template-columns: 1fr;
     }
-    
-    .wcrb_container .appointment-navigation,
-    .wcrb_container .details-navigation,
-    .wcrb_container .confirmation-actions,
-    .wcrb_container .datetime-navigation {
-        flex-direction: column;
-        gap: 15px;
+
+    /*
+     * Mobile navigation
+     * ----------------------------------------------------------------
+     * On phones the action buttons live at the end of a long section (service
+     * list, appointment options, time slots, details form) and were easy to
+     * miss. The current step's buttons are lifted out of the summary card and
+     * pinned to the bottom of the screen as a compact action bar with a
+     * fading backdrop, so "Back" is always one thumb-tap away.
+     */
+    .wcrb_container .summary-footer .bookingsummarynavigation {
+        position: fixed;
+        z-index: 9993;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        margin: 0;
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)) 12px;
+        border-top: 1px solid var(--border-color);
+        background: rgba(255, 255, 255, 0.97);
+        box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.14);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
     }
-    
-    .wcrb_container .appointment-navigation button,
-    .wcrb_container .details-navigation button,
-    .wcrb_container .confirmation-actions button,
-    .wcrb_container .datetime-navigation button {
-        width: 100%;
+
+    .wcrb_container .summary-footer .bookingsummarynavigation::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 100%;
+        height: 14px;
+        background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.92));
+        pointer-events: none;
+    }
+
+    .wcrb_container .summary-footer .bookingsummarynavigation:not([style*="none"]) {
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .wcrb_container .summary-footer .bookingsummarynavigation .btn {
+        flex: 1 1 0;
+        min-width: 0;
+        width: auto;
+        min-height: 50px;
+        padding: 0.75rem 0.75rem;
+        font-size: 0.95rem;
+        line-height: 1.2;
+        white-space: normal;
+        text-align: center;
+    }
+
+    /* The forward action is the primary one on a phone - make it the bigger target. */
+    .wcrb_container .summary-footer .bookingsummarynavigation .btn-primary {
+        flex: 1.6 1 0;
+    }
+
+    /* Leave room for the action bar so it never hides the bottom of the page. */
+    .wcrb_container .rb-booking-main-content-wrapper.bookingsummaryincluded {
+        padding-bottom: 96px;
+    }
+
+    /* The navigation moved to the fixed bar, so the card footer stays compact
+       and keeps the edit affordances (total, details toggle) visible. */
+    .wcrb_container .summary-footer .summary-actions .bookingsummarynavigation {
+        display: none;
+    }
+
+    .wcrb_container .summary-footer {
+        padding-bottom: 12px;
     }
 
     /* Date & Time Responsive */
@@ -2109,14 +2614,22 @@ input.customer_phone_ol {
         gap: 10px;
     }
 
+    /* One row on phones: title and chevron win the space; the count is the
+       least important piece, so it goes first on the narrowest screens. */
     .wcrb_container .service-group-title {
-        flex: 1;
-        min-width: 100%;
+        flex: 1 1 auto;
+        min-width: 0;
         order: 1;
     }
 
     .wcrb_container .service-group-count {
         order: 2;
+    }
+
+    /* Too narrow for title + count + chevron: the chevron and title matter
+       more than the count, so hide the count here. */
+    .wcrb_container .service-group-card:not(.active) .service-group-count {
+        display: none;
     }
 
     .wcrb_container .group-toggle-icon {
@@ -2131,6 +2644,24 @@ input.customer_phone_ol {
 
     .wcrb_container .btn {
         width: 100%;
+    }
+
+    /* Mobile action bar - smaller screens keep both actions on one row. */
+    .wcrb_container .summary-footer .bookingsummarynavigation {
+        padding-left: 8px;
+        padding-right: 8px;
+        gap: 8px;
+    }
+
+    .wcrb_container .summary-footer .bookingsummarynavigation:not([style*="none"]) .btn {
+        width: auto;
+        min-height: 48px;
+        padding: 0.625rem 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .wcrb_container .rb-booking-main-content-wrapper.bookingsummaryincluded {
+        padding-bottom: 90px;
     }
 
     /* Date & Time Small Screen */

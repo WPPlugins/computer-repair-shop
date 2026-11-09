@@ -628,6 +628,8 @@ class WCRB_MYACCOUNT_DASHBOARD {
                 'totals_nonce' => wp_create_nonce( 'wcrb_job_editor_totals_nonce' ),
                 'history_refresh_nonce' => wp_create_nonce( 'wcrb_job_editor_history_nonce' ),
                 'technician_nonce' => wp_create_nonce( 'wcrb_job_editor_technician_nonce' ),
+                // Service row editor (options + free-text draft services).
+                'services_nonce' => wp_create_nonce( 'wcrb_nonce_adrepairbuddy' ),
                 'device_label' => ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' ),
                 'job_devices' => $wcrb_job_devices,
                 'i18n'        => array(
@@ -635,6 +637,10 @@ class WCRB_MYACCOUNT_DASHBOARD {
                     'note_added' => __( 'Note added.', 'computer-repair-shop' ),
                     'error'      => __( 'An error occurred. Please try again.', 'computer-repair-shop' ),
                     'select_device' => __( 'Select a device first.', 'computer-repair-shop' ),
+                    'loading'     => __( 'Loading…', 'computer-repair-shop' ),
+                    'other'       => __( 'Other (new service)', 'computer-repair-shop' ),
+                    'select_service' => __( 'Please select a service.', 'computer-repair-shop' ),
+                    'service_name_required' => __( 'Please enter the service name.', 'computer-repair-shop' ),
                     'eval_unavailable' => __( 'Evaluation is unavailable.', 'computer-repair-shop' ),
                     'dropzone_label'     => __( 'Please type a label before dropping files.', 'computer-repair-shop' ),
                     'dropzone_uploading' => __( 'Uploading…', 'computer-repair-shop' ),

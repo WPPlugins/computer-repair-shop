@@ -120,6 +120,19 @@ if ( ! function_exists( 'wcrb_booking_system_register' ) ) :
                 'booking_id' => sprintf( __('%s', 'computer-repair-shop'), $_casenumber_label ),
                 'appointment_id' => __('Appointment ID', 'computer-repair-shop'),
 
+                // Device selection (type > brand > device)
+                'filter_by_model' => __('Filter by model', 'computer-repair-shop'),
+                'all_models' => __('All models', 'computer-repair-shop'),
+                'device_label' => $_device_label,
+
+                // Estimated total states - a 0 total is never shown as a real estimate
+                'price_on_request' => __('Price on request', 'computer-repair-shop'),
+                'total_not_calculated' => __('Not calculated yet', 'computer-repair-shop'),
+                'total_quote_after_inspection' => __('Price on request', 'computer-repair-shop'),
+                'total_prices_hidden' => __('Prices not available online', 'computer-repair-shop'),
+                'unpriced_note_single' => __('%d selected service has no online price and is quoted after inspection.', 'computer-repair-shop'),
+                'unpriced_note_plural' => __('%d selected services have no online price and are quoted after inspection.', 'computer-repair-shop'),
+
                 // Add to calendar buttons on the confirmation screen
                 'add_to_calendar' => __('Add this appointment to your calendar:', 'computer-repair-shop'),
                 'add_to_google'   => __('Add to Google Calendar', 'computer-repair-shop'),

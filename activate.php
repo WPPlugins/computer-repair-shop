@@ -532,6 +532,7 @@ endif;
 			`location_type` ENUM("store", "customer_address", "onsite", "shipping") DEFAULT "store",
 			`location_details` TEXT,
 			`notes` TEXT,
+			`status_note` TEXT,
 			`reminder_sent` BOOLEAN DEFAULT FALSE,
 			`created_by` BIGINT(20) UNSIGNED NOT NULL,
 			`created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -853,13 +854,19 @@ endif;
 	if(!function_exists("wc_capability_store_manager")):
 		function wc_capability_store_manager() {
 	
-			// Add the roles you'd like to administer the custom post types
-			$roles = array('store_manager','editor','administrator', 'technician', 'customer');
+			// Add the roles you'd like to administer the custom post types.
+			// Editors are deliberately excluded: RepairBuddy admin screens are
+			// limited to Administrators, Store Managers and Technicians.
+			$roles = array('store_manager', 'administrator', 'technician', 'customer');
 			
 			// Loop through each role and assign capabilities
 			foreach($roles as $the_role) { 
 	
 				$role = get_role($the_role);
+
+				if ( null === $role ) {
+					continue;
+				}
 
 				$role->add_cap( 'read' );
 
@@ -959,7 +966,7 @@ endif;
 					}
 				}
 
-				if($the_role == "administrator" || $the_role == "editor"):
+				if($the_role == "administrator"):
 					$role->add_cap("show_service_menu");
 					//Repair Jobs
 					$rep_jobs_cap = wc_admin_capabilities("rep_job", "rep_jobs");
@@ -1044,6 +1051,13 @@ endif;
 				'edit_private_posts'     => "edit_private_$plural",
 				'edit_published_posts'   => "edit_published_$plural",
 				'create_posts'           => "edit_$plural",
+				// Store Managers are the only staff role (besides Administrators)
+				// allowed to delete. Technicians never receive these.
+				'delete_post'            => "delete_$singular",
+				'delete_posts'           => "delete_$plural",
+				'delete_published_posts' => "delete_published_$plural",
+				'delete_private_posts'   => "delete_private_$plural",
+				'delete_others_posts'    => "delete_others_$plural",
 			];
 		}
 	endif;

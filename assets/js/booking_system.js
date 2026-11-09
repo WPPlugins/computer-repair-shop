@@ -12,7 +12,9 @@
         selectedDevices: [],
         selectedServices: [],
         customerDetails: {},
-        currentStep: 'device'
+        currentStep: 'device',
+        // Guards the devices grid against out-of-order AJAX responses.
+        deviceGridToken: 0
     };
     
     // Variables for time slot management
@@ -92,6 +94,18 @@
         add_to_google: 'Add to Google Calendar',
         add_to_outlook: 'Add to Outlook',
         add_to_apple: 'Add to Apple Calendar',
+
+        // Estimated total states (a 0 total is never presented as an estimate)
+        price_on_request: 'Price on request',
+        total_not_calculated: 'Not calculated yet',
+        total_quote_after_inspection: 'Price on request',
+        total_prices_hidden: 'Prices not available online',
+        unpriced_note_single: '%d selected service has no online price and is quoted after inspection.',
+        unpriced_note_plural: '%d selected services have no online price and are quoted after inspection.',
+        
+        // Device selection (type > brand > device)
+        filter_by_model: 'Filter by model',
+        all_models: 'All models',
         
         // Process messages
         processing: 'Processing...',
@@ -1398,6 +1412,19 @@
         
         // Brand selection: any card that has a brand ID (includes brand cards, "View all", "Other")
         $document.on('click', '.category-card[wcrb_device_brand_id]', handleBrandSelection);
+
+        // Sub-brand filter chips on the devices screen ("All" is the default).
+        $document.on('click', '.wcrb-filter-chip', function(e) {
+            e.preventDefault();
+            const $chip = $(this);
+            if ($chip.hasClass('is-active')) return;
+
+            $('.wcrb-filter-chip').removeClass('is-active');
+            $chip.addClass('is-active');
+
+            const typeId = wcrbBookingData.selectedType ? wcrbBookingData.selectedType.id : '';
+            loadDevicesByTypeAndBrand($chip.data('brand-id'), typeId);
+        });
         
         // Device selection
         $document.on('click', '.device-card', handleDeviceSelectionCustom);
@@ -1755,50 +1782,132 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
             return;
         }
 
-        // 2. Handle "View all devices" special card
-        if ($this.hasClass('wcrb-view-all-devices')) {
-            wcrbBookingData.selectedBrand = { id: brandId, name: brandName };
-            updateBookingSummary();
-            loadDevicesByTypeAndBrand(brandId, typeId);
-            $('.sectiontypes[data-section="types"]').hide();
-            $('.sectiontypes[data-section="brands"]').hide();
-            $('.devices-section[data-section="devices"]').show();
-            updateProgressBar('devices');
-            return;
-        }
-
-        // 3. Normal brand selection
         wcrbBookingData.selectedBrand = { id: brandId, name: brandName };
         updateBookingSummary();
 
-        // If brand has children → drill down
-        if (hasChildren === 'yes') {
-            loadBrandsByType(typeId, brandId, brandName);
-            // Stay on brands section, but now showing sub‑brands
-            return;
-        }
-
-        // No children → load devices directly
+        // 2. "Other" brand (or type) → ask for a custom device straight away
         if (brandId === 'brand_other' || brandId === 'type_other') {
-            // Handle "Other" as before
-            const uniqueId = 'device_' + Date.now();
             const deviceData = {
                 id: 'other',
                 name: 'Custom Device',
                 brand: brandName,
                 type: wcrbBookingData.selectedType ? wcrbBookingData.selectedType.name : '',
-                uniqueId: uniqueId,
+                uniqueId: 'device_' + Date.now(),
                 typeId: typeId,
                 brandId: brandId
             };
             loadDeviceFieldsForOther(brandId, typeId, deviceData);
-        } else {
-            loadDevicesByTypeAndBrand(brandId, typeId);
-            $('.sectiontypes[data-section="types"]').hide();
-            $('.sectiontypes[data-section="brands"]').hide();
-            $('.devices-section[data-section="devices"]').show();
-            updateProgressBar('devices');
+            return;
         }
+
+        // 3. Load every device for this brand in one go - including the ones
+        //    filed under its sub-brands - and offer the sub-brands as an
+        //    optional filter on the devices screen ("All" is the default).
+        openDevicesForBrand(typeId, brandId, brandName, hasChildren === 'yes');
+    }
+
+    /**
+     * Show the devices screen for a chosen type + (parent) brand.
+     * Sub-brands, when any, are offered as a filter strip above the grid.
+     */
+    function openDevicesForBrand(typeId, brandId, brandName, mayHaveSubBrands) {
+        resetDeviceFilters();
+
+        const $devicesSection = $('.devices-section[data-section="devices"]');
+
+        // Drop any grid from the previous brand straight away, so nothing stale
+        // is on screen while the new devices load.
+        $devicesSection.find('.devicesrows').html('<div class="loading-spinner"></div>');
+
+        $('.sectiontypes[data-section="types"]').hide();
+        $('.sectiontypes[data-section="brands"]').hide();
+        $devicesSection.show();
+        $('.popular-devices').hide();
+        updateProgressBar('devices');
+
+        // Sub-brands load first: the chips are written into .devicesrows, which
+        // the device grid then replaces in one go - so neither request can
+        // clobber the other's output. A token keeps rapid brand clicks apart.
+        const token = ++wcrbBookingData.deviceGridToken;
+        const loadGrid = function(items) {
+            if (token !== wcrbBookingData.deviceGridToken) return;
+            loadDevicesByTypeAndBrand(brandId, typeId, items);
+        };
+
+        if (mayHaveSubBrands) {
+            loadSubBrandFilters(typeId, brandId, token, loadGrid);
+        } else {
+            loadGrid([]);
+        }
+    }
+
+    /**
+     * Load the sub-brand chips for a brand. "All" stays selected; picking a
+     * sub-brand re-filters the device grid without leaving the step.
+     */
+    function loadSubBrandFilters(typeId, brandId, token, done) {
+        $.ajax({
+            url: wcrb_ajax.ajax_url,
+            type: 'POST',
+            data: {
+                action: 'wcrb_filter_brands_by_type',
+                nonce: wcrb_ajax.booking_nonce,
+                device_type_id: typeId,
+                parent_id: brandId,
+                filter_only: 1
+            },
+            success: function(response) {
+                if (token !== wcrbBookingData.deviceGridToken) return;
+                const items = (response && response.success && response.data && response.data.items) ? response.data.items : [];
+                renderDeviceFilters(items, brandId);
+                if (typeof done === 'function') done(items);
+            },
+            error: function() {
+                if (token !== wcrbBookingData.deviceGridToken) return;
+                if (typeof done === 'function') done([]);
+            }
+        });
+    }
+
+    function renderDeviceFilters(items, brandId) {
+        if (!items || !items.length) return;
+
+        const $devicesSection = $('.devices-section[data-section="devices"]');
+        const $target = $devicesSection.find('.devicesrows').first();
+        if (!$target.length) return;
+
+        wcrbBookingData.deviceSubBrands = items;
+        $target.prepend(buildDeviceFiltersHtml(items, String(brandId)));
+    }
+
+    /**
+     * Build the sub-brand filter strip. The first chip ("All models") stands
+     * for the brand itself; whichever chip matches activeId is highlighted.
+     */
+    function buildDeviceFiltersHtml(items, activeId) {
+        if (!items || !items.length) return '';
+
+        const isActive = function(id) {
+            return String(id) === String(activeId) ? ' is-active' : '';
+        };
+
+        const html = ['<div class="wcrb-filter-row" role="group" aria-label="' + escapeHtml(wcrb_i18n.filter_by_model) + '">'];
+        html.push('<button type="button" class="wcrb-filter-chip' + isActive(wcrbBookingData.selectedBrand ? wcrbBookingData.selectedBrand.id : '') + '" data-brand-id="' + escapeHtml(wcrbBookingData.selectedBrand ? wcrbBookingData.selectedBrand.id : '') + '">' + escapeHtml(wcrb_i18n.all_models) + '</button>');
+        items.forEach(function(item) {
+            html.push('<button type="button" class="wcrb-filter-chip' + isActive(item.id) + '" data-brand-id="' + escapeHtml(item.id) + '">' + escapeHtml(item.name) + '</button>');
+        });
+        html.push('</div>');
+
+        return html.join('');
+    }
+
+    function resetDeviceFilters() {
+        $('.wcrb-filter-row').remove();
+        wcrbBookingData.deviceSubBrands = [];
+    }
+
+    function escapeHtml(value) {
+        return $('<div>').text(value == null ? '' : value).html();
     }
     
     function loadDeviceFieldsForOther(brandId, typeId, deviceData) {
@@ -2005,11 +2114,28 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
         });
     }
     
-    function loadDevicesByTypeAndBrand(brandId, typeId) {
+    /**
+     * Load the device grid. When $filters is passed (the sub-brand chips'
+     * state), it is re-inserted with the grid so they always travel together.
+     */
+    function loadDevicesByTypeAndBrand(brandId, typeId, filters) {
         $('.popular-devices').hide();
 
         if (!typeId && !brandId) return;
         if (typeof wcrb_ajax === 'undefined') return;
+
+        // Only the latest device request may write into the grid, so a slow
+        // response from a previous brand can't wipe the current one.
+        const token = ++wcrbBookingData.deviceGridToken;
+
+        // Remember the chips so re-renders (e.g. a sub-brand click) keep them,
+        // with whichever chip is currently selected.
+        const subBrands = (typeof filters !== 'undefined') ? filters : (wcrbBookingData.deviceSubBrands || []);
+        if (typeof filters !== 'undefined') {
+            wcrbBookingData.deviceSubBrands = subBrands;
+        }
+        const activeId = String(brandId);
+        const filtersHtml = buildDeviceFiltersHtml(subBrands, activeId);
         
         $.ajax({
             url: wcrb_ajax.ajax_url,
@@ -2025,11 +2151,12 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                 $('.devices-section[data-section="devices"] .devicesrows').html('<div class="loading-spinner"></div>');
             },
             success: function(response) {
+                if (token !== wcrbBookingData.deviceGridToken) return;
                 if (response.success) {
                     if (response.data.is_other) {
                         handleDeviceSelectionResponse(response.data.html, true);
                     } else {
-                        $('.devices-section[data-section="devices"] .devicesrows').html(response.data.html);
+                        $('.devices-section[data-section="devices"] .devicesrows').html(filtersHtml + response.data.html);
 
                         select_default_brand_type_device();
                     }
@@ -2133,6 +2260,17 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
         
         let totalAmount = 0;
         let hasServices = false;
+        // Selections without a usable price (not priced, or the price is hidden).
+        let unpricedCount = 0;
+
+        // Returns the price of a selected service card, or null when it has none
+        // (the card omits .service-price when the service is unpriced).
+        function readServicePrice($serviceCard) {
+            const priceText = $serviceCard.find('.service-price').first().text().trim();
+            if (!priceText) return null;
+            const price = parsePrice(priceText);
+            return (isFinite(price) && price > 0) ? price : null;
+        }
 
         // Process device services
         $('.device-services-container').each(function() {
@@ -2180,19 +2318,19 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                         }
                     } else {
                         let serviceName = '';
-                        let servicePriceText = '';
                         const $serviceLabel = $serviceCard.find('.service-label');
                         if ($serviceLabel.length) {
                             serviceName = $serviceLabel.find('.service-title').length ? $serviceLabel.find('.service-title').text().trim() : 'Service ' + serviceId;
-                            servicePriceText = $serviceLabel.find('.service-price').length ? $serviceLabel.find('.service-price').text().trim() : '';
                         } else {
                             serviceName = $serviceCard.find('.service-title').length ? $serviceCard.find('.service-title').text().trim() : 'Service ' + serviceId;
-                            servicePriceText = $serviceCard.find('.service-price').length ? $serviceCard.find('.service-price').text().trim() : '';
                         }
-                        
-                        // *** FIXED PRICE PARSING ***
-                        if (servicePriceText) {
-                            totalAmount += parsePrice(servicePriceText);
+
+                        const price = readServicePrice($serviceCard);
+                        if (price === null) {
+                            unpricedCount++;
+                            serviceName += ' (' + wcrb_i18n.price_on_request + ')';
+                        } else {
+                            totalAmount += price;
                         }
                         $serviceList.append($('<li class="service-summary-item"></li>').text(serviceName));
                     }
@@ -2228,17 +2366,19 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
                         }
                     } else {
                         let serviceName = '';
-                        let servicePriceText = '';
                         const $serviceLabel = $serviceCard.find('.service-label');
                         if ($serviceLabel.length) {
                             serviceName = $serviceLabel.find('.service-title').length ? $serviceLabel.find('.service-title').text().trim() : 'Service ' + serviceId;
-                            servicePriceText = $serviceLabel.find('.service-price').length ? $serviceLabel.find('.service-price').text().trim() : '';
                         } else {
                             serviceName = $serviceCard.find('.service-title').length ? $serviceCard.find('.service-title').text().trim() : 'Service ' + serviceId;
-                            servicePriceText = $serviceCard.find('.service-price').length ? $serviceCard.find('.service-price').text().trim() : '';
                         }
-                        if (servicePriceText) {
-                            totalAmount += parsePrice(servicePriceText);
+
+                        const price = readServicePrice($serviceCard);
+                        if (price === null) {
+                            unpricedCount++;
+                            serviceName += ' (' + wcrb_i18n.price_on_request + ')';
+                        } else {
+                            totalAmount += price;
                         }
                         $serviceList.append($('<li class="service-summary-item"></li>').text(serviceName));
                     }
@@ -2250,8 +2390,39 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
             }
         }
         
-        // Update total with proper formatting
-        $totalAmount.text(wc_rb_format_currency(totalAmount, 'YES'));
+        // Estimated total. A 0 total is never shown as a real estimate: it is
+        // either "Not calculated yet" (nothing priced selected), "no prices
+        // available" (prices hidden), or a message that the selected services
+        // are unpriced / quoted after inspection.
+        const $totalAmountEl = $totalAmount.closest('.summary-total');
+        const $note = $('.summary-total-note');
+        // translators: %d = number of selected services without a price.
+        const unpricedNote = (unpricedCount === 1 ? wcrb_i18n.unpriced_note_single : wcrb_i18n.unpriced_note_plural).replace('%d', unpricedCount);
+        let totalText;
+        let noteText = '';
+
+        if (!hasServices) {
+            totalText = wcrb_i18n.total_not_calculated;
+        } else if (totalAmount > 0) {
+            totalText = wc_rb_format_currency(totalAmount, 'YES');
+            if (unpricedCount > 0) {
+                noteText = unpricedNote;
+            }
+        } else if ($('#wcrb_prices_hidden').length) {
+            totalText = wcrb_i18n.total_prices_hidden;
+            noteText = unpricedNote;
+        } else {
+            totalText = wcrb_i18n.total_quote_after_inspection;
+            noteText = unpricedNote;
+        }
+
+        $totalAmount.text(totalText);
+        $totalAmountEl.toggleClass('is-pending', totalAmount <= 0);
+        if (noteText && $note.length) {
+            $note.text(noteText).show();
+        } else if ($note.length) {
+            $note.text('').hide();
+        }
         
         if (hasServices) {
             $summaryEmpty.hide();

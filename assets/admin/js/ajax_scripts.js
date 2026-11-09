@@ -826,12 +826,15 @@
 					var part_id = response.part_id;
 					reload_parts_dropdown(part_id);
 				} else if ($perform_act == "wc_add_service_for_fly") {
-					var service_id = response.service_id;
-					$('#reloadServicesData').load(document.location + ' #reloadServicesData>*', function(){
-						$("select#select_rep_services").select2();
-						$('select#select_rep_services').val(service_id);
-						$('select#select_rep_services').trigger('change');
-					});
+					/*
+					 * The service now goes into the per-device pickers, not one
+					 * shared list, so redraw them instead of patching a single
+					 * select. It is then selected in the dropdown of the first
+					 * device that offers it, so one click adds it to the job.
+					 */
+					if ( typeof reload_services_dropdown === 'function' ) {
+						reload_services_dropdown(response.service_id);
+					}
 				} else if ($perform_act == "wcrb_save_repair_flow_settings") {
 					// Repair Flow settings saved — message is already shown, nothing to refresh.
 				} else if ($perform_act == "wcrb_save_label_printers") {
@@ -963,8 +966,14 @@
 	
 	$(document).on('change', 'select.addrepairproducttolist', function(e) {
 		var product_id = $(this).val();
+		if ( ! product_id ) {
+			return;
+		}
 		var $prices_inclu_exclu = $("#wc_prices_inclu_exclu").val();
-		var device_id = $(this).attr('data-device-id');
+		var device_id     = String($(this).attr('data-device-id') || '');
+		// The picker belongs to one device + IMEI unit, so the row binds to it.
+		var device_serial = String($(this).attr('data-device-serial') || '');
+		var device_key    = ( device_serial !== '' ) ? device_id + '_' + device_serial : device_id;
 		var data_security = $(this).attr('data-security');
 		var theid = $(this).attr('id');
 		$.ajax({
@@ -974,6 +983,7 @@
 				'product': product_id,
 				'prices_inclu_exclu':$prices_inclu_exclu,
 				'device_id': device_id,
+				'job_id': $('#post_ID').val() || '',
 				'data_security':data_security
 			},
 			url: ajax_obj.ajax_url,
@@ -986,27 +996,38 @@
 				$('.parts_body_message').html("");
 				
 				var row  = response.row;
+				if ( ! row ) {
+					return;
+				}
 
 				$('.parts_body').append(row);
-				
-				$("#select_rep_products").select2('val', 'All');
+				var $newRow = $('.parts_body').children('tr').last();
+				var $model  = $newRow.find('select[name="wc_part_device[]"]');
+
+				// The row arrives with only the placeholder; fill the model list from
+				// the job's saved devices (same list the loaded rows carry). Left as a
+				// plain select, like the loaded rows — Select2 only comes from the
+				// device-dropdown sync, so no Select2 box should appear here.
+				if ( response.devices && response.devices.length ) {
+					$model.find('option').not(':first').remove();
+					$.each(response.devices, function(i, d) {
+						$model.append($('<option>').val(d.value).text(d.text));
+					});
+				}
 				
 				//Calculations update //function defined in my-admin.js
 				wc_grand_total_calculations();
 				update_devices_dropdown();
 
-				//Get Device's Serial
-				if (device_id != '') {
-					var serialNumber = $('input[name="device_post_id_html[]"][value="' + device_id + '"]')
-										.parent('td').parent('tr') // Replace 'div' with a selector for the common ancestor
-										.find('input[name="device_serial_id_html[]"]')
-										.val();
-					if ( serialNumber != '' ) {
-						device_id += '_'+serialNumber;
-					}
-					$('tbody.parts_body').children('tr').last().find('select[name="wc_part_device[]"]').val(device_id);
+				/*
+				 * Bind the row to this picker's own device + IMEI unit. The old code
+				 * guessed the serial from the first device row with that ID, which
+				 * bound rows to the wrong unit when a device had two IMEIs.
+				 */
+				if ( device_key !== '' ) {
+					$newRow.find('select[name="wc_part_device[]"]').val(device_key).trigger('change.select2');
 				}
-				$('#'+theid).val('').select2();
+				$('#'+theid).val('').trigger('change.select2');
 			}
 		});
 	});
@@ -1050,44 +1071,91 @@
 		}	
 	});
 	
-	$("#addService").on("click", function(e,target) {
-		var service_id  = $("#select_rep_services").val();
-		var $devices_id = $('[name="device_post_id_html[]"]').serializeArray();
-		var $prices_inclu_exclu = $("#wc_prices_inclu_exclu").val();
+	/*
+	 * Services: one dropdown per device (like Parts). Picking a service adds a row
+	 * bound to that dropdown's device and resets the dropdown, so the job form
+	 * does not need a separate "Add Service" button.
+	 */
+	$(document).on('change', 'select.addrepairservicetolist', function(e) {
+		var $select     = $(this);
+		var service_id  = $select.val();
+		var device_id   = String($select.attr('data-device-id') || '');
+		// The picker belongs to one device + IMEI unit, so the row binds to it.
+		var device_serial = String($select.attr('data-device-serial') || '');
+		var device_key    = ( device_serial !== '' ) ? device_id + '_' + device_serial : device_id;
 
-		if(service_id == "") {
-			alert("Please select service to add");
-		} else {
-			$.ajax({
-				type: 'POST',
-				data: {
-					'action': 'wc_update_services_row',
-					'devices': $devices_id,
-					'service': service_id,
-					'prices_inclu_exclu':$prices_inclu_exclu
-				},
-				url: ajax_obj.ajax_url,
-				dataType: 'json',
+		if ( ! service_id ) {
+			return;
+		}
 
-				beforeSend: function() {
-					$('.services_body_message').html("<div class='spinner is-active'></div>");
-				},
-				success: function(response) {
-					$('.services_body_message').html("");
-					
-					var row  = response.row;
+		$.ajax({
+			type: 'POST',
+			data: {
+				'action': 'wc_update_services_row',
+				'devices': [{ value: device_id }],
+				'service': service_id,
+				'job_id': $('#post_ID').val() || '',
+				'prices_inclu_exclu': $("#wc_prices_inclu_exclu").val() || ''
+			},
+			url: ajax_obj.ajax_url,
+			dataType: 'json',
 
-					$('.services_body').append(row);
-					
-					$("#select_rep_services").select2('val', 'All');
-					
-					//Calculations update //function defined in my-admin.js
-					wc_grand_total_calculations();
+			beforeSend: function() {
+				$('.services_body_message').html("<div class='spinner is-active'></div>");
+			},
+			success: function(response) {
+				$('.services_body_message').html('');
 
-					update_devices_dropdown();
+				var row = response.row;
+				if ( ! row ) {
+					return;
 				}
-			});
-		}	
+
+				$('.services_body').append(row);
+
+				var $newRow = $('.services_body').children('tr').last();
+				var $model   = $newRow.find('select[name="wc_service_device[]"]');
+
+				// The row arrives with only the placeholder; fill the model list from
+				// the job's saved devices (same list the loaded rows carry). Left as a
+				// plain select, like the loaded rows — Select2 only comes from the
+				// device-dropdown sync, so no Select2 box should appear here.
+				if ( response.devices && response.devices.length ) {
+					$model.find('option').not(':first').remove();
+					$.each(response.devices, function(i, d) {
+						$model.append($('<option>').val(d.value).text(d.text));
+					});
+				}
+
+				/*
+				 * Select this picker's exact device + IMEI entry. Matching on the
+				 * device ID alone picked the first of two identical devices, which
+				 * is how a row ended up pointing at the wrong unit.
+				 */
+				if ( device_key !== '' ) {
+					var $exact = $model.find('option').filter(function() {
+						return String($(this).val()) === device_key;
+					}).first();
+					if ( $exact.length ) {
+						$model.val($exact.val());
+					}
+				}
+				if ( $model.hasClass('select2-hidden-accessible') ) {
+					$model.trigger('change.select2');
+				}
+
+				//Reset the picker so the same service can be added again.
+				$select.val('').trigger('change.select2');
+
+				//Calculations update //function defined in my-admin.js
+				wc_grand_total_calculations();
+			}
+		});
+	});
+
+	// Searchable dropdowns for the per-device Parts/Services pickers.
+	$(document).ready(function() {
+		$('#selectpartscontainer select, #selectservicescontainer select').not('.select2-hidden-accessible').select2({ width: '100%' });
 	});
 	
 	$("#addExtra").on("click", function(e,target) {
@@ -1197,8 +1265,17 @@
 							$('[name="' + fieldName + '_html"]').val('');
 						});
 					}
-					if (typeof reload_parts_dropdown === 'function') reload_parts_dropdown('');
-					if (typeof update_devices_dropdown === 'function') update_devices_dropdown();
+					/*
+					 * Persist the devices first, then rebuild the per-device pickers:
+					 * the pickers come from the job's saved device list, so redrawing
+					 * before the save leaves stale cells behind and the responses race,
+					 * which is what produced duplicate Services dropdowns.
+					 */
+					save_devices_silently(function() {
+						reload_parts_dropdown('');
+						reload_services_dropdown();
+						update_devices_dropdown();
+					});
 				} else {
 					$('.device_body_message').html('<div class="notice notice-error">Invalid server response.</div>');
 				}
@@ -1209,37 +1286,222 @@
 		});
 	});
 
+	/*
+	 * Rebuild the per-device Parts pickers from the job's device rows.
+	 *
+	 * Always a full redraw (never an append): the add-device path calls this
+	 * several times in a row, and appending per call stacked duplicate pickers.
+	 * Each device + IMEI row gets its own picker.
+	 *
+	 * @param {string} [part_id] Part to select in the first picker listing it.
+	 */
 	function reload_parts_dropdown( part_id ) {
-		if ($('#selectpartscontainer').children().length > 1 || $('#wc_devices_holder .devices_body .wc_devices_row input[name="device_post_id_html[]"]').length >= 1 ) {
-			$('#selectpartscontainer').html('');
+		var $container = $('#selectpartscontainer');
+		if ( ! $container.length ) {
+			return;
 		}
-		var iampresent = 0;
-		$('#wc_devices_holder .devices_body .wc_devices_row input[name="device_post_id_html[]"]').each(function() {
-			var deviceID = $(this).val();
-			if(deviceID) {
-				// Assume you have an array of data 
-				var myData = { 
-					'action': 'add_device_based_parts_dropdown',
-					'device_post_id_html': deviceID,
-				}; 
-				$.ajax({
-					type: 'POST',
-					data: myData,
-					url: ajax_obj.ajax_url,
-					dataType: 'json',
-					success: function(response) {
-						var row  = response.partsdropdown;
-						$('#selectpartscontainer').append(row);
-						//[data-device-id="'+deviceID+'"]
-						$('#selectpartscontainer select').select2();
-					}
-				});
+
+		var devices = [];
+		$('#wc_devices_holder .devices_body .wc_devices_row input[name="device_post_id_html[]"], .devices_body .wc_devices_row input[name="device_post_id_html[]"]').each(function() {
+			var $row      = $(this).closest('tr');
+			var deviceID  = String($(this).val() || '');
+			var serial    = String($row.find('input[name="device_serial_id_html[]"]').val() || '');
+			if ( ! deviceID ) {
+				return;
 			}
-			iampresent = 1;
+			devices.push({ id: deviceID, serial: serial });
 		});
-		if(iampresent == 1) {
-			$('#selectpartscontainer .default_part').remove();
+
+		$container.empty();
+		if ( ! devices.length ) {
+			return;
 		}
+
+		var pending = devices.length;
+		var cells   = [];
+
+		function selectPart() {
+			if ( pending > 0 || ! part_id ) {
+				return;
+			}
+			var $pick = $container.find('select.addrepairproducttolist').filter(function() {
+				return $(this).find('option[value="' + part_id + '"]').length > 0;
+			}).first();
+			if ( $pick.length ) {
+				$pick.val(part_id).trigger('change');
+			}
+			part_id = null;
+		}
+
+		/*
+		 * Collect every response, then render once in device order. The requests
+		 * run in parallel, so appending as each one lands ordered the dropdowns by
+		 * network timing rather than by the devices above them.
+		 */
+		$.each(devices, function(i, d) {
+			$.ajax({
+				type: 'POST',
+				data: {
+					'action': 'add_device_based_parts_dropdown',
+					'device_post_id_html': d.id,
+					'device_serial': d.serial
+				},
+				url: ajax_obj.ajax_url,
+				dataType: 'json',
+				success: function(response) {
+					if ( response && response.partsdropdown ) {
+						cells[i] = response.partsdropdown;
+					}
+				},
+				complete: function() {
+					pending--;
+					if ( ! pending ) {
+						var html = '';
+						$.each(cells, function(k, cell) {
+							html += cell || '';
+						});
+						$container.html(html);
+						$container.find('select').not('.select2-hidden-accessible').select2({ width: '100%' });
+						selectPart();
+					}
+				}
+			});
+		});
+	}
+
+	/*
+	 * Rebuild the per-device Services pickers from the job's device rows.
+	 *
+	 * Always a full redraw (never an append): the add-device path calls this
+	 * several times in a row, and appending per call stacked duplicate pickers
+	 * (three "iPhone 11" dropdowns). One picker per device + IMEI row.
+	 *
+	 * @param {string} [service_id] Service to select in the first dropdown listing it.
+	 */
+	function reload_services_dropdown( service_id ) {
+		var $container = $('#selectservicescontainer');
+		if ( ! $container.length ) {
+			return;
+		}
+
+		// Redraw from scratch (the add-device handler rebuilds through here).
+		$container.empty();
+
+		var devices = [];
+		var cells   = [];
+		$('#wc_devices_holder .devices_body .wc_devices_row input[name="device_post_id_html[]"], .devices_body .wc_devices_row input[name="device_post_id_html[]"]').each(function() {
+			var $row     = $(this).closest('tr');
+			var deviceID = String($(this).val() || '');
+			var serial   = String($row.find('input[name="device_serial_id_html[]"]').val() || '');
+			if ( ! deviceID ) {
+				return;
+			}
+			devices.push({ id: deviceID, serial: serial });
+		});
+
+		var pending = 0;
+
+		function selectService() {
+			if ( ! service_id || pending > 0 ) {
+				return;
+			}
+			var $pick = $container.find('select.addrepairservicetolist').filter(function() {
+				return $(this).find('option[value="' + service_id + '"]').length > 0;
+			}).first();
+
+			if ( $pick.length ) {
+				$pick.val(service_id).trigger('change');
+			}
+			service_id = null;
+		}
+
+		/*
+		 * Collect every response, then render once in device order. The requests
+		 * run in parallel, so appending as each one lands ordered the dropdowns by
+		 * network timing instead of matching the device rows above them.
+		 */
+		$.each(devices, function(i, d) {
+			pending++;
+			$.ajax({
+				type: 'POST',
+				data: {
+					'action': 'add_device_based_services_dropdown',
+					'device_post_id_html': d.id,
+					'device_serial': d.serial
+				},
+				url: ajax_obj.ajax_url,
+				dataType: 'json',
+				success: function(response) {
+					if ( response && response.servicesdropdown ) {
+						cells[i] = response.servicesdropdown;
+					}
+				},
+				complete: function() {
+					pending--;
+					if ( ! pending ) {
+						var html = '';
+						$.each(cells, function(k, cell) {
+							html += cell || '';
+						});
+						$container.html(html);
+						$container.find('select').not('.select2-hidden-accessible').select2({ width: '100%' });
+						selectService();
+					}
+				}
+			});
+		});
+
+		if ( ! pending ) {
+			selectService();
+		}
+	}
+
+	/*
+	 * Persist the job's device rows without submitting the post, so the
+	 * per-device Parts/Services pickers (which read the saved device list) follow
+	 * a newly added device immediately. Only the device fields are sent; item
+	 * rows keep their unsaved edits until the normal Save.
+	 *
+	 * @param {Function} [done] Called after the save succeeds.
+	 */
+	function save_devices_silently( done ) {
+		var job_id = parseInt($('#post_ID').val(), 10) || 0;
+		if ( ! job_id ) {
+			if ( typeof done === 'function' ) {
+				done();
+			}
+			return;
+		}
+
+		var payload = { action: 'wcrb_admin_save_job_devices', job_id: job_id };
+
+		$('.devices_body').find('input[name$="_html[]"], select[name$="_html[]"]').each(function() {
+			var name = String($(this).attr('name') || '');
+			if ( ! name ) {
+				return;
+			}
+			if ( ! payload[name] ) {
+				payload[name] = [];
+			}
+			payload[name].push($(this).val() || '');
+		});
+
+		$.ajax({
+			type: 'POST',
+			data: payload,
+			url: ajax_obj.ajax_url,
+			dataType: 'json',
+			success: function(response) {
+				if ( response && response.saved ) {
+					$('.device_body_message').html('<div class="notice notice-success inline"><p>' + (response.message || '') + '</p></div>');
+				}
+			},
+			complete: function() {
+				if ( typeof done === 'function' ) {
+					done();
+				}
+			}
+		});
 	}
 
 	function update_devices_dropdown() {
@@ -1314,12 +1576,14 @@
 		$(this).parents('.item-row').remove();
 
 		if( $(this).attr('dt_brand_device') ) {
-			//Remove part selection dropdown
-			if ($('#selectpartscontainer').children().length > 1) {
-				$('#selectpartscontainer div.device_id'+$(this).attr('dt_brand_device')).remove();
-				update_devices_dropdown();
-  		   }
+			// Redraw both pickers from the device rows that remain: a device can
+			// appear once per IMEI, so removing by device ID alone would drop the
+			// wrong pickers.
+			update_devices_dropdown();
+			reload_parts_dropdown();
+			reload_services_dropdown();
 		}
+
 		wc_grand_total_calculations();
 	});
 	

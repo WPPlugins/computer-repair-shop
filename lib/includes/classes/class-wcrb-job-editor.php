@@ -86,6 +86,10 @@ class WCRB_JOB_EDITOR {
         // Devices tab: persist just the device rows so a new device becomes a saved device.
         add_action( 'wp_ajax_wcrb_job_editor_save_devices', array( $this, 'ajax_save_devices' ) );
 
+        // Items tab: rebuild the per-device Parts/Services pickers after a device
+        // is added or edited on the Devices tab.
+        add_action( 'wp_ajax_wcrb_job_editor_device_pickers', array( $this, 'ajax_device_pickers' ) );
+
         // Items tab: remember recently used catalog items (per user).
         add_action( 'wp_ajax_wcrb_job_editor_record_recent', array( $this, 'ajax_record_recent_item' ) );
 
@@ -2465,10 +2469,7 @@ class WCRB_JOB_EDITOR {
     private function render_parts_section( $job_id, $use_taxes ) {
         global $WCRB_PARTS;
 
-        $device_ids = $this->get_job_device_ids( $job_id );
-        if ( empty( $device_ids ) ) {
-            $device_ids = array( '' );
-        }
+        $device_entries = wcrb_job_device_entries_for_pickers( $job_id );
         ?>
         <div class="card job-widget mb-4 wcrb-items-section" data-item-type="parts">
             <div class="widget-header">
@@ -2478,12 +2479,12 @@ class WCRB_JOB_EDITOR {
                         <i class="bi bi-plus-circle me-1"></i><?php esc_html_e( 'Add new part', 'computer-repair-shop' ); ?>
                     </button>
                 </div>
-                <div class="row g-2 wcrb-parts-selects">
-                    <?php foreach ( $device_ids as $device_id ) : ?>
-                        <div class="col-md-6">
+                <div class="row g-2 wcrb-parts-selects" id="wcrbPartsSelects">
+                    <?php foreach ( $device_entries as $device_entry ) : ?>
+                        <div class="col-md-6 wcrb-device-picker" data-device-key="<?php echo esc_attr( $device_entry['key'] ); ?>">
                             <?php
                             if ( $WCRB_PARTS && method_exists( $WCRB_PARTS, 'add_parts_dropdown_by_device' ) ) {
-                                echo $WCRB_PARTS->add_parts_dropdown_by_device( $device_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                echo $WCRB_PARTS->add_parts_dropdown_by_device( $device_entry['device_id'], $device_entry['serial'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                             }
                             ?>
                         </div>
@@ -2528,20 +2529,30 @@ class WCRB_JOB_EDITOR {
      * resolved price. With no device, every service is listed.
      *
      * @param int|string $device_id Device post ID, or '' for the no-device default.
+     * @param string     $serial    IMEI/serial for this unit (same device twice).
      * @param array      $services  Pre-fetched rep_services posts.
      * @return string
      */
-    private function render_services_select( $device_id, $services = array() ) {
+    private function render_services_select( $device_id, $serial = '', $services = array() ) {
         global $WCRB_DEVICE_SERVICES;
 
-        $name_id = ( ! empty( $device_id ) ) ? 'service_device_' . $device_id : 'service_device';
-        $label   = ( ! empty( $device_id ) )
-            ? sprintf( /* translators: %s: device title. */ __( 'Select Service For %s', 'computer-repair-shop' ), get_the_title( $device_id ) )
+        $serial = (string) $serial;
+
+        // One picker per device + IMEI: a model listed twice is two units.
+        $device_key = ( ! empty( $device_id ) && '' !== $serial ) ? $device_id . '_' . $serial : $device_id;
+        $name_id    = ( ! empty( $device_key ) ) ? 'service_device_' . $device_key : 'service_device';
+        $label      = ( ! empty( $device_id ) )
+            ? sprintf(
+                /* translators: %s: device title (and IMEI when present). */
+                __( 'Select Service For %s', 'computer-repair-shop' ),
+                return_device_label( $device_id ) . ( ( '' !== $serial ) ? ' (' . $serial . ')' : '' )
+            )
             : __( 'Select Service', 'computer-repair-shop' );
 
         $out  = '<select class="form-select form-select-sm wc_small_select addrepairservicetolist wcrb-service-device-select"';
         $out .= ' name="' . esc_attr( $name_id ) . '" id="' . esc_attr( $name_id ) . '"';
-        $out .= ' data-device-id="' . esc_attr( $device_id ) . '" data-label="' . esc_attr( $label ) . '">';
+        $out .= ' data-device-id="' . esc_attr( $device_id ) . '" data-device-serial="' . esc_attr( $serial ) . '"';
+        $out .= ' data-device-key="' . esc_attr( $device_key ) . '" data-label="' . esc_attr( $label ) . '">';
         $out .= '<option value="">' . esc_html( $label ) . '</option>';
 
         if ( ! empty( $services ) ) {
@@ -2588,7 +2599,7 @@ class WCRB_JOB_EDITOR {
             'orderby'        => 'title',
             'order'          => 'ASC',
         ) );
-        $device_ids = $this->get_job_device_ids( $job_id );
+        $device_entries = wcrb_job_device_entries_for_pickers( $job_id );
 
         // Each service checked against each device reads that service's meta and
         // that device's terms. Prime both once instead of per service/device pair.
@@ -2597,13 +2608,10 @@ class WCRB_JOB_EDITOR {
         }
         // Prime device terms + meta once (these are IDs, so prime the caches directly;
         // update_post_caches() expects post objects).
-        $wcrb_device_ids = array_values( array_filter( array_map( 'intval', (array) $device_ids ) ) );
+        $wcrb_device_ids = array_values( array_filter( array_map( 'intval', wp_list_pluck( $device_entries, 'device_id' ) ) ) );
         if ( ! empty( $wcrb_device_ids ) ) {
             update_meta_cache( 'post', $wcrb_device_ids );
             update_object_term_cache( $wcrb_device_ids, 'rep_devices' );
-        }
-        if ( empty( $device_ids ) ) {
-            $device_ids = array( '' );
         }
         ?>
         <div class="card job-widget mb-4 wcrb-items-section" data-item-type="services">
@@ -2614,10 +2622,10 @@ class WCRB_JOB_EDITOR {
                         <i class="bi bi-plus-circle me-1"></i><?php esc_html_e( 'Add New Service', 'computer-repair-shop' ); ?>
                     </button>
                 </div>
-                <div class="row g-2 wcrb-services-selects">
-                    <?php foreach ( $device_ids as $device_id ) : ?>
-                        <div class="col-md-6">
-                            <?php echo $this->render_services_select( $device_id, $services ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <div class="row g-2 wcrb-services-selects" id="wcrbServicesSelects">
+                    <?php foreach ( $device_entries as $device_entry ) : ?>
+                        <div class="col-md-6 wcrb-device-picker" data-device-key="<?php echo esc_attr( $device_entry['key'] ); ?>">
+                            <?php echo $this->render_services_select( $device_entry['device_id'], $device_entry['serial'], $services ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         </div>
                     <?php endforeach; ?>
                 </div>
@@ -2907,6 +2915,7 @@ class WCRB_JOB_EDITOR {
         $this->render_add_technician_modal();
         $this->render_add_part_modal();
         $this->render_add_service_modal();
+        $this->render_edit_service_row_modal();
         $this->render_add_device_modal();
 
         // Duplicate Job modal (Bootstrap front box). wcrb_ajax.js wires its
@@ -3156,6 +3165,13 @@ class WCRB_JOB_EDITOR {
                                     <label class="form-label fw-semibold"><?php esc_html_e( 'Service Cost', 'computer-repair-shop' ); ?> *</label>
                                     <input type="number" step="any" class="form-control" name="service_cost" required>
                                 </div>
+                                <div class="col-md-12">
+                                    <div class="form-check">
+                                        <input type="hidden" name="service_hide_in_booking" value="0">
+                                        <input type="checkbox" class="form-check-input" id="wcrbAddServiceHideInBooking" name="service_hide_in_booking" value="1" checked>
+                                        <label class="form-check-label" for="wcrbAddServiceHideInBooking"><?php esc_html_e( 'Hide from booking form', 'computer-repair-shop' ); ?></label>
+                                    </div>
+                                </div>
                             </div>
                             <?php wp_nonce_field( 'wcrb_nonce_adrepairbuddy', 'wcrb_nonce_adrepairbuddy_field' ); ?>
                             <p class="text-muted small mt-3 mb-0"><?php esc_html_e( '(*) fields are required.', 'computer-repair-shop' ); ?></p>
@@ -3163,6 +3179,100 @@ class WCRB_JOB_EDITOR {
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?php esc_html_e( 'Cancel', 'computer-repair-shop' ); ?></button>
                             <button type="submit" class="btn btn-primary" id="wcrbSaveService"><?php esc_html_e( 'Add Service', 'computer-repair-shop' ); ?></button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <?php
+    }
+
+    /**
+     * Edit-service-row dialog (shared by jobs and estimates).
+     *
+     * Re-points an existing row at another catalog service, or — with "Other" —
+     * adds a service to the catalog on confirm (same result as the "Add a new
+     * service" modal: published, with type, code and cost). Qty, price and tax
+     * start from the row being edited. edit-job.js owns the behaviour.
+     */
+    private function render_edit_service_row_modal() {
+        $use_taxes = ( get_option( 'wc_use_taxes' ) === 'on' );
+        ?>
+        <div class="modal fade" id="wcrbEditServiceRowModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                <div class="modal-content">
+                    <form id="wcrbEditServiceRowForm" novalidate>
+                        <div class="modal-header">
+                            <h5 class="modal-title"><?php esc_html_e( 'Edit service', 'computer-repair-shop' ); ?></h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?php esc_attr_e( 'Close', 'computer-repair-shop' ); ?>"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="alert alert-danger d-none" id="wcrbEditServiceRowError"></div>
+                            <div class="alert alert-info d-none" id="wcrbEditServiceRowNotice"></div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold" for="wcrbEditServiceSelect"><?php esc_html_e( 'Service', 'computer-repair-shop' ); ?> *</label>
+                                    <select class="form-select" id="wcrbEditServiceSelect" name="service">
+                                        <option value=""><?php esc_html_e( 'Loading…', 'computer-repair-shop' ); ?></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 d-none" id="wcrbEditServiceNameWrap">
+                                    <label class="form-label fw-semibold" for="wcrbEditServiceName"><?php esc_html_e( 'Service Name', 'computer-repair-shop' ); ?> *</label>
+                                    <input type="text" class="form-control" id="wcrbEditServiceName" name="service_name">
+                                    <div class="form-text"><?php esc_html_e( 'Added to Services when you update.', 'computer-repair-shop' ); ?></div>
+                                </div>
+                                <div class="col-md-6 d-none" id="wcrbEditServiceTypeWrap">
+                                    <label class="form-label fw-semibold" for="wcrbEditServiceType"><?php esc_html_e( 'Select Type', 'computer-repair-shop' ); ?></label>
+                                    <?php echo $this->render_taxonomy_field( array(
+                                        'name'      => 'service_type',
+                                        'id'        => 'wcrbEditServiceType',
+                                        'label'     => __( 'Select Type', 'computer-repair-shop' ),
+                                        'taxonomy'  => 'service_type',
+                                        'post_type' => 'rep_services',
+                                    ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                </div>
+                                <div class="col-md-12 d-none" id="wcrbEditServiceHideWrap">
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input" id="wcrbEditServiceHideInBooking" checked>
+                                        <label class="form-check-label" for="wcrbEditServiceHideInBooking"><?php esc_html_e( 'Hide from booking form', 'computer-repair-shop' ); ?></label>
+                                        <div class="form-text"><?php esc_html_e( 'Applies when the service is added to Services.', 'computer-repair-shop' ); ?></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold" for="wcrbEditServiceCode"><?php esc_html_e( 'Service Code', 'computer-repair-shop' ); ?></label>
+                                    <input type="text" class="form-control" id="wcrbEditServiceCode" name="service_code">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold" for="wcrbEditServiceDevice"><?php echo esc_html( $this->device_label() ); ?></label>
+                                    <select class="form-select" id="wcrbEditServiceDevice"></select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold" for="wcrbEditServiceQty"><?php esc_html_e( 'Qty', 'computer-repair-shop' ); ?></label>
+                                    <input type="number" step="any" class="form-control" id="wcrbEditServiceQty" name="qty">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold" for="wcrbEditServicePrice"><?php esc_html_e( 'Price', 'computer-repair-shop' ); ?></label>
+                                    <input type="number" step="any" class="form-control" id="wcrbEditServicePrice" name="price">
+                                </div>
+                                <?php if ( $use_taxes ) : ?>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold" for="wcrbEditServiceTax"><?php esc_html_e( 'Tax', 'computer-repair-shop' ); ?></label>
+                                        <select class="form-select" id="wcrbEditServiceTax" name="tax">
+                                            <option value=""><?php esc_html_e( 'Select tax', 'computer-repair-shop' ); ?></option>
+                                            <?php
+                                            echo wc_generate_tax_options( array( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                                'wc_default_tax_value' => get_option( 'wc_primary_tax' ),
+                                                'value_type'           => 'tax_rate',
+                                            ) );
+                                            ?>
+                                        </select>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?php esc_html_e( 'Cancel', 'computer-repair-shop' ); ?></button>
+                            <button type="submit" class="btn btn-primary" id="wcrbUpdateServiceRow"><?php esc_html_e( 'Update', 'computer-repair-shop' ); ?></button>
                         </div>
                     </form>
                 </div>
@@ -4389,10 +4499,10 @@ class WCRB_JOB_EDITOR {
             $html .= '<tr>';
             $html .= '<td><strong>#' . esc_html( $appointment->appointment_number ) . '</strong></td>';
             $html .= '<td><div class="fw-bold">' . esc_html( date_i18n( get_option( 'date_format' ), strtotime( $appointment->appointment_date ) ) ) . '</div><div class="text-muted small">' . esc_html( $appointment->appointment_time ) . '</div></td>';
-            $html .= '<td><span class="badge" style="background-color:' . esc_attr( $type_color ) . '">' . esc_html( $type_label ) . '</span></td>';
+            $html .= '<td class="wcrb-appt-type-cell"><span class="badge" style="background-color:' . esc_attr( $type_color ) . '">' . esc_html( $type_label ) . '</span></td>';
             $html .= '<td>' . esc_html( $tech_name ) . '</td>';
             $html .= '<td>' . esc_html( $appointment->duration_minutes ) . ' ' . esc_html__( 'min', 'computer-repair-shop' ) . '</td>';
-            $html .= '<td><span class="badge bg-' . esc_attr( $status_css ) . '">' . esc_html( $status_label ) . '</span></td>';
+            $html .= '<td class="wcrb-appt-status-cell"><span class="badge bg-' . esc_attr( $status_css ) . ' wcrb-appt-status-badge">' . esc_html( $status_label ) . '</span></td>';
             $html .= '<td class="text-end">' . WCRB_APPOINTMENT_ACTIONS::getInstance()->get_actions_dropdown( $appointment ) . '</td>';
             $html .= '</tr>';
         }
@@ -4908,6 +5018,94 @@ class WCRB_JOB_EDITOR {
         update_post_meta( $job_id, '_wc_device_data', $array_devices );
 
         wp_send_json_success( array( 'count' => count( $array_devices ) ) );
+    }
+
+    /**
+     * Rebuild the per-device Parts/Services pickers.
+     *
+     * The Devices tab is the source of truth on the front end, so adding or
+     * editing a device has to redraw these pickers without a page reload — the
+     * same flow the wp-admin screens get. Returns the full picker markup per
+     * device + IMEI, in the order the rows appear on the Devices tab.
+     */
+    public function ajax_device_pickers() {
+        if ( ! is_user_logged_in() ) {
+            wp_send_json_error( array( 'message' => __( 'You are not logged in.', 'computer-repair-shop' ) ) );
+        }
+
+        if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wcrb_job_editor_device_nonce' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Security verification failed.', 'computer-repair-shop' ) ) );
+        }
+
+        $job_id = isset( $_POST['job_id'] ) ? intval( $_POST['job_id'] ) : 0;
+        if ( ! $this->order_is_editable( $job_id ) ) {
+            wp_send_json_error( array( 'message' => __( 'You do not have permission to edit this job.', 'computer-repair-shop' ) ) );
+        }
+
+        global $WCRB_PARTS;
+
+        // Rows come from the Devices tab (unsaved edits included), falling back to
+        // what the job has saved when the tab was not part of this request.
+        $entries = array();
+        $seen    = array();
+        $posted_ids     = ( isset( $_POST['device_post_id_html'] ) && is_array( $_POST['device_post_id_html'] ) ) ? wp_unslash( $_POST['device_post_id_html'] ) : array();
+        $posted_serials = ( isset( $_POST['device_serial_id_html'] ) && is_array( $_POST['device_serial_id_html'] ) ) ? wp_unslash( $_POST['device_serial_id_html'] ) : array();
+
+        foreach ( $posted_ids as $i => $device_id ) {
+            $device_id = sanitize_text_field( $device_id );
+            $serial    = isset( $posted_serials[ $i ] ) ? sanitize_text_field( $posted_serials[ $i ] ) : '';
+            if ( '' === $device_id || 'All' === $device_id ) {
+                continue;
+            }
+            $key = ( '' !== $serial ) ? $device_id . '_' . $serial : $device_id;
+            if ( isset( $seen[ $key ] ) ) {
+                continue;
+            }
+            $seen[ $key ] = true;
+            $entries[]    = array( 'device_id' => $device_id, 'serial' => $serial, 'key' => $key );
+        }
+
+        if ( empty( $entries ) ) {
+            $entries = wcrb_job_device_entries_for_pickers( $job_id );
+        }
+
+        $services = get_posts( array(
+            'post_type'      => 'rep_services',
+            'post_status'    => 'publish',
+            'posts_per_page' => -1,
+            'no_found_rows'  => true,
+            'orderby'        => 'title',
+            'order'          => 'ASC',
+        ) );
+        if ( ! empty( $services ) ) {
+            update_meta_cache( 'post', wp_list_pluck( $services, 'ID' ) );
+        }
+        $device_ids_for_terms = array_values( array_filter( array_map( 'intval', wp_list_pluck( $entries, 'device_id' ) ) ) );
+        if ( ! empty( $device_ids_for_terms ) ) {
+            update_meta_cache( 'post', $device_ids_for_terms );
+            update_object_term_cache( $device_ids_for_terms, 'rep_devices' );
+        }
+
+        $parts_html    = '';
+        $services_html = '';
+
+        foreach ( $entries as $entry ) {
+            $parts_html .= '<div class="col-md-6 wcrb-device-picker" data-device-key="' . esc_attr( $entry['key'] ) . '">';
+            if ( $WCRB_PARTS && method_exists( $WCRB_PARTS, 'add_parts_dropdown_by_device' ) ) {
+                $parts_html .= $WCRB_PARTS->add_parts_dropdown_by_device( $entry['device_id'], $entry['serial'] );
+            }
+            $parts_html .= '</div>';
+
+            $services_html .= '<div class="col-md-6 wcrb-device-picker" data-device-key="' . esc_attr( $entry['key'] ) . '">';
+            $services_html .= $this->render_services_select( $entry['device_id'], $entry['serial'], $services );
+            $services_html .= '</div>';
+        }
+
+        wp_send_json_success( array(
+            'parts'    => $parts_html,
+            'services' => $services_html,
+            'entries'  => $entries,
+        ) );
     }
 
     // ---------------------------------------------------------------------

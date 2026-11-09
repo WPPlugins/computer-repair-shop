@@ -3,7 +3,7 @@
 	Plugin Name: CRM WordPress Plugin - RepairBuddy
 	Plugin URI: https://www.repairbuddycrm.com/
 	Description: WordPress CRM Plugin which helps you manage your jobs, parts, services and extras better client and jobs management system.
-	Version: 4.1235
+	Version: 4.1236
 	Author: Webful Creations
 	Author URI: https://www.webfulcreations.com/
 	License: GPLv2 or later.
@@ -11,10 +11,10 @@
 	Text Domain: computer-repair-shop
 	Domain Path: languages
 	Requires at least: 6.5
-	Tested up to: 7.1.3
+	Tested up to: 7.1.4
 	Requires PHP: 8.1
 
-	@package : 4.1235
+	@package : 4.1236
  */
 if ( ! defined( 'ABSPATH' ) ) { 
 	exit;
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! defined( 'DS' ) ) {
 	define( 'DS', '/' ); // Defining Directory seprator, not using php default Directory seprator to avoide problem in windows.
 }
-define( 'WC_CR_SHOP_VERSION', '4.1235' );
+define( 'WC_CR_SHOP_VERSION', '4.1236' );
 
 if ( ! function_exists( 'wc_language_plugin_init' ) ) :
 	/**
@@ -166,29 +166,58 @@ if ( ! function_exists( 'wcrb_get_details_ofubsub' ) ) :
 	}
 endif;
 
+
 if ( ! function_exists( 'wc_cyber_sale_notice' ) ) :
     /**
      * Show Cyber Sale notice in admin
      */
     function wc_cyber_sale_notice() {
+
+        // Only show between November 15 and November 30, 2026 (site timezone, inclusive).
+        $cyber_sale_start = '2026-11-15';
+        $cyber_sale_end   = '2026-11-30';
+        $cyber_sale_today = current_time( 'Y-m-d' );
+
+        if ( $cyber_sale_today < $cyber_sale_start || $cyber_sale_today > $cyber_sale_end ) {
+            return;
+        }
+
         if ( ! wc_rs_license_state() && ! defined( 'REPAIRBUDDY_WHITELABEL' ) ) {
             ?>
-            <div class="notice notice-success is-dismissible" style="border-left-color: #d62828;">
-                <h2>ðŸŽ„ Cyber Sale â€” RepairBuddy WP Plugin Is Now 40% OFF! Limited-Time Offer ðŸŽ</h2>
+            <div class="notice notice-info is-dismissible" style="border-left-color: #d62828; padding-bottom: 10px;">
+
+                <h2 style="margin-bottom: 8px;">
+                    🎁 RepairBuddy Cyber Sale — Save 30% This November! 🎁
+                </h2>
 
                 <p>
-                    <a href="<?php echo esc_url( 'https://www.repairbuddycrm.com/pricing/?event=cyberweek' ); ?>" target="_blank" class="button button-primary">
-                        <?php echo esc_html__( 'Buy Plugin!', 'computer-repair-shop' ); ?>
+                    Get RepairBuddy at a special November price and take control
+                    of your repair shop operations.
+                </p>
+
+                <p>
+                    Use coupon code
+                    <strong style="color: #d62828; font-size: 16px;">
+                        NOVEMBERBUDDY
+                    </strong>
+                    at checkout to receive
+                    <strong>30% OFF</strong>.
+                </p>
+
+                <p>
+                    <a href="<?php echo esc_url( 'https://www.repairbuddycrm.com/pricing/?event=cyberweek' ); ?>"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="button button-primary"
+                       style="background: #d62828; border-color: #d62828;">
+                        Get 30% Off RepairBuddy
                     </a>
                 </p>
 
-                <p>
-                    ðŸŽ… Enjoy the holiday season with a special <strong>40% OFF</strong> on the RepairBuddy plugin!  
-                    Use coupon code  
-                    <strong style="color: #d62828; font-size: 15px;">HEYBUDDY</strong>  
-                    at checkout during our limited-time <strong>Cyber Sale</strong>. â„ï¸  
-                    <br><strong style="color:#d62828;">Hurry â€” this offer can end anytime!</strong>
+                <p style="color: #d62828; font-weight: 600;">
+                    ⏰ Offer valid November 15–30, 2026. Don't miss out!
                 </p>
+
             </div>
             <?php
         }
@@ -230,8 +259,8 @@ if ( ! function_exists( 'wcrb_disable_admin_notices' ) ) :
 					add_action( "admin_notices", "wc_main_settings_saved" );
 				}
 			}
-			//Disable after sale
-			//add_action( 'admin_notices', 'wc_cyber_sale_notice' );
+			// Cyber Sale notice (self-hides outside Nov 15–30, 2026).
+			add_action( 'admin_notices', 'wc_cyber_sale_notice' );
 	}
 	add_action( 'in_admin_header', 'wcrb_disable_admin_notices' );
 endif;

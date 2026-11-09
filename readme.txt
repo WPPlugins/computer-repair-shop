@@ -4,8 +4,8 @@ Tags: repair shop software, repair shop crm, booking system, appointment booking
 Donate link: https://www.repairbuddycrm.com/
 Requires PHP: 8.1
 Requires at least: 6.5
-Tested up to: 7.1.3
-Stable tag: 4.1235
+Tested up to: 7.1.4
+Stable tag: 4.1236
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -697,7 +697,12 @@ https://patchstack.com/database/vdp/a047583b-b7e2-4f06-9616-7b75bf958701
 27. All-in-One Repair Shop Software for Phone, Computer, Jewelry, Watch, Drone, TV, Appliance & Auto Repair Businesses
 
 == Changelog ==
-= 4.1235 =
+= 4.1236 = 
+* Booking form updates 
+* Ability to edit services without deleting
+* Change appointment status and reminder
+* Easy to keep services out of Booking form option
+* Job and Estimate management bugs fixings
 * Dashboard Responsive design fixes, RTL language support, UI Improvements
 * Appointment add to calendar Google , Outlook and Apple options
 * Auto sync RepairBuddy Calendar with - Google, Outlook and apple 
@@ -1147,13 +1152,123 @@ https://patchstack.com/database/vdp/a047583b-b7e2-4f06-9616-7b75bf958701
 * WooCommerce My Account Request Quote menu.
 * WooCommerce My Account Repair Orders menu.
 
+= 3.77 =
+
+* Activation process fixes.
+
+= 3.75 =
+
+* Changeable device label.
+* Changeable ID/IMEI label.
+* Multiple device support.
+* Search by device ID.
+* Device notes.
+* Multiple devices in jobs, reports, emails, repair orders and labels.
+
+= 3.74 =
+
+* Disable new user email notification.
+* Case number prefix generator.
+* Case number length control.
+* Customer email about manual job ID.
+
+= 3.72 =
+
+* Security fixes.
+
+= 3.71 =
+
+* Minor fixes.
+
+= 3.70 =
+
+* Removed PHP short tags.
+* Sanitized user input.
+* Escaped output.
+
+= 3.67 =
+
+* Fixed request quote functionality.
+* Reports section.
+
+= 3.66 =
+
+* Improved customer address.
+* Improved technician address.
+
+= 3.65 =
+
+* RTL language support.
+* Hebrew language support.
+* Database collation fixes.
+
+= 3.64 =
+
+* Public job history in Job Status Check.
+* Improved status design.
+
+= 3.63 =
+
+* Added company to invoices.
+
+= 3.62 =
+
+* Black Friday sale ended.
+
+= 3.61 =
+
+* Black Friday sale.
+
+= 3.60 =
+
+* Job history section.
+
+= 3.59 =
+
+* Added device brand in sidebar.
+* Improved email design.
+* Device PIN code/password.
+
+= 3.58 =
+
+* Capability and user permission fixes.
+* WooCommerce product AJAX search for large product catalogs.
+
+= 3.57 =
+
+* Fixed decimal number formatting.
+
+= 3.56 =
+
+* Customer dropdown ID search improvement.
+* Device column in job list.
+* Device ID in job list.
+* Job search by device ID.
+* Job filtering by device name.
+
+= 3.55 =
+
+* Status email message database column.
+* Update job status.
+* Email message for new status.
+* Send email on status change.
+
+= 3.54 =
+
+* Status change email from job list.
+* Technician and manager capability fixes.
+
 = 1.0 =
 
 * Initial release.
 
 == Upgrade Notice ==
-
-= 4.1235 =
+= 4.1236 = 
+* Booking form updates 
+* Ability to edit services without deleting
+* Change appointment status and reminder
+* Easy to keep services out of Booking form option
+* Job and Estimate management bugs fixings
 * Dashboard Responsive design fixes, RTL language support, UI Improvements
 * Appointment add to calendar Google , Outlook and Apple options
 * Auto sync RepairBuddy Calendar with - Google, Outlook and apple 

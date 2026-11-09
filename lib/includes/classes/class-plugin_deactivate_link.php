@@ -40,7 +40,7 @@ class PLUGIN_DEACTIVATE_LINK {
 					</div><a id="wcrb-deactivate-link-' . esc_attr('RepairBuddyFree') . '"', $deactivation_link );
 				$links['deactivate'] = $deactivation_link;
 			}
-			$link = '<a target="_blank" title="' . esc_html__( 'Upgrade To Premium', 'computer-repair-shop' ) . '" href="https://www.webfulcreations.com/products/crm-wordpress-plugin-repairbuddy/?utm_source=freeversion&utm_medium=plugin&utm_campaign=Upgrade+to+Premium&utm_id=repairbuddy_plugin_page" style="font-weight:bold;">' . esc_html__( 'Upgrade To Premium', 'computer-repair-shop' ) . '</a>';
+			$link = '<a target="_blank" title="' . esc_html__( 'Upgrade To Premium', 'computer-repair-shop' ) . '" href="https://repairbuddycrm.com/pricing/?utm_source=freeversion&utm_medium=plugin&utm_campaign=Upgrade+to+Premium&utm_id=repairbuddy_plugin_page" style="font-weight:bold;">' . esc_html__( 'Upgrade To Premium', 'computer-repair-shop' ) . '</a>';
 			array_unshift( $links, $link );
 		}
 		return $links;

@@ -46,8 +46,13 @@ html {
     margin-top: 0px !important;
 }
 
-/* Hide all body children EXCEPT .dashboard-wrapper, .auth-container, and Select2 elements */
-body > *:not(.dashboard-wrapper):not(.auth-container):not(.select2-container) {
+/* Hide all body children EXCEPT .dashboard-wrapper, .auth-container, Select2
+   elements and the floating UI this plugin appends itself (toasts, modals).
+
+   The appointments script appends its toast container and status dialog to
+   <body>, so without these exceptions the guard above hid them completely:
+   reminders "succeeded" with no visible confirmation. */
+body > *:not(.dashboard-wrapper):not(.auth-container):not(.select2-container):not(.wcrb-appt-toast-wrap):not(.modal) {
     display: none !important;
     visibility: hidden !important;
     opacity: 0 !important;
@@ -57,6 +62,28 @@ body > *:not(.dashboard-wrapper):not(.auth-container):not(.select2-container) {
     position: absolute !important;
     z-index: -9999 !important;
     pointer-events: none !important;
+}
+
+/* The toast container is floating UI: keep it visible and above the dashboard. */
+body > .wcrb-appt-toast-wrap {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    width: auto !important;
+    overflow: visible !important;
+    position: fixed !important;
+    top: 1rem !important;
+    right: 1rem !important;
+    z-index: 2055 !important;
+    pointer-events: none !important;
+}
+
+/* Bootstrap modals live on <body> too, so they must survive the guard. */
+body > .modal {
+    position: fixed !important;
+    z-index: 1055 !important;
+    pointer-events: auto !important;
 }
 
 /* Show only the dashboard wrapper and auth container */
@@ -1850,6 +1877,33 @@ table.wcrb_payment_table tr td {
     background: var(--bs-danger, #dc3545);
     color: #fff;
     border-color: var(--bs-danger, #dc3545);
+    text-decoration: none;
+}
+
+/* Item row edit link (service rows): sits beside the "X". */
+.wcrb-job-editor .wcrb-items-table .editmeservice {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    margin-inline-end: 0.4rem;
+    padding: 0 0.5rem;
+    border-radius: 7px;
+    background: var(--bs-primary-bg-subtle, #eef2ff);
+    color: var(--bs-primary, #2f6fed);
+    border: 1px solid var(--bs-primary-border-subtle, #d5deff);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    vertical-align: middle;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.wcrb-job-editor .wcrb-items-table .editmeservice:hover,
+.wcrb-job-editor .wcrb-items-table .editmeservice:focus {
+    background: var(--bs-primary, #2f6fed);
+    color: #fff;
+    border-color: var(--bs-primary, #2f6fed);
     text-decoration: none;
 }
 .wcrb-totals-list li {

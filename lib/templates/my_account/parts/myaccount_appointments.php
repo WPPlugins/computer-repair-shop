@@ -520,8 +520,8 @@
                                             <span class="text-muted"><?php esc_html_e('Unassigned', 'computer-repair-shop'); ?></span>
                                         <?php endif; ?>
                                     </td>
-                                    <td>
-                                        <span class="badge bg-<?php echo $status_class[$appointment->status] ?? 'secondary'; ?>">
+                                    <td class="wcrb-appt-status-cell">
+                                        <span class="badge bg-<?php echo $status_class[$appointment->status] ?? 'secondary'; ?> wcrb-appt-status-badge">
                                             <?php echo esc_html($appointment_statuses[$appointment->status] ?? $appointment->status); ?>
                                         </span>
                                     </td>

@@ -1521,7 +1521,12 @@ class WCRB_CUSTOMER_CRM {
             $html .= '<td>' . ( $appointment_date !== '' ? esc_html( $appointment_date ) : '<span class="text-muted">&mdash;</span>' ) . '</td>';
             $html .= '<td>' . ( $appointment_time !== '' ? esc_html( $appointment_time ) : '<span class="text-muted">&mdash;</span>' ) . '</td>';
             $html .= '<td>' . esc_html( $row->appointment_type ) . '</td>';
-            $html .= '<td>' . esc_html( $row->status ) . '</td>';
+
+            $crm_manager  = function_exists( 'WC_CR_APPOINTMENTS_MANAGEMENT' ) ? WC_CR_APPOINTMENTS_MANAGEMENT() : null;
+            $crm_statuses = $crm_manager ? $crm_manager->get_appointment_statuses() : array();
+            $crm_label    = isset( $crm_statuses[ $row->status ] ) ? $crm_statuses[ $row->status ] : $row->status;
+
+            $html .= '<td class="wcrb-appt-status-cell"><span class="badge bg-secondary wcrb-appt-status-badge">' . esc_html( $crm_label ) . '</span></td>';
             $html .= '<td>' . ( ! empty( $row->notes ) ? esc_html( wp_trim_words( $row->notes, 15 ) ) : '<span class="text-muted">&mdash;</span>' ) . '</td>';
             $html .= '<td class="text-end">';
 

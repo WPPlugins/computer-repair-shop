@@ -2012,11 +2012,13 @@ class WCRB_MANAGE_DEVICES {
 		$values['partsdropdown'] = '';
 
 		$device_post_id_html = ( isset( $_POST['device_post_id_html'] ) && !empty( $_POST['device_post_id_html'] ) ) ? sanitize_text_field( $_POST['device_post_id_html'] ) : '';
+		$device_serial       = ( isset( $_POST['device_serial'] ) ) ? sanitize_text_field( wp_unslash( $_POST['device_serial'] ) ) : '';
 
 		if ( ! empty( $device_post_id_html ) ) {
-			$dropdownout  = '<div class="cell small-4 device_id'. $device_post_id_html  .'">';
+			$device_key   = ( '' !== $device_serial ) ? $device_post_id_html . '_' . $device_serial : $device_post_id_html;
+			$dropdownout  = '<div class="cell small-4 device_id'. $device_post_id_html  .'" data-device-key="' . esc_attr( $device_key ) . '">';
 			$dropdownout .= '<label class="reloadPartsData">';
-			$dropdownout .= $WCRB_PARTS->add_parts_dropdown_by_device( $device_post_id_html );
+			$dropdownout .= $WCRB_PARTS->add_parts_dropdown_by_device( $device_post_id_html, $device_serial );
 			$dropdownout .= '</label>';
 			$dropdownout .= '</div>'; //Column Ends
 

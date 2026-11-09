@@ -1342,6 +1342,11 @@ if ( ! function_exists( 'wcrb_generate_services_html' ) ) :
             'orderby'        => $args['orderby'],
             'order'          => $args['order'],
         );
+
+        // Services marked "Hide from booking form" never reach the customer.
+        if ( 'rep_services' === $query_args['post_type'] && function_exists( 'wcrb_service_append_hidden_meta_query' ) ) {
+            $query_args['meta_query'] = wcrb_service_append_hidden_meta_query();
+        }
         
         // If not grouped, get all services in a simple grid
         if ( ! $args['grouped'] ) {
@@ -1613,6 +1618,11 @@ if ( ! function_exists( 'wcrb_get_services_by_type' ) ) :
                 ),
             ),
         );
+
+        // Hidden services stay out of the booking form here as well.
+        if ( function_exists( 'wcrb_service_append_hidden_meta_query' ) ) {
+            $query_args['meta_query'] = wcrb_service_append_hidden_meta_query();
+        }
         
         $services_query = new WP_Query( $query_args );
         $services = array();
@@ -1663,6 +1673,8 @@ if ( ! function_exists( 'wcrb_get_services_by_types' ) ) :
             'no_found_rows'  => true,
             'orderby'        => 'title',
             'order'          => 'ASC',
+            // "Hide from booking form" services are left out here too.
+            'meta_query'     => function_exists( 'wcrb_service_append_hidden_meta_query' ) ? wcrb_service_append_hidden_meta_query() : array(),
             'tax_query'      => array(
                 array(
                     'taxonomy' => 'service_type',
@@ -1836,7 +1848,7 @@ if ( ! function_exists( 'wcrb_render_service_card' ) ) :
         
         if ( $args['show_time'] && ! empty( $service['time'] ) ) {
             $content .= '<div class="service-meta">';
-            $content .= '<span class="service-time"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zM12.75 6a.75.75 0 00-1.5 0v6c0 .414.336.75.75.75h4.5a.75.75 0 000-1.5h-3.75V6z" clip-rule="evenodd" /></svg> ' . esc_html( $service['time'] ) . '</span>';
+            $content .= '<span class="service-time"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="14" height="14" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zM12.75 6a.75.75 0 00-1.5 0v6c0 .414.336.75.75.75h4.5a.75.75 0 000-1.5h-3.75V6z" clip-rule="evenodd" /></svg> ' . esc_html( $service['time'] ) . '</span>';
             $content .= '</div>';
         }
         
@@ -1961,43 +1973,39 @@ if ( ! function_exists( 'wcrb_ajax_filter_brands_by_type' ) ) :
         $device_type_id = isset( $_POST['device_type_id'] ) ? intval( $_POST['device_type_id'] ) : 0;
         $parent_id      = isset( $_POST['parent_id'] ) ? intval( $_POST['parent_id'] ) : 0;
         $parent_name    = isset( $_POST['parent_name'] ) ? sanitize_text_field( $_POST['parent_name'] ) : '';
+        $filter_only    = isset( $_POST['filter_only'] ) ? (bool) intval( $_POST['filter_only'] ) : false;
 
         // Get filtered brands at this parent level
         $brands = wcrb_filter_brands_by_device_types( $device_type_id, $parent_id );
+
+        // The devices screen asks for the sub-brands of the brand just chosen,
+        // to offer them as an optional filter (the grid itself is loaded by
+        // wcrb_get_devices_by_filters). No cards are rendered in that case.
+        if ( $filter_only ) {
+            $items = array();
+            if ( ! empty( $brands ) && ! is_wp_error( $brands ) ) {
+                foreach ( $brands as $brand ) {
+                    $items[] = array(
+                        'id'   => $brand->term_id,
+                        'name' => $brand->name,
+                    );
+                }
+            }
+            wp_send_json_success( array(
+                'filter_only' => true,
+                'items'       => $items,
+            ) );
+        }
         
         $html = '';
         if ( ! empty( $brands ) && ! is_wp_error( $brands ) ) {
             $html .= '<div class="categories-grid">';
             
-            // 1. Add "Back" button if we are in a drill‑down (parent_id != 0)
-            if ( $parent_id > 0 ) {
-                $html .= '<a href="#" class="category-card wcrb-back-brand" wcrb_device_type_id="'. esc_attr( $device_type_id ) .'" title="' . esc_attr__( 'Back', 'computer-repair-shop' ) . '">';
-                $html .= '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></div>';
-                $html .= '<div class="category-name">' . esc_html__( 'Go Back', 'computer-repair-shop' ) . '</div>';
-                $html .= '</a>';
-            }
+            // Brands are shown one level at a time. Sub-brands are no longer a
+            // separate step: picking a brand loads all of its devices, and any
+            // sub-brands are offered as an optional filter on the devices screen.
 
-            // 2. Add "View all devices" option for the parent brand (if we are in drill‑down)
-            if ( $parent_id > 0 ) {
-                // Check if the parent itself has devices (directly)
-                $parent_has_devices = wcrb_filter_brands_by_device_types( $device_type_id, $parent_id );
-                // Actually we already have $brands, but we need to know if parent has direct devices.
-                // We'll just add the card unconditionally, it will load devices for the parent.
-                $parent_term = get_term( $parent_id, 'device_brand' );
-                if ( $parent_term && ! is_wp_error( $parent_term ) ) {
-                    $html .= '<a href="#" class="category-card wcrb-view-all-devices" 
-                                wcrb_device_type_id="'. esc_attr( $device_type_id ) .'" 
-                                wcrb_device_brand_id="'. esc_attr( $parent_id ) .'"
-                                title="' . esc_attr__( 'View all under this brand', 'computer-repair-shop' ) . '">';
-                    $html .= '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 6.75a5.25 5.25 0 016.775-5.025.75.75 0 01.313 1.248l-3.32 3.319c.063.475.276.934.641 1.299.365.365.824.578 1.3.64l3.318-3.319a.75.75 0 011.248.313 5.25 5.25 0 01-5.472 6.756c-1.018-.086-1.87.1-2.309.634L7.344 21.3A3.298 3.298 0 112.7 16.657l8.684-7.151c.533-.44.72-1.291.634-2.309A5.342 5.342 0 0112 6.75zM4.117 19.125a.75.75 0 01.75-.75h.008a.75.75 0 01.75.75v.008a.75.75 0 01-.75.75h-.008a.75.75 0 01-.75-.75v-.008z" clip-rule="evenodd" /></svg></div>';
-                    $device_label = get_option( 'wc_device_label_plural', esc_html__( 'Devices', 'computer-repair-shop' ) );
-                    $html .= '<div class="category-name">' . sprintf( esc_html__( 'All %s %s', 'computer-repair-shop' ), $parent_term->name, $device_label ) . '</div>';
-                    $html .= '<div class="category-count">' . esc_html__( 'View all', 'computer-repair-shop' ) . '</div>';
-                    $html .= '</a>';
-                }
-            }
-
-            // 3. Loop through brands and build cards
+            // Loop through brands and build cards
             foreach ( $brands as $brand ) {
                 // Check if this brand has children that also have devices
                 $children_has_devices = wcrb_filter_brands_by_device_types( $device_type_id, $brand->term_id );
@@ -2028,7 +2036,7 @@ if ( ! function_exists( 'wcrb_ajax_filter_brands_by_type' ) ) :
                 $html .= '</a>';
             }
 
-            // 4. "Other" category only when parent_id == 0 (top level)
+            // "Other" category only when parent_id == 0 (top level)
             if ( $parent_id == 0 ) {
                 $wcrb_turn_off_other_device_brands = get_option( 'wcrb_turn_off_other_device_brands' );
                 if ( $wcrb_turn_off_other_device_brands != 'on' ) {
@@ -2228,7 +2236,10 @@ if ( ! function_exists( 'wcrb_render_booking_summary' ) ) :
         if ( $wcrb_turn_off_service_price != 'on' ) {
             $html .= '<div class="summary-total">';
             $html .= '<span>' . esc_html__( 'Estimated Total:', 'computer-repair-shop' ) . '</span>';
-            $html .= '<span class="total-amount">' . wc_cr_currency_format( 0 ) . '</span>';
+            // Starts as "not calculated" - updateServiceSummary() replaces it once
+            // priced services are picked, so a bare 0 is never presented as the estimate.
+            $html .= '<span class="total-amount is-pending">' . esc_html__( 'Not calculated yet', 'computer-repair-shop' ) . '</span>';
+            $html .= '<p class="summary-total-note" style="display: none;"></p>';
             $html .= '</div>';
         }
     

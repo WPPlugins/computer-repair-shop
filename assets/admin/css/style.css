@@ -1431,6 +1431,27 @@ body.wp-admin textarea.select2-search__field {
     line-height: 28px;
 	padding:0 5px;
 }
+
+/*
+ * "Hide from booking form" checkbox (Add Service modal and the service row
+ * editors). The label sits on its own row under the cost field instead of
+ * stretching like a field label; wp_kses() drops label attributes from the
+ * modal markup, so the styling hangs off the cell wrapper.
+ */
+.wcrb-service-hide-in-booking-cell label,
+.wcrb-service-hide-wrap label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 400;
+	line-height: 1.5;
+}
+.wcrb-service-hide-in-booking-cell input[type="checkbox"],
+.wcrb-service-hide-wrap input[type="checkbox"] {
+	margin: 0;
+}
 .wcrb_calendar_wrapper {
 	padding:25px;
 	background-color:#FFF;
@@ -1655,6 +1676,29 @@ th.price_head {
 		margin: 0px 0px;
 	}
 }
+/* Service row edit link in the wp-admin job / estimate item tables. */
+.services_body .editmeservice-admin {
+	display: inline-block;
+	margin-inline-end: 6px;
+	padding: 0 6px;
+	border: 1px solid #2271b1;
+	border-radius: 3px;
+	background: #f0f6fc;
+	color: #2271b1;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 18px;
+	text-decoration: none;
+	vertical-align: middle;
+}
+
+.services_body .editmeservice-admin:hover,
+.services_body .editmeservice-admin:focus {
+	background: #2271b1;
+	color: #fff;
+	text-decoration: none;
+}
+
 @media only screen and (max-width: 770px) {
 	.reveal {
 		margin-top:46px;

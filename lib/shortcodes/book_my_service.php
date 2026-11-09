@@ -887,6 +887,11 @@ if( ! function_exists( 'wc_rb_update_services_list' ) ):
                 $type_status   = get_post_meta( $service_id, 'type_status_'.$theTypeId, true );
                 $device_status = get_post_meta( $service_id, 'device_status_'.$MtheDeviceId, true );
 
+                // Services marked "Hide from booking form" are not offered.
+                if ( function_exists( 'wcrb_service_hidden_in_booking' ) && wcrb_service_hidden_in_booking( $service_id ) ) {
+                    continue;
+                }
+
                 $thestatus = 'active';
                 $thestatus = ( $type_status == 'inactive' ) ? 'inactive' : $thestatus;
                 $thestatus = ( $brand_status == 'inactive' ) ? 'inactive' : $thestatus;

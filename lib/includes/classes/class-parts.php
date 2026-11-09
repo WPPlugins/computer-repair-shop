@@ -358,7 +358,7 @@ function get_part_codes_for_device( $part_id, $device_id, $sub_part_key = 'defau
     return $codes;
 }
 
-function add_parts_dropdown_by_device( $_device_id ) {
+function add_parts_dropdown_by_device( $_device_id, $serial = '' ) {
     $_parts_array = array();
     
     // First get all terms without empty filtering
@@ -411,10 +411,15 @@ function add_parts_dropdown_by_device( $_device_id ) {
         );
     }
 
-    $_name_id = ( ! empty( $_device_id ) ) ? 'part_device_' . $_device_id : 'part_device';
-    $_select_label = ( ! empty( $_device_id ) ) ? esc_html__( 'Select Part For', 'computer-repair-shop' ) . ' ' . get_the_title( $_device_id ) : esc_html__( 'Select Part', 'computer-repair-shop' );
+    // The same device can be on the job twice with different IMEIs; each unit
+    // gets its own picker, so the ID is unique per device + serial.
+    $_device_serial = isset( $serial ) ? (string) $serial : '';
+    $_device_key    = ( ! empty( $_device_id ) && '' !== $_device_serial ) ? $_device_id . '_' . $_device_serial : $_device_id;
 
-    $select_option = '<select class="select-repair-products part_device_select addrepairproducttolist" name="' . esc_attr( $_name_id ) . '" id="' . esc_attr( $_name_id ) . '" data-device-id="' . esc_attr( $_device_id ) . '" data-security="' . wp_create_nonce( 'add-products' ) . '">';
+    $_name_id = ( ! empty( $_device_key ) ) ? 'part_device_' . $_device_key : 'part_device';
+    $_select_label = ( ! empty( $_device_id ) ) ? esc_html__( 'Select Part For', 'computer-repair-shop' ) . ' ' . return_device_label( $_device_id ) . ( ( '' !== $_device_serial ) ? ' (' . $_device_serial . ')' : '' ) : esc_html__( 'Select Part', 'computer-repair-shop' );
+
+    $select_option = '<select class="select-repair-products part_device_select addrepairproducttolist" name="' . esc_attr( $_name_id ) . '" id="' . esc_attr( $_name_id ) . '" data-device-id="' . esc_attr( $_device_id ) . '" data-device-serial="' . esc_attr( $_device_serial ) . '" data-device-key="' . esc_attr( $_device_key ) . '" data-security="' . wp_create_nonce( 'add-products' ) . '">';
     $select_option .= '<option value="">' . $_select_label . '</option>';
 
     if ( ! empty( $_parts_array ) ) {

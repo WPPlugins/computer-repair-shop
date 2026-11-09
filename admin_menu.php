@@ -367,7 +367,7 @@ function wc_add_comp_rep_pages() {
 	$WCRB_DEVICE_SERVICE_MANAGER = WCRB_DEVICE_SERVICE_MANAGER::getInstance();
 	add_submenu_page( 
 		'edit.php?post_type=rep_devices', $_deviceservices, 
-		$_deviceservices, 'delete_posts', 
+		$_deviceservices, 'edit_rep_devices', 
 		'wcrb_manage_devices_services', array($WCRB_DEVICE_SERVICE_MANAGER, 'devices_services_management_output'), 1500 );
 }
 add_action( 'admin_menu', 'wc_add_comp_rep_pages' );

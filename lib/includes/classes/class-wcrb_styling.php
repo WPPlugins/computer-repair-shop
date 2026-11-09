@@ -326,12 +326,6 @@ class WCRB_STYLING {
 	}
 
 	/**
-	 * Inline CSS custom properties for the whole palette.
-	 *
-	 * @param bool $dark_targets Whether to also emit the dark-mode values.
-	 * @return string
-	 */
-		/**
 	 * CSS custom properties for the saved palette.
 	 *
 	 * Returns the light values, plus (optionally) the dark-mode swaps. The token names
@@ -380,6 +374,7 @@ class WCRB_STYLING {
 			'--wcrb-print-header:' . $p['print_header'],
 		) ) . ';';
 	}
+
 	/**
 	 * rgba() string for a hex colour, for translucent tints (focus rings, badge
 	 * backgrounds). Returns '' for an invalid colour so the rule is simply skipped.
@@ -474,6 +469,7 @@ class WCRB_STYLING {
 			true
 		);
 	}
+
 	function add_wcrb_stylings_menu() {
         $active = '';
 
@@ -503,38 +499,35 @@ class WCRB_STYLING {
 		$setting_body .= '<form data-async data-abide class="needs-validation" novalidate method="post" data-success-class=".' . esc_attr( $this->TABID ) . '">';
 
 		$setting_body .= '<h2>' . esc_html__( 'Labels', 'computer-repair-shop' ) . '</h2>';
-		$setting_body .= '<p class="wcrb-setting-help">' . esc_html__( 'Rename the fields shown on jobs, estimates, the calendar and the printed documents. Clear a field to go back to the default.', 'computer-repair-shop' ) . '</p>';
 		$setting_body .= '<table class="form-table border"><tbody>';
-
 		$setting_body .= '<tr>';
-		/*
-		 * Each row is a real <label> + control pair. The old markup wrapped the
-		 * <input> inside the <label> while the label text already came from the saved
-		 * value, so the same words appeared twice ("SService Date label" then the
-		 * input's value).
-		 */
+		//Primary Color
 		$_value = get_option( 'wcrb_delivery_date_label' );
 		$_value = ( empty( $_value ) ) ? wcrb_get_label( 'delivery_date', 'first' ) : $_value;
-		$setting_body .= '<td><label for="wcrb_delivery_date_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'first' ) ) . '</label>';
-		$setting_body .= '<input type="text" value="' . esc_attr( $_value ) . '" id="wcrb_delivery_date_label" class="form-control" name="wcrb_delivery_date_label" /></td>';
+		$setting_body .= '<td><label for="wcrb_delivery_date_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'first' ) );
+		$setting_body .= '<input type="text" value="' . esc_html( $_value ) . '" id="wcrb_delivery_date_label" class="form-control" name="wcrb_delivery_date_label" />';
+		$setting_body .= '</label></td>';
 
 		$_value = get_option( 'wcrb_pickup_date_label' );
 		$_value = ( empty( $_value ) ) ? wcrb_get_label( 'pickup_date', 'first' ) : $_value;
-		$setting_body .= '<td><label for="wcrb_pickup_date_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'pickup_date', 'first' ) ) . '</label>';
-		$setting_body .= '<input type="text" value="' . esc_attr( $_value ) . '" id="wcrb_pickup_date_label" class="form-control" name="wcrb_pickup_date_label" /></td>';
+		$setting_body .= '<td><label for="wcrb_pickup_date_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'pickup_date', 'first' ) );
+		$setting_body .= '<input type="text" value="' . esc_html( $_value ) . '" id="wcrb_pickup_date_label" class="form-control" name="wcrb_pickup_date_label" /></label>';
+		$setting_body .= '</td>';
 
 		$setting_body .= '</tr>';
 
 		$setting_body .= '<tr>';
 		$_value = get_option( 'wcrb_nextservice_date_label' );
 		$_value = ( empty( $_value ) ) ? wcrb_get_label( 'nextservice_date', 'first' ) : $_value;
-		$setting_body .= '<td><label for="wcrb_nextservice_date_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'nextservice_date', 'first' ) ) . '</label>';
-		$setting_body .= '<input type="text" value="' . esc_attr( $_value ) . '" id="wcrb_nextservice_date_label" class="form-control" name="wcrb_nextservice_date_label" /></td>';
+		$setting_body .= '<td><label for="wcrb_nextservice_date_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'nextservice_date', 'first' ) );
+		$setting_body .= '<input type="text" value="' . esc_html( $_value ) . '" id="wcrb_nextservice_date_label" class="form-control" name="wcrb_nextservice_date_label" />';
+		$setting_body .= '</label></td>';
 
 		$_value = get_option( 'wcrb_casenumber_label' );
 		$_value = ( empty( $_value ) ) ? wcrb_get_label( 'casenumber', 'first' ) : $_value;
-		$setting_body .= '<td><label for="wcrb_casenumber_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'first' ) ) . '</label>';
-		$setting_body .= '<input type="text" value="' . esc_attr( $_value ) . '" id="wcrb_casenumber_label" class="form-control" name="wcrb_casenumber_label" /></td>';
+		$setting_body .= '<td><label for="wcrb_casenumber_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'first' ) );
+		$setting_body .= '<input type="text" value="' . esc_html( $_value ) . '" id="wcrb_casenumber_label" class="form-control" name="wcrb_casenumber_label" />';
+		$setting_body .= '</label></td>';
 
 		$setting_body .= '</tr>';
 
@@ -776,17 +769,24 @@ class WCRB_STYLING {
 		wp_die();
 	}
 
-	/**
-	 * Front-end palette.
-	 *
-	 * Emits the colour tokens (the dashboard reads --wcrb-*) plus the handful of
-	 * legacy selectors the booking / device widgets have always been themed through.
-	 * Everything is escaped as a hex colour before it is printed.
-	 */
 	public function wcrb_enque_front_custom_styles() {
-		$p        = self::get_palette();
-		$on_brand = self::contrast_text( $p['primary'] );
+		$p         = self::get_palette();
+		$on_brand  = self::contrast_text( $p['primary'] );
 		$on_accent = self::contrast_text( $p['secondary'] );
+
+		/*
+		 * Extra surface tokens for components that live outside the dashboard
+		 * stylesheet (e.g. the booking form on a regular page). They are harmless when
+		 * the dashboard stylesheet already declares them: same names, same values.
+		 */
+		$extra_tokens = array(
+			'--wcrb-brand-soft'         => self::border_alpha( $p['primary'], .10 ),
+			'--wcrb-surface-2'          => self::mix_color( $p['card_background'], $p['border'], 0.35 ),
+			'--wcrb-surface-3'          => self::mix_color( $p['card_background'], $p['border'], 0.75 ),
+			'--wcrb-sidebar-ink-strong' => '#ffffff',
+			'--wcrb-sidebar-hover'      => 'rgba(255, 255, 255, .08)',
+			'--wcrb-sidebar-active'     => 'rgba(255, 255, 255, .14)',
+		);
 
 		?>
 		<style type="text/css" id="wcrb-palette">
@@ -797,17 +797,21 @@ class WCRB_STYLING {
 			 */
 			:root {
 				<?php echo self::palette_css_vars( 'light' ); // phpcs:ignore WordPress.Security.EscapeOutput -- sanitized hex values. ?>
+				<?php
+				foreach ( $extra_tokens as $token => $value ) {
+					echo esc_attr( $token ) . ':' . esc_attr( $value ) . ';';
+				}
+				?>
 			}
 
 			[data-bs-theme="dark"] {
 				<?php echo self::palette_css_vars( 'dark' ); // phpcs:ignore WordPress.Security.EscapeOutput -- sanitized hex values. ?>
+				--wcrb-brand-soft: rgba(255, 255, 255, .08);
 			}
 
 			/*
 			 * Bootstrap's own variables follow the brand, so framework components
-			 * (buttons, links, focus rings) match the dashboard palette too. The whole
-			 * set is repeated on .dashboard-wrapper because the wrapper re-declares its
-			 * own token block, which would otherwise shadow the :root values.
+			 * (buttons, links, focus rings) match the dashboard palette too.
 			 */
 			:root {
 				--bs-primary: <?php echo esc_attr( $p['primary'] ); ?>;
@@ -816,6 +820,7 @@ class WCRB_STYLING {
 				--bs-focus-ring-color: <?php echo esc_attr( self::border_alpha( $p['primary'], .25 ) ); ?>;
 			}
 
+			/* Legacy selectors the older front-end widgets have always been themed through. */
 			.loader {
 				border-top-color: <?php echo esc_attr( $p['secondary'] ); ?>;
 			}
@@ -870,22 +875,16 @@ class WCRB_STYLING {
 		</style>
 		<?php
 	}
+
 	public function wcrb_enque_admin_custom_styles() {
 		global $pagenow;
 
 		$current_page = get_current_screen();
-		if ( ! $current_page ) {
-			return;
-		}
-
 		$wc_the_page  = ( isset( $_GET['page'] ) ) ? sanitize_text_field( $_GET['page'] ) : "";
-		/* `post_type` only exists on edit screens; reading it on a settings page emitted
-		   an "Undefined property" notice. */
-		$current_post_type = isset( $current_page->post_type ) ? $current_page->post_type : '';
 
-		if ( ( 'rep_jobs' === $current_post_type && ( 'post-new.php' === $pagenow || 'post.php' === $pagenow || 'edit.php' === $pagenow ) ) ||
-			( 'rep_products' === $current_post_type && ( 'post-new.php' === $pagenow || 'post.php' === $pagenow ) ) ||
-			( 'rep_services' === $current_post_type && ( 'post-new.php' === $pagenow || 'post.php' === $pagenow ) ) ||
+		if ( ( 'rep_jobs' === $current_page->post_type && ( 'post-new.php' === $pagenow || 'post.php' === $pagenow || 'edit.php' === $pagenow ) ) ||
+			( 'rep_products' === $current_page->post_type && ( 'post-new.php' === $pagenow || 'post.php' === $pagenow ) ) ||
+			( 'rep_services' === $current_page->post_type && ( 'post-new.php' === $pagenow || 'post.php' === $pagenow ) ) ||
 			( isset( $wc_the_page ) &&
 			( 'wc-computer-rep-shop-handle' === $wc_the_page ||
 			'wc_computer_repair_print' === $wc_the_page ||

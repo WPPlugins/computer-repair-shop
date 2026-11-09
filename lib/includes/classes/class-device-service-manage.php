@@ -51,6 +51,61 @@ class WCRB_DEVICE_SERVICE_MANAGER {
         return ( function_exists( 'wc_rs_license_state' ) && wc_rs_license_state() );
     }
 
+    /**
+     * Authorise an AJAX request against a capability, and optionally a target post.
+     *
+     * Every crs_* handler calls this instead of trusting the nonce alone: a nonce
+     * proves the request came from our page, not that the caller may perform it.
+     *
+     * @param string $cap       Capability to require. With a post type, pass the
+     *                          singular meta cap (e.g. 'edit_rep_device',
+     *                          'delete_rep_device'); without one, the plural
+     *                          (e.g. 'edit_rep_devices').
+     * @param int    $post_id   Target post; required when $post_type is set.
+     * @param string $post_type When set, the target MUST be this post type and the
+     *                          capability is also checked against the object so
+     *                          core's map_meta_cap resolves ownership.
+     */
+    private function crs_require_cap( $cap, $post_id = 0, $post_type = '' ) {
+        if ( ! is_user_logged_in() ) {
+            wp_send_json_error( array( 'message' => esc_html__( 'You are not allowed to do this.', 'computer-repair-shop' ) ) );
+        }
+
+        if ( $post_type ) {
+            $post_id = intval( $post_id );
+
+            // The target must be the post type this handler owns: this is what
+            // stops a device handler from touching a page, product or order.
+            if ( ! $post_id || get_post_type( $post_id ) !== $post_type ) {
+                wp_send_json_error( array( 'message' => esc_html__( 'Invalid request.', 'computer-repair-shop' ) ) );
+            }
+
+            // Singular (meta) cap, checked against the object so core's
+            // map_meta_cap resolves own / others' / private correctly. Callers
+            // pass the meta cap ('edit_rep_device' / 'delete_post'); derive the
+            // primitive it needs (e.g. delete_rep_device => delete_rep_devices).
+            $primitive = $cap;
+
+            if ( preg_match( '/^(delete|edit)_rep_(device|job|product|service)$/', $cap, $m ) ) {
+                $primitive = $m[1] . '_rep_' . $m[2] . 's';
+            } elseif ( preg_match( '/^(delete|edit)_repair_service$/', $cap, $m ) ) {
+                $primitive = $m[1] . '_repair_services';
+            } elseif ( strpos( $cap, '_post' ) !== false ) {
+                $primitive = str_replace( '_post', '_posts', $cap );
+            }
+
+            if ( ! current_user_can( $primitive ) || ! current_user_can( $cap, $post_id ) ) {
+                wp_send_json_error( array( 'message' => esc_html__( 'You are not allowed to do this.', 'computer-repair-shop' ) ) );
+            }
+
+            return;
+        }
+
+        if ( ! current_user_can( $cap ) ) {
+            wp_send_json_error( array( 'message' => esc_html__( 'You are not allowed to do this.', 'computer-repair-shop' ) ) );
+        }
+    }
+
     private function crs_post_title_exists( $title, $post_type ) {
         global $wpdb;
         $title = trim( $title );
@@ -75,7 +130,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
             $crs_service_types[ $term->term_id ] = $term->name;
         }
 
-        $pro_url = ( ! defined( 'REPAIRBUDDY_PRO_URL' ) ) ? 'https://www.webfulcreations.com/products/computer-repair-shop-crm-wordpress-plugin/' : REPAIRBUDDY_PRO_URL;
+        $pro_url = ( ! defined( 'REPAIRBUDDY_PRO_URL' ) ) ? 'https://repairbuddycrm.com/pricing/' : REPAIRBUDDY_PRO_URL;
 
         $data = array(
             'ajax_url'      => admin_url( 'admin-ajax.php' ),
@@ -333,6 +388,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
 
     function crs_get_devices_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
+        $this->crs_require_cap( 'edit_rep_devices' );
         $paged = isset( $_POST['page'] ) ? max( 1, intval( $_POST['page'] ) ) : 1;
         $search = sanitize_text_field( $_POST['search'] ?? '' );
         $device_type = sanitize_text_field( $_POST['device_type'] ?? '' );
@@ -378,6 +434,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
     function crs_save_device_model_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
         $device_id = intval( $_POST['device_id'] ?? 0 );
+        $this->crs_require_cap( 'edit_rep_device', $device_id, 'rep_devices' );
         $model = sanitize_text_field( $_POST['model'] ?? '' );
         if ( ! $device_id || empty( $model ) ) wp_send_json_error( __( 'Invalid data.', 'computer-repair-shop' ) );
         wp_update_post( array( 'ID' => $device_id, 'post_title' => $model ) );
@@ -387,13 +444,21 @@ class WCRB_DEVICE_SERVICE_MANAGER {
 
     function crs_delete_device_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
-        wp_delete_post( intval( $_POST['device_id'] ), true );
+
+        $device_id = intval( $_POST['device_id'] ?? 0 );
+
+        // Only Admin + Store Manager hold delete_rep_devices. The post-type check
+        // keeps the handler from being used to delete a page, product or order.
+        $this->crs_require_cap( 'delete_rep_device', $device_id, 'rep_devices' );
+
+        wp_delete_post( $device_id, true );
         wp_send_json_success();
     }
 
     function crs_get_device_repairs_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
         $device_id = intval( $_POST['device_id'] );
+        $this->crs_require_cap( 'edit_rep_devices', $device_id, 'rep_devices' );
         $type_terms = wp_get_post_terms( $device_id, 'device_type', array( 'fields' => 'ids' ) );
         $brand_terms = wp_get_post_terms( $device_id, 'device_brand', array( 'fields' => 'ids' ) );
         $price_args = array( 'device_id' => $device_id, 'device_type' => !empty($type_terms)?$type_terms[0]:'', 'device_brand' => !empty($brand_terms)?$brand_terms[0]:'' );
@@ -431,6 +496,12 @@ class WCRB_DEVICE_SERVICE_MANAGER {
     function crs_save_service_row_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
         $did = intval($_POST['device_id']); $sid = intval($_POST['service_id']);
+        $this->crs_require_cap( 'edit_rep_devices', $did, 'rep_devices' );
+
+        if ( ! $sid || get_post_type( $sid ) !== 'rep_services' ) {
+            wp_send_json_error( array( 'message' => esc_html__( 'Invalid request.', 'computer-repair-shop' ) ) );
+        }
+
         update_post_meta( $sid, 'device_price_'.$did, floatval($_POST['price']) );
         update_post_meta( $sid, 'device_status_'.$did, ($_POST['active']==='true'?'active':'inactive') );
         wp_send_json_success();
@@ -439,6 +510,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
     // Taxonomy Term Addition
     function crs_add_taxonomy_term_callback() {
         check_ajax_referer( 'crs_add_taxonomy', 'nonce' );
+        $this->crs_require_cap( 'edit_rep_devices' );
         $tax = sanitize_text_field($_POST['taxonomy']); $name = sanitize_text_field($_POST['term_name']);
         if(term_exists($name, $tax)) wp_send_json_error(sprintf(__('"%s" already exists.', 'computer-repair-shop'), $name));
         wp_insert_term($name, $tax);
@@ -447,6 +519,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
 
     function crs_add_bulk_taxonomy_terms_callback() {
         check_ajax_referer( 'crs_add_bulk_taxonomy', 'nonce' );
+        $this->crs_require_cap( 'edit_rep_devices' );
         if(!$this->is_pro()) wp_send_json_error(__('Pro license required.', 'computer-repair-shop'));
         $tax = sanitize_text_field($_POST['taxonomy']);
         $names = array_filter(array_map('trim', explode("\n", $_POST['term_names'])));
@@ -457,6 +530,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
     // Device Addition
     function crs_add_device_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
+        $this->crs_require_cap( 'edit_rep_devices' );
         $title = sanitize_text_field($_POST['model']);
         if($this->crs_post_title_exists($title, 'rep_devices')) wp_send_json_error(sprintf(__('%s exists.', 'computer-repair-shop'), $title));
         $pid = wp_insert_post(array('post_title'=>$title, 'post_type'=>'rep_devices', 'post_status'=>'publish'));
@@ -467,6 +541,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
 
     function crs_add_bulk_devices_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
+        $this->crs_require_cap( 'edit_rep_devices' );
         if(!$this->is_pro()) wp_send_json_error(__('Pro license required.', 'computer-repair-shop'));
         $models = array_filter(array_map('trim', explode("\n", $_POST['models'])));
         $count = 0;
@@ -483,6 +558,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
     // Service Addition
     function crs_add_service_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
+        $this->crs_require_cap( 'edit_rep_devices' );
         $title = sanitize_text_field($_POST['title']);
         if($this->crs_post_title_exists($title, 'rep_services')) wp_send_json_error(sprintf(__('%s exists.', 'computer-repair-shop'), $title));
         $pid = wp_insert_post(array('post_title'=>$title, 'post_type'=>'rep_services', 'post_status'=>'publish'));
@@ -492,6 +568,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
 
     function crs_add_bulk_services_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
+        $this->crs_require_cap( 'edit_rep_devices' );
         if(!$this->is_pro()) wp_send_json_error(__('Pro license required.', 'computer-repair-shop'));
         $services = array_filter(array_map('trim', explode("\n", $_POST['services'])));
         $count = 0;
@@ -552,6 +629,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
 
     function crs_get_services_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
+        $this->crs_require_cap( 'edit_rep_devices' );
 
         $paged        = isset( $_POST['page'] ) ? max( 1, intval( $_POST['page'] ) ) : 1;
         $search       = isset( $_POST['search'] ) ? sanitize_text_field( $_POST['search'] ) : '';
@@ -848,6 +926,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
      */
     function crs_get_service_scope_tree_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
+        $this->crs_require_cap( 'edit_rep_devices' );
 
         $service_id  = isset( $_POST['service_id'] ) ? intval( $_POST['service_id'] ) : 0;
         $type_filter = isset( $_POST['device_type'] ) ? sanitize_text_field( $_POST['device_type'] ) : '';
@@ -1048,6 +1127,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
      */
     function crs_get_scope_children_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
+        $this->crs_require_cap( 'edit_rep_devices' );
 
         $service_id   = isset( $_POST['service_id'] ) ? intval( $_POST['service_id'] ) : 0;
         $parent       = isset( $_POST['parent'] ) ? sanitize_text_field( $_POST['parent'] ) : '';
@@ -1105,6 +1185,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
      */
     function crs_get_device_service_tree_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
+        $this->crs_require_cap( 'edit_rep_devices' );
 
         $device_id    = isset( $_POST['device_id'] ) ? intval( $_POST['device_id'] ) : 0;
         $service_type = isset( $_POST['service_type'] ) ? sanitize_text_field( $_POST['service_type'] ) : '';
@@ -1159,7 +1240,9 @@ class WCRB_DEVICE_SERVICE_MANAGER {
             . 'data-brand-id="' . esc_attr( ! empty( $brand_ids2 ) ? $brand_ids2[0] : '' ) . '" data-brand-name="' . esc_attr( ! empty( $brand_names ) ? $brand_names[0] : '' ) . '">'
             . '<span class="dashicons dashicons-editor-code"></span> ' . esc_html__( 'Shortcodes', 'computer-repair-shop' ) . '</button>';
         $header .= '<a class="button tiny secondary margin-0" href="' . esc_url( admin_url( 'post.php?post=' . $device_id . '&action=edit' ) ) . '" target="_blank"><span class="dashicons dashicons-edit"></span></a>';
-        $header .= '<button type="button" class="button tiny alert margin-0 crs-delete-device" data-id="' . esc_attr( $device_id ) . '"><span class="dashicons dashicons-trash"></span></button>';
+        if ( current_user_can( 'delete_post', $device_id ) ) {
+            $header .= '<button type="button" class="button tiny alert margin-0 crs-delete-device" data-id="' . esc_attr( $device_id ) . '"><span class="dashicons dashicons-trash"></span></button>';
+        }
         $header .= '</div>';
         $header .= '</div>';
 
@@ -1459,7 +1542,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
     function crs_save_service_scope_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
 
-        if ( ! current_user_can( 'edit_posts' ) ) {
+        if ( ! current_user_can( 'edit_rep_devices' ) ) {
             wp_send_json_error( array( 'message' => esc_html__( 'Permission denied.', 'computer-repair-shop' ) ) );
         }
 
@@ -1551,7 +1634,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
     function crs_bulk_save_overrides_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
 
-        if ( ! current_user_can( 'edit_posts' ) ) {
+        if ( ! current_user_can( 'edit_rep_devices' ) ) {
             wp_send_json_error( array( 'message' => esc_html__( 'Permission denied.', 'computer-repair-shop' ) ) );
         }
 
@@ -1676,7 +1759,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
     function crs_bulk_device_type_status_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
 
-        if ( ! current_user_can( 'edit_posts' ) ) {
+        if ( ! current_user_can( 'edit_rep_devices' ) ) {
             wp_send_json_error( array( 'message' => esc_html__( 'Permission denied.', 'computer-repair-shop' ) ) );
         }
 
@@ -1802,7 +1885,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
      */
     function bulk_price_modal_html() {
         $is_pro  = $this->is_pro();
-        $pro_url = ( ! defined( 'REPAIRBUDDY_PRO_URL' ) ) ? 'https://www.webfulcreations.com/products/computer-repair-shop-crm-wordpress-plugin/' : REPAIRBUDDY_PRO_URL;
+        $pro_url = ( ! defined( 'REPAIRBUDDY_PRO_URL' ) ) ? 'https://repairbuddycrm.com/pricing/' : REPAIRBUDDY_PRO_URL;
         $types   = get_terms( array( 'taxonomy' => 'service_type', 'hide_empty' => false ) );
 
         $output  = '<div class="reveal" id="crs-bulk-price-modal" data-reveal>';

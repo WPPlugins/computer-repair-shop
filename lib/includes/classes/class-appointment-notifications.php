@@ -132,6 +132,8 @@ Add this appointment to your calendar:
 			'{{appointment_type}}',
 			'{{appointment_location}}',
 			'{{appointment_notes}}',
+			'{{appointment_status}}',
+			'{{status_note}}',
 			'{{appointment_details}}',
 			'{{calendar_buttons}}',
 			'{{user_calendar_buttons}}',
@@ -332,6 +334,65 @@ Add this appointment to your calendar:
 
 		if ( ! $sent ) {
 			return new WP_Error( 'wcrb_reminder_failed', __( 'The reminder could not be sent. Check your email configuration.', 'computer-repair-shop' ) );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Emails the customer about an appointment status change.
+	 *
+	 * Uses the reminder template so the message is familiar, but the details
+	 * block carries the new status and (when present) the note typed in the
+	 * dialog. Returns true when sent, or a WP_Error explaining why not.
+	 *
+	 * @param int    $appointment_id Appointment id.
+	 * @param string $new_status     New status slug.
+	 * @param string $status_note    Note typed in the dialog.
+	 * @return true|WP_Error
+	 */
+	function send_status_update( $appointment_id, $new_status, $status_note = '' ) {
+		$appointment_id = absint( $appointment_id );
+
+		if ( empty( $appointment_id ) ) {
+			return new WP_Error( 'wcrb_status_id', __( 'Invalid appointment.', 'computer-repair-shop' ) );
+		}
+
+		$appointment = WCRB_APPOINTMENT_CALENDAR::getInstance()->get_appointment( $appointment_id );
+
+		if ( empty( $appointment ) ) {
+			return new WP_Error( 'wcrb_status_missing', __( 'Appointment not found.', 'computer-repair-shop' ) );
+		}
+
+		$customer_email = $this->get_customer_email( $appointment );
+
+		if ( empty( $customer_email ) ) {
+			return new WP_Error( 'wcrb_status_no_email', __( 'This customer has no email address on file.', 'computer-repair-shop' ) );
+		}
+
+		// The status/note shown in the email must be the ones just saved.
+		$appointment->status      = $new_status;
+		$appointment->status_note = $status_note;
+
+		$manager  = WC_CR_APPOINTMENTS_MANAGEMENT();
+		$statuses = $manager ? $manager->get_appointment_statuses() : array();
+		$label    = isset( $statuses[ $new_status ] ) ? $statuses[ $new_status ] : $new_status;
+
+		$subject = self::get_option( 'customer_subject' );
+		$body    = self::get_option( 'customer_body' );
+
+		$sent = $this->send_one(
+			$customer_email,
+			$this->clean_subject( $this->replace_tokens( $subject, $appointment, 'subject' ) ),
+			$this->render_body( $body, $appointment, 'customer' ),
+			$appointment,
+			'_appointment_status_email_to_customer',
+			/* translators: %s: new status label. */
+			sprintf( __( 'Appointment status email sent to customer (%s)', 'computer-repair-shop' ), $label )
+		);
+
+		if ( ! $sent ) {
+			return new WP_Error( 'wcrb_status_failed', __( 'The status email could not be sent. Check your email configuration.', 'computer-repair-shop' ) );
 		}
 
 		return true;
@@ -548,6 +609,8 @@ Add this appointment to your calendar:
 			$status_check_link = wc_rb_return_status_check_link( $job_id );
 		}
 
+		$status_label = $this->get_status_label( $appointment );
+
 		return array(
 			'{{customer_name}}'         => $customer_name,
 			'{{customer_full_name}}'    => $customer_name,
@@ -560,6 +623,8 @@ Add this appointment to your calendar:
 			'{{appointment_type}}'      => $calendar->get_type_label( $appointment ),
 			'{{appointment_location}}'  => $calendar->get_location( $appointment ),
 			'{{appointment_notes}}'     => ! empty( $appointment->notes ) ? $calendar->clean_text( $appointment->notes ) : '',
+			'{{appointment_status}}'    => $status_label,
+			'{{status_note}}'           => $this->get_status_note( $appointment ),
 			'{{job_id}}'                => $job_number,
 			'{{case_number}}'           => $case_number,
 			'{{status_check_link}}'     => $status_check_link,
@@ -568,6 +633,37 @@ Add this appointment to your calendar:
 			'{{store_email}}'           => $store_email,
 			'{{store_phone}}'           => $store_phone,
 		);
+	}
+
+	/**
+	 * Human label for an appointment's status.
+	 */
+	function get_status_label( $appointment ) {
+		$status = ! empty( $appointment->status ) ? $appointment->status : '';
+
+		if ( '' === $status ) {
+			return '';
+		}
+
+		$manager  = WC_CR_APPOINTMENTS_MANAGEMENT();
+		$statuses = $manager ? $manager->get_appointment_statuses() : array();
+
+		return isset( $statuses[ $status ] ) ? $statuses[ $status ] : $status;
+	}
+
+	/**
+	 * The note attached to the current status.
+	 *
+	 * Every status change can carry a note (why it was cancelled, what was done,
+	 * where it moved to…). One value is stored per appointment and each update
+	 * replaces it, so this is never a growing list.
+	 */
+	function get_status_note( $appointment ) {
+		if ( empty( $appointment->status ) || empty( $appointment->status_note ) ) {
+			return '';
+		}
+
+		return wp_strip_all_tags( (string) $appointment->status_note );
 	}
 
 	/**
@@ -674,9 +770,19 @@ Add this appointment to your calendar:
 			__( 'Date', 'computer-repair-shop' )        => wp_date( $date_format, $start->getTimestamp() ),
 			__( 'Time', 'computer-repair-shop' )        => wp_date( $time_format, $start->getTimestamp() ) . ' - ' . wp_date( $time_format, $end->getTimestamp() ),
 			__( 'Type', 'computer-repair-shop' )        => $calendar->get_type_label( $appointment ),
+			__( 'Status', 'computer-repair-shop' )      => $this->get_status_label( $appointment ),
 			__( 'Location', 'computer-repair-shop' )    => $calendar->get_location( $appointment ),
 			__( 'Technician', 'computer-repair-shop' )  => ! empty( $appointment->technician_name ) ? $appointment->technician_name : '',
 		);
+
+		/*
+		 * The status note explains the current status (why it was cancelled,
+		 * what was done, where it moved to), so it sits right under Status.
+		 */
+		$status_note = $this->get_status_note( $appointment );
+		if ( '' !== $status_note ) {
+			$rows[ __( 'Status note', 'computer-repair-shop' ) ] = $status_note;
+		}
 
 		if ( ! empty( $appointment->job_id ) ) {
 			$rows[ __( 'Job ID', 'computer-repair-shop' ) ] = $this->get_job_number( $appointment->job_id );

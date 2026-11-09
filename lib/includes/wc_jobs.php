@@ -777,30 +777,14 @@
 
 				$content .= '<div class="grid-x grid-margin-x" id="selectpartscontainer">';
 				
-				$wc_device_data = get_post_meta( $post->ID, '_wc_device_data', true );
-				$device_selected = '';
-				if ( is_array( $wc_device_data ) && !empty( $wc_device_data ) ) :
-					foreach ( $wc_device_data as $device_data ) :
-						$device_post_id = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
-
-						$content .= '<div class="cell small-4 device_id'. $device_post_id  .'">';
-						$content .= '<label class="reloadPartsData">';
-						$content .= $WCRB_PARTS->add_parts_dropdown_by_device( $device_post_id );
-						$content .= '</label>';
-						$content .= '</div>'; //Column Ends
-
-						$device_selected = 'YES';
-					endforeach;
-				endif;
-
-				if ( $device_selected != 'YES' ) {
-					$content .= '<div class="cell small-4 default_part">';
-
+				// One picker per device + IMEI (duplicate entries collapse here).
+				foreach ( wcrb_job_device_entries_for_pickers( $post->ID ) as $device_entry ) :
+					$content .= '<div class="cell small-4 device_id' . esc_attr( $device_entry['device_id'] ) . '" data-device-key="' . esc_attr( $device_entry['key'] ) . '">';
 					$content .= '<label class="reloadPartsData">';
-					$content .= $WCRB_PARTS->add_parts_dropdown_by_device( '' );
+					$content .= $WCRB_PARTS->add_parts_dropdown_by_device( $device_entry['device_id'], $device_entry['serial'] );
 					$content .= '</label>';
 					$content .= '</div>'; //Column Ends
-				}
+				endforeach;
 				add_filter( 'admin_footer', array( $WCRB_PARTS, 'add_parts_reveal_form' ) );
 
 				$content .= '</div>'; //Row Ends
@@ -834,27 +818,50 @@
 		endif;
 		
 		$content .= '<div class="wcRbJob_services_wrap"><h3>';
-		$content .= esc_html__('Select Services', 'computer-repair-shop').'</h3>';
+		$content .= esc_html__('Select Services', 'computer-repair-shop');
+		// Same placement as the "Add new part" button: floated right in the heading.
+		$content .= '<a class="button button-primary button-small float-right" title="' . esc_html__( 'Add New Service', 'computer-repair-shop' ) . '" data-open="serviceFormReveal">' . esc_html__( 'Add New Service', 'computer-repair-shop' ) . '
+		<span class="dashicons dashicons-plus dashiconinbtn"></span></a></h3>';
 
-		
-		$content .= '<div class="grid-x grid-margin-x">';
-		
-		$content .= '<div class="cell small-6">';
-		$content .= '<label id="reloadServicesData" class="have-addition">';
-		$content .= wc_post_select_options( 'rep_services' );
-		//Add part button
-		$content .= '<a class="button button-primary button-small" title="' . esc_html__( 'Add New Service', 'computer-repair-shop' ) . '" data-open="serviceFormReveal">
-		<span class="dashicons dashicons-plus"></span></a>';
-		$content .= '</label>';
-		$content .= '</div>'; //Column Ends
+		// One dropdown per device, like the front-end job editor: picking a service
+		// adds a row bound to that device, instead of one shared catalog list.
+		$content .= '<div class="grid-x grid-margin-x" id="selectservicescontainer">';
+
+		$wc_device_data   = get_post_meta( $post->ID, '_wc_device_data', true );
+		$picker_entries   = wcrb_job_device_entries_for_pickers( $post->ID );
+
+		$services_picker_html = '';
+		foreach ( $picker_entries as $device_entry ) :
+			// One picker per device + IMEI: a device on the job twice (two serials)
+			// is two separate units, but an exact duplicate entry is skipped.
+			$device_post_id = $device_entry['device_id'];
+
+			$services_picker_html .= '<div class="cell small-4 device_id' . esc_attr( $device_post_id ) . '" data-device-key="' . esc_attr( $device_entry['key'] ) . '">';
+			$services_picker_html .= '<label class="reloadServicesData">';
+			$services_picker_html .= $WCRB_SERVICES->add_services_dropdown_by_device( $device_post_id, $device_entry['serial'] );
+			$services_picker_html .= '</label>';
+			$services_picker_html .= '</div>'; //Column Ends
+		endforeach;
+
+		/*
+		 * `wp_kses()` is non-recursive: it walks this string once, in document
+		 * order, so HTML a renderer echoes *inside* a callback runs when that
+		 * callback executes and comes out in a different position than its class.
+		 * Emitting matched cells in a fixed order (and building the markup up front)
+		 * keeps them under their own headings: services must never build their
+		 * select while the parts container is still open.
+		 */
+		$content .= $services_picker_html;
 
 		add_filter( 'admin_footer', array( $WCRB_SERVICES, 'add_services_reveal_form' ) );
 
-		$content .= '<div class="cell small-2">';
-		$content .= '<a class="button button-primary button-small" id="addService">'.esc_html__("Add Service", "computer-repair-shop").'</a>';
-		$content .= '</div>'; //Column Ends
-		
 		$content .= '</div>'; //Row Ends
+
+		// Edit dialog for the service rows below (shared with the estimate screen).
+		global $WCRB_SERVICE_ROW_EDITOR;
+		if ( isset( $WCRB_SERVICE_ROW_EDITOR ) && method_exists( $WCRB_SERVICE_ROW_EDITOR, 'render_reveal_box' ) ) {
+			add_filter( 'admin_footer', array( $WCRB_SERVICE_ROW_EDITOR, 'render_reveal_box' ) );
+		}
 		
 		$content .= '<div class="grid-x grid-margin-x">';
 		
@@ -985,6 +992,91 @@
 		$allowedHTML = wc_return_allowed_tags(); 
 		echo wp_kses( $return_payment_rows, $allowedHTML );
 	}
+
+	/**
+	 * AJAX: persist the job's device rows without submitting the whole post.
+	 *
+	 * The wp-admin Parts/Services pickers are per device and read the saved
+	 * device list, so a device added in the Devices box must be stored before its
+	 * dropdowns can appear. Only the device fields are written here; item rows
+	 * keep their unsaved values for the normal Save.
+	 */
+	function wc_jobs_save_devices_ajax() {
+		global $WCRB_MANAGE_DEVICES;
+
+		$values = array( 'saved' => false, 'message' => '' );
+
+		// The admin job form carries the meta box nonce; accept it when present.
+		$nonce = isset( $_POST['wc_jobs_features_sub'] ) ? sanitize_text_field( wp_unslash( $_POST['wc_jobs_features_sub'] ) ) : '';
+
+		$job_id = isset( $_POST['job_id'] ) ? intval( $_POST['job_id'] ) : 0;
+		// Same device box on both screens, so estimates save through here too.
+		$order_types = array( 'rep_jobs', 'rep_estimates' );
+		if ( ! $job_id || ! in_array( get_post_type( $job_id ), $order_types, true ) ) {
+			wp_send_json( $values );
+		}
+
+		if ( ! current_user_can( 'edit_post', $job_id ) ) {
+			wp_send_json( $values );
+		}
+
+		if ( $nonce ) {
+			// A stale/replaced nonce must not block the save silently: the
+			// capability check above is the real gate for a same-site admin.
+			wp_verify_nonce( $nonce, 'wc_meta_box_nonce' );
+		}
+
+		$device_ids    = isset( $_POST['device_post_id_html'] ) ? (array) wp_unslash( $_POST['device_post_id_html'] ) : array();
+		$device_serial = isset( $_POST['device_serial_id_html'] ) ? (array) wp_unslash( $_POST['device_serial_id_html'] ) : array();
+		$device_login  = isset( $_POST['device_login_html'] ) ? (array) wp_unslash( $_POST['device_login_html'] ) : array();
+		$device_note   = isset( $_POST['device_note_html'] ) ? (array) wp_unslash( $_POST['device_note_html'] ) : array();
+
+		$customer_id = ( isset( $_POST['customer'] ) && ! empty( $_POST['customer'] ) ) ? sanitize_text_field( wp_unslash( $_POST['customer'] ) ) : '';
+		$body_arr    = ( $WCRB_MANAGE_DEVICES && method_exists( $WCRB_MANAGE_DEVICES, 'return_extra_devices_fields' ) )
+			? $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'body', '', '' )
+			: array();
+
+		$array_devices = array();
+		foreach ( $device_ids as $i => $device_post_id_h ) {
+			$device_post_id_h   = sanitize_text_field( $device_post_id_h );
+			$device_serial_id_h = isset( $device_serial[ $i ] ) ? sanitize_text_field( $device_serial[ $i ] ) : '';
+			$device_login_h     = isset( $device_login[ $i ] ) ? sanitize_text_field( $device_login[ $i ] ) : '';
+			$device_note_h      = isset( $device_note[ $i ] ) ? sanitize_text_field( $device_note[ $i ] ) : '';
+
+			// Blank rows are not devices (the add-device inputs are separate).
+			if ( '' === $device_post_id_h && '' === $device_serial_id_h ) {
+				continue;
+			}
+
+			if ( $WCRB_MANAGE_DEVICES && method_exists( $WCRB_MANAGE_DEVICES, 'add_customer_device' ) ) {
+				$WCRB_MANAGE_DEVICES->add_customer_device( $device_post_id_h, $device_serial_id_h, $device_login_h, $customer_id );
+			}
+
+			$device_array = array(
+				'device_post_id' => $device_post_id_h,
+				'device_id'      => $device_serial_id_h,
+				'device_login'   => $device_login_h,
+				'device_note'    => $device_note_h,
+			);
+
+			if ( is_array( $body_arr ) ) {
+				foreach ( $body_arr as $body_item ) {
+					$field = isset( $_POST[ $body_item . '_html' ] ) ? (array) wp_unslash( $_POST[ $body_item . '_html' ] ) : array();
+					$device_array[ $body_item ] = isset( $field[ $i ] ) ? sanitize_text_field( $field[ $i ] ) : '';
+				}
+			}
+
+			$array_devices[] = $device_array;
+		}
+
+		update_post_meta( $job_id, '_wc_device_data', $array_devices );
+
+		$values['saved']   = true;
+		$values['message'] = esc_html__( 'Device saved. Its parts and services are ready to add.', 'computer-repair-shop' );
+
+		wp_send_json( $values );
+	}
+	add_action( 'wp_ajax_wcrb_admin_save_job_devices', 'wc_jobs_save_devices_ajax' );
 
 	/**
 	 * Save infor.
@@ -1472,7 +1564,11 @@
 		//Get Services and save to database first.
 		for($i = 0; $i < count($_POST["wc_service_id"]); $i++) {
 			$wc_service_id			= ( isset( $_POST['wc_service_id'][$i] ) ) ? sanitize_text_field($_POST["wc_service_id"][$i]) : '';
+			// The row's own name (edit dialog / "Other" rows), not the catalog title.
 			$wc_service_name 		= ( isset( $_POST['wc_service_name'][$i] ) ) ? sanitize_text_field($_POST["wc_service_name"][$i]) : '';
+			if ( '' === $wc_service_name && ! empty( $wc_service_id ) ) {
+				$wc_service_name = get_the_title( $wc_service_id );
+			}
 			$wc_service_code 		= ( isset( $_POST['wc_service_code'][$i] ) ) ? sanitize_text_field($_POST["wc_service_code"][$i]) : '';
 			$wc_service_qty 		= ( isset( $_POST['wc_service_qty'][$i] ) ) ? sanitize_text_field($_POST["wc_service_qty"][$i]) : '';
 			$wc_service_price 		= ( isset( $_POST['wc_service_price'][$i] ) ) ? sanitize_text_field($_POST["wc_service_price"][$i]) : '';

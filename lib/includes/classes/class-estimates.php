@@ -985,30 +985,14 @@ Thank you!';
 
 				$content .= '<div class="grid-x grid-margin-x" id="selectpartscontainer">';
 				
-				$wc_device_data = get_post_meta( $post->ID, '_wc_device_data', true );
-				$device_selected = '';
-				if ( is_array( $wc_device_data ) && !empty( $wc_device_data ) ) :
-					foreach ( $wc_device_data as $device_data ) :
-						$device_post_id = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
-
-						$content .= '<div class="cell small-4 device_id'. $device_post_id  .'">';
-						$content .= '<label class="reloadPartsData">';
-						$content .= $WCRB_PARTS->add_parts_dropdown_by_device( $device_post_id );
-						$content .= '</label>';
-						$content .= '</div>'; //Column Ends
-
-						$device_selected = 'YES';
-					endforeach;
-				endif;
-
-				if ( $device_selected != 'YES' ) {
-					$content .= '<div class="cell small-4 default_part">';
-
+				// One picker per device + IMEI (exact duplicate entries collapse).
+				foreach ( wcrb_job_device_entries_for_pickers( $post->ID ) as $device_entry ) :
+					$content .= '<div class="cell small-4 device_id' . esc_attr( $device_entry['device_id'] ) . '" data-device-key="' . esc_attr( $device_entry['key'] ) . '">';
 					$content .= '<label class="reloadPartsData">';
-					$content .= $WCRB_PARTS->add_parts_dropdown_by_device( '' );
+					$content .= $WCRB_PARTS->add_parts_dropdown_by_device( $device_entry['device_id'], $device_entry['serial'] );
 					$content .= '</label>';
 					$content .= '</div>'; //Column Ends
-				}
+				endforeach;
 				add_filter( 'admin_footer', array( $WCRB_PARTS, 'add_parts_reveal_form' ) );
 
 				$content .= '</div>'; //Row Ends
@@ -1042,27 +1026,40 @@ Thank you!';
 		endif; // Enable WooCommerce Taxes	
 		
 		$content .= '<div class="wcRbJob_services_wrap"><h3>';
-		$content .= esc_html__('Select Services', 'computer-repair-shop').'</h3>';
-	
-		
-		$content .= '<div class="grid-x grid-margin-x">';
-		
-		$content .= '<div class="cell small-6">';
-		$content .= '<label id="reloadServicesData" class="have-addition">';
-		$content .= wc_post_select_options( 'rep_services' );
-		//Add part button
-		$content .= '<a class="button button-primary button-small" title="' . esc_html__( 'Add New Service', 'computer-repair-shop' ) . '" data-open="serviceFormReveal">
-		<span class="dashicons dashicons-plus"></span></a>';
-		$content .= '</label>';
-		$content .= '</div>'; //Column Ends
-	
+		$content .= esc_html__('Select Services', 'computer-repair-shop');
+		// Same placement as the "Add new part" button: floated right in the heading.
+		$content .= '<a class="button button-primary button-small float-right" title="' . esc_html__( 'Add New Service', 'computer-repair-shop' ) . '" data-open="serviceFormReveal">' . esc_html__( 'Add New Service', 'computer-repair-shop' ) . '
+		<span class="dashicons dashicons-plus dashiconinbtn"></span></a></h3>';
+
 		global $WCRB_SERVICES;
+
+		// One dropdown per device + IMEI, like the job screen and the front-end
+		// editor: picking a service adds a row bound to that unit.
+		$content .= '<div class="grid-x grid-margin-x" id="selectservicescontainer">';
+
+		/*
+		 * Built up front and emitted in one block, exactly like the job screen:
+		 * the cells must reach the browser inside this container, in device order.
+		 */
+		$services_picker_html = '';
+		foreach ( wcrb_job_device_entries_for_pickers( $post->ID ) as $device_entry ) :
+			$services_picker_html .= '<div class="cell small-4 device_id' . esc_attr( $device_entry['device_id'] ) . '" data-device-key="' . esc_attr( $device_entry['key'] ) . '">';
+			$services_picker_html .= '<label class="reloadServicesData">';
+			$services_picker_html .= $WCRB_SERVICES->add_services_dropdown_by_device( $device_entry['device_id'], $device_entry['serial'] );
+			$services_picker_html .= '</label>';
+			$services_picker_html .= '</div>'; //Column Ends
+		endforeach;
+
+		$content .= $services_picker_html;
+
 		add_filter( 'admin_footer', array( $WCRB_SERVICES, 'add_services_reveal_form' ) );
-	
-		$content .= '<div class="cell small-2">';
-		$content .= '<a class="button button-primary button-small" id="addService">'.esc_html__("Add Service", "computer-repair-shop").'</a>';
-		$content .= '</div>'; //Column Ends
-		
+
+		// Edit dialog for the service rows below (shared with the job screen).
+		global $WCRB_SERVICE_ROW_EDITOR;
+		if ( isset( $WCRB_SERVICE_ROW_EDITOR ) && method_exists( $WCRB_SERVICE_ROW_EDITOR, 'render_reveal_box' ) ) {
+			add_filter( 'admin_footer', array( $WCRB_SERVICE_ROW_EDITOR, 'render_reveal_box' ) );
+		}
+
 		$content .= '</div>'; //Row Ends
 		
 		$content .= '<div class="grid-x grid-margin-x">';
@@ -1405,7 +1402,11 @@ Thank you!';
 		//Get Services and save to database first.
 		for($i = 0; $i < count($_POST["wc_service_id"]); $i++) {
 			$wc_service_id			= ( isset( $_POST['wc_service_id'][$i] ) ) ? sanitize_text_field($_POST["wc_service_id"][$i]) : '';
+			// The row's own name (edit dialog / "Other" rows), not the catalog title.
 			$wc_service_name 		= ( isset( $_POST['wc_service_name'][$i] ) ) ? sanitize_text_field($_POST["wc_service_name"][$i]) : '';
+			if ( '' === $wc_service_name && ! empty( $wc_service_id ) ) {
+				$wc_service_name = get_the_title( $wc_service_id );
+			}
 			$wc_service_code 		= ( isset( $_POST['wc_service_code'][$i] ) ) ? sanitize_text_field($_POST["wc_service_code"][$i]) : '';
 			$wc_service_qty 		= ( isset( $_POST['wc_service_qty'][$i] ) ) ? sanitize_text_field($_POST["wc_service_qty"][$i]) : '';
 			$wc_service_price 		= ( isset( $_POST['wc_service_price'][$i] ) ) ? sanitize_text_field($_POST["wc_service_price"][$i]) : '';

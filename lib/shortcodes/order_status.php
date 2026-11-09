@@ -94,6 +94,19 @@
 	if(!function_exists("wc_cmp_rep_check_order_status")):
 
 		function wc_cmp_rep_check_order_status() { 
+			/*
+			 * Rate limit before anything else: the case number doubles as a bearer
+			 * secret, so unlimited guessing must not be possible. The limit is
+			 * generous enough for a customer refreshing their own status page.
+			 */
+			if ( ! wcrb_rate_limit_allow( 'wcrb_status_check', 30, 300 ) ) {
+				wp_send_json( array(
+					'message' => esc_html__( 'Too many attempts. Please wait a few minutes and try again.', 'computer-repair-shop' ),
+					'success' => "YES",
+				) );
+				wp_die();
+			}
+
 			if (!isset( $_POST['wc_job_status_nonce'] ) 
 				|| ! wp_verify_nonce( $_POST['wc_job_status_nonce'], 'wc_computer_repair_nonce' )) :
 					$values['message'] = esc_html__("Something is wrong with your submission!", "computer-repair-shop");
@@ -180,9 +193,12 @@
 			$generatedHTML .= '<label for="reciepetAttachment" class="button button-primary">' . esc_html__( 'Attach Files', 'computer-repair-shop' ) . '</label>
 						<input type="file" id="reciepetAttachment" name="reciepetAttachment" data-security="'. esc_attr( wp_create_nonce( 'file_security' ) ) .'" class="show-for-sr">';
 			
-			$generatedHTML .= wp_nonce_field( 'wcrb_customer_msg_post_action', 'wcrb_customer_msg_post_action_field', true, false );
+			// The nonce action is bound to this job so a token minted for one job
+			// cannot be replayed against another.
+			$generatedHTML .= wp_nonce_field( 'wcrb_customer_msg_post_action_' . $order_id, 'wcrb_customer_msg_post_action_field', true, false );
 
-			$generatedHTML .=	'<input type="hidden" name="order_id" value="' . esc_html( $order_id ) . '" />';
+			$generatedHTML .=	'<input type="hidden" name="order_id" value="' . esc_attr( $order_id ) . '" />';
+			$generatedHTML .=	'<input type="hidden" name="wc_case_number" value="' . esc_attr( get_post_meta( $order_id, '_case_number', true ) ) . '" />';
 			$generatedHTML .=	'<input type="submit" class="button button-primary primary" value="' . esc_html__( 'Post message', 'computer-repair-shop' ) . '">
 				<div class="client_msg_post_reply"></div><!-- AjaX Return /-->
 			</form></div></div></div>';
@@ -270,8 +286,9 @@
 								</div>
 
 								<!-- Hidden Fields -->
-								<?php wp_nonce_field( 'wcrb_customer_msg_post_action', 'wcrb_customer_msg_post_action_field' ); ?>
+								<?php wp_nonce_field( 'wcrb_customer_msg_post_action_' . $order_id, 'wcrb_customer_msg_post_action_field' ); ?>
 								<input type="hidden" name="order_id" value="<?php echo esc_attr( $order_id ); ?>">
+								<input type="hidden" name="wc_case_number" value="<?php echo esc_attr( get_post_meta( $order_id, '_case_number', true ) ); ?>">
 
 								<!-- Submit Button -->
 								<div class="d-grid gap-2">
@@ -329,72 +346,108 @@
 
 			$values = array();
 
-			if (!isset( $_POST['wcrb_customer_msg_post_action_field'] ) 
-				|| ! wp_verify_nonce( $_POST['wcrb_customer_msg_post_action_field'], 'wcrb_customer_msg_post_action' )) :
+			// Resolve the target job first: everything below is scoped to it.
+			$job_id = ( isset( $_POST['order_id'] ) ) ? absint( $_POST['order_id'] ) : 0;
+
+			/*
+			 * A caller may post to a job only if they can prove they belong to it:
+			 * either they are logged in as the job's customer, or they know the
+			 * job's case number (the same bearer secret the status page asks for).
+			 * The nonce is bound to the job so a token minted for another job fails.
+			 */
+			$nonce_ok = ( $job_id > 0
+				&& isset( $_POST['wcrb_customer_msg_post_action_field'] )
+				&& wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wcrb_customer_msg_post_action_field'] ) ), 'wcrb_customer_msg_post_action_' . $job_id ) );
+
+			$job_customer = ( $job_id > 0 ) ? (int) get_post_meta( $job_id, '_customer', true ) : 0;
+			$owns_job     = ( $job_customer > 0 && is_user_logged_in() && $job_customer === get_current_user_id() );
+
+			$job_case_number = ( $job_id > 0 ) ? (string) get_post_meta( $job_id, '_case_number', true ) : '';
+			$given_case      = ( isset( $_POST['wc_case_number'] ) ) ? sanitize_text_field( wp_unslash( $_POST['wc_case_number'] ) ) : '';
+			$knows_case      = ( '' !== $job_case_number && '' !== $given_case && hash_equals( $job_case_number, $given_case ) );
+
+			if ( ! $nonce_ok
+				|| empty( $_POST['wcrb_message_on_status'] )
+				|| ( ! $owns_job && ! $knows_case ) ) :
+					// Deliberately generic: never reveal whether this job exists.
 					$values['message'] = esc_html__( "Something is wrong with your submission!", "computer-repair-shop" );
-					$values['success'] = "YES";
 			else:
-				//Register User
-				if ( empty( $_POST['order_id'] ) || empty( $_POST['wcrb_message_on_status'] ) ) {
-					$message = esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' );
+				$customer_id            = get_post_meta( $job_id, "_customer", true );
+				$wcrb_message_on_status = sanitize_textarea_field( wp_unslash( $_POST['wcrb_message_on_status'] ) );
+
+				if ( empty( $customer_id ) ) {
+					$values['message'] = esc_html__( 'Customer not set for this job', 'computer-repair-shop' );
 				} else {
-					$job_id 				= sanitize_text_field( $_POST['order_id'] );
-					$wcrb_message_on_status = sanitize_textarea_field( $_POST['wcrb_message_on_status'] );
-					$customer_id 			= get_post_meta( $job_id, "_customer", true );
+					$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+					$attachment_msg        = '';
 
-					if ( empty( $customer_id ) ) {
-						$message = esc_html__( 'Customer not set for this job', 'computer-repair-shop' );
-					} else {
-						$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+					if ( isset( $_POST["repairBuddAttachment_file"] ) && ! empty( $_POST["repairBuddAttachment_file"] ) ) {
+						$attachments = (array) wp_unslash( $_POST["repairBuddAttachment_file"] );
+						$accepted    = array();
 
-						if ( isset( $_POST["repairBuddAttachment_file"] ) && ! empty( $_POST["repairBuddAttachment_file"] ) ) {
-							//[]
-							$attachment_msg = '<br><br>' . esc_html__( 'File attachment by customer', 'computer-repair-shop' ) . '<br>';
+						foreach ( $attachments as $attachment ) {
+							if ( ! is_string( $attachment ) ) {
+								continue;
+							}
 
-							$attachments = $_POST["repairBuddAttachment_file"];
-							foreach( $attachments as $attachment ) {
-								$attachment = sanitize_url( $attachment );
-								$attachment_msg .= '<br>' . $attachment;
-								$arguments = array(
-									'label' => esc_html__( 'Attached Receipt', 'computer-repair-shop' ),
-									'details' => $attachment,
-									'visibility' => 'public',
-									'type' => 'file',
+							$attachment = esc_url_raw( trim( $attachment ) );
+
+							// Only accept files this site's own uploader issued.
+							if ( ! function_exists( 'wcrb_is_own_upload_url' ) || ! wcrb_is_own_upload_url( $attachment ) ) {
+								continue;
+							}
+
+							$accepted[] = $attachment;
+							wc_job_extra_items_add(
+								array(
+									'label'       => esc_html__( 'Attached Receipt', 'computer-repair-shop' ),
+									'details'     => $attachment,
+									'visibility'  => 'public',
+									'type'        => 'file',
 									'description' => esc_html__( 'File attachment by customer', 'computer-repair-shop' ),
-								);
-								wc_job_extra_items_add( $arguments, $job_id );
+								),
+								$job_id
+							);
+						}
+
+						if ( ! empty( $accepted ) ) {
+							$attachment_msg = '<br><br>' . esc_html__( 'File attachment by customer', 'computer-repair-shop' ) . '<br>';
+							foreach ( $accepted as $accepted_url ) {
+								$attachment_msg .= '<br>' . esc_html( $accepted_url );
 							}
 						}
-						$wcrb_message_on_status .= $attachment_msg;
-
-						//Let's add msg to db.
-						$args = array(
-							"job_id" 		=> $job_id, 
-							"name" 			=> esc_html__( 'Customer posted message: ', 'computer-repair-shop' ), 
-							"type" 			=> 'public', 
-							"field" 		=> '_customer_message', 
-							"change_detail" => $wcrb_message_on_status,
-							"user_id"		=> $customer_id
-						);
-						$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $args );
-
-						//Now needs to send mail to admin.
-						$admin_email = wcrb_admin_email( '' );
-
-						if ( ! empty( $admin_email ) ) {
-							$subject = esc_html__( 'Customer posted message: ', 'computer-repair-shop' ) . esc_html__( 'Job ID', 'computer-repair-shop' ) . ' | ' . esc_html( $job_id );
-							$wcrb_message_on_status .= $wcrb_message_on_status . '<br><br><br>' . sprintf( esc_html__( 'Message posted to %s', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) . get_the_title( $job_id );
-							$email_body = wp_kses_post( $wcrb_message_on_status );
-							$WCRB_EMAILS->send_email( $admin_email, $subject, $email_body, '' );
-						}
-						$values['redirect_url'] = wc_rb_return_status_check_link( $job_id );
 					}
-					$message = esc_html__( 'Message posted', 'computer-repair-shop' );
-				}
 
-				$values['message'] = $message;
-				$values['success'] = "YES";
+					$wcrb_message_on_status .= $attachment_msg;
+
+					//Let's add msg to db.
+					$args = array(
+						"job_id" 		=> $job_id,
+						"name" 			=> esc_html__( 'Customer posted message: ', 'computer-repair-shop' ),
+						"type" 			=> 'public',
+						"field" 		=> '_customer_message',
+						"change_detail" => $wcrb_message_on_status,
+						"user_id"		=> $customer_id
+					);
+					$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( $args );
+
+					//Now needs to send mail to admin.
+					$admin_email = wcrb_admin_email( '' );
+
+					if ( ! empty( $admin_email ) ) {
+						$subject = esc_html__( 'Customer posted message: ', 'computer-repair-shop' ) . esc_html__( 'Job ID', 'computer-repair-shop' ) . ' | ' . esc_html( $job_id );
+						$wcrb_message_on_status .= $wcrb_message_on_status . '<br><br><br>' . sprintf( esc_html__( 'Message posted to %s', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) . get_the_title( $job_id );
+						$email_body = wp_kses_post( $wcrb_message_on_status );
+						$WCRB_EMAILS->send_email( $admin_email, $subject, $email_body, '' );
+					}
+
+					// The status link embeds the job's secret case number, so it is
+					// never handed back to the caller. The page reloads in place.
+					$values['message'] = esc_html__( 'Message posted', 'computer-repair-shop' );
+				}
 			endif;
+
+			$values['success'] = "YES";
 			
 			wp_send_json( $values );
 			wp_die();

@@ -414,32 +414,57 @@ class WC_CR_Appointments_Manager {
     
     /**
      * Simple status update method
+     *
+     * @param int    $appointment_id Appointment id.
+     * @param string $new_status     New status slug.
+     * @param string $status_note    Optional note; replaces the previous one.
      */
-    public function update_status($appointment_id, $new_status) {
+    public function update_status($appointment_id, $new_status, $status_note = '') {
         global $wpdb;
         $table_name = $wpdb->prefix . 'wc_cr_appointments';
         
         // Get appointment before update
         $appointment = $this->get_appointment($appointment_id);
-        
+
+        $data = array(
+            'status' => $new_status,
+            'updated_at' => $this->current_datetime('mysql')
+        );
+
+        /*
+         * The status note is a single value per appointment: every update
+         * replaces it (never appends), so "Rescheduled" always shows the latest
+         * reason instead of a growing history. A blank note clears it.
+         */
+        if ( '' !== $status_note || $this->has_status_note_column() ) {
+            $data['status_note'] = sanitize_textarea_field( $status_note );
+        }
+
         $result = $wpdb->update(
             $table_name,
-            array(
-                'status' => $new_status,
-                'updated_at' => $this->current_datetime('mysql')
-            ),
+            $data,
             array('appointment_id' => $appointment_id)
         );
         
         // Log to job history if job_id exists
         if ($result && $appointment && $appointment->job_id && class_exists('WCRB_JOB_HISTORY_LOGS')) {
             $WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+
+            $statuses     = $this->get_appointment_statuses();
+            $status_label = isset( $statuses[ $new_status ] ) ? $statuses[ $new_status ] : $new_status;
+
+            $detail = sprintf( __( 'Status changed to: %s', 'computer-repair-shop' ), $status_label );
+
+            if ( '' !== $status_note ) {
+                $detail .= "\n" . sprintf( __( 'Note: %s', 'computer-repair-shop' ), $status_note );
+            }
+
             $history_data = array(
                 "job_id"        => $appointment->job_id,
-                "name"          => sprintf(__('Appointment status updated: %s', 'computer-repair-shop'), $appointment->appointment_number),
+                "name"          => sprintf( __( 'Appointment status updated: %s', 'computer-repair-shop' ), $appointment->appointment_number ),
                 "type"          => 'private',
                 "field"         => '_wc_appointment_data',
-                "change_detail" => sprintf(__('Status changed to: %s', 'computer-repair-shop'), $new_status)
+                "change_detail" => $detail
             );
             $WCRB_JOB_HISTORY_LOGS->wc_record_job_history($history_data);
         }
@@ -450,6 +475,28 @@ class WC_CR_Appointments_Manager {
         }
 
         return $result;
+    }
+
+    /**
+     * Does the appointments table have the status_note column?
+     *
+     * Kept as a guard so the plugin still works on a site that has not run the
+     * upgrade routine yet (the column is added by it).
+     */
+    public function has_status_note_column() {
+        global $wpdb;
+
+        static $has = null;
+
+        if ( null === $has ) {
+            $table = $wpdb->prefix . 'wc_cr_appointments';
+            $has   = (bool) $wpdb->get_results( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+                "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = %s AND `COLUMN_NAME` = 'status_note'",
+                $table
+            ) );
+        }
+
+        return $has;
     }
     
     public function get_appointment($appointment_id) {
@@ -1727,6 +1774,23 @@ function wcrb_get_appointment_details_ajax() {
                 </div>
             </div>';
     }
+
+    /*
+     * Status note: shown for any status, with whatever was entered on the last
+     * status change. Each update replaces it, so there is only ever one here.
+     */
+    $status_note = WCRB_APPOINTMENT_NOTIFICATIONS::getInstance()->get_status_note($appointment);
+    if ('' !== $status_note) {
+        $html .= '
+            <div class="col-12 mb-2">
+                <div class="info-card status-note-card">
+                    <div class="info-label">' . esc_html__('Status note', 'computer-repair-shop') . '</div>
+                    <div class="info-value notes-text">
+                        ' . nl2br(esc_html($status_note)) . '
+                    </div>
+                </div>
+            </div>';
+    }
     
     // Add to calendar buttons (Pro). Reuses the same links as the emails so the
     // owner sees an identical set of options wherever they view an appointment.
@@ -1809,6 +1873,9 @@ function wcrb_update_appointment_status_ajax() {
     
     $appointment_id = isset($_POST['appointment_id']) ? intval($_POST['appointment_id']) : 0;
     $new_status = isset($_POST['new_status']) ? sanitize_text_field($_POST['new_status']) : '';
+    $status_notes = isset($_POST['status_notes']) ? sanitize_textarea_field(wp_unslash($_POST['status_notes'])) : '';
+    // The dialog asks whether to notify the customer; defaults to on.
+    $notify = ! ( isset($_POST['send_notification']) && '0' === (string) $_POST['send_notification'] );
     
     if (!$appointment_id) {
         wp_send_json_error(array('message' => 'Appointment ID is required'));
@@ -1827,21 +1894,104 @@ function wcrb_update_appointment_status_ajax() {
     }
     
     // Use simple status update method
-    $result = $appointment_manager->update_status($appointment_id, $new_status);
+    $result = $appointment_manager->update_status($appointment_id, $new_status, $status_notes);
     
     if ($result !== false) {
+        $message = __('Appointment status updated successfully!', 'computer-repair-shop');
+        $email_sent = false;
+
+        /*
+         * Notify the customer about the new status. Reuses the appointment
+         * notification sender so the email carries the same details block
+         * (now including status and, for reschedules, the note) as every other
+         * appointment email.
+         */
+        if ( $notify ) {
+            $sent = WCRB_APPOINTMENT_NOTIFICATIONS::getInstance()->send_status_update( $appointment_id, $new_status, $status_notes );
+
+            if ( is_wp_error( $sent ) ) {
+                // The status change itself succeeded; report why no email went out.
+                $message .= ' ' . $sent->get_error_message();
+            } else {
+                $email_sent = true;
+            }
+        }
+
         wp_send_json_success(array(
-            'message' => __('Appointment status updated successfully!', 'computer-repair-shop'),
+            'message' => $message,
             'new_status' => $new_status,
-            'status_label' => $valid_statuses[$new_status]
+            'status_label' => $valid_statuses[$new_status],
+            'status_note' => $status_notes,
+            'email_sent' => $email_sent
         ));
     } else {
         wp_send_json_error(array('message' => __('Failed to update appointment status', 'computer-repair-shop')));
     }
 }
 
-add_action('wp_ajax_wcrb_delete_appointment', 'wcrb_delete_appointment_ajax');
-function wcrb_delete_appointment_ajax() {
+/**
+ * Returns one appointment's current display data.
+ *
+ * The appointments table is rendered on several screens (My Account, the job /
+ * estimate editor and the customer CRM). After a status change each of them
+ * refreshes its own row from this instead of reloading the page, which would
+ * discard unsaved work on the editors.
+ */
+function wcrb_get_appointment_row_ajax() {
+    if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wcrb_appointment_nonce' ) ) {
+        wp_send_json_error( array( 'message' => __( 'Security check failed', 'computer-repair-shop' ) ) );
+    }
+
+    $appointment_id = isset( $_POST['appointment_id'] ) ? absint( $_POST['appointment_id'] ) : 0;
+
+    if ( empty( $appointment_id ) ) {
+        wp_send_json_error( array( 'message' => __( 'Appointment ID is required', 'computer-repair-shop' ) ) );
+    }
+
+    $manager     = WC_CR_APPOINTMENTS_MANAGEMENT();
+    $appointment = $manager ? $manager->get_appointment( $appointment_id ) : null;
+
+    if ( empty( $appointment ) ) {
+        wp_send_json_error( array( 'message' => __( 'Appointment not found', 'computer-repair-shop' ) ) );
+    }
+
+    // A user may only see appointments they are allowed to manage.
+    if ( function_exists( 'wcrb_user_is_staff' ) && ! wcrb_user_is_staff() ) {
+        $current = get_current_user_id();
+        if ( (int) $appointment->customer_id !== $current ) {
+            wp_send_json_error( array( 'message' => __( 'You do not have permission to view this appointment.', 'computer-repair-shop' ) ) );
+        }
+    }
+
+    $statuses     = $manager->get_appointment_statuses();
+    $types        = $manager->get_appointment_types();
+    $colors       = $manager->get_appointment_type_colors();
+    $status_class = array(
+        'scheduled'   => 'secondary',
+        'confirmed'   => 'primary',
+        'in_progress' => 'info',
+        'completed'   => 'success',
+        'cancelled'   => 'danger',
+        'no_show'     => 'warning',
+        'rescheduled' => 'warning',
+    );
+
+    $status = $appointment->status;
+
+    wp_send_json_success( array(
+        'id'           => $appointment_id,
+        'status'       => $status,
+        'status_label' => isset( $statuses[ $status ] ) ? $statuses[ $status ] : $status,
+        'status_css'   => isset( $status_class[ $status ] ) ? $status_class[ $status ] : 'secondary',
+        'status_note'  => WCRB_APPOINTMENT_NOTIFICATIONS::getInstance()->get_status_note( $appointment ),
+        'type_label'   => isset( $types[ $appointment->appointment_type ] ) ? $types[ $appointment->appointment_type ] : $appointment->appointment_type,
+        'type_color'   => isset( $colors[ $appointment->appointment_type ] ) ? $colors[ $appointment->appointment_type ] : '#6c757d',
+        'actions_html' => WCRB_APPOINTMENT_ACTIONS::getInstance()->get_actions_dropdown( $appointment ),
+    ) );
+}
+add_action( 'wp_ajax_wcrb_get_appointment_row', 'wcrb_get_appointment_row_ajax' );
+
+add_action('wp_ajax_wcrb_delete_appointment', 'wcrb_delete_appointment_ajax');function wcrb_delete_appointment_ajax() {
     if (!isset($_POST['nonce']) || !wp_verify_nonce($_POST['nonce'], 'wcrb_appointment_nonce')) {
         wp_send_json_error(array('message' => 'Security check failed'));
     }

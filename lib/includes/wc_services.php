@@ -157,6 +157,15 @@ if ( ! function_exists( 'wc_services_features_callback' ) ) :
 		echo '<p><label for="warranty" style="display: block; margin-bottom: 5px; font-weight: 600;">'.esc_html__("Warranty", "computer-repair-shop").'</label>';
 		echo '<input type="text" class="regular-text" name="warranty" id="warranty" value="'.esc_attr($value). '" style="width: 100%;" /></p>';
 
+		// Booking-form visibility. Stored as "on"/"", the same shape as the other
+		// checkboxes in this box; absent meta means "listed in the booking form".
+		$hide_in_booking = get_post_meta( $post->ID, '_wcrb_hide_in_booking', true );
+		echo '<p style="display: flex; align-items: flex-start; gap: 8px;">';
+		echo '<input type="hidden" name="hide_in_booking" value="" />';
+		echo '<input type="checkbox" name="hide_in_booking" id="hide_in_booking" value="on" ' . ( ( is_scalar( $hide_in_booking ) && 'on' === $hide_in_booking ) ? 'checked="checked" ' : '' ) . ' style="margin-top: 3px;" />';
+		echo '<label for="hide_in_booking" style="font-weight: 600;">'.esc_html__("Hide from booking form", "computer-repair-shop").'<br><span class="description" style="font-weight: normal;">'.esc_html__("Services added from a job or estimate are hidden by default. Uncheck to offer this service in the booking form.", "computer-repair-shop").'</span></label>';
+		echo '</p>';
+
 		// Checkbox fields
 		if(get_post_meta( $post->ID, '_pick_deliver', true ) == "on") { 
 			$mystring_pick = 'checked';
@@ -230,6 +239,14 @@ if ( ! function_exists( 'wc_services_features_save_box' ) ) :
 			$my_value = ( isset( $_POST[$submit_value] ) ) ? sanitize_text_field( $_POST[$submit_value] ) : '';
 			update_post_meta($post_id, '_'.$submit_value, $my_value);
 		}
+
+		/*
+		 * Booking-form visibility. Stored as `_wcrb_hide_in_booking` = "on"/""
+		 * (blank means listed), like the checkboxes above; absent meta also means
+		 * listed, so services saved before this option keep showing.
+		 */
+		$hide_in_booking = ( isset( $_POST['hide_in_booking'] ) && 'on' === $_POST['hide_in_booking'] ) ? 'on' : '';
+		update_post_meta( $post_id, '_wcrb_hide_in_booking', $hide_in_booking );
 	}
 	add_action( 'save_post', 'wc_services_features_save_box' );
 endif;

@@ -60,7 +60,7 @@ function wc_comp_repair_shop_main() {
 					<div class="cell medium-2 thebluebg sidebarmenu">
 						<div class="the-brand-logo">
 							<?php
-								$logoURL = ( ! defined( 'REPAIRBUDDY_PRO_URL' ) ) ? esc_url( 'https://www.webfulcreations.com/products/crm-wordpress-plugin-repairbuddy/' ) : REPAIRBUDDY_PRO_URL;
+								$logoURL = ( ! defined( 'REPAIRBUDDY_PRO_URL' ) ) ? esc_url( 'https://repairbuddycrm.com/pricing/' ) : REPAIRBUDDY_PRO_URL;
 								$logolink = ( ! defined( 'REPAIRBUDDY_LOGO_URL' ) ) ? esc_url( WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/repair-buddy-logo.png' ) : REPAIRBUDDY_LOGO_URL;
 							?>
 							<a href="<?php echo esc_url( $logoURL ); ?>" target="_blank">

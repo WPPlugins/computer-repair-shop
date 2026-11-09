@@ -1034,12 +1034,20 @@
 			global $wpdb;
 			
 			$order_type = $display_type = '';
+			$context    = '';
 			if ( is_array( $order_arg ) ) {
 				$order_id 	  = $order_arg['order_id'];
 				$display_type = $order_arg['display_type'];
 				$order_type   = ( isset( $order_arg['order_type'] ) ) ? $order_arg['order_type'] : '';
+				$context      = ( isset( $order_arg['context'] ) ) ? $order_arg['context'] : '';
 			} else {
 				$order_id = $order_arg;
+			}
+
+			// Callers that don't say otherwise: the wp-admin job/estimate box when
+			// it renders the page, the front-end editor everywhere else.
+			if ( '' === $context ) {
+				$context = ( function_exists( 'is_admin' ) && is_admin() && ! wp_doing_ajax() ) ? 'admin' : 'front';
 			}
 			$prices_inclu_exclu = ( isset( $order_id ) && ! empty( $order_id ) ) ? get_post_meta( $order_id, '_wc_prices_inclu_exclu', true ) : 'exclusive';
 
@@ -1076,20 +1084,49 @@
 				$wc_service_device_serial = wcrb_return_order_meta( $order_item_id, 'wc_service_device_serial' );
 				
 
-				$content .= "<tr class='item-row wc_service_row'>";
+				/*
+				 * Catalog data for the row editor (front-end dialog and the wp-admin
+				 * version): whether the row still points at a live service, and the
+				 * code/price the catalog holds for it. A row whose service was deleted
+				 * or renamed keeps its saved snapshot.
+				 */
+				$catalog_post = ( ! empty( $wc_service_id ) ) ? get_post( $wc_service_id ) : null;
+				$catalog_live = ( $catalog_post && 'rep_services' === $catalog_post->post_type );
+				$catalog_price = $catalog_live ? get_post_meta( $wc_service_id, '_cost', true ) : '';
+
+				$content .= "<tr class='item-row wc_service_row' data-service-link='" . esc_attr( $wc_service_id ) . "'";
+				$content .= " data-service-catalog='" . ( $catalog_live ? '1' : '0' ) . "'";
+				$content .= " data-service-code='" . esc_attr( $wc_service_code ) . "'";
+				$content .= " data-service-price='" . esc_attr( is_numeric( $catalog_price ) ? $catalog_price : '' ) . "'>";
 				$content .= "<td class='wc_service_name'>";
 
-				if ( $print_values == 'YES' ) {
+				/*
+				 * Print/PDF/email and the customer status screen render the same rows
+				 * read-only, so key the row actions off the display mode as well as
+				 * $print_values — an Edit link must never reach a customer document.
+				 */
+				$row_read_only = ( $print_values == 'YES' )
+					|| in_array( (string) $display_type, array( 'status_check', 'pdf', 'email', 'print' ), true );
+
+				if ( $row_read_only ) {
 					$device_name = return_device_name_if_more_than_one( $order_id, $wc_service_device );
 					$wc_service_serial_p = ( ! empty( $wc_service_device_serial ) ) ? ' (' . $wc_service_device_serial . ')' : '';
 
-					$content .= $order_item_name . $device_name . $wc_service_serial_p . "</td>";
-					$content .= "<td class='wc_service_code'>" . $wc_service_code . "</td>";
+					$content .= esc_html( $order_item_name ) . $device_name . $wc_service_serial_p . "</td>";
+					$content .= "<td class='wc_service_code'>" . esc_html( $wc_service_code ) . "</td>";
 				} else {
-					$content .= "<a class='delme' href='#' title='Remove row'>X</a>";
-					$content .= $order_item_name."<input type='hidden' name='wc_service_id[]' value='".$wc_service_id."' />
-					<input type='hidden' name='wc_service_name[]' value='".$order_item_name."' /></td>";
-					$content .= "<td class='wc_service_code'>".$wc_service_code."<input type='hidden' name='wc_service_code[]' value='".$wc_service_code."' /></td>";
+					$service_name_text = ( $catalog_live ) ? $catalog_post->post_title : $order_item_name;
+
+					// wp-admin opens a Foundation reveal, the front-end a Bootstrap modal.
+					$edit_class = ( 'admin' === $context ) ? 'editmeservice editmeservice-admin' : 'editmeservice';
+
+					$content .= "<a class='delme' href='#' title='" . esc_attr__( 'Remove row', 'computer-repair-shop' ) . "'>X</a>";
+					$content .= "<a class='" . esc_attr( $edit_class ) . "' href='#' title='" . esc_attr__( 'Edit row', 'computer-repair-shop' ) . "'>" . esc_html__( 'Edit', 'computer-repair-shop' ) . "</a>";
+					$content .= "<span class='wc_service_name_text'>" . esc_html( $service_name_text ) . "</span>";
+					$content .= "<input type='hidden' name='wc_service_id[]' value='".esc_attr( $wc_service_id )."' />";
+					$content .= "<input type='hidden' name='wc_service_name[]' value='".esc_attr( $order_item_name )."' /></td>";
+					$content .= "<td class='wc_service_code'><span class='wc_service_code_text'>".esc_html( $wc_service_code )."</span>";
+					$content .= "<input type='hidden' name='wc_service_code[]' value='".esc_attr( $wc_service_code )."' /></td>";
 				}
 
 				if ( $print_values == "YES" ) {
@@ -1480,6 +1517,30 @@
 			} else {
 				//Get data here.	
 				$values['row'] = wc_add_part_product_data( $_POST );
+
+				/*
+				 * The row's model dropdown only carries its placeholder (the job ID
+				 * is not part of this request), so the caller fills it from these
+				 * saved devices — the same list return_job_device_options() builds.
+				 */
+				$values['devices'] = array();
+				$job_id_parts      = ( isset( $_POST['job_id'] ) ) ? intval( $_POST['job_id'] ) : 0;
+				if ( $job_id_parts ) {
+					$wc_device_data = get_post_meta( $job_id_parts, '_wc_device_data', true );
+					if ( is_array( $wc_device_data ) ) {
+						foreach ( $wc_device_data as $device_data ) {
+							$device_post_id_d = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
+							$device_serial_d  = ( isset( $device_data['device_id'] ) && ! empty( $device_data['device_id'] ) ) ? $device_data['device_id'] : '';
+							$device_value_d   = ( ! empty( $device_serial_d ) ) ? $device_post_id_d . '_' . $device_serial_d : $device_post_id_d;
+							$device_text_d    = return_device_label( $device_post_id_d ) . ( ( ! empty( $device_serial_d ) ) ? ' (' . $device_serial_d . ')' : '' );
+
+							$values['devices'][] = array(
+								'value' => $device_value_d,
+								'text'  => $device_text_d,
+							);
+						}
+					}
+				}
 			}
 			
 			wp_send_json( $values );
@@ -1621,16 +1682,22 @@
 				$prices_inclu_exclu = ( $prices_inclu_exclu == 'exclusive' || $prices_inclu_exclu == 'inclusive' ) ? $prices_inclu_exclu : 'exclusive';
 
 				$wc_use_taxes 		= get_option("wc_use_taxes");
-				$wc_primary_tax		= get_option("wc_primary_tax");
 				$wc_special_tax 	= get_post_meta( $post_id, '_wc_use_tax', true );
 				
 				$wc_service_tax_value 	= '';
 
 				if ( empty( $wc_special_tax ) ) {
-					$wc_service_tax_value = $wc_primary_tax;	
+					// Same default as wc_generate_tax_options(): the primary tax option
+					// can be either a plain rate or an array with its value type.
+					$wc_primary_tax = get_option( 'wc_primary_tax' );
+					$wc_service_tax_value = ( is_array( $wc_primary_tax ) && isset( $wc_primary_tax['wc_default_tax_value'] ) )
+						? $wc_primary_tax['wc_default_tax_value']
+						: $wc_primary_tax;
 				} else {
 					$wc_service_tax_value = $wc_special_tax;
 				}
+
+				$wc_service_tax_value = ( is_scalar( $wc_service_tax_value ) ) ? (string) $wc_service_tax_value : '';
 				
 				$device_id = '';
 				if ( isset( $_POST['devices'] ) ) {
@@ -1641,6 +1708,18 @@
 
 				$service_name 	= $post_obj->post_title;
 				$service_code  	= get_post_meta( $post_id, "_service_code", true );
+
+				/*
+				 * Free-text service saved to the catalog as a draft: the row keeps the
+				 * name/code the user typed rather than the (possibly empty) draft title.
+				 */
+				if ( isset( $_POST['service_name'] ) && ! empty( $_POST['service_name'] ) ) {
+					$service_name = sanitize_text_field( wp_unslash( $_POST['service_name'] ) );
+				}
+				if ( isset( $_POST['service_code'] ) && ! empty( $_POST['service_code'] ) ) {
+					$service_code = sanitize_text_field( wp_unslash( $_POST['service_code'] ) );
+				}
+
 				if ( ! empty( $device_id ) ) {
 					$service_price = $WCRB_DEVICE_SERVICES->get_price_by_device_for_service( $device_id, $post_id );
 				}
@@ -1648,11 +1727,23 @@
 				
 				$service_price = ( empty( $service_price ) || ! is_numeric( $service_price ) ) ? 0 : $service_price;
 
-				$content = "<tr class='item-row wc_service_row'>";
-				$content .= "<td class='wc_service_name'><a class='delme' href='#' title='Remove row'>X</a>";
-				$content .= $service_name."<input type='hidden' name='wc_service_id[]' value='".$post_id."' /><input type='hidden' name='wc_service_name[]' value='".$service_name."' /></td>";
-				$content .= "<td class='wc_service_code'>".$service_code."<input type='hidden' name='wc_service_code[]' value='".$service_code."' /></td>";
-				$content .= "<td class='wc_service_device'>" . return_job_device_options( '', '', '', 'service', 'html' ) . "</td>";
+				// Same row shape the saved rows use, so the Edit dialog works on new rows too.
+				$catalog_price = get_post_meta( $post_id, '_cost', true );
+
+				$content  = "<tr class='item-row wc_service_row' data-service-link='" . esc_attr( $post_id ) . "'";
+				$content .= " data-service-catalog='1' data-service-code='" . esc_attr( $service_code ) . "'";
+				$content .= " data-service-price='" . esc_attr( is_numeric( $catalog_price ) ? $catalog_price : '' ) . "'>";
+				$content .= "<td class='wc_service_name'>";
+				$content .= "<a class='delme' href='#' title='" . esc_attr__( 'Remove row', 'computer-repair-shop' ) . "'>X</a>";
+				$content .= "<a class='editmeservice' href='#' title='" . esc_attr__( 'Edit row', 'computer-repair-shop' ) . "'>" . esc_html__( 'Edit', 'computer-repair-shop' ) . "</a>";
+				$content .= "<span class='wc_service_name_text'>" . esc_html( $service_name ) . "</span>";
+				$content .= "<input type='hidden' name='wc_service_id[]' value='" . esc_attr( $post_id ) . "' />";
+				$content .= "<input type='hidden' name='wc_service_name[]' value='" . esc_attr( $service_name ) . "' /></td>";
+				$content .= "<td class='wc_service_code'><span class='wc_service_code_text'>" . esc_html( $service_code ) . "</span>";
+				$content .= "<input type='hidden' name='wc_service_code[]' value='" . esc_attr( $service_code ) . "' /></td>";
+				// Model column, pre-selected to the device the row was added from
+				// (same as a part row), so the row is bound without a manual pick.
+				$content .= "<td class='wc_service_device'>" . return_job_device_options( '', $device_id, '', 'service', 'html' ) . "</td>";
 				$content .= "<td class='wc_service_qty'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_service_qty[]' value='1' /></td>";
 				$content .= "<td class='wc_service_price'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_service_price[]' value='".$service_price."' /></td>";
 
@@ -1696,12 +1787,466 @@
 				$content .= "</tr>";
 				
 				$values['row'] = $content;
+
+				/*
+				 * The row's model dropdown only carries its placeholder (the job ID
+				 * is not part of this request), so the caller fills it from these
+				 * saved devices — the same list return_job_device_options() builds.
+				 */
+				$job_id = ( isset( $_POST['job_id'] ) ) ? intval( $_POST['job_id'] ) : 0;
+				$values['devices'] = array();
+				if ( $job_id ) {
+					$wc_device_data = get_post_meta( $job_id, '_wc_device_data', true );
+					if ( is_array( $wc_device_data ) ) {
+						foreach ( $wc_device_data as $device_data ) {
+							$device_post_id_d = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
+							$device_serial_d  = ( isset( $device_data['device_id'] ) && ! empty( $device_data['device_id'] ) ) ? $device_data['device_id'] : '';
+							$device_value_d   = ( ! empty( $device_serial_d ) ) ? $device_post_id_d . '_' . $device_serial_d : $device_post_id_d;
+							$device_text_d    = return_device_label( $device_post_id_d ) . ( ( ! empty( $device_serial_d ) ) ? ' (' . $device_serial_d . ')' : '' );
+
+							$values['devices'][] = array(
+								'value' => $device_value_d,
+								'text'  => $device_text_d,
+							);
+						}
+					}
+				}
 			}
 			
 			wp_send_json($values);
 			wp_die();
 		}
 		add_action( 'wp_ajax_wc_update_services_row', 'wc_update_services_row' );
+	}
+
+	if ( ! function_exists( 'wcrb_get_services_editor_options' ) ) {
+		/**
+		 * Options for the "Edit service row" dialog: the published services plus a
+		 * trailing "Other" choice (free-text line saved to the catalog).
+		 */
+		function wcrb_get_services_editor_options() {
+			if ( ! wcrb_user_is_staff() ) {
+				wp_send_json( array( 'options' => '' ) );
+			}
+
+			wp_send_json( array(
+				'options' => '<option value="">' . esc_html__( 'Select service', 'computer-repair-shop' ) . '</option>'
+					. wcrb_service_select_options( 0 )
+					. '<option value="__other">' . esc_html__( 'Other (new service)', 'computer-repair-shop' ) . '</option>',
+			) );
+			wp_die();
+		}
+		add_action( 'wp_ajax_wcrb_get_services_editor_options', 'wcrb_get_services_editor_options' );
+	}
+
+	if ( ! function_exists( 'wcrb_service_used_elsewhere' ) ) {
+		/**
+		 * Is a catalog service attached to more than one order (job/estimate) line?
+		 *
+		 * Used to tell a service one row created for itself from the shop's shared
+		 * catalog entry: only the former may be renamed from a row edit.
+		 *
+		 * @param int $service_id rep_services post ID.
+		 * @param int $exclude    Order ID to ignore (the one being edited).
+		 * @return bool
+		 */
+		function wcrb_service_used_elsewhere( $service_id, $exclude = 0 ) {
+			global $wpdb;
+
+			$service_id = intval( $service_id );
+			$exclude    = intval( $exclude );
+			if ( ! $service_id ) {
+				return false;
+			}
+
+			$meta_table = $wpdb->prefix . 'wc_cr_order_itemmeta';
+			$items      = $wpdb->prefix . 'wc_cr_order_items';
+
+			// Rows store the service in their meta; a deleted service leaves no ID.
+			$found = $wpdb->get_col( $wpdb->prepare(
+				"SELECT DISTINCT m.order_item_id FROM {$meta_table} m
+				 INNER JOIN {$items} i ON i.order_item_id = m.order_item_id
+				 WHERE m.meta_key = 'wc_service_id' AND m.meta_value = %s AND i.order_id <> %d
+				 LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				(string) $service_id,
+				$exclude
+			) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+			return ! empty( $found );
+		}
+	}
+
+	if ( ! function_exists( 'wcrb_service_booking_visibility_by_ids' ) ) {
+		/**
+		 * Booking-list visibility for many services, in one query.
+		 *
+		 * Absent meta means the service shows in the booking form, so services
+		 * created before the "Hide from booking form" option keep behaving as
+		 * they always have.
+		 *
+		 * @param int[] $service_ids rep_services post IDs.
+		 * @return array<int,bool> Service ID => true when hidden from the booking form.
+		 */
+		function wcrb_service_booking_visibility_by_ids( $service_ids ) {
+			$service_ids = array_values( array_unique( array_filter( array_map( 'intval', (array) $service_ids ) ) ) );
+			$hidden      = array();
+
+			if ( empty( $service_ids ) ) {
+				return $hidden;
+			}
+
+			update_meta_cache( 'post', $service_ids );
+
+			foreach ( $service_ids as $service_id ) {
+				$value                 = get_post_meta( $service_id, '_wcrb_hide_in_booking', true );
+				$hidden[ $service_id ] = ( is_scalar( $value ) && 'on' === (string) $value );
+			}
+
+			return $hidden;
+		}
+	}
+
+	if ( ! function_exists( 'wcrb_service_hidden_in_booking' ) ) {
+		/**
+		 * Is this service kept out of the booking form?
+		 *
+		 * @param int $service_id rep_services post ID.
+		 * @return bool
+		 */
+		function wcrb_service_hidden_in_booking( $service_id ) {
+			$service_id = intval( $service_id );
+			$vis        = wcrb_service_booking_visibility_by_ids( array( $service_id ) );
+
+			return ! empty( $vis[ $service_id ] );
+		}
+	}
+
+	if ( ! function_exists( 'wcrb_service_append_hidden_meta_query' ) ) {
+		/**
+		 * Keep services marked "Hide from booking form" out of a query.
+		 *
+		 * Services saved before this option exist have no meta row at all, and
+		 * `compare => '!='` only matches rows that do exist — it would drop every
+		 * one of them. So the clause accepts "row missing" (NOT EXISTS) or "row
+		 * present but not 'on'".
+		 *
+		 * @param array $meta_query Existing meta query (may be empty).
+		 * @return array
+		 */
+		function wcrb_service_append_hidden_meta_query( $meta_query = array() ) {
+			if ( ! is_array( $meta_query ) ) {
+				$meta_query = array();
+			}
+
+			$meta_query[] = array(
+				'relation' => 'OR',
+				array(
+					'key'     => '_wcrb_hide_in_booking',
+					'compare' => 'NOT EXISTS',
+				),
+				array(
+					'key'     => '_wcrb_hide_in_booking',
+					'value'   => 'on',
+					'compare' => '!=',
+				),
+			);
+
+			return $meta_query;
+		}
+	}
+
+	if ( ! function_exists( 'wcrb_save_draft_service' ) ) {
+		/**
+		 * Save a free-text service to the catalog and return its ID/title/code.
+		 *
+		 * Published, not drafted: the service dropdowns only list published
+		 * services, so a draft would be invisible to every picker.
+		 *
+		 * Runs after the user confirms the row, not when the dialog opens, so
+		 * abandoned edits never create services behind their back.
+		 */
+		function wcrb_save_draft_service() {
+			if ( ! wcrb_user_is_staff() ) {
+				wp_send_json( array( 'service_id' => 0, 'message' => esc_html__( 'You are not allowed to do this.', 'computer-repair-shop' ) ) );
+			}
+
+			$name       = isset( $_POST['service_name'] ) ? sanitize_text_field( wp_unslash( $_POST['service_name'] ) ) : '';
+			$code       = isset( $_POST['service_code'] ) ? sanitize_text_field( wp_unslash( $_POST['service_code'] ) ) : '';
+			$type       = isset( $_POST['service_type'] ) ? sanitize_text_field( wp_unslash( $_POST['service_type'] ) ) : '';
+			$cost       = isset( $_POST['service_cost'] ) ? sanitize_text_field( wp_unslash( $_POST['service_cost'] ) ) : '';
+			// The row's current service, so a correction renames instead of duplicating.
+			$current_id = isset( $_POST['current_service_id'] ) ? intval( $_POST['current_service_id'] ) : 0;
+
+			if ( '' === $name ) {
+				wp_send_json( array( 'service_id' => 0, 'message' => esc_html__( 'Service name is required.', 'computer-repair-shop' ) ) );
+			}
+
+			// Same name already in the catalog: reuse it, exactly as
+			// wc_add_service_for_fly() does, so repeated "Other" lines do not pile up
+			// duplicates (drafts from earlier versions are matched too).
+			if ( ! function_exists( 'post_exists' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/post.php';
+			}
+			$existing = post_exists( $name, '', '', 'rep_services' );
+
+			if ( $existing ) {
+				$service_id = $existing;
+
+				// A leftover draft now gets published, or it stays missing from
+				// every service dropdown (they only list published services).
+				$existing_post = get_post( $service_id );
+				if ( $existing_post && 'publish' !== $existing_post->post_status
+					&& current_user_can( 'edit_post', $service_id ) ) {
+					wp_update_post( array( 'ID' => $service_id, 'post_status' => 'publish' ) );
+				}
+			} elseif ( $current_id && get_post( $current_id ) && 'rep_services' === get_post( $current_id )->post_type
+				&& current_user_can( 'edit_post', $current_id ) ) {
+				/*
+				 * Correct the service this row already points at instead of leaving an
+				 * orphan behind — but only one this row created (still a draft, or
+				 * used by no other order). Renaming a live catalog service here would
+				 * silently rewrite the shop's own list.
+				 */
+				if ( 'publish' !== get_post( $current_id )->post_status || ! wcrb_service_used_elsewhere( $current_id ) ) {
+					wp_update_post( array(
+						'ID'          => $current_id,
+						'post_title'  => $name,
+						'post_status' => 'publish',
+					) );
+					$service_id = $current_id;
+				} else {
+					$service_id = wp_insert_post( array(
+						'post_title'  => $name,
+						'post_type'   => 'rep_services',
+						'post_status' => 'publish',
+					) );
+				}
+			} else {
+				$service_id = wp_insert_post( array(
+					'post_title'  => $name,
+					'post_type'   => 'rep_services',
+					'post_status' => 'publish',
+				) );
+			}
+
+			if ( is_wp_error( $service_id ) || empty( $service_id ) ) {
+				wp_send_json( array( 'service_id' => 0, 'message' => esc_html__( 'Could not save the service.', 'computer-repair-shop' ) ) );
+			}
+
+			// Optional type, resolved the same way wc_add_service_for_fly() does.
+			if ( '' !== $type && function_exists( 'wcrb_resolve_taxonomy_term' ) ) {
+				$type_term = wcrb_resolve_taxonomy_term( $type, 'service_type' );
+				if ( $type_term ) {
+					wp_set_post_terms( $service_id, array( $type_term ), 'service_type' );
+				}
+			}
+
+			// The code the user typed; a service that already had one keeps it.
+			$stored_code = get_post_meta( $service_id, '_service_code', true );
+			if ( '' !== $code && '' === $stored_code ) {
+				update_post_meta( $service_id, '_service_code', $code );
+				$stored_code = $code;
+			}
+
+			// Cost: the catalog price for this service, so other rows priced from it
+			// agree. Left alone when the row already has a price.
+			if ( is_numeric( $cost ) ) {
+				update_post_meta( $service_id, '_cost', $cost );
+			}
+
+			/*
+			 * "Hide from booking form": the row dialogs send 1/0 with the checkbox
+			 * state. Absent (older callers) leaves the service's current setting
+			 * alone rather than silently re-publishing it in the booking form.
+			 */
+			$hide_in_booking = null;
+			if ( isset( $_POST['hide_in_booking'] ) ) {
+				$hide_in_booking = ( '1' === (string) wp_unslash( $_POST['hide_in_booking'] ) || 'on' === (string) wp_unslash( $_POST['hide_in_booking'] ) );
+				update_post_meta( $service_id, '_wcrb_hide_in_booking', $hide_in_booking ? 'on' : '' );
+			} else {
+				$hide_in_booking = wcrb_service_hidden_in_booking( $service_id );
+			}
+
+			wp_send_json( array(
+				'service_id'      => intval( $service_id ),
+				'name'            => get_the_title( $service_id ),
+				'code'            => (string) $stored_code,
+				'hidden_in_booking' => (bool) $hide_in_booking,
+				'message'         => esc_html__( 'Service added to Services.', 'computer-repair-shop' ),
+			) );
+			wp_die();
+		}
+		add_action( 'wp_ajax_wcrb_save_draft_service', 'wcrb_save_draft_service' );
+	}
+
+	if ( ! function_exists( 'wcrb_job_device_entries_for_pickers' ) ) {
+		/**
+		 * Device entries for the per-device Parts/Services pickers.
+		 *
+		 * A job can hold the same device more than once — once per IMEI/serial —
+		 * and those are separate units that can need their own part or service, so
+		 * each distinct device + serial pair gets its own picker. Exact duplicate
+		 * entries (same device, same serial, as left behind by re-saving the
+		 * device rows) collapse into one. Order follows the saved device list.
+		 *
+		 * @param int $job_id Order ID.
+		 * @return array<int,array> Entries with device_id, serial and key ('ID' or
+		 *                         'ID_serial'); a single empty entry when the job
+		 *                         has no devices at all.
+		 */
+		function wcrb_job_device_entries_for_pickers( $job_id ) {
+			$entries = array();
+			$seen    = array();
+			$devices = get_post_meta( $job_id, '_wc_device_data', true );
+
+			if ( is_array( $devices ) && ! empty( $devices ) ) {
+				foreach ( $devices as $device ) {
+					$device_id = isset( $device['device_post_id'] ) ? (string) $device['device_post_id'] : '';
+					$serial    = ( isset( $device['device_id'] ) && '' !== $device['device_id'] ) ? (string) $device['device_id'] : '';
+
+					if ( '' === $device_id ) {
+						continue;
+					}
+
+					$key = ( '' !== $serial ) ? $device_id . '_' . $serial : $device_id;
+					if ( isset( $seen[ $key ] ) ) {
+						continue;
+					}
+					$seen[ $key ] = true;
+
+					$entries[] = array(
+						'device_id' => $device_id,
+						'serial'    => $serial,
+						'key'       => $key,
+					);
+				}
+			}
+
+			// No devices on the job: one unscoped picker instead.
+			return empty( $entries ) ? array( array( 'device_id' => '', 'serial' => '', 'key' => '' ) ) : $entries;
+		}
+	}
+
+	if ( ! function_exists( 'wcrb_build_service_row' ) ) {
+		/**
+		 * One service row (the shape both the front-end editor and the wp-admin
+		 * dialog expect). Shared so the two screens can never drift apart.
+		 *
+		 * @param array $args service, name, code, qty, price, tax, tax_mode, context.
+		 * @return string|WP_Error Row markup, or an error for an unknown service.
+		 */
+		function wcrb_build_service_row( $args ) {
+			$args = wp_parse_args( $args, array(
+				'service'  => 0,
+				'name'     => '',
+				'code'     => '',
+				'qty'      => '1',
+				'price'    => '0',
+				'tax'      => '',
+				'tax_mode' => '',
+				'context'  => 'front',
+			) );
+
+			$service_id = intval( $args['service'] );
+
+			if ( empty( $service_id ) || ! get_post( $service_id ) ) {
+				return new WP_Error( 'wcrb_service_row', esc_html__( 'Please select a service.', 'computer-repair-shop' ) );
+			}
+
+			$qty   = ( is_numeric( $args['qty'] ) ) ? $args['qty'] : 1;
+			$price = ( is_numeric( $args['price'] ) ) ? $args['price'] : 0;
+			$tax_id = (string) $args['tax'];
+
+			$prices_inclu_exclu = ( 'exclusive' === $args['tax_mode'] || 'inclusive' === $args['tax_mode'] ) ? $args['tax_mode'] : 'exclusive';
+
+			$wc_use_taxes = get_option( 'wc_use_taxes' );
+
+			$service_name = ( '' !== $args['name'] ) ? $args['name'] : get_the_title( $service_id );
+			$service_code = ( '' !== $args['code'] ) ? $args['code'] : get_post_meta( $service_id, '_service_code', true );
+			$catalog_price = get_post_meta( $service_id, '_cost', true );
+
+			// The link class differs per screen: the front-end row opens a Bootstrap
+			// modal, the wp-admin one a Foundation reveal.
+			$edit_class = ( 'admin' === $args['context'] ) ? 'editmeservice editmeservice-admin' : 'editmeservice';
+
+			$content  = "<tr class='item-row wc_service_row' data-service-link='" . esc_attr( $service_id ) . "'";
+			$content .= " data-service-catalog='1' data-service-code='" . esc_attr( $service_code ) . "'";
+			$content .= " data-service-price='" . esc_attr( is_numeric( $catalog_price ) ? $catalog_price : '' ) . "'>";
+			$content .= "<td class='wc_service_name'>";
+			$content .= "<a class='delme' href='#' title='" . esc_attr__( 'Remove row', 'computer-repair-shop' ) . "'>X</a>";
+			$content .= "<a class='" . esc_attr( $edit_class ) . "' href='#' title='" . esc_attr__( 'Edit row', 'computer-repair-shop' ) . "'>" . esc_html__( 'Edit', 'computer-repair-shop' ) . "</a>";
+			$content .= "<span class='wc_service_name_text'>" . esc_html( $service_name ) . "</span>";
+			$content .= "<input type='hidden' name='wc_service_id[]' value='" . esc_attr( $service_id ) . "' />";
+			$content .= "<input type='hidden' name='wc_service_name[]' value='" . esc_attr( $service_name ) . "' /></td>";
+			$content .= "<td class='wc_service_code'><span class='wc_service_code_text'>" . esc_html( $service_code ) . "</span>";
+			$content .= "<input type='hidden' name='wc_service_code[]' value='" . esc_attr( $service_code ) . "' /></td>";
+			$content .= "<td class='wc_service_device'>" . return_job_device_options( '', '', '', 'service', 'html' ) . "</td>";
+			$content .= "<td class='wc_service_qty'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_service_qty[]' value='" . esc_attr( $qty ) . "' /></td>";
+			$content .= "<td class='wc_service_price'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_service_price[]' value='" . esc_attr( $price ) . "' /></td>";
+
+			$calculate_tax = 0;
+			if ( 'on' === $wc_use_taxes ) {
+				$content .= "<td class='wc_tax'>";
+				$content .= '<select class="regular-text wc_service_tax wc_small_select form-control" name="wc_service_tax[]">';
+				$content .= '<option value="">' . esc_html__( 'Select tax', 'computer-repair-shop' ) . '</option>';
+				$content .= wc_generate_tax_options( array(
+					'wc_default_tax_value' => $tax_id,
+					'value_type'           => 'tax_rate',
+				) );
+				$content .= '</select>';
+				$content .= '</td>';
+
+				$tax_rate = (float) wc_return_tax_rate( $tax_id );
+				$line     = (float) $price * (float) $qty;
+				$calculate_tax = ( 'inclusive' === $prices_inclu_exclu )
+					? $line * $tax_rate / ( 100 + $tax_rate )
+					: ( $line / 100 ) * $tax_rate;
+
+				$content .= "<td class='wc_service_tax_price'>" . wc_cr_currency_format( $calculate_tax, false, true ) . "</td>";
+			}
+
+			$total = ( 'inclusive' === $prices_inclu_exclu ) ? ( (float) $price * (float) $qty ) : ( (float) $price * (float) $qty ) + $calculate_tax;
+
+			$content .= "<td class='wc_service_price_total'>" . wc_cr_currency_format( $total, false, true ) . "</td>";
+			$content .= '</tr>';
+
+			return $content;
+		}
+	}
+
+	if ( ! function_exists( 'wcrb_update_service_row' ) ) {
+		/**
+		 * Front-end endpoint: rebuild one existing service row in place (Edit
+		 * button), keeping the device column and the qty/price/tax of that row.
+		 */
+		function wcrb_update_service_row() {
+			if ( ! wcrb_user_is_staff() ) {
+				wp_send_json( array( 'row' => '' ) );
+			}
+
+			$row = wcrb_build_service_row( array(
+				'service'  => isset( $_POST['service'] ) ? intval( $_POST['service'] ) : 0,
+				'name'     => isset( $_POST['service_name'] ) ? sanitize_text_field( wp_unslash( $_POST['service_name'] ) ) : '',
+				'code'     => isset( $_POST['service_code'] ) ? sanitize_text_field( wp_unslash( $_POST['service_code'] ) ) : '',
+				'qty'      => isset( $_POST['qty'] ) ? sanitize_text_field( wp_unslash( $_POST['qty'] ) ) : '1',
+				'price'    => isset( $_POST['price'] ) ? sanitize_text_field( wp_unslash( $_POST['price'] ) ) : '0',
+				'tax'      => isset( $_POST['tax'] ) ? sanitize_text_field( wp_unslash( $_POST['tax'] ) ) : '',
+				'tax_mode' => isset( $_POST['prices_inclu_exclu'] ) ? sanitize_text_field( wp_unslash( $_POST['prices_inclu_exclu'] ) ) : '',
+				'context'  => 'front',
+			) );
+
+			if ( is_wp_error( $row ) ) {
+				wp_send_json( array( 'row' => '', 'message' => $row->get_error_message() ) );
+			}
+
+			wp_send_json( array(
+				'row'        => $row,
+				'device_key' => isset( $_POST['device_key'] ) ? sanitize_text_field( wp_unslash( $_POST['device_key'] ) ) : '',
+				'service_id' => isset( $_POST['service'] ) ? intval( $_POST['service'] ) : 0,
+			) );
+			wp_die();
+		}
+		add_action( 'wp_ajax_wcrb_update_service_row', 'wcrb_update_service_row' );
 	}
 
 	if(!function_exists("wc_update_extra_row")) {
@@ -2670,6 +3215,16 @@
 							'posts_per_page' 	=> -1,
 						);
 
+			/*
+			 * Services created outside the Services screen (free-text lines added on
+			 * a job) used to be drafts, and a default query lists only published
+			 * posts — so they never showed up here. List anything the user could add
+			 * anyway; products keep the published-only behaviour.
+			 */
+			if ( 'rep_services' === $post_type ) {
+				$brand_args['post_status'] = array( 'publish', 'draft', 'pending', 'private', 'future' );
+			}
+
 			$brand_query = new WP_Query( $brand_args );
 			
 			$select_id = $post_type;
@@ -2732,6 +3287,73 @@
 			$wc_options .= '</select>';
 
 			return $wc_options;
+		}
+	endif;
+
+	if ( ! function_exists( 'wcrb_service_select_options' ) ) :
+		/**
+		 * <option> list for the services picker (name, code, preview text and the
+		 * saved price), so the row editor and the wp-admin endpoint use one source.
+		 *
+		 * @param int $selected_id Currently selected service ID.
+		 * @return string
+		 */
+		function wcrb_service_select_options( $selected_id = 0 ) {
+			$selected_id = intval( $selected_id );
+
+			// Every service the editor can use. Drafts are included because earlier
+			// versions saved free-text lines as drafts, which would otherwise be
+			// invisible here (and unusable) forever.
+			$services = get_posts( array(
+				'post_type'      => 'rep_services',
+				'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'posts_per_page' => -1,
+				'no_found_rows'  => true,
+				'orderby'        => 'title',
+				'order'          => 'ASC',
+			) );
+
+			if ( ! empty( $services ) ) {
+				update_meta_cache( 'post', wp_list_pluck( $services, 'ID' ) );
+			}
+
+			$hidden = function_exists( 'wcrb_service_booking_visibility_by_ids' )
+				? wcrb_service_booking_visibility_by_ids( wp_list_pluck( $services, 'ID' ) )
+				: array();
+
+			$output = '';
+			foreach ( (array) $services as $service ) {
+				$code  = get_post_meta( $service->ID, '_service_code', true );
+				$price = get_post_meta( $service->ID, '_cost', true );
+
+				$label = ( ! empty( $code ) ) ? $code . ' | ' . $service->post_title : $service->post_title;
+				$preview = ( is_numeric( $price ) ) ? $label . ' — ' . wp_strip_all_tags( wc_cr_currency_format( $price ) ) : $label;
+
+				// Tax the service carries (its own _wc_use_tax, else the primary tax).
+				$tax  = get_post_meta( $service->ID, '_wc_use_tax', true );
+				if ( empty( $tax ) ) {
+					$primary = get_option( 'wc_primary_tax' );
+					$tax     = ( is_array( $primary ) && isset( $primary['wc_default_tax_value'] ) ) ? $primary['wc_default_tax_value'] : $primary;
+				}
+
+				// Hidden services stay listed: a row may point at one, and the
+				// row editor is where that line is re-pointed at something else.
+				$is_hidden = ! empty( $hidden[ $service->ID ] );
+				if ( $is_hidden ) {
+					$preview .= ' (' . __( 'hidden in booking form', 'computer-repair-shop' ) . ')';
+				}
+
+				$output .= '<option value="' . esc_attr( $service->ID ) . '"'
+					. ' data-name="' . esc_attr( $service->post_title ) . '"'
+					. ' data-code="' . esc_attr( $code ) . '"'
+					. ' data-price="' . esc_attr( is_numeric( $price ) ? $price : '' ) . '"'
+					. ' data-tax="' . esc_attr( is_scalar( $tax ) ? (string) $tax : '' ) . '"'
+					. ' data-hidden-in-booking="' . ( $is_hidden ? '1' : '0' ) . '"'
+					. ( $service->ID === $selected_id ? ' selected="selected"' : '' ) . '>'
+					. esc_html( $preview ) . '</option>';
+			}
+
+			return $output;
 		}
 	endif;
 
@@ -5208,7 +5830,7 @@
 
 	if(!function_exists("wc_cr_new_purchase_link")) {
 		function wc_cr_new_purchase_link( $screen ) {
-			$pro_url = ( ! defined( 'REPAIRBUDDY_PRO_URL' ) ) ? esc_url( 'https://www.webfulcreations.com/products/computer-repair-shop-crm-wordpress-plugin/' ) : REPAIRBUDDY_PRO_URL;
+			$pro_url = ( ! defined( 'REPAIRBUDDY_PRO_URL' ) ) ? esc_url( 'https://repairbuddycrm.com/pricing/' ) : REPAIRBUDDY_PRO_URL;
 			if ( $screen == "license" ) {
 				$output = '<div class="purchase_banner_wc">';
 				$output .= '<h2>'.esc_html__("If you don't have license or want to purchase another one click link below.", "computer-repair-shop").'</h2>';
@@ -5985,6 +6607,119 @@
 			$dirs['path'] = $dirs['basedir'] . '/repairbuddy_uploads/reciepts';
 			$dirs['url'] = $dirs['baseurl'] . '/repairbuddy_uploads/reciepts';
 			return $dirs;
+		}
+	endif;
+
+	/**
+	 * Is this URL a file this site actually hosts?
+	 *
+	 * Attachments posted from the public status page arrive as URLs. Without
+	 * this check any URL (including third-party or internal hosts) could be
+	 * stored as an "Attached Receipt" on a job.
+	 *
+	 * Accepts the plugin's own upload folder first, then anything inside the
+	 * site's uploads directory. The cloud-upload bridge filter
+	 * (wcrb_cloud_upload_bridge) returns a URL, so a filtered URL is allowed
+	 * through when the filter is in use.
+	 *
+	 * @param string $url Sanitised URL.
+	 * @return bool
+	 * @since 4.1236
+	 */
+	if ( ! function_exists( 'wcrb_is_own_upload_url' ) ) :
+		function wcrb_is_own_upload_url( $url ) {
+			if ( empty( $url ) || ! is_string( $url ) ) {
+				return false;
+			}
+
+			$normalise = function ( $value ) {
+				$value = strtolower( (string) $value );
+				// Compare scheme/host loosely: http vs https and www are fine.
+				$value = preg_replace( '#^https?://#', '//', $value );
+				$value = preg_replace( '#^//www\.#', '//', $value );
+
+				return rtrim( $value, '/' );
+			};
+
+			$target = $normalise( $url );
+
+			// A relative URL always points at this site.
+			if ( 0 === strpos( $target, '//' ) || false !== strpos( $target, '://' ) ) {
+				$host = wp_parse_url( $url, PHP_URL_HOST );
+
+				if ( empty( $host ) || strtolower( $host ) !== strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) ) {
+					return false;
+				}
+			}
+
+			$upload_dirs = wp_upload_dir();
+
+			$bases = array();
+
+			if ( ! empty( $upload_dirs['baseurl'] ) ) {
+				$bases[] = $normalise( $upload_dirs['baseurl'] ) . '/repairbuddy_uploads/';
+				$bases[] = $normalise( $upload_dirs['baseurl'] ) . '/';
+			}
+
+			foreach ( $bases as $base ) {
+				if ( 0 === strpos( $target, $base ) ) {
+					// Reject path traversal / query tricks masquerading as an upload.
+					$path = (string) wp_parse_url( $url, PHP_URL_PATH );
+
+					return ( false === strpos( $path, '..' ) );
+				}
+			}
+
+			/**
+			 * Allow addons (e.g. a cloud uploader) to vouch for a URL they issued.
+			 *
+			 * @param bool   $is_own Whether the URL is trusted.
+			 * @param string $url    The URL being checked.
+			 */
+			return (bool) apply_filters( 'wcrb_is_own_upload_url', false, $url );
+		}
+	endif;
+
+	/**
+	 * Simple per-client rate limiter for public endpoints.
+	 *
+	 * Uses transients, so it survives across requests without extra tables and
+	 * degrades gracefully when the object cache is missing.
+	 *
+	 * @param string $bucket Short key describing the action being limited.
+	 * @param int    $limit  Allowed hits inside the window.
+	 * @param int    $window Window length in seconds.
+	 * @return bool TRUE when the request is allowed.
+	 * @since 4.1236
+	 */
+	if ( ! function_exists( 'wcrb_rate_limit_allow' ) ) :
+		function wcrb_rate_limit_allow( $bucket, $limit = 20, $window = 300 ) {
+			$ip = '';
+
+			if ( ! empty( $_SERVER['REMOTE_ADDR'] ) ) {
+				$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
+			}
+
+			$key = 'wcrb_rl_' . md5( strtolower( $bucket ) . '|' . $ip );
+
+			// Already over the limit: refuse without touching the counter.
+			$blocked = get_transient( $key . '_block' );
+
+			if ( ! empty( $blocked ) ) {
+				return false;
+			}
+
+			$hits = (int) get_transient( $key );
+
+			if ( $hits >= $limit ) {
+				set_transient( $key . '_block', 1, $window );
+
+				return false;
+			}
+
+			set_transient( $key, $hits + 1, $window );
+
+			return true;
 		}
 	endif;
 
