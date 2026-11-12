@@ -628,6 +628,14 @@
                     <input type="hidden" name="nonce" value="<?php echo wp_create_nonce('wcrb_appointment_nonce'); ?>">
                     
                     <div class="row g-3">
+                        <?php
+                        /*
+                         * Only administrators and store managers choose the customer.
+                         * A technician books for themselves; the server ignores any
+                         * customer_id it receives from them, so the field is hidden here.
+                         */
+                        if ( $role == 'administrator' || $role == 'store_manager' ) :
+                        ?>
                         <!-- Customer Selection -->
                         <div class="col-md-6">
                             <label for="customer_id" class="form-label">
@@ -650,6 +658,7 @@
                             </select>
                             <small class="text-muted d-block mt-1" id="job_count_text"><?php esc_html_e('No customer selected', 'computer-repair-shop'); ?></small>
                         </div>
+                        <?php endif; ?>
                         
                         <!-- Technician first: available time slots depend on who is selected -->
                         <div class="col-md-6">

@@ -5,6 +5,15 @@
 <!-- Dashboard Content -->
 <main class="dashboard-content container-fluid py-4">
     <?php
+        /*
+         * Cyber Sale promotion (free installs, November window only). Rendered as a
+         * dashboard card so it sits above the stats without looking like a stray
+         * WordPress admin notice; the helper returns nothing when the offer is over.
+         */
+        if ( function_exists( 'wc_cyber_sale_dashboard_card' ) ) {
+            wc_cyber_sale_dashboard_card();
+        }
+
         $_overview_stats = $dasboard->dashboard_overview_stats();        
     ?>
     <!-- Stats Overview -->
@@ -191,7 +200,7 @@
                                         while ($latest_jobs->have_posts()) : $latest_jobs->the_post();
                                             $job_id      = get_the_ID();
                                             $job_title   = get_the_title();
-                                            $job_date   = get_the_date('M j');
+                                            $job_date   = get_the_date( get_option('date_format', 'M j') );
                                             $job_status = get_post_meta($job_id, '_wc_order_status', true);
                                             $job_total  = wc_order_grand_total($job_id, 'grand_total');
                                             $formatted_total = $job_total ? wc_cr_currency_format($job_total) : 'N/A';
@@ -291,7 +300,7 @@
                                         while ($latest_estimates->have_posts()) : $latest_estimates->the_post();
                                             $estimate_id = get_the_ID();
                                             $estimate_title = get_the_title();
-                                            $estimate_date = get_the_date('M j');
+                                            $estimate_date = get_the_date( get_option('date_format', 'M j') );
                                             $estimate_status = get_post_meta($estimate_id, '_wc_estimate_status', true);
                                             $estimate_total = wc_order_grand_total($estimate_id, 'grand_total');
                                             
@@ -941,55 +950,42 @@
                                         // Get appointment date and time
                                         $appointment_date = isset($appointment->appointment_date) ? $appointment->appointment_date : '';
                                         $appointment_time = isset($appointment->appointment_time) ? $appointment->appointment_time : '';
-                                        
-                                        // Get WordPress timezone for date comparison only
-                                        $timezone_string = get_option('timezone_string');
-                                        $gmt_offset = get_option('gmt_offset');
-                                        
-                                        // Get today's date in WordPress timezone for comparison
-                                        $today_timestamp = $appointments_manager->current_timestamp();
-                                        $today_formatted = date_i18n('Y-m-d', $today_timestamp);
-                                        
-                                        // Parse appointment date for comparison
-                                        $appointment_timestamp = strtotime($appointment_date . ' 00:00:00');
-                                        
-                                        // Apply timezone offset for date comparison only
-                                        $appointment_date_for_comparison = $appointment_date;
-                                        if ($timezone_string) {
-                                            $timezone = new DateTimeZone($timezone_string);
-                                            $datetime = new DateTime($appointment_date, $timezone);
-                                            $appointment_timestamp = $datetime->getTimestamp();
-                                            $appointment_date_for_comparison = $datetime->format('Y-m-d');
-                                        } elseif ($gmt_offset) {
-                                            $appointment_timestamp += ($gmt_offset * HOUR_IN_SECONDS);
-                                            $appointment_date_for_comparison = date('Y-m-d', $appointment_timestamp);
-                                        }
-                                        
+
+                                        /*
+                                         * The appointment date is a plain Y-m-d calendar date in
+                                         * site-local terms, so compare it as a string against
+                                         * the site's own "today"/"tomorrow". Building
+                                         * timestamps here mixed local-shifted values with
+                                         * UTC instants and shifted the badges by a day
+                                         * whenever the site's UTC offset was not zero.
+                                         */
+                                        $appointment_date_for_comparison = substr( (string) $appointment_date, 0, 10 );
+
+                                        // current_time('Y-m-d') is already the site-timezone date.
+                                        $today_formatted = current_time( 'Y-m-d' );
+
+                                        // A plain calendar step: no timezone is involved in Y-m-d math.
+                                        $tomorrow_formatted = gmdate( 'Y-m-d', strtotime( $today_formatted . ' +1 day' ) );
+
+                                        // Days from today, counted on calendar dates (today = 0).
+                                        $days_diff = ( strtotime( $appointment_date_for_comparison ) - strtotime( $today_formatted ) ) / DAY_IN_SECONDS;
+
                                         // Determine date badge
-                                        if ($appointment_date_for_comparison == $today_formatted) {
+                                        if ($appointment_date_for_comparison === $today_formatted) {
                                             $date_badge = __('Today', 'computer-repair-shop');
                                             $badge_class = 'bg-warning';
+                                        } elseif ($appointment_date_for_comparison === $tomorrow_formatted) {
+                                            $date_badge = __('Tomorrow', 'computer-repair-shop');
+                                            $badge_class = 'bg-primary';
+                                        } elseif ($days_diff <= 7) {
+                                            // Within next week: show the localized weekday name.
+                                            // mysql2date() reads the Y-m-d as a site-local date.
+                                            $date_badge = mysql2date('l', $appointment_date_for_comparison . ' 00:00:00');
+                                            $badge_class = 'bg-info';
                                         } else {
-                                            $tomorrow_timestamp = $today_timestamp + (24 * HOUR_IN_SECONDS);
-                                            $tomorrow_formatted = date_i18n('Y-m-d', $tomorrow_timestamp);
-                                            
-                                            if ($appointment_date_for_comparison == $tomorrow_formatted) {
-                                                $date_badge = __('Tomorrow', 'computer-repair-shop');
-                                                $badge_class = 'bg-primary';
-                                            } else {
-                                                // Format future dates
-                                                $days_diff = ($appointment_timestamp - $today_timestamp) / (24 * HOUR_IN_SECONDS);
-                                                
-                                                if ($days_diff <= 7) {
-                                                    // Within next week, show day name
-                                                    $date_badge = date_i18n('l', $appointment_timestamp);
-                                                    $badge_class = 'bg-info';
-                                                } else {
-                                                    // Show formatted date
-                                                    $date_badge = date_i18n(get_option('date_format', 'F j, Y'), $appointment_timestamp);
-                                                    $badge_class = 'bg-secondary';
-                                                }
-                                            }
+                                            // Show the date in the site's configured date format.
+                                            $date_badge = mysql2date(get_option('date_format', 'F j, Y'), $appointment_date_for_comparison . ' 00:00:00');
+                                            $badge_class = 'bg-secondary';
                                         }
                                         
                                         // Get customer details from the appointment object
@@ -1158,7 +1154,7 @@
                                                     <!-- Full formatted date -->
                                                     <small class="text-muted d-block mb-1">
                                                         <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>
-                                                        <?php echo date_i18n(get_option('date_format', 'F j, Y'), $appointment_timestamp); ?>
+                                                        <?php echo esc_html( mysql2date( get_option('date_format', 'F j, Y'), $appointment_date_for_comparison . ' 00:00:00' ) ); ?>
                                                     </small>
                                                     
                                                     <?php if (!empty($appointment_time_display)) : ?>

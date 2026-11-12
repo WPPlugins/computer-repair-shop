@@ -3,7 +3,7 @@
 	Plugin Name: CRM WordPress Plugin - RepairBuddy
 	Plugin URI: https://www.repairbuddycrm.com/
 	Description: WordPress CRM Plugin which helps you manage your jobs, parts, services and extras better client and jobs management system.
-	Version: 4.1236
+	Version: 4.1237
 	Author: Webful Creations
 	Author URI: https://www.webfulcreations.com/
 	License: GPLv2 or later.
@@ -14,7 +14,7 @@
 	Tested up to: 7.1.4
 	Requires PHP: 8.1
 
-	@package : 4.1236
+	@package : 4.1237
  */
 if ( ! defined( 'ABSPATH' ) ) { 
 	exit;
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! defined( 'DS' ) ) {
 	define( 'DS', '/' ); // Defining Directory seprator, not using php default Directory seprator to avoide problem in windows.
 }
-define( 'WC_CR_SHOP_VERSION', '4.1236' );
+define( 'WC_CR_SHOP_VERSION', '4.1237' );
 
 if ( ! function_exists( 'wc_language_plugin_init' ) ) :
 	/**
@@ -169,9 +169,15 @@ endif;
 
 if ( ! function_exists( 'wc_cyber_sale_notice' ) ) :
     /**
-     * Show Cyber Sale notice in admin
+     * Should the Cyber Sale promotion be shown right now?
+     *
+     * Shared by the wp-admin notice and the front-end dashboard card so both obey
+     * the same window and the same eligibility rules (free installs only, never on
+     * a whitelabel build).
+     *
+     * @return bool
      */
-    function wc_cyber_sale_notice() {
+    function wc_cyber_sale_is_active() {
 
         // Only show between November 15 and November 30, 2026 (site timezone, inclusive).
         $cyber_sale_start = '2026-11-15';
@@ -179,10 +185,22 @@ if ( ! function_exists( 'wc_cyber_sale_notice' ) ) :
         $cyber_sale_today = current_time( 'Y-m-d' );
 
         if ( $cyber_sale_today < $cyber_sale_start || $cyber_sale_today > $cyber_sale_end ) {
-            return;
+            return false;
         }
 
-        if ( ! wc_rs_license_state() && ! defined( 'REPAIRBUDDY_WHITELABEL' ) ) {
+        if ( wc_rs_license_state() || defined( 'REPAIRBUDDY_WHITELABEL' ) ) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Show Cyber Sale notice in admin
+     */
+    function wc_cyber_sale_notice() {
+
+        if ( wc_cyber_sale_is_active() ) {
             ?>
             <div class="notice notice-info is-dismissible" style="border-left-color: #d62828; padding-bottom: 10px;">
 
@@ -215,12 +233,69 @@ if ( ! function_exists( 'wc_cyber_sale_notice' ) ) :
                 </p>
 
                 <p style="color: #d62828; font-weight: 600;">
-                    ⏰ Offer valid November 15–30, 2026. Don't miss out!
+                    ⏰ Offer valid for limited time. Don't miss out!
                 </p>
 
             </div>
             <?php
         }
+    }
+endif;
+
+if ( ! function_exists( 'wc_cyber_sale_dashboard_card' ) ) :
+    /**
+     * Cyber Sale promotion for the front-end dashboard (screen=dashboard).
+     *
+     * Rendered as one of the dashboard's own cards rather than a WordPress admin
+     * notice: the front-end has no `notice` styles, and a raw admin notice there
+     * reads as a bug. The offer is a paragraph of copy, a coupon chip and one
+     * action, so a horizontal banner-like card fits the existing grid.
+     *
+     * Output is already escaped.
+     */
+    function wc_cyber_sale_dashboard_card() {
+
+        if ( ! wc_cyber_sale_is_active() ) {
+            return;
+        }
+
+        $pricing_url = 'https://www.repairbuddycrm.com/pricing/?event=cyberweek';
+        ?>
+        <div class="card wcrb-cyber-sale-card mb-4" role="region" aria-label="<?php esc_attr_e( 'RepairBuddy Cyber Sale', 'computer-repair-shop' ); ?>">
+            <div class="card-body">
+                <div class="wcrb-cyber-sale-inner">
+                    <div class="wcrb-cyber-sale-copy">
+                        <div class="wcrb-cyber-sale-eyebrow">
+                            <?php esc_html_e( '🎁 Cyber Sale · Save 30% this November', 'computer-repair-shop' ); ?>
+                        </div>
+
+                        <p class="wcrb-cyber-sale-text">
+                            <?php esc_html_e( 'Get RepairBuddy at a special November price and take control of your repair shop operations.', 'computer-repair-shop' ); ?>
+                        </p>
+
+                        <p class="wcrb-cyber-sale-code-row">
+                            <?php esc_html_e( 'Use coupon code', 'computer-repair-shop' ); ?>
+                            <code class="wcrb-cyber-sale-code">NOVEMBERBUDDY</code>
+                            <?php esc_html_e( 'at checkout for 30% off.', 'computer-repair-shop' ); ?>
+                        </p>
+
+                        <p class="wcrb-cyber-sale-until">
+                            <?php esc_html_e( '⏰ Offer valid for limited time. Don\'t miss out!', 'computer-repair-shop' ); ?>
+                        </p>
+                    </div>
+
+                    <div class="wcrb-cyber-sale-action">
+                        <a class="btn wcrb-cyber-sale-btn"
+                           href="<?php echo esc_url( $pricing_url ); ?>"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            <?php esc_html_e( 'Get 30% Off', 'computer-repair-shop' ); ?>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <?php
     }
 endif;
 

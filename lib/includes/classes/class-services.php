@@ -148,7 +148,8 @@ class WCRB_SERVICES {
 	 * Mirrors the front-end job editor (and add_parts_dropdown_by_device()):
 	 * picking a service auto-adds a row bound to this device, showing that
 	 * device's resolved price. Services marked "Hide from booking form" are
-	 * staff-only choices, so they stay listed.
+	 * staff-only choices, so they stay listed, and so are draft services: shops
+	 * keep those off the public site but still book them from jobs/estimates.
 	 *
 	 * @param int|string $device_id Device post ID, or '' for the no-device list.
 	 * @return string
@@ -170,7 +171,7 @@ class WCRB_SERVICES {
 
 		$services = get_posts( array(
 			'post_type'      => 'rep_services',
-			'post_status'    => 'publish',
+			'post_status'    => wcrb_staff_service_statuses(),
 			'posts_per_page' => -1,
 			'no_found_rows'  => true,
 			'orderby'        => 'title',

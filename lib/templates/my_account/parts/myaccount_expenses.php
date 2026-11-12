@@ -455,7 +455,7 @@
                                     <?php esc_html_e('Date *', 'computer-repair-shop'); ?>
                                 </label>
                                 <input type="date" class="form-control" id="expense_date" 
-                                       name="expense_date" value="<?php echo date('Y-m-d'); ?>" required>
+                                       name="expense_date" value="<?php echo esc_attr( wcrb_local_today() ); ?>" required>
                             </div>
                             <div class="col-md-6">
                                 <label for="category_id" class="form-label">

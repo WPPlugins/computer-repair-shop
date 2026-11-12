@@ -463,7 +463,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
         $brand_terms = wp_get_post_terms( $device_id, 'device_brand', array( 'fields' => 'ids' ) );
         $price_args = array( 'device_id' => $device_id, 'device_type' => !empty($type_terms)?$type_terms[0]:'', 'device_brand' => !empty($brand_terms)?$brand_terms[0]:'' );
         
-        $query = new WP_Query( array( 'post_type' => 'rep_services', 'post_status' => 'publish', 'posts_per_page' => -1, 'orderby' => 'title', 'order' => 'ASC' ) );
+        $query = new WP_Query( array( 'post_type' => 'rep_services', 'post_status' => wcrb_staff_service_statuses(), 'posts_per_page' => -1, 'orderby' => 'title', 'order' => 'ASC' ) );
         $groups = array();
         while ( $query->have_posts() ) {
             $query->the_post();
@@ -637,7 +637,8 @@ class WCRB_DEVICE_SERVICE_MANAGER {
 
         $args = array(
             'post_type'      => 'rep_services',
-            'post_status'    => 'publish',
+            // Staff screen: draft services are priced here too.
+            'post_status'    => wcrb_staff_service_statuses(),
             'posts_per_page' => 20,
             'paged'          => $paged,
             's'              => $search,
@@ -664,6 +665,10 @@ class WCRB_DEVICE_SERVICE_MANAGER {
                 $rows .= '<div class="crs-ws-item crs-ws-item-service" data-id="' . esc_attr( $sid ) . '">';
                 $rows .= '<span class="crs-ws-item-main" data-select="1">';
                 $rows .= '<span class="crs-ws-item-title">' . esc_html( get_the_title() ) . '</span>';
+                if ( 'publish' !== get_post_status() ) {
+                    $status_object = get_post_status_object( get_post_status() );
+                    $rows .= '<span class="crs-ws-item-meta">' . esc_html( $status_object ? $status_object->label : get_post_status() ) . '</span>';
+                }
                 if ( $type_name !== '' ) {
                     $rows .= '<span class="crs-ws-item-meta">' . esc_html( $type_name ) . '</span>';
                 }

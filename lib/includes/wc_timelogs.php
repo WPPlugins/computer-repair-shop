@@ -216,10 +216,10 @@ function wcrb_get_time_logs_data() {
             'technician_name' => !empty($log['technician_name']) ? $log['technician_name'] : 
                                'User #' . $log['technician_id'],
             'activity' => $log['activity'],
-            'start_date' => !empty($log['start_time']) ? date_i18n('Y M j', strtotime($log['start_time'])) : '',
-            'start_time' => !empty($log['start_time']) ? date_i18n('g:i A', strtotime($log['start_time'])) : '--',
-            'end_date' => !empty($log['end_time']) ? date_i18n('Y M j', strtotime($log['end_time'])) : '',
-            'end_time' => !empty($log['end_time']) ? date_i18n('g:i A', strtotime($log['end_time'])) : '--',
+            'start_date' => !empty($log['start_time']) ? date_i18n( get_option( 'date_format' ), strtotime($log['start_time']) ) : '',
+            'start_time' => !empty($log['start_time']) ? date_i18n( get_option( 'time_format' ), strtotime($log['start_time']) ) : '--',
+            'end_date' => !empty($log['end_time']) ? date_i18n( get_option( 'date_format' ), strtotime($log['end_time']) ) : '',
+            'end_time' => !empty($log['end_time']) ? date_i18n( get_option( 'time_format' ), strtotime($log['end_time']) ) : '--',
             'duration' => number_format($total_hours, 2) . 'h',
             'duration_full' => sprintf('%dh %dm (%.2fh)', floor($log['total_minutes'] / 60), $log['total_minutes'] % 60, $total_hours),
             'hourly_rate' => $log['hourly_rate'] ?? 0,
@@ -229,7 +229,7 @@ function wcrb_get_time_logs_data() {
             'profit_amount' => $profit_amount,
             'log_state' => $log['log_state'],
             'status_class' => $status_class,
-            'created_at' => !empty($log['created_at']) ? date_i18n('Y-m-d H:i', strtotime($log['created_at'])) : '--'
+            'created_at' => !empty($log['created_at']) ? wcrb_format_local_datetime($log['created_at']) : '--'
         );
     }
     

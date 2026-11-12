@@ -1531,7 +1531,8 @@ class WCRB_CUSTOMER_CRM {
             $html .= '<td class="text-end">';
 
             if ( $appointment ) {
-                $html .= WCRB_APPOINTMENT_ACTIONS::getInstance()->get_actions_dropdown( $appointment, array( 'show_delete' => true ) );
+                // The dropdown applies the role defaults (managers only get Delete).
+                $html .= WCRB_APPOINTMENT_ACTIONS::getInstance()->get_actions_dropdown( $appointment );
             }
 
             $html .= '</td>';

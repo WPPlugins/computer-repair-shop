@@ -428,6 +428,34 @@ if ( ! function_exists( 'return_wc_rb_currency_symbol' ) ) :
 endif;
 
 /**
+ * A customer's phone number for printed documents.
+ *
+ * The plugin has stored phone numbers under two keys over time: `billing_phone`
+ * (current) and `billing_phone_ol` (older records and some import paths). The job
+ * editor already tries both, but the printed receipt/invoice only read the first,
+ * so a customer whose number lived in `billing_phone_ol` printed with no phone at
+ * all. Falling back here keeps every print path consistent.
+ *
+ * @param int $customer_id Customer user ID.
+ * @return string Phone number, or '' when none is stored.
+ */
+if ( ! function_exists( 'wcrb_get_customer_phone' ) ) :
+	function wcrb_get_customer_phone( $customer_id ) {
+		$customer_id = (int) $customer_id;
+		if ( $customer_id < 1 ) {
+			return '';
+		}
+
+		$phone = get_user_meta( $customer_id, 'billing_phone', true );
+		if ( '' === $phone || null === $phone ) {
+			$phone = get_user_meta( $customer_id, 'billing_phone_ol', true );
+		}
+
+		return ( is_scalar( $phone ) ) ? trim( (string) $phone ) : '';
+	}
+endif;
+
+/**
  * Currency format input fields
  * Hidden by default
  * JavaScript picks data from these fields. 

@@ -80,6 +80,10 @@ class WCRB_MYACCOUNT_DASHBOARD {
      * own CSS inline, so none of the dashboard chrome styling is wanted — and the
      * `body > *:not(.dashboard-wrapper) { display: none !important }` rule in it
      * makes the label invisible.
+     *
+     * style.css is registered twice under two handles (see clean_and_enqueue_dashboard_assets()
+     * — `wcrb-myaccount-overrides` is the post-select2 copy of the same file), so both have to
+     * go: dequeuing only `wcrb-myaccount-styles` left the hide rule in play and blanked the page.
      */
     public function dequeue_dashboard_styles_for_label() {
         if ( ! isset( $_GET['screen'], $_GET['rbtemplate'] ) ) {
@@ -91,8 +95,9 @@ class WCRB_MYACCOUNT_DASHBOARD {
             return;
         }
 
-        wp_dequeue_style( 'wcrb-myaccount-styles' );
-        wp_dequeue_style( 'wcrb-dark-mode' );
+        foreach ( array( 'wcrb-myaccount-styles', 'wcrb-myaccount-overrides', 'wcrb-dark-mode' ) as $wcrb_style_handle ) {
+            wp_dequeue_style( $wcrb_style_handle );
+        }
     }
 
     /**
@@ -909,7 +914,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
             // Last 7 days, one query instead of one query per day. The old loop also
             // loaded every post column and every meta row per day only to add up a
             // total, so we fetch IDs and pre-filter cancelled jobs in SQL.
-            $start = date('Y-m-d', strtotime('-6 days'));
+            $start = wcrb_local_date_shift( wcrb_local_today(), -6 );
 
             $day_args = array(
                 'post_type'              => 'rep_jobs',
@@ -937,7 +942,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
 
             $by_day = array();
             for ($i = 6; $i >= 0; $i--) {
-                $date = date('Y-m-d', strtotime("-$i days"));
+                $date = wcrb_local_date_shift( wcrb_local_today(), -$i );
                 $labels[] = date_i18n('D', strtotime($date));
                 $by_day[$date] = array('revenue' => 0, 'jobs' => 0);
             }
@@ -983,8 +988,8 @@ class WCRB_MYACCOUNT_DASHBOARD {
             $jobs = array();
             
             for ($i = 11; $i >= 0; $i--) {
-                $month = date('n', strtotime("-$i months"));
-                $year = date('Y', strtotime("-$i months"));
+                $month = gmdate('n', strtotime("-$i months", strtotime(wcrb_local_today() . ' 00:00:00 UTC')));
+                $year = gmdate('Y', strtotime("-$i months", strtotime(wcrb_local_today() . ' 00:00:00 UTC')));
                 $month_label = date_i18n('M', strtotime("$year-$month-01"));
                 $labels[] = $month_label;
                 
@@ -992,8 +997,8 @@ class WCRB_MYACCOUNT_DASHBOARD {
                 $month_jobs = 0;
                 
                 // Get first and last day of month
-                $first_day = date('Y-m-01', strtotime("$year-$month-01"));
-                $last_day = date('Y-m-t', strtotime("$year-$month-01"));
+                $first_day = gmdate('Y-m-01', strtotime("$year-$month-01 00:00:00 UTC"));
+                $last_day = gmdate('Y-m-t', strtotime("$year-$month-01 00:00:00 UTC"));
                 
                 // Query jobs for this month
                 $args = array(
@@ -1056,7 +1061,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
             $revenue = array();
             $jobs = array();
             
-            $current_year = date('Y');
+            $current_year = (int) substr( wcrb_local_today(), 0, 4 );
             
             for ($i = 4; $i >= 0; $i--) {
                 $year = $current_year - $i;
@@ -1276,8 +1281,8 @@ class WCRB_MYACCOUNT_DASHBOARD {
 
         // Get average repair time for last 6 months
         for ($i = 5; $i >= 0; $i--) {
-            $month = date('n', strtotime("-$i months"));
-            $year = date('Y', strtotime("-$i months"));
+            $month = gmdate('n', strtotime("-$i months", strtotime(wcrb_local_today() . ' 00:00:00 UTC')));
+            $year = gmdate('Y', strtotime("-$i months", strtotime(wcrb_local_today() . ' 00:00:00 UTC')));
             $month_label = date_i18n('M', strtotime("$year-$month-01"));
             $performance_labels[] = $month_label;
             
@@ -1373,7 +1378,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
             $completed_jobs = array();
             
             for ($i = 6; $i >= 0; $i--) {
-                $date = date('Y-m-d', strtotime("-$i days"));
+                $date = wcrb_local_date_shift( wcrb_local_today(), -$i );
                 $day_label = date_i18n('D', strtotime($date));
                 $labels[] = $day_label;
                 
@@ -1445,13 +1450,13 @@ class WCRB_MYACCOUNT_DASHBOARD {
             $completed_jobs = array();
             
             for ($i = 11; $i >= 0; $i--) {
-                $month = date('n', strtotime("-$i months"));
-                $year = date('Y', strtotime("-$i months"));
+                $month = gmdate('n', strtotime("-$i months", strtotime(wcrb_local_today() . ' 00:00:00 UTC')));
+                $year = gmdate('Y', strtotime("-$i months", strtotime(wcrb_local_today() . ' 00:00:00 UTC')));
                 $month_label = date_i18n('M', strtotime("$year-$month-01"));
                 $labels[] = $month_label;
                 
-                $first_day = date('Y-m-01', strtotime("$year-$month-01"));
-                $last_day = date('Y-m-t', strtotime("$year-$month-01"));
+                $first_day = gmdate('Y-m-01', strtotime("$year-$month-01 00:00:00 UTC"));
+                $last_day = gmdate('Y-m-t', strtotime("$year-$month-01 00:00:00 UTC"));
                 
                 // Count all customer's jobs for this month
                 $args = array(
@@ -1522,7 +1527,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
             $job_counts = array();
             $completed_jobs = array();
             
-            $current_year = date('Y');
+            $current_year = (int) substr( wcrb_local_today(), 0, 4 );
             
             for ($i = 4; $i >= 0; $i--) {
                 $year = $current_year - $i;

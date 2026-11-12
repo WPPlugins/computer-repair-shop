@@ -1360,6 +1360,10 @@
 				return '';
 			}
 
+			$select_start  = '';
+			$select_option = '';
+			$select_end    = '';
+
 			switch ( $type ) {
 				case "service":
 					$nameField = 'wc_service_device[]';
@@ -1378,39 +1382,60 @@
 			}
 			$wc_device_label = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 
-			$select_start = '<select data-label="' . esc_html( $wc_device_label ) . '" class="regular-text '. $nameField .' thedevice_selecter_identity wc_small_select form-control" name="' . $nameField . '">';
-			$select_option = '<option value="">' . esc_html( $wc_device_label ) . '</option>';
-			$select_end = '</select>';
+			$select_start = '<select data-label="' . esc_html( $wc_device_label ) . '" class="regular-text ' . esc_attr( $nameField ) . ' thedevice_selecter_identity wc_small_select form-control" name="' . esc_attr( $nameField ) . '">';
+			// The placeholder must not carry a value, or a row with no device
+			// (e.g. one service line on a job with several devices) selects it.
+			// The label goes out unescaped: the wp-admin box is printed through
+			// wp_kses() (manage_services_meta_box_cb), which repairs a doubly
+			// escaped ampersand and drops the element it sits in — that would
+			// take the whole <select> (and the row's device list) with it.
+			$select_option = '<option>' . $wc_device_label . '</option>';
+			$select_end    = '</select>';
 
 			if ( empty( $job_id ) ) {
 				return $select_start . $select_option . $select_end;
 			}
-			
+
 			$wc_device_data = get_post_meta( $job_id, '_wc_device_data', true );
 
 			if ( empty( $wc_device_data ) ) {
 				wc_set_new_device_format( $job_id );
 				$wc_device_data = get_post_meta( $job_id, '_wc_device_data', true );
 			}
-			$wc_pin_code_field       = get_option( 'wc_pin_code_field' );
 
-			if ( is_array( $wc_device_data ) && !empty( $wc_device_data ) ) :
-				$count = count( $wc_device_data );
-				$selected_device_r = ( ! empty( $serial_number ) && ! empty( $selected_device ) ) ? $selected_device . '_' . $serial_number : $selected_device;
+			if ( is_array( $wc_device_data ) && ! empty( $wc_device_data ) ) :
+				// The row's saved device + IMEI, as one value ("27175_12341234").
+				$selected_device_r = ( ! empty( $serial_number ) && ! empty( $selected_device ) ) ? $selected_device . '_' . $serial_number : (string) $selected_device;
+				$matched           = false;
 
 				foreach ( $wc_device_data as $device_data ) :
-					$device_post_id = ( isset($device_data['device_post_id']) ) ? $device_data['device_post_id'] : '';
-					$serial_number  = ( isset( $device_data['device_id'] ) && ! empty( $device_data['device_id'] ) ) ? $device_data['device_id'] : '';
+					$device_post_id = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
+					$device_serial  = ( isset( $device_data['device_id'] ) && ! empty( $device_data['device_id'] ) ) ? $device_data['device_id'] : '';
 
-					$device_post_id_p = ( ! empty( $serial_number ) ) ? $device_post_id . '_' . $serial_number : $device_post_id;
+					$device_post_id_p = ( '' !== $device_serial ) ? $device_post_id . '_' . $device_serial : $device_post_id;
 
-					$serial_number_v = ( ! empty( $serial_number ) ) ? ' (' . $serial_number . ')' : '';
-					$selected 		= ( $device_post_id_p == $selected_device_r ) ? ' selected' : '';
-					$selected 		= ( empty( $selected ) && $count == 1 ) ? ' selected' : $selected;
-					$select_option .= '<option '. $selected .' value="' . $device_post_id_p . '">' . return_device_label( $device_post_id ) . $serial_number_v . '</option>';
+					$serial_number_v = ( '' !== $device_serial ) ? ' (' . $device_serial . ')' : '';
+					$selected        = ( ! $matched && '' !== $selected_device_r && $device_post_id_p == $selected_device_r ) ? ' selected' : '';
+					if ( '' !== $selected ) {
+						$matched = true;
+					}
+					$select_option .= '<option' . $selected . ' value="' . esc_attr( $device_post_id_p ) . '">' . return_device_label( $device_post_id ) . esc_html( $serial_number_v ) . '</option>';
 
 				endforeach;
+
+				// Not one of the job's current devices (the device was edited or
+				// removed after the row was priced): keep the row's own device
+				// listed, so the saved value stays visible and re-savable.
+				if ( ! $matched && '' !== $selected_device_r && 'All' !== $selected_device ) {
+					$fallback_label = return_device_label( $selected_device );
+					if ( empty( $fallback_label ) ) {
+						$fallback_label = $selected_device;
+					}
+					$fallback_serial = ( '' !== (string) $serial_number ) ? ' (' . $serial_number . ')' : '';
+					$select_option  .= '<option selected value="' . esc_attr( $selected_device_r ) . '">' . esc_html( $fallback_label . $fallback_serial ) . '</option>';
+				}
 			endif;
+
 			return $select_start . $select_option . $select_end;
 		}
 	endif;
@@ -1448,10 +1473,15 @@
 			if ( ! isset( $_POST['product'] ) || empty( $_POST['product'] ) ) {
 				$values['row'] = esc_html__( 'No ID selected', 'computer-repair-shop' );
 			} elseif ( isset( $_POST['product_type'] ) && $_POST['product_type'] == 'woo' && ! empty( $_POST['product'] ) ) {
-				$product_obj 	= wc_get_product( sanitize_text_field( $_POST['product'] ) );
+				$product_obj 		= wc_get_product( sanitize_text_field( $_POST['product'] ) );
 				$prices_inclu_exclu = ( isset( $_POST['prices_inclu_exclu'] ) && ! empty( $_POST['prices_inclu_exclu'] ) ) ? sanitize_text_field( $_POST['prices_inclu_exclu'] ) : '';
 
 				$prices_inclu_exclu = ( $prices_inclu_exclu == 'exclusive' || $prices_inclu_exclu == 'inclusive' ) ? $prices_inclu_exclu : 'exclusive';
+
+				// A deleted/unknown product ID must not be fatal here.
+				if ( ! $product_obj ) {
+					wp_send_json( array( 'row' => esc_html__( 'Product could not be found.', 'computer-repair-shop' ) ) );
+				}
 
 				$product_id 	= $product_obj->get_id();
 
@@ -1461,16 +1491,24 @@
 				$wc_part_tax_value 	= $wc_primary_tax;
 
 				$part_name 			= $product_obj->get_name();
-				$part_code 			= $product_obj->get_sku();
+				$part_code 			= (string) $product_obj->get_sku();
+				/*
+				 * A WooCommerce product may have no price at all (empty or 0).
+				 * get_price() then returns '' — which the old row printed into the
+				 * price input, so the number field fell back to 0 and the price
+				 * calculator flagged it as "not a number". The row is still added;
+				 * 0 is the starting price and the shop sets the real one on the job.
+				 */
 				$part_price 		= $product_obj->get_price();
+				$part_price 		= ( is_numeric( $part_price ) ) ? $part_price : 0;
 
 				$content = "<tr class='item-row wc_product_row'>";
 				$content .= "<td class='wc_product_name'><a class='delme' href='#' title='Remove row'>X</a>";
-				$content .= $part_name."<input type='hidden' name='wc_product_id[]' value='".$product_id."' /><input type='hidden' name='wc_product_name[]' value='".$part_name."'></td>";
-				$content .= "<td class='wc_product_sku'>".$part_code."<input type='hidden' name='wc_product_sku[]' value='".$part_code."'></td>";
+				$content .= esc_html( $part_name ) . "<input type='hidden' name='wc_product_id[]' value='" . esc_attr( $product_id ) . "' /><input type='hidden' name='wc_product_name[]' value='" . esc_attr( $part_name ) . "'></td>";
+				$content .= "<td class='wc_product_sku'>" . esc_html( $part_code ) . "<input type='hidden' name='wc_product_sku[]' value='" . esc_attr( $part_code ) . "'></td>";
 				$content .= "<td class='wc_product_device'>" . return_job_device_options( '', '', '', 'product', 'html' ) . "</td>";
 				$content .= "<td class='wc_qty'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_product_qty[]' value='1' /></td>";
-				$content .= "<td class='wc_price'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_product_price[]' value='".$part_price."' /></td>";
+				$content .= "<td class='wc_price'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_product_price[]' value='" . esc_attr( $part_price ) . "' /></td>";
 
 				if($wc_use_taxes == "on"):
 					$content .= "<td class='wc_tax'>";
@@ -1487,11 +1525,11 @@
 
 					$content .= "<td class='wc_product_tax_price'>";
 					
-					$tax_rate		= wc_return_tax_rate( $wc_part_tax_value );
+					$tax_rate		= (float) wc_return_tax_rate( $wc_part_tax_value );
 
 					if ( $prices_inclu_exclu == 'inclusive' ) {
 						//172.50 x 15 / (100+15)
-						$calculate_tax 	= $part_price*$tax_rate/(100+$tax_rate);
+						$calculate_tax 	= ( ( 100 + $tax_rate ) != 0 ) ? $part_price*$tax_rate/(100+$tax_rate) : 0;
 					} else {
 						$calculate_tax 	= ($part_price/100)*$tax_rate;
 					}
@@ -2132,19 +2170,23 @@
 		 * One service row (the shape both the front-end editor and the wp-admin
 		 * dialog expect). Shared so the two screens can never drift apart.
 		 *
-		 * @param array $args service, name, code, qty, price, tax, tax_mode, context.
+		 * @param array $args service, name, code, qty, price, tax, tax_mode, context,
+		 *                    and optionally job_id + device_key ("27175_12341234")
+		 *                    to list the job's devices with this row's one selected.
 		 * @return string|WP_Error Row markup, or an error for an unknown service.
 		 */
 		function wcrb_build_service_row( $args ) {
 			$args = wp_parse_args( $args, array(
-				'service'  => 0,
-				'name'     => '',
-				'code'     => '',
-				'qty'      => '1',
-				'price'    => '0',
-				'tax'      => '',
-				'tax_mode' => '',
-				'context'  => 'front',
+				'service'    => 0,
+				'name'       => '',
+				'code'       => '',
+				'qty'        => '1',
+				'price'      => '0',
+				'tax'        => '',
+				'tax_mode'   => '',
+				'context'    => 'front',
+				'job_id'     => 0,
+				'device_key' => '',
 			) );
 
 			$service_id = intval( $args['service'] );
@@ -2180,7 +2222,19 @@
 			$content .= "<input type='hidden' name='wc_service_name[]' value='" . esc_attr( $service_name ) . "' /></td>";
 			$content .= "<td class='wc_service_code'><span class='wc_service_code_text'>" . esc_html( $service_code ) . "</span>";
 			$content .= "<input type='hidden' name='wc_service_code[]' value='" . esc_attr( $service_code ) . "' /></td>";
-			$content .= "<td class='wc_service_device'>" . return_job_device_options( '', '', '', 'service', 'html' ) . "</td>";
+			// The caller can pass the job so the new row lists its devices with the
+			// edited row's device + IMEI already selected (an edited row keeps it).
+			$row_job_id     = intval( $args['job_id'] );
+			$row_device_key = (string) $args['device_key'];
+			$row_device     = '';
+			$row_serial     = '';
+			if ( '' !== $row_device_key ) {
+				$key_parts  = explode( '_', $row_device_key, 2 );
+				$row_device = $key_parts[0];
+				$row_serial = isset( $key_parts[1] ) ? $key_parts[1] : '';
+			}
+
+			$content .= "<td class='wc_service_device'>" . return_job_device_options( $row_job_id, $row_device, $row_serial, 'service', 'html' ) . "</td>";
 			$content .= "<td class='wc_service_qty'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_service_qty[]' value='" . esc_attr( $qty ) . "' /></td>";
 			$content .= "<td class='wc_service_price'><input type='number' step='any' class='wc_validate_number wc_special_input' name='wc_service_price[]' value='" . esc_attr( $price ) . "' /></td>";
 
@@ -3290,6 +3344,26 @@
 		}
 	endif;
 
+	if ( ! function_exists( 'wcrb_staff_service_statuses' ) ) :
+		/**
+		 * Post statuses a staff service picker may list.
+		 *
+		 * Shops keep services as drafts to keep them off the public site while
+		 * still booking them from jobs, estimates and the dashboard, so drafts
+		 * (and the other unpublished states an editor can save) belong in every
+		 * staff picker — not just the Edit-service dialog, which already had
+		 * its own copy of this list.
+		 *
+		 * Public screens (the booking form, theme service pages) must keep using
+		 * 'publish' only: callers there never ask for this.
+		 *
+		 * @return string[]
+		 */
+		function wcrb_staff_service_statuses() {
+			return array( 'publish', 'draft', 'pending', 'private', 'future' );
+		}
+	endif;
+
 	if ( ! function_exists( 'wcrb_service_select_options' ) ) :
 		/**
 		 * <option> list for the services picker (name, code, preview text and the
@@ -3301,12 +3375,13 @@
 		function wcrb_service_select_options( $selected_id = 0 ) {
 			$selected_id = intval( $selected_id );
 
-			// Every service the editor can use. Drafts are included because earlier
-			// versions saved free-text lines as drafts, which would otherwise be
-			// invisible here (and unusable) forever.
+			// Every service the editor can use. Drafts are included because shops
+			// keep services unpublished on purpose, and older versions saved
+			// free-text lines as drafts — both would otherwise be invisible here
+			// (and unusable) forever.
 			$services = get_posts( array(
 				'post_type'      => 'rep_services',
-				'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'post_status'    => wcrb_staff_service_statuses(),
 				'posts_per_page' => -1,
 				'no_found_rows'  => true,
 				'orderby'        => 'title',
@@ -3706,16 +3781,65 @@
 			$output = '';
 
 			if ( ! empty( $select_results ) ) {
-				foreach( $select_results as $result ) {
-					if ( $result->tax_id == $selected_field ) {
-						$selected = 'selected="selected"';
-					} else {
-						$selected = '';
+				$match_rates      = ( 'tax_rate' === $field_to_select );
+				$selected_field_s = (string) $selected_field;
+				$matched_index    = -1;
+
+				/*
+				 * Pick the single option to mark selected.
+				 *
+				 * Rates: "7.7" must find the tax stored as "7.7" and the one
+				 * stored as "7.70", so rates compare as numbers. The old code used
+				 * ==, which made "7.7" equal 7 (an id-7 tax) and "0.5" equal 0, so
+				 * a decimal rate such as Swiss VAT never came back selected.
+				 *
+				 * Ids: rows saved before rates were matched by id, so when no rate
+				 * matches, a value that is a tax id selects that tax.
+				 *
+				 * Two taxes can share a rate (15% tax and CAC are both 15), and a
+				 * browser keeps only the first selected option, so that first one
+				 * is the one emitted — the list never carries two selections.
+				 */
+				if ( '' !== $selected_field_s ) {
+					foreach ( $select_results as $index => $result ) {
+						$option_signature = $match_rates ? (string) $result->tax_rate : (string) $result->$field_to_select;
+
+						if ( $match_rates ) {
+							if ( is_numeric( $selected_field_s ) && is_numeric( $option_signature )
+								&& ( (float) $option_signature === (float) $selected_field_s ) ) {
+								$matched_index = $index;
+								break;
+							}
+						} elseif ( $option_signature === $selected_field_s ) {
+							$matched_index = $index;
+							break;
+						}
 					}
-					$output .= '<option ' . $selected . ' value="' . esc_attr( $result->$field_to_select ) . '">';
+
+					if ( -1 === $matched_index && $match_rates ) {
+						foreach ( $select_results as $index => $result ) {
+							if ( (string) $result->tax_id === $selected_field_s ) {
+								$matched_index = $index;
+								break;
+							}
+						}
+					}
+				}
+
+				foreach( $select_results as $index => $result ) {
+					$option_value = (string) $result->$field_to_select;
+					$option_rate  = (string) $result->tax_rate;
+
+					$selected = ( $index === $matched_index ) ? 'selected="selected"' : '';
+					/*
+					 * data-price carries the rate itself. The option's value is the
+					 * tax id (what rows save); the admin totals in ajax_scripts.js
+					 * read the rate from here instead of parsing the tax name.
+					 */
+					$output .= '<option ' . $selected . ' value="' . esc_attr( $option_value ) . '" data-price="' . esc_attr( $option_rate ) . '">';
 					$output .= esc_attr( $result->tax_name );
 					$output .= '</option>';
-				} // End Foreach	
+				} // End Foreach
 			} else {
 				$output .= '<option value="">You have not defined any tax rate yet please go to tax setting page and click add new tax.</option>';
 			}
@@ -5262,7 +5386,7 @@
 				return FALSE;
 			}
 
-			$date_now = date( 'Y-m-d' );
+			$date_now = wcrb_local_today();
 			
 			if ( $date_now > $licenseExpiry ) {
 				return FALSE;
@@ -7756,6 +7880,96 @@
 			return $content;
 		}
 	endif;
+
+if ( ! function_exists( 'wcrb_local_today' ) ) :
+	/**
+	 * Site-timezone "today" as Y-m-d.
+	 *
+	 * WordPress forces PHP's default timezone to UTC, so a bare date('Y-m-d')
+	 * returns the UTC date — the wrong day for part of every day on any site
+	 * whose UTC offset is not zero. current_time() is site-local.
+	 *
+	 * @return string Y-m-d
+	 */
+	function wcrb_local_today() {
+		return current_time( 'Y-m-d' );
+	}
+endif;
+
+if ( ! function_exists( 'wcrb_local_date_shift' ) ) :
+	/**
+	 * Shift a plain Y-m-d calendar date by whole days.
+	 *
+	 * Uses gmdate() on purpose: the input and output are timezone-free calendar
+	 * dates, so no site offset may be applied. Using date() here would shift the
+	 * day again wherever PHP's default timezone is not UTC.
+	 *
+	 * @param string $date Y-m-d base date (site-local date).
+	 * @param int    $days Days to add (negative to subtract).
+	 * @return string Y-m-d
+	 */
+	function wcrb_local_date_shift( $date, $days ) {
+		$ts = strtotime( substr( (string) $date, 0, 10 ) . ' 00:00:00 UTC' );
+
+		if ( false === $ts ) {
+			return substr( (string) $date, 0, 10 );
+		}
+
+		return gmdate( 'Y-m-d', $ts + ( (int) $days * DAY_IN_SECONDS ) );
+	}
+endif;
+
+if ( ! function_exists( 'wcrb_format_local_date' ) ) :
+	/**
+	 * Format a stored site-local datetime/date string.
+	 *
+	 * The plugin stores local wall-clock strings (current_time('mysql'), Y-m-d
+	 * columns). mysql2date() parses the string in the site timezone and formats
+	 * it once, honouring the site's date/time format and translating month and
+	 * weekday names. date_i18n($fmt, strtotime($local)) happens to work too, but
+	 * date() on the same value silently renders it in UTC.
+	 *
+	 * @param string $format PHP date format (usually get_option('date_format')).
+	 * @param string $date   Local date/datetime string.
+	 * @return string
+	 */
+	function wcrb_format_local_date( $format, $date ) {
+		if ( empty( $date ) ) {
+			return '';
+		}
+
+		$value = (string) $date;
+
+		// A bare date needs a time component for date_create() to be unambiguous.
+		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $value ) ) {
+			$value .= ' 00:00:00';
+		}
+
+		$formatted = mysql2date( $format, $value );
+
+		return ( false === $formatted ) ? '' : $formatted;
+	}
+endif;
+
+if ( ! function_exists( 'wcrb_format_local_datetime' ) ) :
+	/**
+	 * Format a stored site-local datetime string using the site's configured
+	 * date AND time formats, falling back to the plugin's previous defaults.
+	 *
+	 * @param string $date   Local date/datetime string.
+	 * @param bool   $time   Include the time part.
+	 * @return string
+	 */
+	function wcrb_format_local_datetime( $date, $time = true ) {
+		$format = get_option( 'date_format' );
+
+		if ( $time ) {
+			$format .= ' ' . get_option( 'time_format' );
+		}
+
+		return wcrb_format_local_date( $format, $date );
+	}
+endif;
 
 if ( ! function_exists( 'wcrb_resolve_taxonomy_term' ) ) :
 	/**

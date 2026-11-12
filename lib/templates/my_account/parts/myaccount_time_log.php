@@ -30,13 +30,19 @@
     //cards Stats Data
     $table_name           = $wpdb->prefix . 'wc_cr_time_logs';
         
-    // Get current date ranges
-    $today_start    = date( 'Y-m-d 00:00:00' );
-    $today_end      = date( 'Y-m-d 23:59:59' );
-    $week_start     = date( 'Y-m-d 00:00:00', strtotime( 'monday this week' ) );
-    $week_end       = date( 'Y-m-d 23:59:59', strtotime( 'sunday this week' ) );
-    $month_start    = date( 'Y-m-01 00:00:00' );
-    $month_end      = date( 'Y-m-t 23:59:59' );
+    // Get current date ranges.
+    // These are compared against stored site-local datetimes, so the
+    // boundaries must be built from the site-timezone date. date() here
+    // returned UTC (WordPress forces PHP to UTC), which made the "Today /
+    // This week / This month" cards use the wrong window near midnight.
+    $local_today    = wcrb_local_today();
+    $local_weekday  = strtotime( $local_today . ' 00:00:00 UTC' ); // UTC-anchored: pure calendar math.
+    $today_start    = $local_today . ' 00:00:00';
+    $today_end      = $local_today . ' 23:59:59';
+    $week_start     = gmdate( 'Y-m-d', strtotime( 'monday this week', $local_weekday ) ) . ' 00:00:00';
+    $week_end       = gmdate( 'Y-m-d', strtotime( 'sunday this week', $local_weekday ) ) . ' 23:59:59';
+    $month_start    = gmdate( 'Y-m-01', $local_weekday ) . ' 00:00:00';
+    $month_end      = gmdate( 'Y-m-t', $local_weekday ) . ' 23:59:59';
     
     // Get stats data
     $stats          = $WCRB_TIME_MANAGEMENT->get_technician_time_stats( $technician_id, $today_start, $today_end, $week_start, $week_end, $month_start, $month_end );

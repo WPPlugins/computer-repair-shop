@@ -1079,6 +1079,61 @@
 	add_action( 'wp_ajax_wcrb_admin_save_job_devices', 'wc_jobs_save_devices_ajax' );
 
 	/**
+	 * Publish a job/estimate the first time it is actually saved.
+	 *
+	 * New records are inserted as `draft` on purpose: opening the editor without any
+	 * data reuses the user's newest empty draft instead of piling up blank records
+	 * (see WCRB_JOB_EDITOR::find_reusable_draft()). That reuse only works while
+	 * nothing has been saved, so once the user presses Save Job / Save Estimate the
+	 * record must leave draft — otherwise "My Jobs" (which shows publish/pending/
+	 * future to customers) never lists it and wp-admin shows a permanent Draft badge.
+	 *
+	 * Safe by design: it only ever moves draft → publish, never touches a published,
+	 * pending or private record, and it bails out when the user may not publish.
+	 *
+	 * @param int    $post_id   Job or estimate ID.
+	 * @param string $post_type Expected post type; the status is left alone otherwise.
+	 * @return void
+	 */
+	function wcrb_publish_on_save( $post_id, $post_type ) {
+		$post_id = (int) $post_id;
+		if ( $post_id < 1 ) {
+			return;
+		}
+
+		$the_post = get_post( $post_id );
+		if ( ! $the_post || $post_type !== $the_post->post_type ) {
+			return;
+		}
+
+		// Only drafts are promoted; every other status is a deliberate choice.
+		if ( 'draft' !== $the_post->post_status ) {
+			return;
+		}
+
+		// Core downgrades to `pending` without publish caps; don't fight that.
+		if ( ! current_user_can( 'publish_posts' ) && ! current_user_can( 'publish_rep_jobs' ) ) {
+			return;
+		}
+
+		/*
+		 * Write the status directly so we do not re-enter the save handlers (they are
+		 * hooked to save_post and would recurse), and so no other transition logic
+		 * can veto the promotion.
+		 */
+		global $wpdb;
+		$wpdb->update(
+			$wpdb->posts,
+			array( 'post_status' => 'publish' ),
+			array( 'ID' => $post_id ),
+			array( '%s' ),
+			array( '%d' )
+		);
+
+		clean_post_cache( $post_id );
+	}
+
+	/**
 	 * Save infor.
 	 *
 	 * @param int $post_id The ID of the post being saved.
@@ -1119,7 +1174,6 @@
 		//Form PRocessing
 		$submission_values = array (
 								'case_number',
-								'customer',
 								'pickup_date',
 								'next_service_date',
 								'delivery_date',
@@ -1154,20 +1208,7 @@
 				$type = "public";
 				$error = 0;
 				//Record History
-				if($submit_value == "customer") {
-					$name 			= esc_html__( 'Customer modified to', 'computer-repair-shop' );
-					$change_detail 	= '';
-
-					if ( ! empty ( $my_value ) ) :
-						$new_user_info 		= get_userdata( $my_value );
-						$new_first_name 	= $new_user_info->first_name;
-						$new_last_name 		= $new_user_info->last_name;
-
-						$change_detail 	= $new_first_name.' '.$new_last_name;
-					endif;
-
-					$error = ($my_value == "0") ? 1 : 0;
-				} elseif ( $submit_value == "delivery_date" ) {
+				if ( $submit_value == "delivery_date" ) {
 					$name 			= sprintf( esc_html__( '%s modified to', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'first' ) );
 					$change_detail 	= $my_value;
 				} elseif ( $submit_value == "pickup_date" ) {
@@ -1225,6 +1266,38 @@
 			}
 		} //Endforeach.
 
+		/*
+		 * Customer is handled separately from the loop above: its value lives in
+		 * `_customer` as an integer (every report/query compares it numerically),
+		 * while the loop stores a sanitized string under the same key.
+		 */
+		if ( isset( $_POST['customer'] ) ) {
+			$customer_id  = absint( wp_unslash( $_POST['customer'] ) );
+			$old_customer = (int) get_post_meta( $post_id, '_customer', true );
+
+			if ( $customer_id !== $old_customer ) {
+				update_post_meta( $post_id, '_customer', $customer_id );
+
+				$new_user = $customer_id ? get_user_by( 'id', $customer_id ) : false;
+				$detail   = '';
+				if ( $new_user ) {
+					$detail = trim( $new_user->first_name . ' ' . $new_user->last_name );
+					$detail = ( '' !== $detail ) ? $detail : $new_user->display_name;
+				}
+
+				if ( $customer_id > 0 && class_exists( 'WCRB_JOB_HISTORY_LOGS' ) ) {
+					$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+					$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( array(
+						"job_id" 		=> $post_id,
+						"name" 			=> esc_html__( 'Customer modified to', 'computer-repair-shop' ),
+						"type" 			=> "public",
+						"field" 		=> '_customer',
+						"change_detail" => $detail,
+					) );
+				}
+			}
+		}
+
 		/**
 		 * Update Job Devices
 		 * Takes Multiple Values
@@ -1232,7 +1305,7 @@
 		 * Add sanitized data
 		 */
 		$array_devices = array();
-		$customer_id = ( isset( $_POST['customer'] ) && ! empty( $_POST['customer'] ) ) ? sanitize_text_field( $_POST['customer'] ) : '';
+		$customer_id = ( isset( $_POST['customer'] ) && ! empty( $_POST['customer'] ) ) ? absint( $_POST['customer'] ) : '';
 		global $WCRB_MANAGE_DEVICES;
 
 		$body_arr = $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'body', '', '' );
@@ -1244,6 +1317,13 @@
 				$device_serial_id_h = ( isset( $_POST["device_serial_id_html"][$i] ) || !empty( $_POST["device_serial_id_html"][$i] ) ) ? sanitize_text_field($_POST["device_serial_id_html"][$i]) : '';
 				$device_login_h     = ( isset( $_POST["device_login_html"][$i] ) || !empty( $_POST["device_login_html"][$i] ) ) ? sanitize_text_field($_POST["device_login_html"][$i]) : '';
 				$device_note_h      = ( isset( $_POST["device_note_html"][$i] ) || !empty( $_POST["device_note_html"][$i] ) ) ? sanitize_text_field($_POST["device_note_html"][$i]) : '';
+
+				// "All" is the empty placeholder (a row the user added but never
+				// picked a model for). Storing it replaced every saved device with
+				// one blank row, so an untouched empty row is skipped instead.
+				if ( '' === $device_post_id_h || 'All' === $device_post_id_h ) {
+					continue;
+				}
 
 				$device_arrray = array(
 					"device_post_id" => $device_post_id_h, 
@@ -1685,6 +1765,9 @@
 			$WCRB_TIME_MANAGEMENT = WCRB_TIME_MANAGEMENT::getInstance();
 			$WCRB_TIME_MANAGEMENT->wcrb_update_job_technicians( $post_id, $_POST['technician'] );
 		}
+
+		// First real save: leave the draft state the record was created in.
+		wcrb_publish_on_save( $post_id, 'rep_jobs' );
 	}
 	add_action( 'save_post', 'wc_jobs_features_save_box' );
 	//Add filter to show Meta Data in front end of post!
@@ -2455,7 +2538,7 @@
 								<?php esc_html_e('Date *', 'computer-repair-shop'); ?>
 							</label>
 							<input type="date" class="form-control" id="expense_date" 
-									name="expense_date" value="<?php echo date('Y-m-d'); ?>" required>
+									name="expense_date" value="<?php echo esc_attr( wcrb_local_today() ); ?>" required>
 						</div>
 						<div class="cell medium-6">
 							<label for="category_id" class="form-label">
@@ -2793,7 +2876,7 @@
 							<?php esc_html_e('Date *', 'computer-repair-shop'); ?>
 						</label>
 						<input type="date" class="form-control" id="job_appointment_date" 
-							name="appointment_date" value="<?php echo date('Y-m-d'); ?>" required>
+							name="appointment_date" value="<?php echo esc_attr( wcrb_local_today() ); ?>" required>
 					</div>
 					
 					<!-- Time (will be populated via AJAX) -->

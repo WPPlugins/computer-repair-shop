@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
 			$user 			= ( ! empty( $customer_id ) ) ? get_user_by( 'id', $customer_id ) : false;
 			$user_email 	= ( $user ) ? $user->user_email : '';
 			
-            $customer_phone  	= get_user_meta( $customer_id, 'billing_phone', true );
+            $customer_phone  	= wcrb_get_customer_phone( $customer_id );
             $customer_address 	= get_user_meta( $customer_id, 'billing_address_1', true );
             $customer_city 		= get_user_meta( $customer_id, 'billing_city', true );
             $customer_zip		= get_user_meta( $customer_id, 'billing_postcode', true );

@@ -2777,13 +2777,19 @@ if ( ! function_exists( 'wcrb_generate_datetime_section' ) ) :
         // Calculate lead hours
         $lead_hours = intval( $booking_lead_time );
 
-        // Get the current time and the earliest possible booking time
-        $now = new DateTime();
+        // Get the current time and the earliest possible booking time.
+        // Everything here works in the site timezone: WordPress forces PHP's
+        // default timezone to UTC, so a bare `new DateTime()` would compare a
+        // UTC "now" against the local midnight the slider builds below and the
+        // lead time could land on the wrong day.
+        $site_timezone = function_exists( 'wp_timezone' ) ? wp_timezone() : null;
+        $now = ( null !== $site_timezone ) ? new DateTime( 'now', $site_timezone ) : new DateTime();
         $earliest_possible = clone $now;
         $earliest_possible->modify("+{$lead_hours} hours");
 
-        // Get today at midnight for comparison
-        $today_midnight = new DateTime('today');
+        // Get today at midnight for comparison (same timezone as $earliest_possible)
+        $today_midnight = clone $now;
+        $today_midnight->setTime( 0, 0, 0 );
 
         // Calculate the difference in full days between "Today" and "Earliest Possible"
         // If earliest_possible is still today, $lead_days will be 0.
@@ -2860,10 +2866,15 @@ if ( ! function_exists( 'wcrb_generate_datetime_section' ) ) :
             $timestamp = $date->getTimestamp();
             $date_str  = $date->format('Y-m-d');
             
-            // FIX: Translated Day Name (e.g., "Mon" becomes "Lun" in Spanish)
-            $day_name = date_i18n('D', $timestamp); 
+            // FIX: Translated Day Name (e.g., "Mon" becomes "Lun" in Spanish).
+            // $timestamp is a real UTC instant (built from $date->getTimestamp()),
+            // so it must be formatted with wp_date(), which converts it into the
+            // site timezone exactly once. date_i18n() would treat it as an
+            // already-local value and shift it a second time, showing the
+            // previous day whenever the site's UTC offset is not zero.
+            $day_name = wp_date('D', $timestamp); 
             // Translated day number
-            $day_num  = date_i18n('d', $timestamp); 
+            $day_num  = wp_date('d', $timestamp); 
             
             // Key used for DB options (must remain English: e.g., 'monday')
             $day_of_week_key = strtolower($date->format('l'));
@@ -2899,7 +2910,7 @@ if ( ! function_exists( 'wcrb_generate_datetime_section' ) ) :
             $html .= '<div class="' . $class . '" 
                         data-date="' . $date_str . '" 
                         data-day="' . $day_of_week_key . '"
-                        data-full-date="' . esc_attr( date_i18n( get_option( 'date_format', 'F j, Y' ), $timestamp ) ) . '"
+                        data-full-date="' . esc_attr( wp_date( get_option( 'date_format', 'F j, Y' ), $timestamp ) ) . '"
                         data-start-time="' . esc_attr($start_time) . '"
                         data-end-time="' . esc_attr($end_time) . '"';
             
@@ -2927,7 +2938,7 @@ if ( ! function_exists( 'wcrb_generate_datetime_section' ) ) :
         $selected_date_timestamp = ( null !== $first_enabled_timestamp ) ? $first_enabled_timestamp : $first_available_timestamp;
         $html .= '<div class="selected-date-display">';
         $html .= '<div class="selected-date-label">' . esc_html__( 'Selected Date:', 'computer-repair-shop' ) . '</div>';
-        $html .= '<div class="selected-date-value">' . esc_html( date_i18n( get_option( 'date_format', 'F j, Y' ), $selected_date_timestamp ) ) . '</div>';
+        $html .= '<div class="selected-date-value">' . esc_html( wp_date( get_option( 'date_format', 'F j, Y' ), $selected_date_timestamp ) ) . '</div>';
         $html .= '</div>';
         
         $html .= '</div>'; // Close date-selection

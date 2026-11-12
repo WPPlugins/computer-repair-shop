@@ -76,10 +76,23 @@ class WCRB_APPOINTMENT_ACTIONS {
 	}
 
 	/**
-	 * Enqueue the shared script on every front-end page (it is small and only
-	 * binds delegated click handlers, so screens without appointments are unaffected).
+	 * Enqueue the shared script for logged-in staff only.
+	 *
+	 * The script carries the appointment nonce. At one point it was printed on
+	 * every front-end page, including for logged-out visitors, which handed a
+	 * working nonce to anyone (reported as a Broken Access Control issue). The
+	 * handlers now check roles as well, but the nonce must not be public either.
+	 * It is also gated on is_user_logged_in() so a registration form other
+	 * plugins render for guests cannot mint the nonce through this hook.
+	 *
+	 * The public booking form does not use this script: it has its own nonce and
+	 * posts to wcrb_submit_booking_system().
 	 */
 	public function enqueue_script() {
+		if ( ! is_user_logged_in() || ! function_exists( 'wcrb_user_is_staff' ) || ! wcrb_user_is_staff() ) {
+			return;
+		}
+
 		$handle = 'wcrb-appointment-actions';
 
 		if ( ! wp_script_is( $handle, 'registered' ) ) {
@@ -104,18 +117,21 @@ class WCRB_APPOINTMENT_ACTIONS {
 	 *
 	 * @param object $appointment Appointment row.
 	 * @param array  $args {
-	 *     @type bool $show_status   Include "Change Status". Default true.
+	 *     @type bool $show_status   Include "Change Status". Default: manager, or the technician the
+	 *                               appointment is assigned to.
 	 *     @type bool $show_reminder Include "Send Reminder". Default true.
-	 *     @type bool $show_delete   Include "Delete". Default true.
+	 *     @type bool $show_delete   Include "Delete". Default: managers only.
+	 *
+	 *     Pass true/false explicitly to override the role default.
 	 * }
 	 *
 	 * @return string
 	 */
 	public function get_actions_dropdown( $appointment, $args = array() ) {
 		$defaults = array(
-			'show_status'   => true,
+			'show_status'   => function_exists( 'wcrb_user_can_change_appointment_status' ) ? wcrb_user_can_change_appointment_status( $appointment ) : true,
 			'show_reminder' => true,
-			'show_delete'   => true,
+			'show_delete'   => function_exists( 'wcrb_user_is_appointment_manager' ) ? wcrb_user_is_appointment_manager() : true,
 		);
 		$args = wp_parse_args( $args, $defaults );
 
@@ -211,6 +227,8 @@ class WCRB_APPOINTMENT_ACTIONS {
 	/**
 	 * Prints the view modal, once per request.
 	 *
+	 * Staff only: the config it prints includes the appointment nonce.
+	 *
 	 * @param array $args {
 	 *     @type bool $show_reminder  Include the reminder button. Default true.
 	 *     @type bool $show_print     Include the print button. Default true.
@@ -218,6 +236,10 @@ class WCRB_APPOINTMENT_ACTIONS {
 	 */
 	public function render_view_modal( $args = array() ) {
 		if ( self::$modal_printed ) {
+			return;
+		}
+
+		if ( ! is_user_logged_in() || ! function_exists( 'wcrb_user_is_staff' ) || ! wcrb_user_is_staff() ) {
 			return;
 		}
 

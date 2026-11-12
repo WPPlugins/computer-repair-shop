@@ -1,6 +1,37 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * One "Label: value" line for a printed document.
+ *
+ * In an RTL locale a bare `Label : value` string is a single bidi run, so the
+ * colon and any Latin value (`B_x1791658261`, `+34123123123`) reorder around
+ * each other — the printed invoice showed `0361 :# سفارش` and
+ * `34123123123+ :`. Isolating the label and the value with <bdi> lets each keep
+ * its own direction while the layout stays RTL.
+ *
+ * @param string $label        Already-translated label (paragraph or plain text).
+ * @param string $value        Raw value; escaped here.
+ * @param bool   $label_is_html Whether $label already contains safe HTML.
+ * @return string
+ */
+if ( ! function_exists( 'wcrb_print_label_value' ) ) :
+	function wcrb_print_label_value( $label, $value, $label_is_html = false ) {
+		$label_html = $label_is_html ? wp_kses_post( $label ) : esc_html( $label );
+
+		/*
+		 * Two boxes instead of one text run. With `display:flex` the label (and its
+		 * colon) and the value become separate flex items, so the browser cannot
+		 * reorder them across the colon the way it did with a single bidi line —
+		 * the cause of `0361 :# سفارش`. LTR documents render identically to before.
+		 */
+		return '<span class="wcrb-lv">'
+			. '<span class="wcrb-lv-label">' . $label_html . ':</span>'
+			. '<span class="wcrb-lv-value" dir="auto">' . esc_html( (string) $value ) . '</span>'
+			. '</span>';
+	}
+endif;
+
 if ( ! function_exists( 'wc_print_order_invoice' ) ) :
     /***
      * Repair Order Functionality
@@ -73,11 +104,11 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
         $content .= '</td>
                             <td class="invoice_headers">
                                 '. $invoice_html .'
-                                <strong>'.esc_html__("Order", "computer-repair-shop").' #:</strong> '. esc_attr( $_job_id ) . '<br>
-                                <strong>' . wcrb_get_label( 'casenumber', 'first' ) . ' :</strong> '.get_post_meta( $order_id, "_case_number", true ).'<br>
+                                ' . wcrb_print_label_value( esc_html__( 'Order', 'computer-repair-shop' ) . ' #', $_job_id ) . '<br>
+                                ' . wcrb_print_label_value( wcrb_get_label( 'casenumber', 'first' ), get_post_meta( $order_id, '_case_number', true ) ) . '<br>
                                 ' . wcrb_print_dates_invoice( $order_id ) . '
-                                <strong>'.esc_html__("Payment status", "computer-repair-shop").' :</strong> '.get_post_meta( $order_id, "_wc_payment_status_label", true ).'<br>
-                                <strong>'.esc_html__("Order status", "computer-repair-shop").' :</strong> '.get_post_meta( $order_id, "_wc_order_status_label", true ).'
+                                ' . wcrb_print_label_value( esc_html__( 'Payment status', 'computer-repair-shop' ), get_post_meta( $order_id, '_wc_payment_status_label', true ) ) . '<br>
+                                ' . wcrb_print_label_value( esc_html__( 'Order status', 'computer-repair-shop' ), get_post_meta( $order_id, '_wc_order_status_label', true ) ) . '
                             </td>
                         </tr>
                     </table>
@@ -111,16 +142,16 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                                              <h2>". esc_html( wp_unslash( $wc_rb_business_name ) ) ."</h2>";
                                 $content .= ( ! empty( get_bloginfo( 'description' ) ) ) ? get_bloginfo( 'description' ) . '<br>' : '';
                                 $content .= "<p>";
-                                $content .= $wc_rb_business_address;
-                                $content .= (!empty($computer_repair_email)) ? "<br><strong>".esc_html__("Email", "computer-repair-shop")."</strong>: ".$computer_repair_email : "";
-                                $content .= (!empty($wc_rb_business_phone)) ? "<br><strong>".esc_html__("Phone", "computer-repair-shop")."</strong>: ".$wc_rb_business_phone : "";
+                                $content .= esc_html( $wc_rb_business_address );
+                                $content .= (!empty($computer_repair_email)) ? "<br>" . wcrb_print_label_value( esc_html__( 'Email', 'computer-repair-shop' ), $computer_repair_email ) : "";
+                                $content .= (!empty($wc_rb_business_phone)) ? "<br>" . wcrb_print_label_value( esc_html__( 'Phone', 'computer-repair-shop' ), $wc_rb_business_phone ) : "";
                                 $content .= "</p></div>";
                                 $content .= '</div>';
                 $content .= '</td>
                             <td>';
                                 $customerLabel      = get_post_meta( $order_id, "_customer_label", true );
 
-                                $customer_phone  	= get_user_meta( $customer_id, 'billing_phone', true);
+                                $customer_phone  	= wcrb_get_customer_phone( $customer_id );
                                 $customer_address 	= get_user_meta( $customer_id, 'billing_address_1', true);
                                 $customer_city 		= get_user_meta( $customer_id, 'billing_city', true);
                                 $customer_zip		= get_user_meta( $customer_id, 'billing_postcode', true);
@@ -129,25 +160,31 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                                 $customer_company	= get_user_meta( $customer_id, 'billing_company', true);
                                 $billing_tax	    = get_user_meta( $customer_id, 'billing_tax', true);
                                 
-                                $content .= ( ! empty( $customer_company ) ) ? '<strong>' . esc_html__( 'Company', 'computer-repair-shop' ) . ' : </strong>' . esc_html( $customer_company ) . '<br>' : '';
-                                $content .= ( ! empty( $billing_tax ) ) ? '<strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ' : </strong>' . esc_html( $billing_tax ) . '<br>' : '';
+                                $content .= ( ! empty( $customer_company ) ) ? wcrb_print_label_value( esc_html__( 'Company', 'computer-repair-shop' ), $customer_company ) . '<br>' : '';
+                                $content .= ( ! empty( $billing_tax ) ) ? wcrb_print_label_value( esc_html__( 'Tax ID', 'computer-repair-shop' ), $billing_tax ) . '<br>' : '';
                                 $content .= ( ! empty( $customerLabel ) ) ? $customerLabel : '';
 
 
                                 if ( ! empty( $customer_zip ) || ! empty( $customer_city ) || ! empty( $customer_address ) ) {
-                                    $content .= "<br><strong>".esc_html__("Address", "computer-repair-shop")." :</strong> ";
+                                    /*
+                                     * Build the address as parts and join them, instead of appending
+                                     * ", " after each piece. Appending left a dangling comma that bidi
+                                     * pushed to the *start* of the line in RTL (`،G 929 Central ...`).
+                                     */
+                                    $address_parts = array();
+                                    if ( ! empty( $customer_address ) ) { $address_parts[] = $customer_address; }
+                                    if ( ! empty( $customer_city ) )    { $address_parts[] = $customer_city; }
+                                    if ( ! empty( $customer_zip ) )     { $address_parts[] = $customer_zip; }
+                                    if ( ! empty( $state ) )            { $address_parts[] = $state; }
+                                    if ( ! empty( $country ) )          { $address_parts[] = $country; }
 
-                                    $content .= ! empty( $customer_address ) ? esc_html( $customer_address ).", " : " ";
-                                    $content .= ! empty( $customer_city ) ? "<br>".esc_html( $customer_city ).", " : " ";
-                                    $content .= ! empty( $customer_zip ) ? esc_html( $customer_zip ).", " : " ";
-                                    $content .= ! empty( $state ) ? esc_html( $state ).", " : " ";
-                                    $content .= ! empty( $country ) ? esc_html( $country ) : " ";
+                                    $content .= '<br>' . wcrb_print_label_value( esc_html__( 'Address', 'computer-repair-shop' ), implode( ', ', $address_parts ) );
                                 }
                                 if ( ! empty( $customer_phone )) {
-                                    $content .= "<br><strong>".esc_html__("Phone", "computer-repair-shop")." :</strong> ".esc_html( $customer_phone );	
+                                    $content .= '<br>' . wcrb_print_label_value( esc_html__( 'Phone', 'computer-repair-shop' ), $customer_phone );
                                 }
                                 if ( ! empty( $user_email ) ) {
-                                    $content .= "<br><strong>".esc_html__("Email", "computer-repair-shop")." :</strong> ".esc_html( $user_email );	
+                                    $content .= '<br>' . wcrb_print_label_value( esc_html__( 'Email', 'computer-repair-shop' ), $user_email );
                                 }
                         $content .= '
                             </td>
@@ -1196,9 +1233,9 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
                                              <h2>". esc_html( wp_unslash( $wc_rb_business_name ) ) ."</h2>";
                                 $content .= ( ! empty( get_bloginfo( 'description' ) ) ) ? get_bloginfo( 'description' ) . '<br>' : '';
                                 $content .= "<p>";
-                                $content .= $wc_rb_business_address;
-                                $content .= (!empty($computer_repair_email)) ? "<br><strong>".esc_html__("Email", "computer-repair-shop")."</strong>: ".$computer_repair_email : "";
-                                $content .= (!empty($wc_rb_business_phone)) ? "<br><strong>".esc_html__("Phone", "computer-repair-shop")."</strong>: ".$wc_rb_business_phone : "";
+                                $content .= esc_html( $wc_rb_business_address );
+                                $content .= (!empty($computer_repair_email)) ? "<br>" . wcrb_print_label_value( esc_html__( 'Email', 'computer-repair-shop' ), $computer_repair_email ) : "";
+                                $content .= (!empty($wc_rb_business_phone)) ? "<br>" . wcrb_print_label_value( esc_html__( 'Phone', 'computer-repair-shop' ), $wc_rb_business_phone ) : "";
                                 $content .= "</p></div>";
                                 $content .= '</div>';
                 $content .= '</td>
@@ -1549,7 +1586,7 @@ if ( ! function_exists( 'wc_print_thermal_invoice' ) ) :
         $customer_id       = get_post_meta( $order_id, '_customer', true );
         $user              = get_user_by( 'id', $customer_id );
         $user_email        = $user ? $user->user_email : '';
-        $customer_phone    = get_user_meta( $customer_id, 'billing_phone', true );
+        $customer_phone    = wcrb_get_customer_phone( $customer_id );
         $customer_address  = get_user_meta( $customer_id, 'billing_address_1', true );
         $customer_city     = get_user_meta( $customer_id, 'billing_city', true );
         $customer_zip      = get_user_meta( $customer_id, 'billing_postcode', true );
@@ -1609,35 +1646,36 @@ if ( ! function_exists( 'wc_print_thermal_invoice' ) ) :
         $invoce_label   = wc_return_status_invoice_label( $wc_status_slug );
         $invoce_label   = ( empty( $invoce_label ) ) ? 'Invoice' : $invoce_label; 
         
-        $content .= '<div class="wcrb_ticket_head">' . esc_html( $invoce_label ) . ': ' . esc_html( $job_number ) . '</div>';
-
+        $content .= '<div class="wcrb_ticket_head">' . wcrb_print_label_value( esc_html( $invoce_label ), $job_number ) . '</div>';
         $content .= '<table>';
-        $content .= '<tr><td><strong>' . wcrb_get_label( 'casenumber', 'first' ) . ':</strong></td><td>' . esc_html( $case_number ) . '</td></tr>';
-        $content .= '<tr><td><strong>' . esc_html__( 'Date', 'computer-repair-shop' ) . ':</strong></td><td>' . esc_html( date_i18n( get_option( 'date_format' ), strtotime( get_the_date( '', $order_id ) ) ) ) . '</td></tr>';
+        $content .= '<tr><td>' . wcrb_print_label_value( wcrb_get_label( 'casenumber', 'first' ), $case_number ) . '</td></tr>';
+        $content .= '<tr><td>' . wcrb_print_label_value( esc_html__( 'Date', 'computer-repair-shop' ), date_i18n( get_option( 'date_format' ), strtotime( get_the_date( '', $order_id ) ) ) ) . '</td></tr>';
         $content .= '</table>';
 
-        // Customer information
-        $content .= '<p class="centered font-size-11"><strong>' . esc_html__( 'Customer', 'computer-repair-shop' ) . ':</strong> ' . get_post_meta( $order_id, '_customer_label', true );
+        // Customer information. Each pair is its own block so an RTL line cannot
+        // interleave the customer, phone, email and address with one another.
+        $content .= '<div class="centered font-size-11">';
+        $content .= wcrb_print_label_value( esc_html__( 'Customer', 'computer-repair-shop' ), get_post_meta( $order_id, '_customer_label', true ) );
         if ( ! empty( $customer_phone ) ) {
-            $content .= ' <strong>' . esc_html__( 'Phone', 'computer-repair-shop' ) . ':</strong> ' . esc_html( $customer_phone );
+            $content .= ' ' . wcrb_print_label_value( esc_html__( 'Phone', 'computer-repair-shop' ), $customer_phone );
         }
         if ( get_option( 'wc_rb_cr_display_add_on_ro_cu' ) === 'on' ) {
             if ( ! empty( $user_email ) ) {
-                $content .= ' <strong>' . esc_html__( 'Email', 'computer-repair-shop' ) . ':</strong> ' . esc_html( $user_email );
+                $content .= ' ' . wcrb_print_label_value( esc_html__( 'Email', 'computer-repair-shop' ), $user_email );
             }
             if ( ! empty( $billing_tax ) ) {
-                $content .= ' <strong>' . esc_html__( 'Tax ID', 'computer-repair-shop' ) . ':</strong> ' . esc_html( $billing_tax );
+                $content .= ' ' . wcrb_print_label_value( esc_html__( 'Tax ID', 'computer-repair-shop' ), $billing_tax );
             }
             if ( ! empty( $customer_company ) || ! empty( $customer_address ) || ! empty( $customer_city ) || ! empty( $customer_zip ) ) {
-                $addr = '';
-                $addr .= ! empty( $customer_company ) ? $customer_company . ', ' : '';
-                $addr .= ! empty( $customer_address ) ? $customer_address . ', ' : '';
-                $addr .= ! empty( $customer_city ) ? $customer_city . ', ' : '';
-                $addr .= ! empty( $customer_zip ) ? $customer_zip : '';
-                $content .= ' <strong>' . esc_html__( 'Address', 'computer-repair-shop' ) . ':</strong> ' . esc_html( trim( $addr, ', ' ) );
+                $addr_parts = array();
+                if ( ! empty( $customer_company ) ) { $addr_parts[] = $customer_company; }
+                if ( ! empty( $customer_address ) ) { $addr_parts[] = $customer_address; }
+                if ( ! empty( $customer_city ) )    { $addr_parts[] = $customer_city; }
+                if ( ! empty( $customer_zip ) )     { $addr_parts[] = $customer_zip; }
+                $content .= ' ' . wcrb_print_label_value( esc_html__( 'Address', 'computer-repair-shop' ), implode( ', ', $addr_parts ) );
             }
         }
-        $content .= '</p>';
+        $content .= '</div>';
 
         // Device information
         $device_post_id = get_post_meta( $order_id, '_device_post_id', true );
@@ -1645,13 +1683,16 @@ if ( ! function_exists( 'wc_print_thermal_invoice' ) ) :
             $content .= '<p><strong>' . esc_html( $wc_device_label ) . ':</strong> ' . return_device_label( $device_post_id ) . '</p>';
         }
         if ( ! empty( $current_devices ) && is_array( $current_devices ) ) {
-            $content .= '<p class="font-size-11"><strong>' . esc_html( $wc_device_label ) . ' ' . esc_html( $wc_device_id_imei_label ) . ':</strong><br>';
+            $content .= '<div class="font-size-11">';
+            $content .= '<strong>' . esc_html( $wc_device_label ) . ' / ' . esc_html( $wc_device_id_imei_label ) . ':</strong>';
+            $content .= '<ul class="wcrb-lv-list">';
             foreach ( $current_devices as $device_data ) {
                 $device_post = isset( $device_data['device_post_id'] ) ? return_device_label( $device_data['device_post_id'] ) : '';
                 $device_id   = isset( $device_data['device_id'] ) ? $device_data['device_id'] : '';
-                $content .= '- ' . esc_html( $device_post ) . ( ! empty( $device_id ) ? ' (' . esc_html( $device_id ) . ')' : '' ) . '<br>';
+                $content .= '<li>' . esc_html( $device_post ) . ( ! empty( $device_id ) ? ' (' . esc_html( $device_id ) . ')' : '' ) . '</li>';
             }
-            $content .= '</p>';
+            $content .= '</ul>';
+            $content .= '</div>';
         }
 
         // Order details (case detail)

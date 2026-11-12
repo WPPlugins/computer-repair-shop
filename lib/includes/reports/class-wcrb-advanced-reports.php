@@ -241,7 +241,9 @@ class WCRB_ADVANCED_REPORTS {
 		$end   = isset( $args['end_date'] ) ? sanitize_text_field( $args['end_date'] ) : '';
 
 		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $start ) ) {
-			$start = date( 'Y-m-01' );
+			// Site-timezone first of the month (date() would return the UTC month).
+			$start = wcrb_local_today();
+			$start = substr( $start, 0, 7 ) . '-01';
 		}
 		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $end ) ) {
 			$end = current_time( 'Y-m-d' );
@@ -1131,7 +1133,10 @@ class WCRB_ADVANCED_REPORTS {
 					'id'      => $est_id,
 					'case'    => $est['post_title'],
 					'created' => get_post_time( 'Y-m-d', false, $est_id ),
-					'age'     => (int) floor( ( current_time( 'timestamp' ) - strtotime( get_post_time( 'Y-m-d H:i:s', false, $est_id ) ) ) / DAY_IN_SECONDS ),
+					// Compare like with like: both sides are site-local values.
+					// current_time('timestamp') is already offset-shifted, so pairing
+					// it with strtotime() of a local string double-counted the offset.
+					'age'     => (int) floor( ( strtotime( current_time( 'Y-m-d H:i:s' ) . ' UTC' ) - strtotime( get_post_time( 'Y-m-d H:i:s', false, $est_id ) . ' UTC' ) ) / DAY_IN_SECONDS ),
 					'value'   => $value,
 				);
 			}

@@ -946,16 +946,113 @@ function WC_CR_APPOINTMENTS_MANAGEMENT() {
  * Update Appointment
  * Get Appointment
  */
+
+/*
+ * Appointment access rules.
+ *
+ * The appointment screens are staff only. The public booking form does not use
+ * any of the handlers below: wcrb_submit_booking_system() calls the manager
+ * directly with its own nonce, so gating these handlers never blocks a guest
+ * booking. Logged-in customers have their own handler,
+ * wcrb_customer_request_appointment_ajax(), which forces their own id.
+ *
+ *  - administrator / store_manager: view, add, change status, delete anything.
+ *  - technician: view, add, and change the status of appointments assigned to
+ *    them only.
+ */
+
 /**
- * AJAX handler for getting available time slots
+ * Is the current user allowed to manage appointments (administrator / store manager)?
+ */
+function wcrb_user_is_appointment_manager() {
+    if ( ! is_user_logged_in() ) {
+        return false;
+    }
+
+    return (bool) array_intersect( (array) wp_get_current_user()->roles, array( 'administrator', 'store_manager' ) );
+}
+
+/**
+ * Is the current user a technician?
+ */
+function wcrb_user_is_appointment_technician() {
+    if ( ! is_user_logged_in() ) {
+        return false;
+    }
+
+    return in_array( 'technician', (array) wp_get_current_user()->roles, true );
+}
+
+/**
+ * May the current user open the appointment screens at all?
+ *
+ * A logged-in customer may call the read handler for their own appointment.
+ */
+function wcrb_user_can_access_appointments() {
+    return wcrb_user_is_appointment_manager() || wcrb_user_is_appointment_technician();
+}
+
+/**
+ * May the current user change the status of this appointment?
+ *
+ * Managers may change any appointment; a technician only the ones assigned to
+ * them. Customers cannot change status through this handler.
+ *
+ * @param object $appointment Appointment row.
+ */
+function wcrb_user_can_change_appointment_status( $appointment ) {
+    if ( ! $appointment ) {
+        return false;
+    }
+
+    if ( wcrb_user_is_appointment_manager() ) {
+        return true;
+    }
+
+    if ( wcrb_user_is_appointment_technician() ) {
+        return (int) $appointment->technician_id === get_current_user_id();
+    }
+
+    return false;
+}
+
+/**
+ * May the current user see this appointment?
+ *
+ * Managers and technicians may see any appointment; a customer only their own.
+ *
+ * @param object $appointment Appointment row.
+ */
+function wcrb_user_can_view_appointment( $appointment ) {
+    if ( ! $appointment ) {
+        return false;
+    }
+
+    if ( wcrb_user_can_access_appointments() ) {
+        return true;
+    }
+
+    $current = get_current_user_id();
+
+    return ( $current && (int) $appointment->customer_id === $current );
+}
+
+/**
+ * AJAX handler for getting available time slots.
+ *
+ * Staff only: the public booking form uses wcrb_get_time_slots() with its own
+ * nonce, so anonymous visitors never need this handler.
  */
 add_action('wp_ajax_wcrb_get_available_time_slots', 'wcrb_get_available_time_slots_ajax');
-add_action('wp_ajax_nopriv_wcrb_get_available_time_slots', 'wcrb_get_available_time_slots_ajax');
 
 function wcrb_get_available_time_slots_ajax() {
     // Verify nonce
     if (!isset($_POST['nonce']) || !wp_verify_nonce($_POST['nonce'], 'wcrb_appointment_nonce')) {
         wp_send_json_error(array('message' => 'Security check failed'));
+    }
+
+    if ( ! wcrb_user_can_access_appointments() ) {
+        wp_send_json_error(array('message' => __('You do not have permission to view time slots.', 'computer-repair-shop')));
     }
     
     $appointment_manager = WC_CR_APPOINTMENTS_MANAGEMENT();
@@ -999,48 +1096,89 @@ function wcrb_get_available_time_slots_ajax() {
 
 /**
  * AJAX handler for adding appointment
+ *
+ * Staff only. A technician may add appointments, but administrators and store
+ * managers are required to book on behalf of someone else.
  */
 add_action('wp_ajax_wcrb_add_appointment', 'wcrb_add_appointment_ajax');
-add_action('wp_ajax_nopriv_wcrb_add_appointment', 'wcrb_add_appointment_ajax');
 
 function wcrb_add_appointment_ajax() {
     // Verify nonce
     if (!isset($_POST['nonce']) || !wp_verify_nonce($_POST['nonce'], 'wcrb_appointment_nonce')) {
         wp_send_json_error(array('message' => 'Security check failed'));
     }
-    
-    $appointment_manager = WC_CR_APPOINTMENTS_MANAGEMENT();
-    
-    // Validate required fields
-    $required_fields = array('customer_id', 'appointment_date', 'appointment_time', 'appointment_type');
-    foreach ($required_fields as $field) {
-        if (empty($_POST[$field])) {
-            wp_send_json_error(array('message' => sprintf(__('%s is required', 'computer-repair-shop'), $field)));
-        }
+
+    if ( ! wcrb_user_can_access_appointments() ) {
+        wp_send_json_error(array('message' => __('You do not have permission to add appointments.', 'computer-repair-shop')));
     }
-    
+
+    $appointment_manager = WC_CR_APPOINTMENTS_MANAGEMENT();
+
+    $is_manager = wcrb_user_is_appointment_manager();
+    $current_uid = get_current_user_id();
+
+    /*
+     * Only managers pick the customer. A technician books for themselves (the
+     * My Account form still shows the customer field, so it is ignored rather
+     * than rejected). Never take an arbitrary customer id from the request.
+     */
+    $customer_id = $is_manager && ! empty( $_POST['customer_id'] ) ? absint( $_POST['customer_id'] ) : $current_uid;
+
+    if ( empty( $customer_id ) ) {
+        wp_send_json_error(array('message' => __('A customer is required.', 'computer-repair-shop')));
+    }
+
+    // Validate required fields
+    if ( empty( $_POST['appointment_date'] ) || empty( $_POST['appointment_time'] ) || empty( $_POST['appointment_type'] ) ) {
+        wp_send_json_error(array('message' => __('Date, time and type are required.', 'computer-repair-shop')));
+    }
+
     // Check if appointment type is enabled
     $appointment_type = sanitize_text_field($_POST['appointment_type']);
     if (!$appointment_manager->is_appointment_type_enabled($appointment_type)) {
         wp_send_json_error(array('message' => __('This appointment type is not available', 'computer-repair-shop')));
     }
-    
+
     $_technician_id = !empty($_POST['technician_id']) ? intval($_POST['technician_id']) : null;
     $_technician_id = ( empty( $_technician_id ) && isset( $_POST['technician_idadd'] ) ) ? sanitize_text_field( $_POST['technician_idadd'] ) : $_technician_id;
 
+    /*
+     * A technician cannot assign the appointment to someone else: doing so would
+     * hand away the only appointment they are allowed to change the status of.
+     */
+    if ( ! $is_manager ) {
+        if ( empty( $_technician_id ) || ! is_numeric( $_technician_id ) || (int) $_technician_id !== $current_uid ) {
+            $_technician_id = $current_uid;
+        }
+    } elseif ( ! empty( $_technician_id ) && ! is_numeric( $_technician_id ) ) {
+        $_technician_id = null;
+    }
+
+    // Statuses are set through the status action, which has its own permission
+    // check. A new appointment always starts as scheduled.
+    $status = ! empty( $_POST['status'] ) && $is_manager ? sanitize_text_field( $_POST['status'] ) : 'scheduled';
+
+    $valid_statuses = $appointment_manager->get_appointment_statuses();
+    if ( ! isset( $valid_statuses[ $status ] ) ) {
+        $status = 'scheduled';
+    }
+
+    $job_id  = ! empty( $_POST['job_id'] ) ? absint( $_POST['job_id'] ) : null;
+    $job_id  = $job_id ? $job_id : null;
+
     // Prepare data
     $data = array(
-        'customer_id' => intval($_POST['customer_id']),
-        'job_id' => !empty($_POST['job_id']) ? intval($_POST['job_id']) : null,
+        'customer_id' => $customer_id,
+        'job_id' => $job_id,
         'technician_id' => $_technician_id,
         'appointment_type' => $appointment_type,
         'appointment_date' => sanitize_text_field($_POST['appointment_date']),
         'appointment_time' => sanitize_text_field($_POST['appointment_time']),
         'duration_minutes' => !empty($_POST['duration_minutes']) ? intval($_POST['duration_minutes']) : $appointment_manager->get_time_slot_duration(),
-        'status' => !empty($_POST['status']) ? sanitize_text_field($_POST['status']) : 'scheduled',
+        'status' => $status,
         'location_details' => !empty($_POST['location_details']) ? sanitize_textarea_field($_POST['location_details']) : '',
         'notes' => !empty($_POST['notes']) ? sanitize_textarea_field($_POST['notes']) : '',
-        'created_by' => get_current_user_id()
+        'created_by' => $current_uid
     );
     
     // Check for conflicts if technician is assigned
@@ -1146,9 +1284,12 @@ function wcrb_customer_request_appointment_ajax() {
 
 /**
  * AJAX handler for getting appointment details with enhanced HTML view
+ *
+ * Staff only (managers and technicians), plus a customer viewing their own
+ * appointment. Never public: the response contains the customer's name, email,
+ * phone, billing address and the staff notes.
  */
 add_action('wp_ajax_wcrb_get_appointment_details', 'wcrb_get_appointment_details_ajax');
-add_action('wp_ajax_nopriv_wcrb_get_appointment_details', 'wcrb_get_appointment_details_ajax');
 
 /**
  * Exports appointments as a bulk .ics calendar file.
@@ -1535,6 +1676,16 @@ function wcrb_send_appointment_reminder_ajax() {
         wp_send_json_error( array( 'message' => __( 'Appointment ID is required', 'computer-repair-shop' ) ) );
     }
 
+    // A technician may only remind customers about appointments assigned to them.
+    if ( ! wcrb_user_is_appointment_manager() ) {
+        $appointment = WC_CR_APPOINTMENTS_MANAGEMENT()->get_appointment( $appointment_id );
+
+        if ( ! wcrb_user_can_view_appointment( $appointment )
+            || (int) $appointment->technician_id !== get_current_user_id() ) {
+            wp_send_json_error( array( 'message' => __( 'You do not have permission to send this reminder.', 'computer-repair-shop' ) ) );
+        }
+    }
+
     $result = WCRB_APPOINTMENT_NOTIFICATIONS::getInstance()->send_reminder( $appointment_id );
 
     if ( is_wp_error( $result ) ) {
@@ -1561,6 +1712,11 @@ function wcrb_get_appointment_details_ajax() {
     
     if (!$appointment) {
         wp_send_json_error(array('message' => 'Appointment not found'));
+    }
+
+    // Staff may view any appointment; a customer only their own.
+    if ( ! wcrb_user_can_view_appointment( $appointment ) ) {
+        wp_send_json_error(array('message' => __('You do not have permission to view this appointment.', 'computer-repair-shop')));
     }
     
     // Get appointment types and statuses
@@ -1861,9 +2017,11 @@ function wcrb_get_appointment_details_ajax() {
 
 /**
  * AJAX handler for updating appointment status
+ *
+ * Managers may change any appointment; a technician only the ones assigned to
+ * them. Customers and guests cannot change a status here.
  */
 add_action('wp_ajax_wcrb_update_appointment_status', 'wcrb_update_appointment_status_ajax');
-add_action('wp_ajax_nopriv_wcrb_update_appointment_status', 'wcrb_update_appointment_status_ajax');
 
 function wcrb_update_appointment_status_ajax() {
     // Verify nonce
@@ -1886,6 +2044,17 @@ function wcrb_update_appointment_status_ajax() {
     }
     
     $appointment_manager = WC_CR_APPOINTMENTS_MANAGEMENT();
+
+    // Load the appointment first so the permission check can see who it belongs to.
+    $appointment = $appointment_manager->get_appointment($appointment_id);
+
+    if (!$appointment) {
+        wp_send_json_error(array('message' => __('Appointment not found', 'computer-repair-shop')));
+    }
+
+    if ( ! wcrb_user_can_change_appointment_status( $appointment ) ) {
+        wp_send_json_error(array('message' => __('You do not have permission to change the status of this appointment.', 'computer-repair-shop')));
+    }
     
     // Validate status
     $valid_statuses = $appointment_manager->get_appointment_statuses();
@@ -1955,12 +2124,10 @@ function wcrb_get_appointment_row_ajax() {
         wp_send_json_error( array( 'message' => __( 'Appointment not found', 'computer-repair-shop' ) ) );
     }
 
-    // A user may only see appointments they are allowed to manage.
-    if ( function_exists( 'wcrb_user_is_staff' ) && ! wcrb_user_is_staff() ) {
-        $current = get_current_user_id();
-        if ( (int) $appointment->customer_id !== $current ) {
-            wp_send_json_error( array( 'message' => __( 'You do not have permission to view this appointment.', 'computer-repair-shop' ) ) );
-        }
+    // A user may only see appointments they are allowed to manage. Technicians
+    // see any appointment (read only unless it is assigned to them).
+    if ( ! wcrb_user_can_view_appointment( $appointment ) ) {
+        wp_send_json_error( array( 'message' => __( 'You do not have permission to view this appointment.', 'computer-repair-shop' ) ) );
     }
 
     $statuses     = $manager->get_appointment_statuses();
@@ -1991,9 +2158,20 @@ function wcrb_get_appointment_row_ajax() {
 }
 add_action( 'wp_ajax_wcrb_get_appointment_row', 'wcrb_get_appointment_row_ajax' );
 
-add_action('wp_ajax_wcrb_delete_appointment', 'wcrb_delete_appointment_ajax');function wcrb_delete_appointment_ajax() {
+add_action('wp_ajax_wcrb_delete_appointment', 'wcrb_delete_appointment_ajax');
+/**
+ * AJAX handler for deleting an appointment.
+ *
+ * Managers only (administrator / store manager). Technicians can view and
+ * change the status of their own appointments but cannot delete.
+ */
+function wcrb_delete_appointment_ajax() {
     if (!isset($_POST['nonce']) || !wp_verify_nonce($_POST['nonce'], 'wcrb_appointment_nonce')) {
         wp_send_json_error(array('message' => 'Security check failed'));
+    }
+
+    if ( ! wcrb_user_is_appointment_manager() ) {
+        wp_send_json_error(array('message' => __('You do not have permission to delete appointments.', 'computer-repair-shop')));
     }
     
     $appointment_id = isset($_POST['appointment_id']) ? intval($_POST['appointment_id']) : 0;
@@ -2014,14 +2192,19 @@ add_action('wp_ajax_wcrb_delete_appointment', 'wcrb_delete_appointment_ajax');fu
 
 /**
  * AJAX handler for getting customer jobs
+ *
+ * Staff only: it feeds the job dropdown of the staff "Add Appointment" modal.
  */
 add_action('wp_ajax_wcrb_get_customer_jobs', 'wcrb_get_customer_jobs_ajax');
-add_action('wp_ajax_nopriv_wcrb_get_customer_jobs', 'wcrb_get_customer_jobs_ajax');
 
 function wcrb_get_customer_jobs_ajax() {
     // Verify nonce
     if (!isset($_POST['nonce']) || !wp_verify_nonce($_POST['nonce'], 'wcrb_appointment_nonce')) {
         wp_send_json_error(array('message' => 'Security check failed'));
+    }
+
+    if ( ! wcrb_user_can_access_appointments() ) {
+        wp_send_json_error(array('message' => __('You do not have permission to view customer jobs.', 'computer-repair-shop')));
     }
     
     $customer_id = isset($_POST['customer_id']) ? intval($_POST['customer_id']) : 0;

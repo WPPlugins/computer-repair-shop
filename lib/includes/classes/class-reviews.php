@@ -1605,7 +1605,7 @@ Thank you again for your business!';
 					if ( $job_id ) {
 						$case_number     = get_post_meta( $job_id, '_case_number', true );
 						$customer_id     = get_post_meta( $job_id, '_customer', true );
-						$order_date      = get_the_date( 'M d, Y', $job_id );
+						$order_date      = get_the_date( get_option( 'date_format', 'M d, Y' ), $job_id );
 
 						// Get device info
 						$device_post_id = get_post_meta( $job_id, '_device_post_id', true );
@@ -1776,7 +1776,7 @@ Thank you again for your business!';
 					
 					// Get job data
 					$case_number = get_post_meta( $job_id, '_case_number', true );
-					$order_date = get_the_date( 'M d, Y', $job_id );
+					$order_date = get_the_date( get_option( 'date_format', 'M d, Y' ), $job_id );
 					$order_total = wc_order_grand_total( $job_id, 'grand_total' );
 					$order_total = wc_cr_currency_format( $order_total );
 					

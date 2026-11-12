@@ -483,7 +483,7 @@
                 if ( ! $job ) continue;
 
                 $case_number    = get_post_meta( $job_id, "_case_number", true );
-                $order_date     = date_i18n( 'd/m/Y', strtotime( $job->post_date ) );
+                $order_date     = date_i18n( get_option( 'date_format', 'F j, Y' ), strtotime( $job->post_date ) );
                 $payment_status = get_post_meta( $job_id, "_wc_payment_status_label", true );
                 $job_status     = get_post_meta( $job_id, "_wc_order_status_label", true );
                 $technician_ids = get_post_meta( $job_id, "_technician", false );
@@ -515,7 +515,7 @@
                 // Delivery date
                 $delivery_date = get_post_meta( $job_id, '_delivery_date', true );
                 if ( ! empty( $delivery_date ) ) {
-                    $delivery_date = date_i18n( 'd/m/Y', strtotime( $delivery_date ) );
+                    $delivery_date = date_i18n( get_option( 'date_format', 'F j, Y' ), strtotime( $delivery_date ) );
                 }
 
                 // Technician names

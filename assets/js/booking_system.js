@@ -1136,13 +1136,27 @@
                 
                 if (response.success && response.data.results.length > 0) {
                     response.data.results.forEach(function(device) {
+                        /*
+                         * handleDeviceSelectionCustom() reads data-type-id and
+                         * data-brand-id off the clicked card (it sends them to
+                         * wcrb_get_device_fields). This markup used to put the
+                         * device name into the type slot and drop the brand, so
+                         * a searched device loaded with the wrong ids.
+                         *
+                         * The type/brand/model texts are repeated as data
+                         * attributes so the name shown on the card never depends
+                         * on how the labels inside it are arranged.
+                         */
                         const deviceHtml = `
                             <div class="search-result-item" 
                                  data-device-id="${device.id}" 
                                  data-device-name="${device.name}" 
                                  data-device-brand="${device.brand || ''}"
                                  data-type-id="${device.type_id || ''}"
-                                 data-brand-id="${device.brand_id || ''}">
+                                 data-brand-id="${device.brand_id || ''}"
+                                 data-type="${device.type || ''}"
+                                 data-brand="${device.brand || ''}"
+                                 data-model="${device.model || ''}">
                                 <div class="result-item-content">
                                     ${device.featured_image ? 
                                         `<div class="result-image"><img src="${device.featured_image}" alt="${device.name}"></div>` : 
@@ -1953,14 +1967,22 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
         const typeId = $this.attr('data-type-id');
         const brandId = $this.attr('data-brand-id');
         const isOtherDevice = (deviceId === 'other');
-        
-        const deviceName = $this.find('.device-model').text().trim() || 
+
+        // Cards carry the values they were built from (search results) and fall
+        // back to their own text (device/brand/type cards).
+        const attr = name => String($this.attr('data-' + name) || '').trim();
+
+        const deviceName = attr('device-name') ||
+                        $this.find('.device-model').text().trim() || 
                         $this.find('.result-name').text().trim() || 
                         'Unknown Device';
-        const deviceBrand = $this.find('.device-brand').text().trim() || 
-                        $this.find('.result-brand').text().trim() || 
+        const deviceBrand = attr('device-brand') ||
+                        attr('brand') ||
+                        $this.find('.device-brand').text().trim() || 
+                        $this.find('.result-brand').text().trim() ||
                         '';
-        const deviceType = $this.find('.result-type').text().trim() || 
+        const deviceType = attr('type') ||
+                        $this.find('.result-type').text().trim() || 
                         wcrbBookingData.selectedType?.name || 
                         '';
         
@@ -2438,9 +2460,10 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
         var $wc_cr_currency_position  = $('#wc_cr_currency_position').val();
         var thouSep = $('#wc_cr_thousand_separator').val();
         var decSep  = $('#wc_cr_decimal_separator').val();
-        var decPlaces = parseInt($('#wc_cr_number_of_decimals').val()) || 2; // Ensure integer
-
-		var decPlaces = isNaN(decPlaces = Math.abs(decPlaces)) ? 2 : decPlaces;
+        // Fall back to 0 like the PHP formatter; `|| 2` turned a real "0" into 2
+        // and added `.00` to every amount.
+        var decPlaces = parseInt($('#wc_cr_number_of_decimals').val(), 10);
+        var decPlaces = isNaN(decPlaces = Math.abs(decPlaces)) ? 0 : decPlaces;
 		var decSep = typeof decSep === "undefined" ? "." : decSep;
 		var thouSep = typeof thouSep === "undefined" ? "," : thouSep;
 		var sign = number < 0 ? "-" : "";

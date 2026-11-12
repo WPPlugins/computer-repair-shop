@@ -311,9 +311,11 @@ class WCRB_MAINTENANCE_REMINDER {
 		$interval = $wc_reminder_row->interval;
 
 		if ( ! empty( $interval ) ) {
-			$_date 	  = date( "Y-m-d" );
+			// The site-timezone date: date() would return the UTC day and shift
+			// the reminder window (and the "_last_reminder_sent" marker) by a day.
+			$_date 	  = wcrb_local_today();
 			//returns something 2023-08-29
-			$_date 	  = date('Y-m-d',strtotime( $_date ) - ( 24*3600*$interval ) );
+			$_date 	  = wcrb_local_date_shift( $_date, -1 * (int) $interval );
 
 			$args = array(
 				'post_type' => 'rep_jobs',
@@ -354,8 +356,8 @@ class WCRB_MAINTENANCE_REMINDER {
 						$send = 'NO';
 						if ( ! empty( $_last_sent ) ) {
 							//Today Minus - Last Sent if Greater than Interval  
-							$date1 = strtotime( date( "Y-m-d" ) );
-							$date2 = strtotime( $_last_sent );
+							$date1 = strtotime( wcrb_local_today() . ' 00:00:00 UTC' );
+							$date2 = strtotime( substr( (string) $_last_sent, 0, 10 ) . ' 00:00:00 UTC' );
 							
 							$daysDiff = round( abs( $date1 - $date2 ) / (60*60*24),0);
 
@@ -374,7 +376,7 @@ class WCRB_MAINTENANCE_REMINDER {
 							$this->wcrb_send_reminder_sms( $theJobID, $reminder_id );
 
 							//Update Job _last_reminder_sent
-							update_post_meta( $theJobID, '_last_reminder_sent', date( "Y-m-d" ) );
+							update_post_meta( $theJobID, '_last_reminder_sent', wcrb_local_today() );
 						}
 					}
 				}//End while

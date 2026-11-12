@@ -655,6 +655,238 @@ endif;
 // callback on exactly these screens (see wcrb_disable_admin_notices()), so a
 // regular notice could never appear there.
 add_action( 'admin_footer', 'wcrb_frontend_editor_notice' );
+
+if ( ! function_exists( 'wcrb_admin_bar_dashboard_setup_url' ) ) :
+	/**
+	 * Pages Setup deep link on the RepairBuddy settings screen.
+	 *
+	 * @return string
+	 */
+	function wcrb_admin_bar_dashboard_setup_url() {
+		return admin_url( 'admin.php?page=wc-computer-rep-shop-handle#wc_rb_page_settings' );
+	}
+endif;
+
+if ( ! function_exists( 'wcrb_dashboard_is_set_up' ) ) :
+	/**
+	 * Is the front-end Dashboard page actually usable?
+	 *
+	 * "Not set" covers all three ways the option can go missing: never chosen
+	 * (empty / -1 from the empty <select>), deselected, or pointing at a page that
+	 * has since been deleted or drafted. Any of those must send the user to Pages
+	 * Setup instead of a dead front-end link.
+	 *
+	 * @return bool
+	 */
+	function wcrb_dashboard_is_set_up() {
+		$page_id = (int) get_option( 'wc_rb_my_account_page_id' );
+
+		if ( $page_id < 1 ) {
+			return false;
+		}
+
+		return 'publish' === get_post_status( $page_id ) && '' !== (string) get_permalink( $page_id );
+	}
+endif;
+
+if ( ! function_exists( 'wcrb_admin_bar_dashboard_link' ) ) :
+	/**
+	 * RepairBuddy Dashboard shortcut in the WordPress admin bar.
+	 *
+	 * Opens the front-end dashboard, or Pages Setup when none is selected. The node
+	 * carries the plugin icon and is painted with the fixed RepairBuddy brand colours
+	 * (see wcrb_admin_bar_dashboard_link_styles()), so it reads as part of RepairBuddy
+	 * rather than core.
+	 *
+	 * wp-admin nodes keep their text left-aligned; the icon is a background image
+	 * on a padded node so it works without a dashicon of our own.
+	 *
+	 * @param WP_Admin_Bar $wp_admin_bar Admin bar instance.
+	 */
+	function wcrb_admin_bar_dashboard_link( $wp_admin_bar ) {
+		if ( ! is_admin_bar_showing() || ! is_user_logged_in() ) {
+			return;
+		}
+
+		// The dashboard is staff territory: customers keep their own My Account entry.
+		$roles = (array) wp_get_current_user()->roles;
+		if ( ! array_intersect( $roles, array( 'administrator', 'store_manager', 'technician' ) ) ) {
+			return;
+		}
+
+		$is_set_up = wcrb_dashboard_is_set_up();
+		$url       = $is_set_up
+			? (string) get_permalink( (int) get_option( 'wc_rb_my_account_page_id' ) )
+			: wcrb_admin_bar_dashboard_setup_url();
+
+		$menu_name = get_option( 'menu_name_p' );
+		$menu_name = ( empty( $menu_name ) ) ? esc_html__( 'Repair Buddy', 'computer-repair-shop' ) : wp_unslash( $menu_name );
+
+		$title = esc_html__( 'RepairBuddy Dashboard', 'computer-repair-shop' );
+
+		// A restrained marker, so an unconfigured install is obvious from any screen.
+		if ( ! $is_set_up ) {
+			$title .= ' <span class="wcrb-ab-setup-badge">' . esc_html__( 'Set up', 'computer-repair-shop' ) . '</span>';
+		}
+
+		$wp_admin_bar->add_node( array(
+			'id'     => 'wcrb-dashboard',
+			'title'  => $title,
+			'href'   => $url,
+			'parent' => 'top-secondary',
+			'meta'   => array(
+				'class' => $is_set_up ? 'wcrb-ab-dashboard' : 'wcrb-ab-dashboard wcrb-ab-dashboard-unset',
+				'title' => $is_set_up
+					/* translators: %s: menu name (e.g. Repair Buddy) */
+					? sprintf( esc_html__( 'Open the %s Dashboard', 'computer-repair-shop' ), $menu_name )
+					/* translators: %s: menu name (e.g. Repair Buddy) */
+					: sprintf( esc_html__( 'The %s Dashboard needs a page: open Pages Setup', 'computer-repair-shop' ), $menu_name ),
+				'target' => $is_set_up ? '_blank' : '',
+				'rel'    => $is_set_up ? 'noopener' : '',
+			),
+		) );
+	}
+endif;
+
+if ( ! function_exists( 'wcrb_admin_bar_dashboard_link_styles' ) ) :
+	/**
+	 * Colour the admin bar node.
+	 *
+	 * Fixed brand colours rather than the Styling palette: the shortcut should look
+	 * the same on every install and must not drift when a site recolours the
+	 * dashboard. `#fd6742` at rest (the more prominent of the two), `#063e70` on
+	 * hover, white text throughout.
+	 *
+	 * Inline on admin_head so it applies to wp-admin and the front end alike: the
+	 * admin-bar styles are printed by core and there is no handle of ours to attach
+	 * to on every screen.
+	 *
+	 * The node is parented to top-secondary, so the anchor is NOT a direct child of
+	 * .quicklinks — a `.quicklinks > #wp-admin-bar-wcrb-dashboard` selector never
+	 * matches and the bar stays core grey. Anchor off the node id instead, which is
+	 * unique on the page and works from either menu group.
+	 */
+	function wcrb_admin_bar_dashboard_link_styles() {
+		if ( ! is_admin_bar_showing() || ! is_user_logged_in() ) {
+			return;
+		}
+
+		$bg         = '#fd6742';
+		$bg_hover   = '#063e70';
+		$text_color = '#ffffff';
+		?>
+		<style type="text/css" id="wcrb-admin-bar-dashboard-css">
+			#wpadminbar #wp-admin-bar-wcrb-dashboard > .ab-item {
+				background-color: <?php echo esc_attr( $bg ); ?> !important;
+				color: <?php echo esc_attr( $text_color ); ?> !important;
+				background-image: url(<?php echo esc_url( plugins_url( 'assets/admin/images/computer-repair.png', __FILE__ ) ); ?>) !important;
+				background-repeat: no-repeat !important;
+				background-position: 8px center !important;
+				background-size: 18px 17px !important;
+				padding-left: 32px !important;
+				display: flex !important;
+				align-items: center;
+				gap: 6px;
+				line-height: 1;
+			}
+			#wpadminbar #wp-admin-bar-wcrb-dashboard > .ab-item:hover,
+			#wpadminbar #wp-admin-bar-wcrb-dashboard > .ab-item:focus,
+			#wpadminbar #wp-admin-bar-wcrb-dashboard > .ab-item:active {
+				background-color: <?php echo esc_attr( $bg_hover ); ?> !important;
+				color: <?php echo esc_attr( $text_color ); ?> !important;
+			}
+			/* Core paints hover/highlight spans; keep the label white over the brand fill. */
+			#wpadminbar #wp-admin-bar-wcrb-dashboard > .ab-item,
+			#wpadminbar #wp-admin-bar-wcrb-dashboard > .ab-item span {
+				color: <?php echo esc_attr( $text_color ); ?> !important;
+			}
+			#wpadminbar #wp-admin-bar-wcrb-dashboard > .ab-item .wcrb-ab-setup-badge {
+				display: inline-block;
+				margin-left: 2px;
+				padding: 0 5px;
+				border-radius: 8px;
+				background: rgba(255, 255, 255, .22);
+				font-size: 10px;
+				font-weight: 600;
+				line-height: 16px;
+				letter-spacing: .02em;
+				text-transform: uppercase;
+			}
+		</style>
+		<?php
+	}
+endif;
+add_action( 'admin_bar_menu', 'wcrb_admin_bar_dashboard_link', 100 );
+add_action( 'admin_head', 'wcrb_admin_bar_dashboard_link_styles' );
+add_action( 'wp_head', 'wcrb_admin_bar_dashboard_link_styles' );
+
+if ( ! function_exists( 'wcrb_dashboard_setup_notice' ) ) :
+	/**
+	 * Tell staff the front-end Dashboard still needs a page.
+	 *
+	 * Runs on every wp-admin screen (not admin_notices) so the nudge also shows on
+	 * the Pages Setup screen itself, where the fix lives. Dismissal is handled in
+	 * the footer script below and remembered per user.
+	 */
+	function wcrb_dashboard_setup_notice() {
+		if ( ! is_admin() || ! current_user_can( 'edit_pages' ) || wcrb_dashboard_is_set_up() ) {
+			return;
+		}
+
+		$menu_name = get_option( 'menu_name_p' );
+		$menu_name = ( empty( $menu_name ) ) ? esc_html__( 'Repair Buddy', 'computer-repair-shop' ) : wp_unslash( $menu_name );
+		?>
+		<div id="wcrb-dashboard-setup-notice" class="notice notice-warning wcrb-setup-notice" style="display:none;">
+			<p>
+				<strong><?php
+					/* translators: %s: menu name (e.g. Repair Buddy) */
+					printf( esc_html__( '%s Dashboard is not ready yet.', 'computer-repair-shop' ), esc_html( $menu_name ) );
+				?></strong>
+				<?php esc_html_e( 'Please setup your Dashboard to manage everything modern way — create a page with the [wc_cr_my_account] shortcode and select it as your Dashboard Page.', 'computer-repair-shop' ); ?>
+			</p>
+			<p>
+				<a href="<?php echo esc_url( wcrb_admin_bar_dashboard_setup_url() ); ?>" class="button button-primary">
+					<?php esc_html_e( 'Set up Dashboard', 'computer-repair-shop' ); ?>
+				</a>
+			</p>
+		</div>
+		<script type="text/javascript">
+			( function () {
+				var notice = document.getElementById( 'wcrb-dashboard-setup-notice' );
+				if ( ! notice ) {
+					return;
+				}
+				try {
+					if ( window.localStorage && '1' === localStorage.getItem( 'wcrbDashboardSetupNoticeDismissed' ) ) {
+						return;
+					}
+				} catch ( e ) {}
+
+				// Place it at the top of the main content, not above the admin menu.
+				var host = document.querySelector( '.wrap' );
+				if ( host && host.parentNode ) {
+					host.parentNode.insertBefore( notice, host );
+				} else {
+					document.body.appendChild( notice );
+				}
+				notice.style.display = '';
+
+				var button = document.createElement( 'button' );
+				button.type      = 'button';
+				button.className = 'notice-dismiss';
+				button.setAttribute( 'aria-label', '<?php echo esc_js( __( 'Dismiss this notice', 'computer-repair-shop' ) ); ?>' );
+				button.addEventListener( 'click', function () {
+					try { localStorage.setItem( 'wcrbDashboardSetupNoticeDismissed', '1' ); } catch ( e ) {}
+					notice.parentNode.removeChild( notice );
+				} );
+				notice.appendChild( button );
+			} )();
+		</script>
+		<?php
+	}
+endif;
+add_action( 'admin_footer', 'wcrb_dashboard_setup_notice' );
+
 if ( ! function_exists( 'wcrb_settings_hash_tab_js' ) ) :
 	/**
 	 * Keep the tab from a deep link open on the RepairBuddy settings page, e.g.

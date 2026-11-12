@@ -598,7 +598,7 @@ class WCRB_APPOINTMENTS {
                             // Use modified date or current date for drafts
                             $event_date = get_the_modified_date('Y-m-d', $post_id);
                             if (empty($event_date)) {
-                                $event_date = date('Y-m-d');
+                                $event_date = wcrb_local_today();
                             }
                         } else {
                             continue; // Skip non-draft posts without date
@@ -1236,7 +1236,7 @@ class WCRB_APPOINTMENTS {
                             // Use modified date or current date for drafts
                             $event_date = get_the_modified_date('Y-m-d', $post_id);
                             if (empty($event_date)) {
-                                $event_date = date('Y-m-d');
+                                $event_date = wcrb_local_today();
                             }
                         } else {
                             continue; // Skip non-draft posts without date

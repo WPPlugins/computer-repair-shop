@@ -90,6 +90,9 @@ class WCRB_JOB_EDITOR {
         // is added or edited on the Devices tab.
         add_action( 'wp_ajax_wcrb_job_editor_device_pickers', array( $this, 'ajax_device_pickers' ) );
 
+        // Devices tab: the customer's own devices, for the picker in the card header.
+        add_action( 'wp_ajax_wcrb_job_editor_customer_devices', array( $this, 'ajax_customer_devices' ) );
+
         // Items tab: remember recently used catalog items (per user).
         add_action( 'wp_ajax_wcrb_job_editor_record_recent', array( $this, 'ajax_record_recent_item' ) );
 
@@ -2086,6 +2089,113 @@ class WCRB_JOB_EDITOR {
     }
 
     /**
+     * Customer currently linked to an order/estimate (0 when none).
+     *
+     * Deliberately does NOT fall back to the "default walk-in customer": that
+     * option is the template for NEW jobs only. An existing order whose
+     * `_customer` is empty has no customer yet, so it must be able to load one
+     * when the user picks a real customer without carrying the walk-in's
+     * devices along.
+     *
+     * @param int $order_id Job or estimate post ID.
+     * @return int
+     */
+    private function get_order_customer_id( $order_id ) {
+        return max( 0, (int) get_post_meta( (int) $order_id, '_customer', true ) );
+    }
+
+    /**
+     * May the customer-devices dropdown be offered for this customer?
+     *
+     * The default (Walk-in) customer is a shared placeholder, so its registered
+     * devices are only offered when the store opts in with
+     * Settings → General → "Load devices for Walk-in customer" (off by default).
+     * Every other customer always gets the dropdown.
+     *
+     * @param int $customer_id Customer user ID.
+     * @return bool
+     */
+    private function customer_devices_available( $customer_id ) {
+        $customer_id = (int) $customer_id;
+        if ( ! $customer_id ) {
+            return false;
+        }
+
+        $default_customer = (int) get_option( 'wcrb_default_customer' );
+        if ( $default_customer && $customer_id === $default_customer ) {
+            return ( 'on' === get_option( 'wcrb_walkin_customer_devices' ) );
+        }
+
+        return true;
+    }
+
+    /**
+     * Devices registered to a customer (customer-devices table), newest first.
+     *
+     * @param int $customer_id Customer user ID.
+     * @param int $limit       Maximum rows.
+     * @return array<int,object>
+     */
+    private function get_customer_registered_devices( $customer_id, $limit = 100 ) {
+        global $wpdb;
+
+        $customer_id = (int) $customer_id;
+        if ( ! $customer_id ) {
+            return array();
+        }
+
+        $table = $wpdb->prefix . 'wc_cr_customer_devices';
+        $rows  = $wpdb->get_results( $wpdb->prepare(
+            "SELECT * FROM {$table} WHERE customer_id = %d ORDER BY device_id DESC LIMIT %d", // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+            $customer_id,
+            (int) $limit
+        ) );
+
+        return is_array( $rows ) ? $rows : array();
+    }
+
+    /**
+     * One customer device as the {value, label, fields} shape the device rows use.
+     *
+     * The value is `device_post_id_serial` (or just the post ID) — the same
+     * identifier the save pipeline and the evaluation rows expect.
+     *
+     * @param object $row Customer-devices row.
+     * @return array
+     */
+    private function customer_device_entry( $row ) {
+        global $WCRB_MANAGE_DEVICES;
+
+        $post_id = isset( $row->device_post_id ) ? (string) $row->device_post_id : '';
+        $serial  = isset( $row->serial_nuumber ) ? (string) $row->serial_nuumber : '';
+        $pin     = isset( $row->pint_code ) ? (string) $row->pint_code : '';
+        $label   = ( isset( $row->device_label ) && '' !== $row->device_label ) ? $row->device_label : return_device_label( $post_id );
+
+        // The device columns of the row (Pin first, then any extra device fields).
+        $fields = array(
+            'device_post_id' => $post_id,
+            'device_serial_id' => $serial,
+            'device_login'   => $pin,
+            'device_note'    => '',
+        );
+
+        $body_arr = ( $WCRB_MANAGE_DEVICES && method_exists( $WCRB_MANAGE_DEVICES, 'return_extra_devices_fields' ) )
+            ? $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'body', '', '' )
+            : array();
+        if ( is_array( $body_arr ) ) {
+            foreach ( $body_arr as $field ) {
+                $fields[ $field ] = '';
+            }
+        }
+
+        return array(
+            'value'  => ( '' !== $serial ) ? $post_id . '_' . $serial : $post_id,
+            'label'  => $label . ( '' !== $serial ? ' (' . $serial . ')' : '' ),
+            'fields' => $fields,
+        );
+    }
+
+    /**
      * Customer display name (prefers billing first/last, like the CRM).
      */
     private function get_customer_name_for_display( $customer_id ) {
@@ -2205,11 +2315,62 @@ class WCRB_JOB_EDITOR {
         $extra_body_fields = ( $WCRB_MANAGE_DEVICES && method_exists( $WCRB_MANAGE_DEVICES, 'return_extra_devices_fields' ) ) ? $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'body', '', '' ) : array();
         $extra_heads       = ( $WCRB_MANAGE_DEVICES && method_exists( $WCRB_MANAGE_DEVICES, 'return_extra_devices_fields' ) ) ? $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'heads', '', '' ) : '';
         $colspan           = $this->get_devices_colspan(); // Device, IMEI, [Pin], Note, [extras], Actions
+        $order_customer_id = $this->get_order_customer_id( $job_id );
+        $customer_devices  = $this->get_customer_registered_devices( $order_customer_id );
+        $pin_field_name    = $pin_enabled ? 'device_login_html[]' : '';
+
+        // The customer's own (already registered) devices. Picking one appends a
+        // device row pre-filled from the customer-devices record — exactly like
+        // "Add Model", which then flows into the item pickers and the silent save.
+        // Rendered from the current customer; edit-job.js refreshes it whenever the
+        // customer changes. The default (Walk-in) customer only gets it when the
+        // store opted in (Settings → General → "Load devices for Walk-in customer").
+        $offer_customer_devices = $this->customer_devices_available( $order_customer_id );
+        $customer_device_items  = array();
+        if ( $offer_customer_devices ) {
+            foreach ( $customer_devices as $customer_device_row ) {
+                $customer_device_items[] = $this->customer_device_entry( $customer_device_row );
+            }
+        }
         ?>
         <div class="card job-widget mb-4" id="wcrbDevicesCard">
-            <div class="widget-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <h5 class="mb-0"><i class="bi bi-laptop me-2 text-primary"></i><?php echo esc_html( $device_label ); ?></h5>
-                <div class="d-flex flex-wrap gap-2">
+            <div class="widget-header wcrb-devices-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <?php
+                /* translators: %s: device label (lowercase), e.g. "Select customer device". */
+                $customer_device_placeholder = sprintf( __( 'Select customer %s', 'computer-repair-shop' ), strtolower( $device_label ) );
+
+                // The customer's registered devices sit left, beside the heading, so the
+                // header only carries the two "new device" actions on the right.
+                // Always rendered: a customer change (or a fresh page load) fills it
+                // through AJAX, so the control can't be missing when it is needed.
+                ?>
+                <div class="wcrb-devices-header-main d-flex flex-wrap align-items-center gap-2 gap-lg-3">
+                    <h5 class="mb-0"><i class="bi bi-laptop me-2 text-primary"></i><?php echo esc_html( $device_label ); ?></h5>
+                    <div class="wcrb-customer-devices-picker d-flex align-items-center gap-2<?php echo empty( $customer_device_items ) ? ' d-none' : ''; ?>"
+                         data-devices="<?php echo esc_attr( wp_json_encode( $customer_device_items ) ); ?>"
+                         data-default-customer="<?php echo esc_attr( (int) get_option( 'wcrb_default_customer' ) ); ?>"
+                         data-placeholder="<?php echo esc_attr( $customer_device_placeholder ); ?>">
+                        <select id="wcrbCustomerDeviceSelect" class="form-select form-select-sm wcrb-device-select" disabled
+                                data-placeholder="<?php echo esc_attr( $customer_device_placeholder ); ?>">
+                            <option value=""><?php echo esc_html( $customer_device_placeholder ); ?></option>
+                            <?php foreach ( $customer_device_items as $customer_entry ) : ?>
+                                <option value="<?php echo esc_attr( $customer_entry['value'] ); ?>"><?php echo esc_html( $customer_entry['label'] ); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php
+                        // The whole picker (dropdown included) is shown on every install so
+                        // users can see what the feature offers; on a free install only the
+                        // Add click is gated, and it reveals the shared Pro notice below.
+                        ?>
+                        <button type="button" class="btn btn-sm btn-outline-success text-nowrap<?php echo $this->has_pro() ? '' : ' wcrb-pro-gated'; ?>"
+                                id="wcrbAddCustomerDevice" disabled
+                                <?php if ( ! $this->has_pro() ) : ?>data-wcrb-notice="#wcrbCustomerDevicesProNotice"<?php endif; ?>>
+                            <i class="bi bi-arrow-down-circle me-1"></i><?php esc_html_e( 'Add', 'computer-repair-shop' ); ?>
+                        </button>
+                    </div>
+                    <?php echo $this->pro_notice_block( false, 'wcrbCustomerDevicesProNotice' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped markup from the helper. ?>
+                </div>
+                <div class="wcrb-devices-header-actions d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-sm btn-outline-primary" id="wcrbAddDeviceRow">
                         <i class="bi bi-plus-circle me-1"></i><?php printf( esc_html__( 'Add %s', 'computer-repair-shop' ), esc_html( $device_label ) ); ?>
                     </button>
@@ -2231,7 +2392,9 @@ class WCRB_JOB_EDITOR {
                                 <th style="width:190px;"></th>
                             </tr>
                         </thead>
-                        <tbody id="wcrbDevicesBody" data-colspan="<?php echo esc_attr( $colspan ); ?>">
+                        <tbody id="wcrbDevicesBody" data-colspan="<?php echo esc_attr( $colspan ); ?>"
+                               data-customer="<?php echo esc_attr( $order_customer_id ); ?>"
+                               data-pin-field="<?php echo esc_attr( $pin_field_name ); ?>">
                             <?php foreach ( $devices as $device ) :
                                 $device_post_id = isset( $device['device_post_id'] ) ? $device['device_post_id'] : '';
                                 $device_serial  = isset( $device['device_id'] ) ? $device['device_id'] : '';
@@ -2591,9 +2754,10 @@ class WCRB_JOB_EDITOR {
      * Services section (device-based selects; picking a service auto-adds it, like Parts).
      */
     private function render_services_section( $job_id, $use_taxes ) {
+        // Staff picker: drafts and other unpublished services stay bookable here.
         $services   = get_posts( array(
             'post_type'      => 'rep_services',
-            'post_status'    => 'publish',
+            'post_status'    => wcrb_staff_service_statuses(),
             'posts_per_page' => -1,
             'no_found_rows'  => true,
             'orderby'        => 'title',
@@ -3617,7 +3781,7 @@ class WCRB_JOB_EDITOR {
             $type        = isset( $item['type'] ) ? $item['type'] : '';
             $visibility  = ( isset( $item['visibility'] ) && 'public' === $item['visibility'] ) ? __( 'Customer & Staff', 'computer-repair-shop' ) : __( 'Staff', 'computer-repair-shop' );
 
-            $date_display = $date_time ? date_i18n( get_option( 'date_format' ) . ' H:i', strtotime( $date_time ) ) : '';
+            $date_display = $date_time ? date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $date_time ) ) : '';
 
             $detail_html = esc_html( $detail );
             if ( 'file' === $type || 'signature' === $type ) {
@@ -4801,7 +4965,7 @@ class WCRB_JOB_EDITOR {
         foreach ( array_reverse( $notes ) as $note ) {
             $author      = isset( $note['user_id'] ) ? get_userdata( $note['user_id'] ) : false;
             $author_name = $author ? ( trim( $author->first_name . ' ' . $author->last_name ) ?: $author->display_name ) : __( 'Unknown', 'computer-repair-shop' );
-            $time        = isset( $note['time'] ) ? date_i18n( get_option( 'date_format' ) . ' H:i', strtotime( $note['time'] ) ) : '';
+            $time        = isset( $note['time'] ) ? date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $note['time'] ) ) : '';
 
             $html .= '<div class="wcrb-job-note border rounded p-3 mb-2">';
             $html .= '<div class="d-flex justify-content-between align-items-center mb-1">';
@@ -4920,6 +5084,47 @@ class WCRB_JOB_EDITOR {
         $extra_count = is_array( $extra_body ) ? count( $extra_body ) : 0;
 
         return 4 + ( $pin_enabled ? 1 : 0 ) + $extra_count;
+    }
+
+    /**
+     * Devices registered to a customer, for the Devices tab header picker.
+     *
+     * Loaded on page render and again whenever the customer changes, so an order
+     * that had no customer (or had another one) offers the right devices.
+     */
+    public function ajax_customer_devices() {
+        $this->verify_customer_request();
+
+        $order_id    = $this->request_order_id();
+        $customer_id = isset( $_POST['customer_id'] ) ? intval( $_POST['customer_id'] ) : 0;
+
+        // Jobs/estimates that never had a real customer must not inherit the
+        // default walk-in customer's devices.
+        if ( ! $customer_id ) {
+            $customer_id = $this->get_order_customer_id( $order_id );
+        }
+
+        // Say whether this order may take that customer's devices (viewing an
+        // approved/rejected estimate is allowed, changing it is not).
+        $editable = ( $order_id && $this->order_is_editable( $order_id ) );
+
+        // The default (Walk-in) customer answers empty unless the store opted in,
+        // so the dropdown disappears the moment that customer is selected.
+        $available = $this->customer_devices_available( $customer_id );
+
+        $items = array();
+        if ( $available ) {
+            foreach ( $this->get_customer_registered_devices( $customer_id ) as $row ) {
+                $items[] = $this->customer_device_entry( $row );
+            }
+        }
+
+        wp_send_json_success( array(
+            'customer_id' => $customer_id,
+            'editable'    => $editable,
+            'available'   => $available,
+            'devices'     => $items,
+        ) );
     }
 
     /**
@@ -5069,9 +5274,10 @@ class WCRB_JOB_EDITOR {
             $entries = wcrb_job_device_entries_for_pickers( $job_id );
         }
 
+        // Same staff list as the first render (drafts included).
         $services = get_posts( array(
             'post_type'      => 'rep_services',
-            'post_status'    => 'publish',
+            'post_status'    => wcrb_staff_service_statuses(),
             'posts_per_page' => -1,
             'no_found_rows'  => true,
             'orderby'        => 'title',

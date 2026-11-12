@@ -1210,7 +1210,7 @@ Thank you!';
 		 * Add sanitized data
 		 */
 		$array_devices = array();
-		$customer_id = ( isset( $_POST['customer'] ) && ! empty( $_POST['customer'] ) ) ? sanitize_text_field( $_POST['customer'] ) : '';
+		$customer_id = ( isset( $_POST['customer'] ) && ! empty( $_POST['customer'] ) ) ? absint( $_POST['customer'] ) : '';
 		global $WCRB_MANAGE_DEVICES;
 		$body_arr = $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'body', '', '' );
 
@@ -1221,6 +1221,11 @@ Thank you!';
 				$device_serial_id_h = ( isset( $_POST["device_serial_id_html"][$i] ) || !empty( $_POST["device_serial_id_html"][$i] ) ) ? sanitize_text_field($_POST["device_serial_id_html"][$i]) : '';
 				$device_login_h     = ( isset( $_POST["device_login_html"][$i] ) || !empty( $_POST["device_login_html"][$i] ) ) ? sanitize_text_field($_POST["device_login_html"][$i]) : '';
 				$device_note_h      = ( isset( $_POST["device_note_html"][$i] ) || !empty( $_POST["device_note_html"][$i] ) ) ? sanitize_text_field($_POST["device_note_html"][$i]) : '';
+
+				// "All" is the empty placeholder: keep it out of the saved devices.
+				if ( '' === $device_post_id_h || 'All' === $device_post_id_h ) {
+					continue;
+				}
 
 				$device_arrray = array(
 					"device_post_id" => $device_post_id_h, 
@@ -1263,10 +1268,12 @@ Thank you!';
 			}
 		}
 
-		// Guarded: estimates have no status control, so a front-end save does not
-		// post wc_order_status / customer (it used to log undefined-key warnings).
-		$customer_posted = ( isset( $_POST['customer'] ) ) ? sanitize_text_field( wp_unslash( $_POST['customer'] ) ) : '';
-		$user            = ( '' !== $customer_posted ) ? get_user_by( 'id', $customer_posted ) : false;
+		// The selected customer lives in `_customer` as an integer; without this
+		// the estimate kept whichever customer it was created with.
+		$customer_posted = ( isset( $_POST['customer'] ) ) ? absint( wp_unslash( $_POST['customer'] ) ) : 0;
+		update_post_meta( $post_id, '_customer', $customer_posted );
+
+		$user            = ( $customer_posted ) ? get_user_by( 'id', $customer_posted ) : false;
 
 		$first_name		= ( $user && ! empty( $user->first_name ) ) ? $user->first_name : "";
 		$last_name 		= ( $user && ! empty( $user->last_name ) ) ? $user->last_name : "";
@@ -1492,6 +1499,11 @@ Thank you!';
 
 		}//Services Processed nicely
 		endif;
+
+		// First real save: leave the draft state the record was created in.
+		if ( function_exists( 'wcrb_publish_on_save' ) ) {
+			wcrb_publish_on_save( $post_id, 'rep_estimates' );
+		}
 	}
 
 	/*

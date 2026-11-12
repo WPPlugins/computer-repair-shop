@@ -1075,7 +1075,10 @@ if ( ! class_exists( 'WCRB_REPAIR_FLOW' ) ) :
 				return $posts;
 			}
 
-			$cutoff = strtotime( '-' . $days . ' days', current_time( 'timestamp' ) );
+			// Site-local day arithmetic: anchor the local date in UTC so only
+			// whole calendar days are subtracted (current_time('timestamp')
+			// is already offset-shifted and must not be mixed with local strings).
+			$cutoff = strtotime( '-' . (int) $days . ' days', strtotime( current_time( 'Y-m-d' ) . ' 00:00:00 UTC' ) );
 			$out    = array();
 
 			foreach ( $posts as $post_or_id ) {

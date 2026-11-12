@@ -707,8 +707,8 @@ class WCRB_TIME_MANAGEMENT {
             } else {
                 foreach ($time_logs as $log) {
                     // Calculate hours and format time
-                    $start_time = !empty($log['start_time']) ? date_i18n('M j, Y g:i A', strtotime($log['start_time'])) : '--';
-                    $end_time = !empty($log['end_time']) ? date_i18n('M j, Y g:i A', strtotime($log['end_time'])) : '--';
+                    $start_time = !empty($log['start_time']) ? wcrb_format_local_datetime($log['start_time']) : '--';
+                    $end_time = !empty($log['end_time']) ? wcrb_format_local_datetime($log['end_time']) : '--';
                     //total_minutestotal_minutes
                     $total_hours = $log['total_minutes'] / 60;
                     $duration_formatted = sprintf('%.2f', $total_hours) . 'h';
@@ -764,7 +764,7 @@ class WCRB_TIME_MANAGEMENT {
                             $status_badge = '<span class="badge badge-secondary">' . esc_html($log['log_state']) . '</span>';
                     }
                     
-                    $created_at = !empty($log['created_at']) ? date_i18n('M j, Y', strtotime($log['created_at'])) : '--';
+                    $created_at = !empty($log['created_at']) ? wcrb_format_local_datetime($log['created_at'], false) : '--';
                     
                     $content .= '<tr>';
                     $content .= '<td>' . esc_html($log['log_id']) . '</td>';
@@ -1498,36 +1498,42 @@ class WCRB_TIME_MANAGEMENT {
             $stats['activity_minutes'][$key] = 0;
         }
         
-        // Set date ranges based on time period
-        $today = current_time('mysql');
+        // Set date ranges based on time period.
+        // These ranges are compared against stored site-local datetimes, so they
+        // must be derived from the site-timezone date. date() rendered UTC here
+        // (WordPress forces PHP to UTC), which shifted the "today / this week /
+        // this month" stats by the site offset.
+        $today     = current_time('mysql');
+        $local_day = wcrb_local_today();
+        $day_ts    = strtotime( $local_day . ' 00:00:00 UTC' ); // UTC-anchored: pure calendar math.
         switch ($time_period) {
             case 'today':
-                $start_date = date('Y-m-d 00:00:00', strtotime($today));
-                $end_date = date('Y-m-d 23:59:59', strtotime($today));
+                $start_date = $local_day . ' 00:00:00';
+                $end_date = $local_day . ' 23:59:59';
                 $days_in_period = 1;
                 break;
                 
             case 'week':
-                $start_date = date('Y-m-d 00:00:00', strtotime('monday this week'));
-                $end_date = date('Y-m-d 23:59:59', strtotime('sunday this week'));
+                $start_date = gmdate('Y-m-d', strtotime('monday this week', $day_ts)) . ' 00:00:00';
+                $end_date = gmdate('Y-m-d', strtotime('sunday this week', $day_ts)) . ' 23:59:59';
                 $days_in_period = 7;
                 break;
                 
             case 'month':
-                $start_date = date('Y-m-d 00:00:00', strtotime('first day of this month'));
-                $end_date = date('Y-m-d 23:59:59', strtotime('last day of this month'));
-                $days_in_period = date('t');
+                $start_date = gmdate('Y-m-01', $day_ts) . ' 00:00:00';
+                $end_date = gmdate('Y-m-t', $day_ts) . ' 23:59:59';
+                $days_in_period = (int) gmdate('t', $day_ts);
                 break;
                 
             case 'year':
-                $start_date = date('Y-01-01 00:00:00');
-                $end_date = date('Y-12-31 23:59:59');
+                $start_date = gmdate('Y', $day_ts) . '-01-01 00:00:00';
+                $end_date = gmdate('Y', $day_ts) . '-12-31 23:59:59';
                 $days_in_period = 365;
                 break;
                 
             default:
-                $start_date = date('Y-m-d 00:00:00', strtotime('monday this week'));
-                $end_date = date('Y-m-d 23:59:59', strtotime('sunday this week'));
+                $start_date = gmdate('Y-m-d', strtotime('monday this week', $day_ts)) . ' 00:00:00';
+                $end_date = gmdate('Y-m-d', strtotime('sunday this week', $day_ts)) . ' 23:59:59';
                 $days_in_period = 7;
         }
         
@@ -1687,41 +1693,43 @@ class WCRB_TIME_MANAGEMENT {
         }
         
         $current_date = current_time('mysql');
-        
+        // Anchor the window on the site-timezone date (date() would use UTC).
+        $cur_ts = strtotime( wcrb_local_today() . ' 00:00:00 UTC' );
+
         switch ($period) {
             case 'week':
                 // This week
-                $start_date = date('Y-m-d 00:00:00', strtotime('monday this week', strtotime($current_date)));
-                $end_date = date('Y-m-d 23:59:59', strtotime('sunday this week', strtotime($current_date)));
+                $start_date = gmdate('Y-m-d', strtotime('monday this week', $cur_ts)) . ' 00:00:00';
+                $end_date = gmdate('Y-m-d', strtotime('sunday this week', $cur_ts)) . ' 23:59:59';
                 break;
                 
             case 'last-week':
                 // Last week
-                $start_date = date('Y-m-d 00:00:00', strtotime('monday last week', strtotime($current_date)));
-                $end_date = date('Y-m-d 23:59:59', strtotime('sunday last week', strtotime($current_date)));
+                $start_date = gmdate('Y-m-d', strtotime('monday last week', $cur_ts)) . ' 00:00:00';
+                $end_date = gmdate('Y-m-d', strtotime('sunday last week', $cur_ts)) . ' 23:59:59';
                 break;
                 
             case 'month':
                 // This month
-                $start_date = date('Y-m-01 00:00:00', strtotime($current_date));
-                $end_date = date('Y-m-t 23:59:59', strtotime($current_date));
+                $start_date = gmdate('Y-m-01', $cur_ts) . ' 00:00:00';
+                $end_date = gmdate('Y-m-t', $cur_ts) . ' 23:59:59';
                 break;
                 
             case 'last-month':
                 // Last month
-                $start_date = date('Y-m-01 00:00:00', strtotime('first day of last month', strtotime($current_date)));
-                $end_date = date('Y-m-t 23:59:59', strtotime('last day of last month', strtotime($current_date)));
+                $start_date = gmdate('Y-m-01', strtotime('first day of last month', $cur_ts)) . ' 00:00:00';
+                $end_date = gmdate('Y-m-t', strtotime('last day of last month', $cur_ts)) . ' 23:59:59';
                 break;
                 
             case 'year':
                 // This year
-                $start_date = date('Y-01-01 00:00:00', strtotime($current_date));
-                $end_date = date('Y-12-31 23:59:59', strtotime($current_date));
+                $start_date = gmdate('Y', $cur_ts) . '-01-01 00:00:00';
+                $end_date = gmdate('Y', $cur_ts) . '-12-31 23:59:59';
                 break;
                 
             default:
-                $start_date = date('Y-m-d 00:00:00', strtotime('monday this week', strtotime($current_date)));
-                $end_date = date('Y-m-d 23:59:59', strtotime('sunday this week', strtotime($current_date)));
+                $start_date = gmdate('Y-m-d', strtotime('monday this week', $cur_ts)) . ' 00:00:00';
+                $end_date = gmdate('Y-m-d', strtotime('sunday this week', $cur_ts)) . ' 23:59:59';
         }
         
         // Query database for time logs
@@ -1765,8 +1773,8 @@ class WCRB_TIME_MANAGEMENT {
                 ORDER BY DAY(start_time)
             ", $technician_id, $start_date, $end_date), ARRAY_A);
             
-            // Get number of days in the month
-            $days_in_month = date('t', strtotime($start_date));
+            // Get number of days in the month (calendar math: anchor in UTC).
+            $days_in_month = (int) gmdate('t', strtotime( substr( $start_date, 0, 7 ) . '-01 00:00:00 UTC' ));
             
             // Initialize labels and data for each day
             $chart_data['labels'] = range(1, $days_in_month);
@@ -1897,14 +1905,14 @@ class WCRB_TIME_MANAGEMENT {
 
             $job_title = !empty($log['job_title']) ? esc_html($log['job_title']) : '';
             
-            // Format time
-            $start_date = !empty($log['start_time']) ? date_i18n('M j', strtotime($log['start_time'])) : '--';
-            $start_time = !empty($log['start_time']) ? date_i18n('g:i A', strtotime($log['start_time'])) : '--';
-            $end_date = !empty($log['end_time']) ? date_i18n('M j', strtotime($log['end_time'])) : '--';
-            $end_time = !empty($log['end_time']) ? date_i18n('g:i A', strtotime($log['end_time'])) : '--';
+            // Format time (site date/time formats; date_i18n handles the stored local values).
+            $start_date = !empty($log['start_time']) ? date_i18n( get_option( 'date_format' ), strtotime($log['start_time']) ) : '--';
+            $start_time = !empty($log['start_time']) ? date_i18n( get_option( 'time_format' ), strtotime($log['start_time']) ) : '--';
+            $end_date = !empty($log['end_time']) ? date_i18n( get_option( 'date_format' ), strtotime($log['end_time']) ) : '--';
+            $end_time = !empty($log['end_time']) ? date_i18n( get_option( 'time_format' ), strtotime($log['end_time']) ) : '--';
             
             // Format date for tooltip
-            $date_display = !empty($log['start_time']) ? date_i18n('M j, Y', strtotime($log['start_time'])) : '';
+            $date_display = !empty($log['start_time']) ? date_i18n( get_option( 'date_format' ), strtotime($log['start_time']) ) : '';
             
             // Calculate duration
             $hours = floor($log['total_minutes'] / 60);

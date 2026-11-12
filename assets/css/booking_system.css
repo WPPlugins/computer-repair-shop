@@ -540,9 +540,9 @@ input.customer_phone_ol {
     margin-bottom: 10px;
     display: flex;
     align-items: center;
+    border-radius:0px;
     justify-content: center;
     background: var(--light-bg);
-    border-radius: 50%;
     padding: 14px;
     object-fit: contain;
     background-size: contain;

@@ -2776,12 +2776,12 @@ class WCRB_DASHBOARD_JOBS {
         <body>
             <div class="header">
                 <h1>' . esc_html( $_title ) . '</h1>
-                <div class="subtitle">' . date('F j, Y') . '</div>
+                <div class="subtitle">' . esc_html( wcrb_format_local_date( get_option( 'date_format', 'F j, Y' ), wcrb_local_today() ) ) . '</div>
             </div>
             
             <div class="summary">
                 <strong>' . esc_html__( 'Total Jobs:', 'computer-repair-shop' ) . '</strong> ' . count($jobs_data) . ' | 
-                <strong>' . esc_html__( 'Generated:', 'computer-repair-shop' ) . '</strong> ' . date('Y-m-d H:i:s') . '
+                <strong>' . esc_html__( 'Generated:', 'computer-repair-shop' ) . '</strong> ' . esc_html( wcrb_format_local_date( get_option( 'date_format', 'F j, Y' ) . ' ' . get_option( 'time_format' ), current_time( 'mysql' ) ) ) . '
             </div>';
 
         $html .= '<table>';

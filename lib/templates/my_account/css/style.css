@@ -897,6 +897,24 @@ body.fullscreen .main-content {
     margin-left: 0;
 }
 
+/*
+ * Fullscreen in RTL mirrors the above: the sidebar sits on the right, so it has
+ * to slide out to the right and the content's right offset has to be cleared.
+ * Without these two a fullscreen RTL screen kept `margin-right: 210px` and the
+ * still-fixed sidebar sat on top of the tables, hiding the first columns.
+ */
+html[dir="rtl"] body.fullscreen .sidebar {
+    transform: translateX(100%);
+}
+
+html[dir="rtl"] body.fullscreen .main-content {
+    margin-right: 0;
+}
+
+html[dir="rtl"] body.fullscreen .sidebar.wcrb-rail ~ .main-content {
+    margin-right: 0;
+}
+
 /* Dark Mode Support */
 [data-bs-theme="dark"] {
     color-scheme: dark;
@@ -3093,6 +3111,55 @@ body.fullscreen .dashboard-wrapper .wcrb-job-action-bar {
 .wcrb-job-editor .wcrb-devices-table tr.wcrb-device-row .select2-container--default .select2-selection__arrow {
     height: 100%;
     right: 8px;
+}
+
+/* Customer-devices picker (Devices card header): same compact height as the
+   item pickers, and it reads as "loading" while the list is being fetched.
+   It sits beside the card heading (left) and is deliberately wide, because the
+   option labels carry the model + IMEI + pin. */
+.wcrb-job-editor .wcrb-devices-header-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.wcrb-job-editor .wcrb-customer-devices-picker {
+    flex: 1 1 360px;
+    max-width: 620px;
+    min-width: 0;
+}
+
+.wcrb-job-editor .wcrb-customer-devices-picker .select2-container,
+.wcrb-job-editor .wcrb-customer-devices-picker select {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100% !important;
+}
+
+.wcrb-job-editor .wcrb-customer-devices-picker .form-select,
+.wcrb-job-editor .wcrb-customer-devices-picker .select2-container--default .select2-selection--single {
+    padding: .35rem .5rem;
+    font-size: var(--fs-xs, .8rem);
+    line-height: 1.4;
+    border-radius: 8px;
+}
+
+.wcrb-job-editor .wcrb-customer-devices-picker .select2-container--default .select2-selection--single {
+    min-height: 31px;
+}
+
+.wcrb-job-editor .wcrb-customer-devices-picker .select2-container--default .select2-selection__rendered {
+    padding: 0;
+    font-size: var(--fs-xs, .8rem);
+    line-height: 1.4;
+}
+
+.wcrb-job-editor .wcrb-customer-devices-picker.wcrb-loading {
+    opacity: .6;
+}
+
+/* Keep the two right-hand actions together when the header wraps. */
+.wcrb-job-editor .wcrb-devices-header-actions {
+    flex: 0 0 auto;
 }
 
 /*
@@ -8268,4 +8335,429 @@ html[dir="rtl"] body {
     .wcrb-sidebar-backdrop {
         display: none !important;
     }
+}
+
+/* ==========================================================================
+   Dashboard promo card (Cyber Sale)
+   --------------------------------------------------------------------------
+   Shown on the dashboard above the stats for free installs during the sale
+   window (see wc_cyber_sale_dashboard_card()). It has to sit alongside the
+   normal cards, so it uses the same surface/border tokens rather than the red
+   that the wp-admin notice uses: the accent stripe and the coupon chip carry
+   the urgency, the card itself stays calm and themeable in dark mode.
+   ========================================================================== */
+.dashboard-wrapper .wcrb-cyber-sale-card {
+    border: 1px solid var(--wcrb-border);
+    border-left: 4px solid var(--wcrb-brand-accent);
+    background: var(--wcrb-surface);
+    color: var(--wcrb-ink);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.dashboard-wrapper .wcrb-cyber-sale-card .card-body {
+    padding: 1rem 1.15rem;
+}
+
+.dashboard-wrapper .wcrb-cyber-sale-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    flex-wrap: wrap;
+}
+
+.dashboard-wrapper .wcrb-cyber-sale-copy {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.dashboard-wrapper .wcrb-cyber-sale-eyebrow {
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    letter-spacing: .01em;
+    color: var(--wcrb-brand-accent);
+    margin-bottom: .3rem;
+}
+
+.dashboard-wrapper .wcrb-cyber-sale-text {
+    margin: 0 0 .4rem;
+    color: var(--wcrb-ink);
+    line-height: 1.5;
+}
+
+.dashboard-wrapper .wcrb-cyber-sale-code-row {
+    margin: 0 0 .3rem;
+    color: var(--wcrb-ink-soft);
+    font-size: var(--fs-sm);
+}
+
+.dashboard-wrapper .wcrb-cyber-sale-code {
+    display: inline-block;
+    margin: 0 .15rem;
+    padding: .1rem .45rem;
+    border: 1px dashed var(--wcrb-brand-accent);
+    border-radius: 5px;
+    background: var(--wcrb-surface-2);
+    color: var(--wcrb-ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .85em;
+    font-weight: 700;
+    letter-spacing: .04em;
+}
+
+.dashboard-wrapper .wcrb-cyber-sale-until {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--wcrb-ink-muted);
+}
+
+.dashboard-wrapper .wcrb-cyber-sale-action {
+    flex: 0 0 auto;
+}
+
+.dashboard-wrapper .wcrb-cyber-sale-btn {
+    display: inline-block;
+    padding: .5rem 1.1rem;
+    border: 1px solid var(--wcrb-brand-accent);
+    border-radius: 7px;
+    background: var(--wcrb-brand-accent);
+    color: var(--wcrb-on-brand, #fff);
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+.dashboard-wrapper .wcrb-cyber-sale-btn:hover,
+.dashboard-wrapper .wcrb-cyber-sale-btn:focus {
+    background: var(--wcrb-brand);
+    border-color: var(--wcrb-brand);
+    color: var(--wcrb-on-brand, #fff);
+}
+
+@media (max-width: 767.98px) {
+    /* Phones: the button goes full width under the copy instead of squeezing it. */
+    .dashboard-wrapper .wcrb-cyber-sale-action {
+        flex: 1 1 100%;
+    }
+
+    .dashboard-wrapper .wcrb-cyber-sale-btn {
+        display: block;
+        text-align: center;
+    }
+}
+
+/* ==========================================================================
+   RTL: consolidated fixes (wins the cascade — keep this block last)
+   --------------------------------------------------------------------------
+   The stylesheet grew an `html[dir="rtl"` block in four separate passes, all of
+   them identical, so the rules above are declared several times over. What was
+   missing (not merely duplicated) is fixed here once, at the end, so these rules
+   reliably beat both the earlier RTL copies and the LTR base rules:
+
+   1. Fullscreen. The LTR rule `body.fullscreen .main-content { margin-left: 0 }`
+      had no RTL twin, so in RTL the sidebar slid away but the content kept its
+      `margin-right: 210px` — and because `.sidebar` is `position: fixed`, any
+      leftover offset lets it sit on top of the tables. Both offsets are cleared
+      and the sidebar is pushed fully off to the right.
+   2. The mobile band. The base layout goes off-canvas at 768px, but the RTL block
+      only mirrored from 991.98px, leaving 768–991px where the RTL content was
+      still offset for a sidebar that had already left the flow.
+   3. Top bar. `.wcrb-topbar-actions` is `justify-content: flex-end`, which in RTL
+      packs the buttons against the *left* edge away from the title, and the icon
+      margins use the physical `.me-*` utilities of the LTR Bootstrap build. The
+      strip is re-aligned and the per-control spacing mirrored (never the strip
+      order itself — see section 3 below).
+   4. Tables. `text-end` cells were flipped, but the header cells that use
+      Bootstrap's `.text-start`/`.text-center` were not, and the print/receipt
+      sheets need explicit direction.
+   ========================================================================== */
+
+/* 1. Fullscreen ------------------------------------------------------------ */
+html[dir="rtl"] body.fullscreen .sidebar {
+    transform: translateX(100%) !important;
+}
+
+/*
+ * Clear BOTH horizontal margins. The LTR rules set `margin-left` and the RTL
+ * pass sets `margin-right`; leaving the other one in place halved the content
+ * width. In fullscreen and on mobile the sidebar is off-canvas, so neither side
+ * may be reserved.
+ */
+html[dir="rtl"] body.fullscreen .main-content,
+html[dir="rtl"] body.fullscreen .sidebar.wcrb-rail ~ .main-content {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+
+/* Fullscreen: the fixed action bar spans the whole viewport again. */
+html[dir="rtl"] body.fullscreen .dashboard-wrapper .wcrb-job-action-bar,
+html[dir="rtl"] body.fullscreen .dashboard-wrapper .sidebar.wcrb-rail ~ .main-content .wcrb-job-action-bar {
+    left: 0 !important;
+    right: 0 !important;
+}
+
+/* 2. Off-canvas band parity with the LTR layout (768px, not 991.98px) ------ */
+@media (max-width: 768px) {
+    html[dir="rtl"] .sidebar {
+        left: auto;
+        right: 0;
+        transform: translateX(100%);
+    }
+
+    html[dir="rtl"] .sidebar.show,
+    html[dir="rtl"] .sidebar.is-open {
+        transform: translateX(0);
+    }
+
+    html[dir="rtl"] .main-content,
+    html[dir="rtl"] .sidebar.wcrb-rail ~ .main-content {
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    html[dir="rtl"] .dashboard-wrapper .wcrb-job-action-bar {
+        left: 0;
+        right: 0;
+    }
+}
+
+/* 1b. Rail (collapsed sidebar) in RTL ---------------------------------------
+ *
+ * The LTR rail rule sets `margin-left: var(--sidebar-rail-width)` and the RTL
+ * base rule sets `margin-right: var(--sidebar-width)`. With the rail active
+ * both stayed in effect, so the content was inset by 78px on each side and
+ * never widened back out when the sidebar collapsed. Reset the side the sidebar
+ * is NOT on, and swap the offset to the right.
+ */
+@media (min-width: 992px) {
+    html[dir="rtl"] .sidebar.wcrb-rail ~ .main-content {
+        margin-left: 0;
+        margin-right: var(--sidebar-rail-width);
+    }
+
+    html[dir="rtl"] .dashboard-wrapper .sidebar.wcrb-rail ~ .main-content .wcrb-job-action-bar {
+        left: 0;
+        right: var(--sidebar-rail-width);
+    }
+}
+
+/* 1c. Job editor action bar -------------------------------------------------
+ *
+ * The bar is `position: fixed; left: 0` and the LTR desktop rule offsets it
+ * with `left: var(--sidebar-width)`. In RTL the sidebar is on the right, so the
+ * offset belongs on `right` and `left` must go back to 0 — otherwise the bar
+ * started under the sidebar and stopped short of the left edge, which is what
+ * made it look unaligned.
+ */
+html[dir="rtl"] .dashboard-wrapper .wcrb-job-action-bar {
+    left: 0;
+    right: var(--sidebar-width);
+}
+
+/*
+ * Inside the bar the two groups are pushed apart with `space-between`. Flex
+ * layout already follows the writing direction, so in RTL the first child (the
+ * Back link) lands on the right and the action group on the left with no extra
+ * reversal — adding one flipped it back and put the Back link on the wrong
+ * side. Nothing to override here; the alignment comes from `space-between`.
+ */
+
+/* 3. Top bar ---------------------------------------------------------------
+ * The dashboard is RTL but the Bootstrap build here is LTR (no `[dir=rtl]`
+ * blocks), so the physical `.me-*` utilities put every icon gap on the wrong
+ * side and the split-button rounding looks detached.
+ *
+ * The strip itself must keep its DOM order and its right-handed alignment: it is
+ * `flex: 1 1 auto` inside a `space-between` bar, so `justify-content: flex-end`
+ * already packs the controls against the inline end in both directions. An
+ * earlier attempt added `flex-direction: row-reverse` here, which reversed the
+ * controls (fullscreen/theme jumped to the far right, the user chip to the far
+ * left) and left a dead gap beside the title. The order is correct as authored.
+ *
+ * What actually needed fixing is per-control spacing and rounding, below.
+ */
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+/* The page title (and the mobile menu button) lead from the right in RTL. */
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar-heading {
+    flex-direction: row-reverse;
+}
+
+/* Icon inside a button: move the `me-1`/`me-2` gap to the left of the glyph so
+   it separates the icon from the Arabic/Persian label. Scoped to icons that
+   carry a margin utility, so the bare icons of the icon-only buttons stay
+   centred. */
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .btn > .bi.me-1,
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .btn > i.me-1,
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .dropdown-item > .bi.me-1,
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .dropdown-item > i.me-1 {
+    margin-right: 0 !important;
+    margin-left: .25rem !important;
+}
+
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .btn > .bi.me-2,
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .btn > i.me-2,
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .dropdown-item > .bi.me-2,
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .dropdown-item > i.me-2 {
+    margin-right: 0 !important;
+    margin-left: .5rem !important;
+}
+
+/* Icon-only buttons (fullscreen, palette): square and centred. */
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .wcrb-icon-btn > .bi,
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .wcrb-icon-btn > i {
+    margin-right: 0 !important;
+    margin-left: 0 !important;
+}
+
+/*
+ * Split buttons ("New Job" + caret).
+ *
+ * Bootstrap rounds `.btn-group` corners by *physical* side, so in RTL the label
+ * kept its left corners square and the caret kept its right ones square — the
+ * two halves read as detached pills instead of one control. The caret also used
+ * the LTR `padding: 0 .25rem` sizing and collapsed to an 18px nub.
+ *
+ * Here the whole group is squared, then only the two *outer* corners of the two
+ * outer edges are rounded: label gets the right corners, caret the left ones.
+ */
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .btn-group > .btn {
+    border-radius: 0;
+}
+
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .btn-group > .btn:first-child {
+    border-top-right-radius: var(--bs-border-radius-sm, .25rem);
+    border-bottom-right-radius: var(--bs-border-radius-sm, .25rem);
+}
+
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .btn-group > .dropdown-toggle-split {
+    border-top-left-radius: var(--bs-border-radius-sm, .25rem);
+    border-bottom-left-radius: var(--bs-border-radius-sm, .25rem);
+    /* A comfortable tap target, with a hairline seam against the label. */
+    padding-left: .55rem;
+    padding-right: .55rem;
+    margin-left: 0;
+    margin-right: -1px;
+    /* The caret is decoration here; keep the seam hairline-thin and the glyph
+       small. The inset hairline only belongs on the filled (primary) group — on
+       an outline group it would draw a white line over a transparent fill. */
+    box-shadow: none;
+}
+
+/* Hairline seam between the filled label and its caret. */
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .btn-group > .btn-primary.dropdown-toggle-split {
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, .25);
+}
+
+/* Caret: vertically centred, tight to the seam. */
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .btn-group > .dropdown-toggle-split::after {
+    margin-left: 0;
+    margin-right: 0;
+    border-top-width: .28em;
+    border-bottom-width: .28em;
+    border-right-width: .3em;
+    border-left-width: .3em;
+}
+
+/* The user chip: avatar first (right), then the name, then the caret. */
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .wcrb-user-toggle {
+    flex-direction: row-reverse;
+    padding-left: .75rem;
+    padding-right: .3rem;
+}
+
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .wcrb-user-toggle > img,
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .wcrb-user-toggle > .user-avatar {
+    margin-right: 0 !important;
+    margin-left: .5rem !important;
+}
+
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .wcrb-user-toggle::after {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+/* The top-bar's own dropdowns/toggles must open towards the inline start. */
+html[dir="rtl"] .dashboard-wrapper .wcrb-topbar .dropdown-menu {
+    right: auto;
+    left: 0;
+    text-align: right;
+}
+
+/*
+ * 3b. One control height across the strip (both directions).
+ *
+ * The buttons are built from four different Bootstrap variants, and they came
+ * out four different heights — icon buttons 34px, the primary split group 44px,
+ * the outline split group 46px (its border adds 2px) and the user chip 40px — so
+ * the row looked ragged. Normalise them to a single control height and centre
+ * the whole strip on it. Direction-independent on purpose: the misalignment was
+ * never RTL-specific, it was just easier to see once the labels got longer.
+ */
+html .dashboard-wrapper .wcrb-topbar-actions {
+    --wcrb-topbar-control-h: 38px;
+    align-items: center;
+}
+
+html .dashboard-wrapper .wcrb-topbar-actions .wcrb-icon-btn,
+html .dashboard-wrapper .wcrb-topbar-actions .wcrb-user-toggle,
+html .dashboard-wrapper .wcrb-topbar-actions .btn-group > .btn {
+    height: var(--wcrb-topbar-control-h);
+    min-height: var(--wcrb-topbar-control-h);
+    box-sizing: border-box;
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: calc(var(--wcrb-topbar-control-h) - 2px);
+}
+
+html .dashboard-wrapper .wcrb-topbar-actions .wcrb-icon-btn {
+    width: var(--wcrb-topbar-control-h);
+    padding: 0;
+}
+
+html .dashboard-wrapper .wcrb-topbar-actions .btn-group {
+    display: inline-flex;
+    align-items: stretch;
+}
+
+/* The label and its caret are one control: same height, no stray gaps. */
+html .dashboard-wrapper .wcrb-topbar-actions .btn-group > .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 4. Tables & print sheets ------------------------------------------------- */
+html[dir="rtl"] .dashboard-wrapper .table th.text-start,
+html[dir="rtl"] .dashboard-wrapper .table td.text-start {
+    text-align: right !important;
+}
+
+html[dir="rtl"] .dashboard-wrapper .table th.text-center,
+html[dir="rtl"] .dashboard-wrapper .table td.text-center {
+    text-align: center !important;
+}
+
+/* Printed receipts/invoices follow the site direction too. */
+html[dir="rtl"] .invoice-box,
+html[dir="rtl"] .report-container,
+html[dir="rtl"] .wcrb-report-view {
+    direction: rtl;
+    text-align: right;
+}
+
+/* Money is a number first: keep the digits LTR and the sign in front even when
+   the surrounding sentence is RTL, so `1,000,000 تومان` cannot reorder around
+   the symbol. */
+html[dir="rtl"] .invoice-box .price,
+html[dir="rtl"] .invoice-box td.price {
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: right;
 }

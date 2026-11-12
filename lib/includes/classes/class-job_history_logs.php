@@ -125,8 +125,8 @@ class WCRB_JOB_HISTORY_LOGS {
             $date_format	= get_option( 'date_format' );
             $time_format	= get_option( 'time_format' );
 
-            $formated_date =  date( $date_format, strtotime( $datetime ) );
-            $formated_time =  date( $time_format, strtotime( $datetime ) );
+            $formated_date =  wcrb_format_local_date( $date_format, $datetime );
+            $formated_time =  wcrb_format_local_date( $time_format, $datetime );
 
             $content .= '<li data-history-id="'.esc_attr( $history_id ).'" class="note note_'.esc_attr( $type ).'">
                         <div class="note_content">
@@ -190,8 +190,8 @@ class WCRB_JOB_HISTORY_LOGS {
                 $change_detail = '';
 
                 foreach ( $change_details as $change_detail ) {
-                    $Hformated_date =  ( isset( $change_detail['date'] ) ) ? date( $date_format, strtotime( $change_detail['date'] ) ) : '';
-                    $Hformated_time = ( isset( $change_detail['date'] ) ) ? date( $time_format, strtotime( $change_detail['date'] ) ) : '';
+                    $Hformated_date =  ( isset( $change_detail['date'] ) ) ? wcrb_format_local_date( $date_format, $change_detail['date'] ) : '';
+                    $Hformated_time = ( isset( $change_detail['date'] ) ) ? wcrb_format_local_date( $time_format, $change_detail['date'] ) : '';
 
                     $content .= ( isset( $change_detail['date'] ) ) ? ' { <strong>' . esc_html__( 'Date', 'computer-repair-shop' ) . '</strong> : ' . $Hformated_date . ' ' . $Hformated_time . ' } ' : '';
                     $content .= ( isset( $change_detail['label'] ) ) ? ' { <strong>' . esc_html__( 'label', 'computer-repair-shop' ) . '</strong> : ' . esc_html( $change_detail['label'] ) . ' } ' : '';
@@ -206,8 +206,8 @@ class WCRB_JOB_HISTORY_LOGS {
                 global $PAYMENT_STATUS_OBJ;
                 $change_detail = unserialize( $change_detail );
 
-                $Hformated_date =  date( $date_format, strtotime( $change_detail['date'] ) );
-                $Hformated_time =  date( $time_format, strtotime( $change_detail['date'] ) );
+                $Hformated_date =  wcrb_format_local_date( $date_format, $change_detail['date'] );
+                $Hformated_time =  wcrb_format_local_date( $time_format, $change_detail['date'] );
 
                 $receiv_info 	= get_userdata( $change_detail['receiver_id'] );
                 $theName 		= $receiv_info->first_name;

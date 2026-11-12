@@ -102,7 +102,7 @@ $received_sql = "SELECT
 	FROM `{$payments_table}`
 	WHERE `discount` = 0 AND ( `note` IS NULL OR `note` != 'Automatic balance reconciliation' )";
 
-$stats = $wpdb->get_row( $wpdb->prepare( $received_sql, date( 'Y-m-01 00:00:00' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
+$stats = $wpdb->get_row( $wpdb->prepare( $received_sql, substr( wcrb_local_today(), 0, 7 ) . '-01 00:00:00' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
 
 $stats_cnt      = $stats ? (int) $stats->cnt : 0;
 $stats_received = $stats ? (float) $stats->received : 0;

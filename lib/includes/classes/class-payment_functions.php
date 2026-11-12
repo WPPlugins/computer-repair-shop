@@ -1662,8 +1662,8 @@ Thank you again for your business!';
 
 			$theName		= ( empty( $theName ) ) ? $user_info->user_login : $theName;
 
-			$formated_date =  date( $date_format, strtotime( $date ) );
-			$formated_time =  date( $time_format, strtotime( $date ) );
+			$formated_date =  wcrb_format_local_date( $date_format, $date );
+			$formated_time =  wcrb_format_local_date( $time_format, $date );
 
 			if ( $note != 'Automatic balance reconciliation' ) {
 				$content .= '<tr class="wcrb_payment_'. $status .'">';
@@ -2576,8 +2576,8 @@ Thank you again for your business!';
 
 		$date_format  	= get_option( 'date_format' );
 		$time_format	= get_option( 'time_format' );
-        $payment_time 	= ( ! empty( $_payment_ob->date ) ) ? date( $time_format, strtotime( $_payment_ob->date ) ) : '';
-		$payment_date 	= ( ! empty( $_payment_ob->date ) ) ? date_i18n( $date_format, strtotime( $_payment_ob->date ) ) : '';
+        $payment_time 	= ( ! empty( $_payment_ob->date ) ) ? wcrb_format_local_date( $time_format, $_payment_ob->date ) : '';
+		$payment_date 	= ( ! empty( $_payment_ob->date ) ) ? wcrb_format_local_date( $date_format, $_payment_ob->date ) : '';
 
         //Let's do magic.
         $user            = get_user_by( 'id', $customer_id );

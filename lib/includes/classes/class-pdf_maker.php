@@ -73,6 +73,27 @@ class WCRB_PDF_MAKER {
                 text-align: right; 
             }
             
+            /*
+             * Keep line breaks from adding vertical space.
+             *
+             * A <br> is a line box and inherits the container's line-height, so
+             * each break added a blank ~13px line below the label rows and
+             * inflated the space around the title. Collapsing the break's own
+             * line box keeps the break itself (text still starts on a new
+             * line) without the extra gap.
+             *
+             * Nothing structural is changed here: the label/value spans stay
+             * inline in the PDF and the <br> is still what starts each row.
+             */
+            .invoice-box br,
+            .repair-box br,
+            .repair_box br {
+                line-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+            }
+            
             .invoice-box table .special_head td:nth-child(2) { 
                 text-align: left; 
             }

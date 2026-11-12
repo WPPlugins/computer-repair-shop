@@ -38,7 +38,7 @@ if ( ! class_exists( 'WCRB_SERVICE_ROW_EDITOR' ) ) :
 
 			$output  = '<div class="small reveal wcrb-admin-service-editor" id="wcrbServiceRowReveal" data-reveal data-nonce="' . esc_attr( $nonce ) . '">';
 			$output .= '<h2>' . esc_html__( 'Edit service', 'computer-repair-shop' ) . '</h2>';
-			$output .= '<div class="wcrb-service-row-message"></div>';
+			$output .= '<div class="wcrb-service-row-message" aria-live="polite"></div>';
 
 			$output .= '<div class="grid-x grid-margin-x">';
 
@@ -157,14 +157,36 @@ if ( ! class_exists( 'WCRB_SERVICE_ROW_EDITOR' ) ) :
 				}
 
 				function fillDevices() {
+					/*
+					 * Select2 is bound to the row's own device dropdown (by the
+					 * device sync in ajax_scripts.js), but the dialog's copy is a
+					 * different element: it only ever holds plain options, so the
+					 * value it shows is the value that gets saved.
+					 */
 					var $target = $('#wcrbServiceRowDevice').empty().append('<option value=""></option>');
-					var $source = $row ? $row.find('select[name="wc_service_device[]"]') : $();
+					var $source = $row ? $row.find('select[name="wc_service_device[]"]').first() : $();
 
 					$source.find('option').each(function () {
 						$target.append($('<option>').val($(this).val()).text($(this).text()));
 					});
-					$target.val($source.val() || '');
-					$target.select2({ width: '100%' });
+
+					/*
+					 * Copy the selection explicitly. Reading the <select>'s value
+					 * was empty on rows whose list Select2 had just rebuilt, and
+					 * the dialog then saved "no device" over the row's device.
+					 */
+					var selected = '';
+					$source.find('option').each(function () {
+						if (this.selected) {
+							selected = String($(this).val() || '');
+							return false;
+						}
+					});
+					if (!selected && $source.length) {
+						selected = String($source.val() || '');
+					}
+
+					$target.val(selected);
 				}
 
 				function syncFields() {
@@ -262,6 +284,7 @@ if ( ! class_exists( 'WCRB_SERVICE_ROW_EDITOR' ) ) :
 							service_name: serviceName,
 							service_code: code,
 							device_key: deviceKey,
+							job_id: $('#post_ID').val() || '',
 							qty: $('#wcrbServiceRowQty').val(),
 							price: $('#wcrbServiceRowPrice').val(),
 							tax: $('#wcrbServiceRowTax').val() || '',
@@ -269,7 +292,20 @@ if ( ! class_exists( 'WCRB_SERVICE_ROW_EDITOR' ) ) :
 						}, null, 'json').done(function (res) {
 							if (res && res.row) {
 								var $new = $(res.row);
-								$new.find('select[name="wc_service_device[]"]').val(deviceKey);
+								var $device = $new.find('select[name="wc_service_device[]"]').first();
+								if (deviceKey) {
+									// Keep the value the row was already showing, even if it
+									// is not among the job's devices any more.
+									if (!$device.find('option').filter(function () {
+										return String($(this).val()) === deviceKey;
+									}).length) {
+										$device.prepend($('<option>').val(deviceKey).text(deviceKey));
+									}
+									$device.val(deviceKey);
+								}
+								if ($device.hasClass('select2-hidden-accessible')) {
+									$device.trigger('change.select2');
+								}
 								$row.replaceWith($new);
 								revealClose();
 
@@ -331,6 +367,8 @@ if ( ! class_exists( 'WCRB_SERVICE_ROW_EDITOR' ) ) :
 				wp_send_json( array( 'row' => '' ) );
 			}
 
+			$device_key = isset( $_POST['device_key'] ) ? sanitize_text_field( wp_unslash( $_POST['device_key'] ) ) : '';
+
 			$row = wcrb_build_service_row( array(
 				'service'     => isset( $_POST['service'] ) ? intval( $_POST['service'] ) : 0,
 				'name'        => isset( $_POST['service_name'] ) ? sanitize_text_field( wp_unslash( $_POST['service_name'] ) ) : '',
@@ -340,11 +378,15 @@ if ( ! class_exists( 'WCRB_SERVICE_ROW_EDITOR' ) ) :
 				'tax'         => isset( $_POST['tax'] ) ? sanitize_text_field( wp_unslash( $_POST['tax'] ) ) : '',
 				'tax_mode'    => isset( $_POST['prices_inclu_exclu'] ) ? sanitize_text_field( wp_unslash( $_POST['prices_inclu_exclu'] ) ) : '',
 				'context'     => 'admin',
+				// Lets the new row list the job's devices with the edited row's
+				// device + IMEI selected, instead of a device-less dropdown.
+				'job_id'      => isset( $_POST['job_id'] ) ? intval( $_POST['job_id'] ) : 0,
+				'device_key'  => $device_key,
 			) );
 
 			wp_send_json( array(
 				'row'    => is_wp_error( $row ) ? '' : $row,
-				'device' => isset( $_POST['device_key'] ) ? sanitize_text_field( wp_unslash( $_POST['device_key'] ) ) : '',
+				'device' => $device_key,
 				'message'=> is_wp_error( $row ) ? $row->get_error_message() : '',
 			) );
 			wp_die();

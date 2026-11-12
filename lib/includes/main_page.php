@@ -192,6 +192,11 @@ function wc_comp_repair_shop_main() {
 								$wc_send_cr_notice 	= get_option( 'wc_job_status_cr_notice' );
 								$send_notice 		= ( $wc_send_cr_notice == 'on' ) ? 'checked="checked"' : '';
 
+								// Weekly analytics report email. On by default: an unset option
+								// must read as enabled, so only an explicit '' turns it off.
+								$wcrb_weekly_report_email = get_option( 'wcrb_weekly_report_email', 'on' );
+								$weekly_report_email      = ( $wcrb_weekly_report_email !== '' ) ? 'checked="checked"' : '';
+
 								$wcrb_pdf_attachment = get_option( 'wcrb_attach_pdf_in_customer_emails' );
 								$attach_pdf 		 = ( $wcrb_pdf_attachment == 'on' ) ? 'checked="checked"' : '';
 								?>
@@ -304,6 +309,11 @@ function wc_comp_repair_shop_main() {
 												<td><input type="checkbox" <?php echo esc_html( $send_notice ); ?> name="wc_job_status_cr_notice" id="wc_job_status_cr_notice" /><p class="description"><?php echo esc_html__( 'Email customer everytime job status is changed.', 'computer-repair-shop' ); ?></p></td>
 											</tr>
 											<tr>
+												<th scope="row"><label for="wcrb_weekly_report_email"><?php echo esc_html__( 'Weekly Analytics Report', 'computer-repair-shop' ); ?></label></th>
+												<td><input type="checkbox" <?php echo esc_html( $weekly_report_email ); ?> name="wcrb_weekly_report_email" id="wcrb_weekly_report_email" />
+												<p class="description"><?php echo esc_html__( 'Email a weekly analytics report every Friday. Sent to the shop email address.', 'computer-repair-shop' ); ?></p></td>
+											</tr>
+											<tr>
 												<th scope="row"><label for="wcrb_attach_pdf_in_customer_emails"><?php echo esc_html__( 'Attach PDF', 'computer-repair-shop' ); ?></label></th>
 												<td><input type="checkbox" <?php echo esc_html( $attach_pdf ); ?> name="wcrb_attach_pdf_in_customer_emails" id="wcrb_attach_pdf_in_customer_emails" />
 												<p class="description"><?php echo esc_html__( 'Attach PDF with emails to customer about jobs and estimates.', 'computer-repair-shop' ); ?></p></td>
@@ -381,6 +391,22 @@ function wc_comp_repair_shop_main() {
 														$_customer_select = wcrb_return_customer_select_options( $_default_customer, 'wcrb_default_customer', 'updatecustomer' );
 														echo wp_kses( $_customer_select, $allowed_html ); 
 													?>
+												</td>
+											</tr>
+
+											<tr>
+												<th scope="row">
+													<label for="wcrb_walkin_customer_devices">
+														<?php echo sprintf( esc_html__( 'Load %s for Walk-in customer', 'computer-repair-shop' ), esc_html( $wc_device_label_plural ?? __( 'Devices', 'computer-repair-shop' ) ) ); ?>
+													</label>
+												</th>
+												<td>
+													<input type="checkbox" <?php echo ( 'on' === get_option( 'wcrb_walkin_customer_devices' ) ) ? 'checked="checked"' : ''; ?>
+														name="wcrb_walkin_customer_devices" id="wcrb_walkin_customer_devices" />
+													<br />
+													<small>
+														<?php echo esc_html__( 'When ticked, the Default Customer (e.g. Walk-in) also gets the customer devices dropdown in jobs and estimates. Leave it unticked to hide that dropdown for the default customer.', 'computer-repair-shop' ); ?>
+													</small>
 												</td>
 											</tr>
 
@@ -1454,6 +1480,9 @@ function wc_comp_repair_shop_main() {
 
 				$wcrb_attach_pdf_in_customer_emails = ! isset($_POST['wcrb_attach_pdf_in_customer_emails'])? "" : 	sanitize_text_field($_POST['wcrb_attach_pdf_in_customer_emails']);
 
+				// Weekly report email: ticked posts 'on', unticked posts nothing.
+				$wcrb_weekly_report_email 		 = ! isset( $_POST['wcrb_weekly_report_email'] ) ? "" : sanitize_text_field( $_POST['wcrb_weekly_report_email'] );
+
 				$menu_name					 	 = ( ! isset($_POST['menu_name'])) ? "" : sanitize_text_field($_POST['menu_name']);
 				$wc_rb_business_name		 	 = ( ! isset($_POST['wc_rb_business_name'])) ? "" : 	sanitize_text_field($_POST['wc_rb_business_name']);
 				$wc_rb_business_phone		 	 = ( ! isset($_POST['wc_rb_business_phone'])) ? "" : 	sanitize_text_field($_POST['wc_rb_business_phone']);
@@ -1465,6 +1494,8 @@ function wc_comp_repair_shop_main() {
 				$wc_rb_gdpr_acceptance_link_label = ( ! isset($_POST['wc_rb_gdpr_acceptance_link_label'])) ? "" : 	sanitize_text_field($_POST['wc_rb_gdpr_acceptance_link_label']);
 				$wc_primary_country				 = ( ! isset($_POST['wc_primary_country'])) ? "" : 	sanitize_text_field($_POST['wc_primary_country']);
 				$wcrb_default_customer			 = ( ! isset( $_POST['wcrb_default_customer'] ) ) ? "" : 	sanitize_text_field( $_POST['wcrb_default_customer'] );
+				// Unticked checkboxes are not posted at all, so this must be a plain isset test.
+				$wcrb_walkin_customer_devices	 = ( ! isset( $_POST['wcrb_walkin_customer_devices'] ) ) ? "" : sanitize_text_field( $_POST['wcrb_walkin_customer_devices'] );
 				$wcrb_default_technician			 = ( ! isset( $_POST['wcrb_default_technician'] ) ) ? "" : 	sanitize_text_field( $_POST['wcrb_default_technician'] );
 				$case_number_prefix 			 = ( ! isset($_POST['case_number_prefix'])) ? "" : 	sanitize_text_field($_POST['case_number_prefix']);
 				$case_number_length				 = ( ! isset($_POST['case_number_length'])) ? "" : 	sanitize_text_field($_POST['case_number_length']);
@@ -1485,8 +1516,14 @@ function wc_comp_repair_shop_main() {
 				//update_option('wc_add_admin_to_technician', strip_tags($_POST['add_admin_to_technician']));
 				update_option( 'wcrb_attach_pdf_in_customer_emails', 	$wcrb_attach_pdf_in_customer_emails );
 				update_option( 'wc_job_status_cr_notice', 	$wc_job_status_cr_notice );
+				update_option( 'wcrb_weekly_report_email', 	$wcrb_weekly_report_email );
+				// Schedule/unschedule the Friday email to match the new setting.
+				if ( class_exists( 'WCRB_WEEKLY_ANALYTICS' ) ) {
+					WCRB_WEEKLY_ANALYTICS::reschedule( $wcrb_weekly_report_email );
+				}
 				update_option( 'wc_primary_country', 		$wc_primary_country);
 				update_option( 'wcrb_default_customer', 	$wcrb_default_customer );
+				update_option( 'wcrb_walkin_customer_devices', $wcrb_walkin_customer_devices );
 				update_option( 'wcrb_default_technician', 	$wcrb_default_technician );
 				update_option( 'case_number_prefix', 		$case_number_prefix);
 				update_option( 'case_number_length', 		$case_number_length);

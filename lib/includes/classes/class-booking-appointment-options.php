@@ -499,7 +499,7 @@ The average repair time is around two business days, depending on the issue and 
         for ($hour = 0; $hour < 24; $hour++) {
             for ($minute = 0; $minute < 60; $minute += 30) {
                 $time = sprintf('%02d:%02d', $hour, $minute);
-                $display_time = date('g:i A', strtotime($time));
+                $display_time = date_i18n( get_option( 'time_format', 'g:i A' ), strtotime( $time ), true );
                 $times[$time] = $display_time;
             }
         }

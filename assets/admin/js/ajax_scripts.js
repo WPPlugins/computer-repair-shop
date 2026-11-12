@@ -3,7 +3,45 @@
     "use strict";
 	
 	$(document).ready(function() { wc_grand_total_calculations(); });
-	
+
+	/**
+	 * Tax percentage of one service row.
+	 *
+	 * The row's tax <select> carries the tax id as its value, while the totals
+	 * need the rate. The rate is read off the selected option: its data-price
+	 * when the server printed one, otherwise the percentage in its label
+	 * ("15% tax" -> 15). Fall back to the value itself only when neither exists,
+	 * which is what the old code always did (so a 31% tax saved as id 14 was
+	 * counted as 14%).
+	 *
+	 * @param {number} array_index Index of the row's tax select.
+	 * @return {number} Rate as a number, or NaN when the option has no rate.
+	 */
+	function service_tax_rate( array_index ) {
+		var $select = $("[name='wc_service_tax[]']").eq(array_index);
+		var $option = $select.find('option').filter(function() {
+			return this.selected;
+		}).first();
+
+		if (!$option.length || !$select.val()) {
+			return 0;
+		}
+
+		var price = parseFloat($option.attr('data-price'));
+		if (!isNaN(price)) {
+			return price;
+		}
+
+		var label = String($option.text() || '');
+		var match = label.match(/(\d+(?:\.\d+)?)\s*%/);
+		if (match) {
+			return parseFloat(match[1]);
+		}
+
+		// A tax whose name has no percentage keeps the old reading.
+		return parseFloat($select.val());
+	}
+
 	function wc_grand_total_calculations() {
 		var products_grand_total 	= 0;
 		var parts_grand_total 		= 0;
@@ -36,11 +74,13 @@
 					$("[name='wc_product_qty[]']").get(i).focus();
 					return false;
 				}
-				if(isNaN(price)) { 
-					alert("Price needs to be a number!");
-					$("[name='wc_product_price[]']").get(i).value = 1;
-					$("[name='wc_product_price[]']").get(i).focus();
-					return false;
+				/*
+				 * An empty price means 0 (a product with no price can be added and
+				 * priced on the job later). The old code rewrote it to 1.
+				 */
+				if ( $.trim( price ) === '' || isNaN( price ) ) {
+					price = 0;
+					$("[name='wc_product_price[]']").get(i).value = 0;
 				}
 		
 				var total = parseFloat(price)*parseFloat(quantity);
@@ -144,7 +184,14 @@
 
 				//Calculate Parts Tax if exists
 				if ($(".wc_service_tax_price").length) {
-					var tax 	 = $('[name="wc_service_tax[]"]').get(i).value;
+					/*
+					 * The tax select holds the tax's id, but every rate here is a
+					 * percentage of the row's own total (wc_cr_taxes.tax_rate). Read
+					 * the rate off the option the user picked; old behaviour took the
+					 * id (15 for "15%", but 9 for "Special Tax" at 9%) which threw
+					 * the services tax total and the grand total off.
+					 */
+					var tax = service_tax_rate(i);
 					if(isNaN(tax)) { 
 						alert("Tax isn't a number!");
 						$("[name='wc_service_tax[]']").get(i).focus();
@@ -372,11 +419,10 @@
 			return false;
 		}
 		
-		if(isNaN(product_price)) { 
-			alert("Price needs to be a number!");
-			$("[name='wc_product_price[]']").get(array_index).value = 1;
-			$("[name='wc_product_price[]']").get(array_index).focus();
-			return false;
+		// An empty price means 0, not an invalid entry.
+		if ( $.trim( String( product_price ) ) === '' || isNaN( product_price ) ) {
+			product_price = 0;
+			$("[name='wc_product_price[]']").get(array_index).value = 0;
 		}
 
 		var total 				= parseFloat(product_price)*parseFloat(product_quantity);
@@ -447,7 +493,8 @@
 		var $calculated_tax_dp = 0;
 
 		if (undefined !== $("[name='wc_service_tax[]']").get(array_index)){
-			var service_tax			= $("[name='wc_service_tax[]']").get(array_index).value;
+			// The percentage, not the tax id the option is worth (see wc_grand_total_calculations).
+			var service_tax			= String( service_tax_rate( array_index ) );
 
 			if($("[name='wc_service_tax[]']").get(array_index).value.length) {
 				// do something here
@@ -652,7 +699,9 @@
 		var decSep  = $('#wc_cr_decimal_separator').val();
 		var decPlaces = $('#wc_cr_number_of_decimals').val();
 
-		var decPlaces = isNaN(decPlaces = Math.abs(decPlaces)) ? 2 : decPlaces;
+		// Match the PHP formatter's fallback (currency_functions.php: 0 decimals),
+		// not 2: an absent field used to silently add `.00` to every amount.
+		var decPlaces = isNaN(decPlaces = Math.abs(decPlaces)) ? 0 : decPlaces;
 		var decSep = typeof decSep === "undefined" ? "." : decSep;
 		var thouSep = typeof thouSep === "undefined" ? "," : thouSep;
 		var sign = number < 0 ? "-" : "";
@@ -1506,47 +1555,53 @@
 
 	function update_devices_dropdown() {
 		var $available_devices = '';
-		var $counter = 1;
-		var $selectedSingle = '';
+		var $options           = '';
 
 		if ( $('[name="device_post_name_html[]"]').length ) {
-			var i = 0;
 			$('[name="device_post_name_html[]"]').each(function(i) {
 				var deviceName = $('[name="device_post_name_html[]"]').get(i).value;
 				var deviceID   = $('[name="device_post_id_html[]"]').get(i).value;
 				var deviceSerial = $('[name="device_serial_id_html[]"]').get(i).value;
 
-				$selectedSingle = deviceID;
-
 				if ( deviceSerial != '' ) {
 					deviceID = deviceID+'_'+deviceSerial;
 					deviceName = deviceName+' ('+deviceSerial+')';
 				}
-				if ( $counter > 1 ) {
-					$selectedSingle = '';
-				}
 				if(deviceID) { 
-					$available_devices += '<option value="'+deviceID+'">'+deviceName+'</option>';
+					$options += '<option value="'+deviceID+'">'+deviceName+'</option>';
 				}
-				$counter++;
 			});
 		}
-		
+
+		// The label option is a placeholder, not a choice: no value, so a row
+		// that has no device does not end up pointing at the empty option.
+		$available_devices = '<option>' + ( $('select.thedevice_selecter_identity').first().attr('data-label') || '' ) + '</option>' + $options;
+
 		if ( $('select.thedevice_selecter_identity').length ) {
-			var i = 0;
-			$('select.thedevice_selecter_identity').each(function(i) {
-				var currentSelected = $(this).val();
-				var defaultOption   = $(this).attr('data-label');
+			/*
+			 * Rebuild every item row's device list from the Devices tab.
+			 *
+			 * This used to default each empty row to the job's first device, so
+			 * reclassifying a device rewrote every service row (and its pricing)
+			 * without the user asking. A row keeps what it had; a value that is
+			 * no longer on the job stays listed so it is still visible and saved.
+			 */
+			$('select.thedevice_selecter_identity').each(function() {
+				var $select         = $(this);
+				var currentSelected = String( $select.val() || '' );
 
-				if ( defaultOption != '' && i == 0 ) {
-					$available_devices = '<option value="">'+defaultOption+'</option>' + $available_devices;
-				}
-				$(this).empty().append($available_devices);
+				$select.empty().append($available_devices);
 
-				if (currentSelected == '') {
-					currentSelected = $selectedSingle;
+				if ( currentSelected !== '' && ! $select.find('option').filter(function() {
+					return String( $(this).val() ) === currentSelected;
+				}).length ) {
+					$select.append( $('<option>').val( currentSelected ).text( currentSelected ) );
 				}
-				$(this).val(currentSelected).change();
+
+				$select.val(currentSelected);
+				if ( $select.hasClass('select2-hidden-accessible') ) {
+					$select.trigger('change.select2');
+				}
 			});
 		}
 	}

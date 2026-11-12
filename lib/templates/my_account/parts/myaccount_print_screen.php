@@ -422,6 +422,257 @@ p.label_box {
     padding: 10px;
 }
 
+/* ===== Right-to-left (invoice, receipt, work order) =====
+ *
+ * The invoice markup is built from <table> layouts with physical
+ * `text-align: left` / `float: right` rules, so in an RTL locale the columns,
+ * the label/value pairs and the totals block all came out mirrored wrongly:
+ * column headers stayed in LTR order while the cells were laid out RTL, the
+ * "Label: value" pairs reversed around the colon, and the totals table floated
+ * to the wrong side.
+ *
+ * Everything here is scoped to `html[dir="rtl"]`, so LTR invoices are untouched.
+ * Numeric columns (prices, quantities, totals) are deliberately kept LTR so the
+ * digits and the currency symbol never swap sides.
+ */
+html[dir="rtl"] .invoice-box {
+    direction: rtl;
+    text-align: right;
+}
+
+/* Tables follow the document direction: the first column starts on the right. */
+html[dir="rtl"] .invoice-box table {
+    direction: rtl;
+    text-align: right;
+}
+
+html[dir="rtl"] .invoice-box table td,
+html[dir="rtl"] .invoice-box table th {
+    text-align: right;
+}
+
+/* The second cell of a two-column row is the *value* — in RTL it sits on the
+   left, so it is start-aligned on its own side rather than pushed right. */
+html[dir="rtl"] .invoice-box table tr td:nth-child(2) {
+    text-align: left;
+}
+
+html[dir="rtl"] .invoice-box table .special_head td:nth-child(2) {
+    text-align: right;
+}
+
+/* Item rows must line up under their own header cell. The LTR sheet aligns
+   `:nth-child(2)` left and `:last-child` right, which in RTL pushed the values
+   under the neighbouring column. Mirror that per position instead. */
+html[dir="rtl"] .invoice-box table tr.item-row td:nth-child(2) {
+    text-align: right;
+}
+
+html[dir="rtl"] .invoice-box table tr.item-row td:last-child {
+    text-align: left;
+}
+
+html[dir="rtl"] .invoice-box table tr.item-row td.text-left:last-child {
+    text-align: left;
+}
+
+/* Label/value pairs (`<strong>Label</strong>: value`).
+ *
+ * Printed as `<span class="wcrb-lv"><span class="wcrb-lv-label">…</span>…`.
+ * Note that the print output is run through wp_kses() with the plugin's allow
+ * list: <bdi> is stripped and `dir` is dropped from <span>, so bidi isolation
+ * attributes are not an option here. A flex box keeps the label (with its
+ * colon) and the value as two separate items in document order, which is what
+ * actually stops `سفارش #: 0361` from printing as `0361 :# سفارش`.
+ */
+/*
+ * Long values (the postal address is the usual one) must wrap *away* from the
+ * label, not push it onto a line of its own — an inline-flex box broke at the
+ * gap, stranding `آدرس:` above its value. A block box with the label rendered
+ * inline keeps "Label:" and the first line of the value together, and lets the
+ * value wrap underneath on its own side.
+ */
+.invoice-box .wcrb-lv,
+.address-side .wcrb-lv {
+    display: block;
+    max-width: 100%;
+}
+
+/*
+ * A label/value row is a block, so the markup's trailing <br> is redundant.
+ *
+ * Each row is emitted as "<span class=wcrb-lv>…</span><br>". Because the span
+ * is display:block it already ends the line, and the <br> then adds a second,
+ * empty line — the gap seen on printed invoices and PDFs. Hiding the break
+ * right after a block row closes that gap while leaving every other <br>
+ * (real line breaks inside text) untouched.
+ */
+.invoice-box .wcrb-lv + br,
+.address-side .wcrb-lv + br,
+.invoice-box .wcrb-lv-list + br,
+.address-side .wcrb-lv-list + br {
+    display: none !important;
+}
+
+/*
+ * Line breaks must not add vertical space inside the invoice text blocks.
+ *
+ * A <br> is a line box, so it inherits the container's line-height: at
+ * line-height 1.4-1.5 on a 12px font each break added ~17px of blank space,
+ * and inside the 45px title it added more. Collapsing the line box keeps the
+ * break (the text still starts on a new line) without the extra height.
+ */
+.invoice-box br,
+.repair-box br,
+.repair_box br {
+    line-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+}
+
+.invoice-box .wcrb-lv-label,
+.address-side .wcrb-lv-label {
+    font-weight: bold;
+    white-space: nowrap;
+    margin-inline-end: .25em;
+}
+
+.invoice-box .wcrb-lv-value,
+.address-side .wcrb-lv-value {
+    /* Inline (not block) so the value continues on the label's line and only
+       wraps after it runs out of room. */
+    display: inline;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* In RTL the label still leads from the right; flex keeps that order, so only
+   the line alignment has to be set. */
+html[dir="rtl"] .invoice-box .wcrb-lv,
+html[dir="rtl"] .address-side .wcrb-lv {
+    display: inline-flex;
+}
+
+/* Headings and section titles. */
+html[dir="rtl"] .invoice-box h1,
+html[dir="rtl"] .invoice-box h2,
+html[dir="rtl"] .invoice-box h3,
+html[dir="rtl"] .invoice-box h4,
+html[dir="rtl"] .invoice-box h5,
+html[dir="rtl"] .invoice-box h6,
+html[dir="rtl"] .invoice-box .ticket.titlelogo {
+    text-align: right;
+}
+
+html[dir="rtl"] .invoice-box .ticket.titlelogo {
+    text-align: center;
+}
+
+/* Rich-text job details: list bullets and blockquote bars flip sides. */
+html[dir="rtl"] .invoice-box .wcrb_job_details {
+    text-align: right;
+}
+
+html[dir="rtl"] .invoice-box .wcrb_job_details ul,
+html[dir="rtl"] .invoice-box .wcrb_job_details ol {
+    margin: 0 20px 10px 0;
+    padding-right: 10px;
+    padding-left: 0;
+}
+
+html[dir="rtl"] .invoice-box .wcrb_job_details blockquote {
+    border-left: 0;
+    border-right: 3px solid #ccc;
+}
+
+/* ===== Totals =====
+   The block floats to the inline end (left in RTL), as it does in LTR. */
+html[dir="rtl"] .invoice_totals table {
+    float: left;
+    text-align: right;
+}
+
+/* Inside the totals table the *last* cell is the amount and must keep its
+   digits LTR while sitting on the left; the label stays right-aligned. */
+html[dir="rtl"] .invoice_totals table th {
+    text-align: right;
+}
+
+html[dir="rtl"] .invoice_totals table td {
+    text-align: left;
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+/* Action buttons follow the content flow instead of hugging the right edge. */
+html[dir="rtl"] .button.hidden-print {
+    float: left;
+}
+
+/* Company / customer block: the address column leads from the right. */
+html[dir="rtl"] .address-side,
+html[dir="rtl"] .company_info,
+html[dir="rtl"] .company_info.large_invoice {
+    text-align: right;
+}
+
+html[dir="rtl"] .company_logo_wrap {
+    text-align: right;
+}
+
+/* The logo and the address swap visual sides in RTL. */
+html[dir="rtl"] .company_info {
+    flex-direction: row-reverse;
+}
+
+/* Thermal receipt: keep the narrow ticket centred but align its text RTL. */
+html[dir="rtl"] .invoice-box.ticket-box .centered {
+    text-align: center;
+}
+
+/* Money values: digits and symbol stay LTR as one isolated run, so
+   "1,000,000 تومان" cannot reorder into "تومان 1,000,000" per fragment. */
+html[dir="rtl"] .invoice-box .price,
+html[dir="rtl"] .invoice-box td.price,
+html[dir="rtl"] .invoice-box .invoice_totals td {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+/* Terms / disclaimer block: follows the document direction so it reads from the
+   right instead of sitting flush-left in an otherwise RTL sheet. */
+html[dir="rtl"] .invoice-box .wcrb_print_terms_conditions,
+html[dir="rtl"] .invoice-box .wcrb_print_terms_conditions p,
+html[dir="rtl"] .invoice-box .wcrb_print_terms_conditions ul,
+html[dir="rtl"] .invoice-box .wcrb_print_terms_conditions ol {
+    text-align: right;
+    direction: rtl;
+}
+
+html[dir="rtl"] .invoice-box .signatureblock,
+html[dir="rtl"] .invoice-box .wcrb_job_qrcode_wrap {
+    text-align: center;
+}
+
+/* Device list on the receipt: bullets follow the text direction. */
+.invoice-box .wcrb-lv-list {
+    margin: 2px 0 0;
+    padding-inline-start: 1.1em;
+    padding-inline-end: 0;
+    list-style-position: outside;
+}
+
+html[dir="rtl"] .invoice-box .wcrb-lv-list {
+    padding-right: 1.1em;
+    padding-left: 0;
+    text-align: right;
+}
+
+.invoice-box .wcrb-lv-list li {
+    margin: 0;
+}
+
 /* ===== Print Styles ===== */
 @media print {
     @page {
