@@ -1677,7 +1677,11 @@ class WCRB_MANAGE_DEVICES {
 
 		$device_extras = is_array( $device_extras ) ? $device_extras : array();
 
-		// Only fields that actually carry a value count as extras.
+		/*
+		 * Only fields that carry a value are stored when the record is first
+		 * created. On later saves the incoming values replace what is stored (see
+		 * the update branch below), so clearing a field sticks.
+		 */
 		$filled_extras = array();
 		foreach ( $device_extras as $key => $value ) {
 			if ( is_scalar( $value ) && '' !== trim( (string) $value ) ) {
@@ -1687,36 +1691,65 @@ class WCRB_MANAGE_DEVICES {
 
 		$wc_meta_value	 = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_customer_devices} WHERE `customer_id` = %d AND `device_post_id` = %s AND `serial_nuumber` = %s", $customer_id, $device_post_id, $imei_serial ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
+		/*
+		 * The table is created by the installer, which only runs on a first install
+		 * or on plugin activation. A site that updated from an older build therefore
+		 * keeps the old column set: `device_extra` / `device_note` are missing and
+		 * every write below fails with "Unknown column ... in field list", leaving
+		 * the customer-devices screen empty. Make sure the columns exist before
+		 * writing, once per request.
+		 */
+		$this->maybe_add_customer_device_columns( $computer_repair_customer_devices );
+
 		if ( ! empty( $wc_meta_value ) ) {
 			/*
-			 * Already registered: add any extras we have that the stored row does
-			 * not, so a device saved before extras were captured is completed. An
-			 * established value is never thrown away.
+			 * Already registered: the most recent job save wins.
+			 *
+			 * Every job keeps its own snapshot in _wc_device_data, but this table is
+			 * the customer's single shared record for the device, keyed by model +
+			 * serial. Whichever job saves last is the newest information, so its
+			 * values are pushed across here. The job rows themselves are untouched,
+			 * so each job still shows what was entered for it.
+			 *
+			 * A field emptied in the newer job therefore clears the stored value —
+			 * that is intentional, otherwise clearing a PIN would never stick.
 			 */
 			$existing_extras = ! empty( $wc_meta_value->device_extra ) ? json_decode( $wc_meta_value->device_extra, true ) : array();
 			$existing_extras = is_array( $existing_extras ) ? $existing_extras : array();
-
+			// Start from what is stored, then apply every field the form supplied.
 			$merged = $existing_extras;
 
-			foreach ( $filled_extras as $key => $value ) {
-				if ( ! isset( $merged[ $key ] ) || '' === trim( (string) $merged[ $key ] ) ) {
-					$merged[ $key ] = $value;
+			foreach ( $device_extras as $key => $value ) {
+				if ( is_scalar( $value ) ) {
+					$merged[ $key ] = (string) $value;
 				}
 			}
 
+			$update = array();
+
 			if ( $merged !== $existing_extras ) {
-				$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					$computer_repair_customer_devices,
-					array( 'device_extra' => wp_json_encode( $merged ) ),
-					array( 'device_id' => (int) $wc_meta_value->device_id )
-				);
+				$update['device_extra'] = wp_json_encode( $merged );
 			}
 
-			// Keep the note current when one is supplied.
-			if ( null !== $device_note && '' !== trim( (string) $device_note ) && $device_note !== $wc_meta_value->device_note ) {
+			// The PIN column mirrors the login field.
+			$new_pin = ( null === $device_pincode ) ? '' : (string) $device_pincode;
+			$stored_pin = isset( $wc_meta_value->pint_code ) ? (string) $wc_meta_value->pint_code : '';
+			if ( $new_pin !== $stored_pin ) {
+				$update['pint_code'] = $new_pin;
+			}
+
+			$new_note = ( null === $device_note ) ? '' : (string) $device_note;
+			// `device_note` may be absent on a row read before the column was added,
+			// which raised "Undefined property" and skipped the comparison.
+			$stored_note = isset( $wc_meta_value->device_note ) ? (string) $wc_meta_value->device_note : '';
+			if ( $new_note !== $stored_note ) {
+				$update['device_note'] = $new_note;
+			}
+
+			if ( ! empty( $update ) ) {
 				$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					$computer_repair_customer_devices,
-					array( 'device_note' => (string) $device_note ),
+					$update,
 					array( 'device_id' => (int) $wc_meta_value->device_id )
 				);
 			}
@@ -1740,6 +1773,52 @@ class WCRB_MANAGE_DEVICES {
 		);
 
 		$history_id = $wpdb->insert_id;
+	}
+
+	/**
+	 * Add the `device_extra` / `device_note` columns when an older install is missing
+	 * them.
+	 *
+	 * `dbDelta()` only runs from the installer, and the installer is skipped on any
+	 * site that has already been set up (`wcrb_first_installation === 'YES'`). So a
+	 * site that upgrades from a build without these columns keeps writing to them
+	 * and failing with "Unknown column ... in field list".
+	 *
+	 * Guarded to run at most once per request, and it does nothing when the columns
+	 * are already present.
+	 *
+	 * @param string $table Full table name.
+	 * @return void
+	 */
+	private function maybe_add_customer_device_columns( $table ) {
+		static $checked = false;
+
+		if ( $checked ) {
+			return;
+		}
+
+		$checked = true;
+
+		global $wpdb;
+
+		$columns = $wpdb->get_col( "SHOW COLUMNS FROM `{$table}`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		if ( empty( $columns ) ) {
+			return; // Table missing entirely: the installer has not run yet.
+		}
+
+		$wanted = array(
+			'device_extra' => 'longtext NULL',
+			'device_note'  => 'text NULL',
+		);
+
+		foreach ( $wanted as $column => $definition ) {
+			if ( in_array( $column, (array) $columns, true ) ) {
+				continue;
+			}
+
+			$wpdb->query( "ALTER TABLE `{$table}` ADD `{$column}` {$definition}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
 	}
 
 	function return_extra_device_input_fields( $type ) {

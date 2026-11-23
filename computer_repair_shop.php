@@ -3,7 +3,7 @@
 	Plugin Name: CRM WordPress Plugin - RepairBuddy
 	Plugin URI: https://www.repairbuddycrm.com/
 	Description: WordPress CRM Plugin which helps you manage your jobs, parts, services and extras better client and jobs management system.
-	Version: 4.1239
+	Version: 4.1241
 	Author: Webful Creations
 	Author URI: https://www.webfulcreations.com/
 	License: GPLv2 or later.
@@ -14,7 +14,7 @@
 	Tested up to: 7.1.5
 	Requires PHP: 8.1
 
-	@package : 4.1239
+	@package : 4.1241
  */
 if ( ! defined( 'ABSPATH' ) ) { 
 	exit;
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! defined( 'DS' ) ) {
 	define( 'DS', '/' ); // Defining Directory seprator, not using php default Directory seprator to avoide problem in windows.
 }
-define( 'WC_CR_SHOP_VERSION', '4.1239' );
+define( 'WC_CR_SHOP_VERSION', '4.1241' );
 
 if ( ! function_exists( 'wc_language_plugin_init' ) ) :
 	/**
@@ -119,7 +119,18 @@ if ( ! function_exists( 'wc_cmp_rep_ser_admin_scripts' ) ) :
 			wp_enqueue_script( 'wc-js', plugins_url( 'assets/admin/js/my-admin.js', __FILE__ ), array( 'jquery' ), WC_CR_SHOP_VERSION, true );
 
 			wp_enqueue_script( 'ajax_script', plugins_url( 'assets/admin/js/ajax_scripts.js', __FILE__ ), array('jquery'), WC_CR_SHOP_VERSION, true );
-			wp_localize_script( 'ajax_script', 'ajax_obj', array( 'ajax_url' => admin_url( 'admin-ajax.php' ) ) );
+			wp_localize_script(
+				'ajax_script',
+				'ajax_obj',
+				array(
+					'ajax_url'         => admin_url( 'admin-ajax.php' ),
+					// The device row handlers (add / edit / parts picker) verify this
+					// action. Without it ajax_scripts.js posted an empty nonce, the
+					// handler returned {} and the UI showed "Invalid server response."
+					// The front-end shortcodes localize the same action separately.
+					'device_row_nonce' => wp_create_nonce( 'wcrb_device_row_nonce' ),
+				)
+			);
 
 			wp_enqueue_script( 'wcrb-calendar-sync', plugins_url( 'assets/js/calendar-sync.js', __FILE__ ), array( 'jquery', 'ajax_script' ), WC_CR_SHOP_VERSION, true );
 

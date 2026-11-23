@@ -1611,20 +1611,48 @@
 	$(document).on('click', '.editmedevice', function(e) {
 		e.preventDefault();
 
-		var $device_post_id_html = $(this).parents('.item-row').find('[name="device_post_id_html[]"]').val();
-		var $device_serial_id_html = $(this).parents('.item-row').find('[name="device_serial_id_html[]"]').val();
-		var $device_login_html = $(this).parents('.item-row').find('[name="device_login_html[]"]').val();
-		var $device_note_html = $(this).parents('.item-row').find('[name="device_note_html[]"]').val();
+		var $row = $(this).parents('.item-row');
+		var $device_post_id_html = $row.find('[name="device_post_id_html[]"]').val();
+		var $device_serial_id_html = $row.find('[name="device_serial_id_html[]"]').val();
+		var $device_login_html = $row.find('[name="device_login_html[]"]').val();
+		var $device_note_html = $row.find('[name="device_note_html[]"]').val();
 
-		$('#deviceselectrow [name="device_post_id_html"]').select2();
-		$('#deviceselectrow [name="device_post_id_html"]').val($device_post_id_html);
-		$('#deviceselectrow [name="device_post_id_html"]').trigger('change');
-		
-		$('#deviceselectrow [name="device_serial_id_html"]').val($device_serial_id_html);
-		$('#deviceselectrow [name="device_login_html"]').val($device_login_html);
-		$('#deviceselectrow [name="device_note_html"]').val($device_note_html);
+		/*
+		 * Move this row's values back into the "add device" fields, then drop the
+		 * row. Saving the job re-creates it from those fields.
+		 *
+		 * Only initialise select2 when it has not been done already: my-admin.js
+		 * runs it on #rep_devices at load, and calling select2() again on the same
+		 * element throws, which aborted the handler and left the PIN/note/extra
+		 * fields un-filled (the row had already been removed by then, so the device
+		 * appeared to vanish).
+		 */
+		var $deviceSelect = $('#deviceselectrow [name="device_post_id_html"]');
+		if ( $deviceSelect.length && ! $deviceSelect.hasClass('select2-hidden-accessible') ) {
+			$deviceSelect.select2();
+		}
 
-		$(this).parents('.item-row').remove();
+		$deviceSelect.val( $device_post_id_html ).trigger('change');
+		$('#deviceselectrow [name="device_serial_id_html"]').val( $device_serial_id_html );
+		$('#deviceselectrow [name="device_login_html"]').val( $device_login_html );
+		$('#deviceselectrow [name="device_note_html"]').val( $device_note_html );
+
+		// Extra device fields (PIN, colour, …) belong to this row too.
+		var extraIdent = $('#extrafields_identifier').val();
+		if ( extraIdent ) {
+			$.each( String( extraIdent ).split('|'), function( i, fieldName ) {
+				if ( ! fieldName ) {
+					return;
+				}
+				var $in   = $( '#deviceselectrow [name="' + fieldName + '_html"]' );
+				var $from = $row.find( '[name="' + fieldName + '_html[]"]' );
+				if ( $in.length && $from.length ) {
+					$in.val( $from.val() );
+				}
+			} );
+		}
+
+		$row.remove();
 	});
 
 	$(document).on('click', '.parts_body .delme, .services_body .delme, .extra_body .delme, .products_body .delme, .wc_devices_row .delme', function(e) {
