@@ -23,9 +23,7 @@ class WCRB_MY_ACCOUNT {
 		add_action( 'wp_ajax_wc_rb_update_account_settings', array( $this, 'wc_rb_update_account_settings' ) );
 
 		add_action( 'wp_ajax_wc_return_devices_datalist', array( $this, 'wc_return_devices_datalist' ) );
-		add_action( 'wp_ajax_nopriv_wc_return_devices_datalist', array( $this, 'wc_return_devices_datalist' ) );
 		add_action( 'wp_ajax_wcrb_add_customer_device', array( $this, 'wcrb_add_customer_device' ) );
-		add_action( 'wp_ajax_nopriv_wcrb_add_customer_device', array( $this, 'wcrb_add_customer_device' ) );
 
 		add_action( 'wp_ajax_wcrb_refresh_customer_jobslist', array( $this, 'wcrb_refresh_customer_jobslist' ) );
 		add_action( 'wp_ajax_nopriv_wcrb_refresh_customer_jobslist', array( $this, 'wcrb_refresh_customer_jobslist' ) );
@@ -105,6 +103,59 @@ class WCRB_MY_ACCOUNT {
 
 		$setting_body .= '</tbody></table>';
 
+		/*
+		 * Next service settings.
+		 *
+		 * These used to live in their own settings tab; they are grouped here with
+		 * the other my-account options because they control what the customer sees
+		 * on the account/status pages.
+		 */
+		$wcrb_ns_disabled   = ( 'on' === get_option( 'wcrb_disable_next_service_tab' ) );
+		$wcrb_ns_fields     = $this->next_service_search_fields();
+		$wcrb_ns_label      = function_exists( 'wcrb_get_label' ) ? wcrb_get_label( 'nextservice_date', 'first' ) : esc_html__( 'Next service date', 'computer-repair-shop' );
+
+		$setting_body .= '<h3>' . esc_html( $wcrb_ns_label ) . ' ' . esc_html__( 'Settings', 'computer-repair-shop' ) . '</h3>';
+		$setting_body .= '<table class="form-table border"><tbody>';
+
+		$setting_body .= '<tr><th scope="row"><label for="wcrb_disable_next_service_tab">' . esc_html__( 'Disable the next service search tab?', 'computer-repair-shop' ) . '</label></th>';
+		$setting_body .= '<td><input type="checkbox" ' . ( $wcrb_ns_disabled ? 'checked="checked"' : '' ) . ' name="wcrb_disable_next_service_tab" id="wcrb_disable_next_service_tab" />';
+		$setting_body .= '<label for="wcrb_disable_next_service_tab">' . esc_html__( 'Hide the search tab on the sign-in screen and the next service tags button on jobs.', 'computer-repair-shop' ) . '</label></td></tr>';
+
+		$setting_body .= '<tr><th scope="row"><label for="wcrb_next_service_match_mode">' . esc_html__( 'Match logic', 'computer-repair-shop' ) . '</label></th><td>';
+
+		$ns_mode = function_exists( 'wcrb_next_service_match_mode' ) ? wcrb_next_service_match_mode() : 'AND';
+
+		$setting_body .= '<select name="wcrb_next_service_match_mode" id="wcrb_next_service_match_mode" class="form-control" style="max-width:320px;">';
+		$setting_body .= '<option value="AND"' . selected( 'AND', $ns_mode, false ) . '>' . esc_html__( 'AND — every field must match (recommended)', 'computer-repair-shop' ) . '</option>';
+		$setting_body .= '<option value="OR"' . selected( 'OR', $ns_mode, false ) . '>' . esc_html__( 'OR — any single field can match', 'computer-repair-shop' ) . '</option>';
+		$setting_body .= '</select>';
+
+		$setting_body .= '<p class="description">';
+		$setting_body .= esc_html__( 'AND requires all enabled fields to match the customer record — more secure. OR matches on any single field — less secure, because anyone who knows just an e-mail address or phone number can see that customer’s upcoming service.', 'computer-repair-shop' );
+		$setting_body .= '<br><strong>' . esc_html__( 'Recommended:', 'computer-repair-shop' ) . '</strong> ';
+		$setting_body .= esc_html__( 'turn on at least Email and Phone, and use AND to match them.', 'computer-repair-shop' );
+		$setting_body .= '</p>';
+		$setting_body .= '</td></tr>';
+
+		$setting_body .= '<tr><th scope="row">' . esc_html__( 'Search fields', 'computer-repair-shop' ) . '</th><td>';
+		$setting_body .= '<p class="description">' . esc_html__( 'Choose which details a visitor must enter to see their upcoming service. At least one must stay enabled.', 'computer-repair-shop' ) . '</p>';
+
+		$ns_options = array(
+			'email'   => __( 'Email', 'computer-repair-shop' ),
+			'phone'   => __( 'Phone number', 'computer-repair-shop' ),
+			'address' => __( 'Street address', 'computer-repair-shop' ),
+			'zip'     => __( 'Zip code', 'computer-repair-shop' ),
+		);
+
+		foreach ( $ns_options as $key => $label ) {
+			$checked = ( 'yes' === $wcrb_ns_fields[ $key ] ) ? 'checked="checked"' : '';
+			$setting_body .= '<label style="display:block;margin-bottom:6px;"><input type="checkbox" ' . $checked . ' name="wcrb_ns_' . esc_attr( $key ) . '" value="yes" /> '
+				. esc_html( sprintf(/* translators: %s: search field label (e.g. "email") */ __( 'Ask for %s', 'computer-repair-shop' ), strtolower( $label ) ) ) . '</label>';
+		}
+
+		$setting_body .= '</td></tr>';
+		$setting_body .= '</tbody></table>';
+
 		$setting_body .= '<input type="hidden" name="form_type" value="wc_rb_update_sett_account" />';
 		$setting_body .= '<input type="hidden" name="form_action" value="wc_rb_update_account_settings" />';
 		$setting_body .= wp_nonce_field( 'wcrb_nonce_setting_service', 'wcrb_nonce_setting_service_field', true, false );
@@ -116,6 +167,17 @@ class WCRB_MY_ACCOUNT {
 
 		$allowedHTML = ( function_exists( 'wc_return_allowed_tags' ) ) ? wc_return_allowed_tags() : '';
 		echo wp_kses( $setting_body, $allowedHTML );
+	}
+
+	/**
+	 * Which fields the public next-service search asks for.
+	 *
+	 * @return array
+	 */
+	function next_service_search_fields() {
+		return function_exists( 'wcrb_next_service_search_fields' )
+			? wcrb_next_service_search_fields()
+			: array( 'email' => 'yes', 'phone' => 'yes', 'address' => 'no', 'zip' => 'no' );
 	}
 
 	function wc_rb_update_account_settings() {
@@ -137,6 +199,25 @@ class WCRB_MY_ACCOUNT {
 			update_option( 'wc_estimates_on_account_page_status', $wc_estimates_on_account_page_status );
 			update_option( 'wc_booking_on_account_page_status', $wc_booking_on_account_page_status );
 			update_option( 'wcrb_disable_reviews_myaccount_page', $wcrb_disable_reviews_myaccount_page );
+
+			// Next service tab: on/off plus the fields its search asks for.
+			$wcrb_disable_next_service_tab = ( isset( $_POST['wcrb_disable_next_service_tab'] ) && 'on' === $_POST['wcrb_disable_next_service_tab'] ) ? 'on' : '';
+			update_option( 'wcrb_disable_next_service_tab', $wcrb_disable_next_service_tab );
+
+			$ns_fields = array();
+			foreach ( array( 'email', 'phone', 'address', 'zip' ) as $ns_key ) {
+				$ns_fields[ $ns_key ] = ( isset( $_POST[ 'wcrb_ns_' . $ns_key ] ) && 'yes' === $_POST[ 'wcrb_ns_' . $ns_key ] ) ? 'yes' : 'no';
+			}
+
+			// Refuse a configuration with nothing to search by.
+			if ( ! in_array( 'yes', $ns_fields, true ) ) {
+				$ns_fields['email'] = 'yes';
+			}
+
+			update_option( 'wcrb_next_service_search_fields', $ns_fields );
+
+			$ns_mode = ( isset( $_POST['wcrb_next_service_match_mode'] ) && 'OR' === strtoupper( sanitize_text_field( $_POST['wcrb_next_service_match_mode'] ) ) ) ? 'OR' : 'AND';
+			update_option( 'wcrb_next_service_match_mode', $ns_mode );
 
 			$message = esc_html__( 'Settings updated!', 'computer-repair-shop' );
 		}
@@ -637,7 +718,7 @@ class WCRB_MY_ACCOUNT {
 			while( $wc_device_query->have_posts() ): 
 					$wc_device_query->the_post();
 					$device_id = get_the_ID();
-					$post_output .= '<option value="' . get_the_title() . '"></option>';
+					$post_output .= '<option value="' . esc_attr( get_the_title() ) . '"></option>';
 			endwhile;
 			$values['message'] = $post_output;
 		endif;
@@ -653,19 +734,32 @@ class WCRB_MY_ACCOUNT {
 	function wcrb_add_customer_device() {
 		global $wpdb;
 
-		$message = '';
-		if (!isset( $_POST['wcrb_add_device_nonce_post'] ) 
-			|| ! wp_verify_nonce( $_POST['wcrb_add_device_nonce_post'], 'wcrb_add_device_nonce' ) ) :
-				$message = esc_html__( "Something is wrong with your submission!", "computer-repair-shop");
-				$error = 1;
-		endif;
+		// Reject invalid or missing nonce, and any request from a logged out visitor.
+		if ( ! isset( $_POST['wcrb_add_device_nonce_post'] )
+			|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wcrb_add_device_nonce_post'] ) ), 'wcrb_add_device_nonce' ) ) {
+			wp_send_json_error(
+				array( 'message' => esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ) ),
+				403
+			);
+		}
 
+		if ( ! is_user_logged_in() ) {
+			wp_send_json_error(
+				array( 'message' => esc_html__( 'You must be logged in to add a device.', 'computer-repair-shop' ) ),
+				403
+			);
+		}
+
+		$message     = '';
+		$error       = 0;
+		$values      = array();
 		$customer_id = '';
+
 		if ( isset( $_POST['devicecustomer'] ) && ! empty( $_POST['devicecustomer'] ) ) {
 			$current_user = wp_get_current_user();
 			$role         = $current_user->roles[0] ?? 'guest';
 
-			if ( $role == 'administrator' || $role == 'store_manager' ) : 
+			if ( $role == 'administrator' || $role == 'store_manager' ) :
 				$customer_id = sanitize_text_field( $_POST['devicecustomer'] );
 			endif;
 		}
@@ -673,8 +767,10 @@ class WCRB_MY_ACCOUNT {
 		$customer_id = ( empty( $customer_id ) ) ? get_current_user_id() : $customer_id;
 
 		if ( empty( $customer_id ) ) {
-			$message = esc_html__( 'Missing customer', 'computer-repair-shop' );
-			$error = 1;
+			wp_send_json_error(
+				array( 'message' => esc_html__( 'Missing customer', 'computer-repair-shop' ) ),
+				403
+			);
 		}
 
 		$wc_device_brand_label 	 = ( empty( get_option( 'wc_device_brand_label' ) ) ) ? esc_html__( 'Device Brand', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label' );
@@ -683,7 +779,6 @@ class WCRB_MY_ACCOUNT {
 		$wc_pin_code_label 		 = ( empty( get_option( 'wc_pin_code_label' ) ) ) ? esc_html__( 'Pin Code/Password', 'computer-repair-shop' ) : get_option( 'wc_pin_code_label' );
 		$wc_device_label 	     = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 		
-		$error = 0;
 		//Process my device
 		if ( ! isset( $_POST['devicetype'] ) || $_POST['devicetype'] == 'All' || empty( $_POST['devicetype'] ) ) {
 			$message = esc_html__( 'Please select ', 'computer-repair-shop' ) . esc_html( $wc_device_type_label );
@@ -698,7 +793,7 @@ class WCRB_MY_ACCOUNT {
 
 		if ( $error == 0 ) {
 			$devicetype 	= ( ! empty( $_POST['devicetype'] ) ) ? sanitize_text_field( $_POST['devicetype'] ) : '';
-			$manufacture 	= ( ! empty( $_POST['manufacture'] ) || $_POST['manufacture'] != 'All' ) ? sanitize_text_field( $_POST['manufacture'] ) : '';
+			$manufacture 	= ( ! empty( $_POST['manufacture'] ) && $_POST['manufacture'] != 'All' ) ? sanitize_text_field( $_POST['manufacture'] ) : '';
 			$device_name 	= ( ! empty( $_POST['device_name'] ) ) ? sanitize_text_field( $_POST['device_name'] ) : '';
 			$imei_serial 	= ( ! empty( $_POST['imei_serial'] ) ) ? sanitize_text_field( $_POST['imei_serial'] ) : '';
 			$device_pincode = ( ! empty( $_POST['device_pincode'] ) ) ? sanitize_text_field( $_POST['device_pincode'] ) : '';
@@ -762,6 +857,7 @@ class WCRB_MY_ACCOUNT {
 							VALUES
 								(NULL, %d, %s, %s, %s, %d)";
 				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 						$wpdb->prepare( $insert_query, array( $device_post_id, $device_label, $imei_serial, $device_pincode, $customer_id ) )
 				);
 				$history_id = $wpdb->insert_id;
@@ -771,7 +867,6 @@ class WCRB_MY_ACCOUNT {
 		}
 		$values['message'] = $message;
 		wp_send_json( $values );
-		wp_die();
 	}
 
 	function list_cusomter_reviews( $customer_id, $job_status ) {
@@ -899,7 +994,7 @@ class WCRB_MY_ACCOUNT {
 			$user_role_string = '_customer';
 		} elseif ( in_array( 'technician', $user_role ) ) {
 			$user_role_string = '_technician';
-		} elseif ( in_array( 'administrator', $user_role ) ) {
+		} elseif ( in_array( 'administrator', $user_role ) || is_super_admin( $customer_id ) ) {
 			$user_role_string = '_technician';
 
 			$loadAllJobs = 'YES';
@@ -947,7 +1042,7 @@ class WCRB_MY_ACCOUNT {
 
 		$estimateStatus = ( isset( $_GET['estimate_status'] ) ) ? sanitize_text_field( $_GET['estimate_status'] ) : '';
 		$content .= '<div class="alignsearchright">
-						<input type="text" placeholder="'. sprintf( esc_html__( 'Search by %s or device serial ...', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) .'" name="estimatessearchfields" id="estimatessearchfields" />
+						<input type="text" placeholder="'. sprintf( /* translators: %s: case number label from Settings */ esc_html__( 'Search by %s or device serial ...', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) .'" name="estimatessearchfields" id="estimatessearchfields" />
 						<a data-security="' . wp_create_nonce( 'request_joblist_security' ) . '" class="button primary searchestimatesicon" href="#">
 							<img src="'. WC_COMPUTER_REPAIR_DIR_URL .'/assets/images/search.png" />
 						</a>
@@ -1018,7 +1113,10 @@ class WCRB_MY_ACCOUNT {
 
 			$wc_order_status = get_post_meta( $job_id, '_wc_estimate_status', true );
 			if ( $wc_order_status == 'approved' || $wc_order_status == 'rejected'  ) {
-				$content .= '<a class="smallbtnwcrb" href="#">' . esc_html__( ucfirst( $wc_order_status ) ) . '</a>';
+				$status_label = 'approved' === $wc_order_status
+					? esc_html__( 'Approved', 'computer-repair-shop' )
+					: esc_html__( 'Rejected', 'computer-repair-shop' );
+				$content .= '<a class="smallbtnwcrb" href="#">' . $status_label . '</a>';
 			} else {
 				$content .= '<a target="_blank" class="smallbtnwcrb" href="'. esc_url( $approve_url ) .'">' . esc_html__( 'Approve Estimate', 'computer-repair-shop' ) . '</a>';
 				$content .= '<a target="_blank" class="smallbtnwcrb" href="'. esc_url( $reject_url ) .'">' . esc_html__( 'Reject Estimate', 'computer-repair-shop' ) . '</a>';
@@ -1060,7 +1158,7 @@ class WCRB_MY_ACCOUNT {
 			$user_role_string = '_customer';
 		} elseif ( in_array( 'technician', $user_role ) ) {
 			$user_role_string = '_technician';
-		} elseif ( in_array( 'administrator', $user_role ) ) {
+		} elseif ( in_array( 'administrator', $user_role ) || is_super_admin( $customer_id ) ) {
 			$user_role_string = '_technician';
 
 			$loadAllJobs = 'YES';
@@ -1108,7 +1206,7 @@ class WCRB_MY_ACCOUNT {
 
 		$jobStatus = ( isset( $_GET['job_status'] ) ) ? sanitize_text_field( $_GET['job_status'] ) : '';
 		$content .= '<div class="alignsearchright">
-						<input type="text" placeholder="'. sprintf( esc_html__( 'Search by %s or device serial ...', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) .'" name="jobssearchfields" id="jobssearchfields" />
+						<input type="text" placeholder="'. sprintf( /* translators: %s: case number label from Settings */ esc_html__( 'Search by %s or device serial ...', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) .'" name="jobssearchfields" id="jobssearchfields" />
 						<a data-security="' . wp_create_nonce( 'request_joblist_security' ) . '" class="button primary searchjobsicon" href="#">
 							<img src="'. WC_COMPUTER_REPAIR_DIR_URL .'/assets/images/search.png" />
 						</a>
@@ -1213,7 +1311,7 @@ class WCRB_MY_ACCOUNT {
 				$user_role_string = '_customer';
 			} elseif ( in_array( 'technician', $user_role ) ) {
 				$user_role_string = '_technician';
-			} elseif ( in_array( 'administrator', $user_role ) ) {
+			} elseif ( in_array( 'administrator', $user_role ) || is_super_admin( $customer_id ) ) {
 				$user_role_string = '_technician';
 	
 				$loadAllJobs = 'YES';

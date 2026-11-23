@@ -542,6 +542,25 @@
                             confirmationHtml += '</div>';
                         }
 
+                        // Existing-customer notice, rendered below the calendar
+                        // buttons so it does not interrupt the booking details.
+                        const accountNotice = response.data?.account_notice || response.account_notice || '';
+                        if (accountNotice) {
+                            confirmationHtml += '<div class="alert wcrb-existing-account-note mt-4 mb-0" role="note"' +
+                                ' style="background:#f0f7ff;border:1px solid #cfe2ff;border-radius:6px;padding:16px 18px;margin:24px 0 0;color:#084298;">' +
+                                '<div class="d-flex align-items-start">' +
+                                '<div class="me-3" style="flex:0 0 auto;">' +
+                                '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                                '<circle cx="12" cy="12" r="10"></circle>' +
+                                '<line x1="12" y1="16" x2="12" y2="12"></line>' +
+                                '<line x1="12" y1="8" x2="12.01" y2="8"></line>' +
+                                '</svg>' +
+                                '</div>' +
+                                '<div>' + accountNotice + '</div>' +
+                                '</div>' +
+                                '</div>';
+                        }
+
                         confirmationHtml += '</div></div></div></div>';
                         $('.confirmation-details').html(confirmationHtml).show();
                         

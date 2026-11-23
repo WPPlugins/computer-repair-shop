@@ -476,7 +476,7 @@ if ( ! function_exists( "wc_extend_products_admin_search" ) ) :
 				// Modified WHERE
 				$sql['where'] = sprintf(
 					" AND ( %s OR %s ) ",
-					$wpdb->prepare( "{$wpdb->posts}.post_title like '%%%s%%'", $title),
+					$wpdb->prepare( "{$wpdb->posts}.post_title like %s", '%' . $wpdb->esc_like( $title ) . '%' ),
 					mb_substr( $sql['where'], 5, mb_strlen( $sql['where'] ) )
 				);
 

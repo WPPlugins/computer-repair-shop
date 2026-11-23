@@ -40,7 +40,7 @@ class WCRB_DASHBOARD {
 		$computer_repair_job_status = $wpdb->prefix.'wc_cr_job_status';
 
 		$select_query 	= "SELECT * FROM `".$computer_repair_job_status."` WHERE `status_status`='active' ORDER BY `status_name` ASC";
-		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		
 		foreach($select_results as $result) {
 			$status_label = $result->status_name;

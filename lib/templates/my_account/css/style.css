@@ -3122,6 +3122,67 @@ body.fullscreen .dashboard-wrapper .wcrb-job-action-bar {
     min-width: 0;
 }
 
+/*
+ * Phone inputs formatted by intl-tel-input (customer dialogs).
+ *
+ * The library wraps the <input> in a div styled `display: inline-block` by its
+ * own stylesheet, which is why the field collapsed beside its label instead of
+ * filling the column. These rules are scoped through `.modal` so they outrank
+ * the vendor `.iti` rule whatever order the stylesheets load in.
+ */
+.wcrb-job-editor .modal .iti,
+.wcrb-job-editor .iti {
+    display: block;
+    width: 100%;
+}
+
+.wcrb-job-editor .modal .iti input.form-control,
+.wcrb-job-editor .modal .iti input[type="tel"],
+.wcrb-job-editor .iti input.form-control,
+.wcrb-job-editor .iti input[type="tel"] {
+    width: 100%;
+}
+
+/*
+ * Labels sit above the field on their own line, so a long label never shares a
+ * line with the input.
+ */
+.wcrb-job-editor .modal-body .form-label {
+    display: block;
+    margin-bottom: 0.35rem;
+}
+
+/*
+ * Flash a device row that was just added (via "Add Model" or by picking one of
+ * the customer's saved devices), so it is obvious which row appeared.
+ */
+.wcrb-job-editor .wcrb-device-row.wcrb-row-added > td {
+    animation: wcrb-row-added-flash 2.2s ease-out 1;
+}
+
+@keyframes wcrb-row-added-flash {
+    0% {
+        background-color: #fff3cd;
+        box-shadow: inset 0 0 0 2px #ffc107;
+    }
+    60% {
+        background-color: #fff3cd;
+        box-shadow: inset 0 0 0 2px #ffc107;
+    }
+    100% {
+        background-color: transparent;
+        box-shadow: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wcrb-job-editor .wcrb-device-row.wcrb-row-added > td {
+        animation: none;
+        background-color: #fff3cd;
+        box-shadow: inset 0 0 0 2px #ffc107;
+    }
+}
+
 .wcrb-job-editor .wcrb-customer-devices-picker {
     flex: 1 1 360px;
     max-width: 620px;
@@ -4374,6 +4435,18 @@ body,
    the card body, so nothing can escape the card. */
 :is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .card-body {
     overflow: hidden;
+}
+/* An open row menu must escape the card.
+   The clip above exists only to keep the table inside the card, but it also cut off
+   the Actions / Status / Priority menus. On a short list the card is shorter than the
+   menu, so the menu's lower items were invisible and unclickable - most obvious with
+   1-2 rows, since a card taller than the menu looked fine. Release the clip only while
+   a menu is open, so the table corners stay rounded the rest of the time. Same
+   approach as the job editor's `.card.job-widget:has(.dropdown-menu.show)` rule.
+   `.wcrb-nav-menu-open` is the JS fallback for browsers without :has(). */
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .card-body:has(.dropdown-menu.show),
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .card-body.wcrb-nav-menu-open {
+    overflow: visible;
 }
 /* The horizontal scroll containers need a visible affordance, otherwise a clipped
    column looks like missing data. A thin track/thumb in the theme colours does it
@@ -6264,6 +6337,18 @@ html[dir="rtl"] body {
    the card body, so nothing can escape the card. */
 :is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .card-body {
     overflow: hidden;
+}
+/* An open row menu must escape the card.
+   The clip above exists only to keep the table inside the card, but it also cut off
+   the Actions / Status / Priority menus. On a short list the card is shorter than the
+   menu, so the menu's lower items were invisible and unclickable - most obvious with
+   1-2 rows, since a card taller than the menu looked fine. Release the clip only while
+   a menu is open, so the table corners stay rounded the rest of the time. Same
+   approach as the job editor's `.card.job-widget:has(.dropdown-menu.show)` rule.
+   `.wcrb-nav-menu-open` is the JS fallback for browsers without :has(). */
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .card-body:has(.dropdown-menu.show),
+:is(.wcrb-screen-jobs, .wcrb-screen-estimates, .wcrb-screen-appointments, .wcrb-screen-expenses, .wcrb-screen-payments) .dashboard-wrapper .card-body.wcrb-nav-menu-open {
+    overflow: visible;
 }
 /* The horizontal scroll containers need a visible affordance, otherwise a clipped
    column looks like missing data. A thin track/thumb in the theme colours does it

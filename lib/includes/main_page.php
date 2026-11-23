@@ -1,4 +1,8 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Prevent direct access.
+}
+
 function wc_comp_repair_shop_main() {
     if ( ! current_user_can('manage_options') ) {
 		wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'computer-repair-shop' ) );
@@ -279,17 +283,17 @@ function wc_comp_repair_shop_main() {
 											</tr>
 											<tr>
 												<td>
-													<label for="case_number_prefix"><?php echo sprintf( esc_html__("%s prefix", "computer-repair-shop"), wcrb_get_label( 'casenumber', 'first' ) ); ?>
+													<label for="case_number_prefix"><?php echo esc_html( sprintf( /* translators: %s: case number label from Settings */ esc_html__( "%s prefix", "computer-repair-shop" ), wcrb_get_label( 'casenumber', 'first' ) ) ); ?>
 													<input 
 														name="case_number_prefix" 
 														id="case_number_prefix" 
 														class="regular-text" 
 														value="<?php echo esc_html( $case_number_prefix ); ?>" 
 														type="text" 
-														placeholder="<?php echo sprintf( esc_html__("%s prefix e.g CHM_ or WC_", "computer-repair-shop"), wcrb_get_label( 'casenumber', 'first' ) ); ?>"/></label>
+														placeholder="<?php echo esc_attr( sprintf( /* translators: %s: case number label from Settings */ esc_html__( "%s prefix e.g CHM_ or WC_", "computer-repair-shop" ), wcrb_get_label( 'casenumber', 'first' ) ) ); ?>"/></label>
 												</td>
 												<td>
-													<label for="case_number_length"><?php echo sprintf( esc_html__("%s Length for string in %s before timestamp", "computer-repair-shop"), wcrb_get_label( 'casenumber', 'first' ), wcrb_get_label( 'casenumber', 'none' ) ); ?>
+													<label for="case_number_length"><?php echo esc_html( sprintf( /* translators: 1: case number label from Settings, 2: case number label from Settings (lowercase) */ esc_html__( "%1\$s Length for string in %2\$s before timestamp", "computer-repair-shop" ), wcrb_get_label( 'casenumber', 'first' ), wcrb_get_label( 'casenumber', 'none' ) ) ); ?>
 													<input 
 														name="case_number_length" 
 														id="case_number_length" 
@@ -311,7 +315,31 @@ function wc_comp_repair_shop_main() {
 											<tr>
 												<th scope="row"><label for="wcrb_weekly_report_email"><?php echo esc_html__( 'Weekly Analytics Report', 'computer-repair-shop' ); ?></label></th>
 												<td><input type="checkbox" <?php echo esc_html( $weekly_report_email ); ?> name="wcrb_weekly_report_email" id="wcrb_weekly_report_email" />
-												<p class="description"><?php echo esc_html__( 'Email a weekly analytics report every Friday. Sent to the shop email address.', 'computer-repair-shop' ); ?></p></td>
+												<p class="description"><?php echo esc_html__( 'Email a weekly analytics report every Friday. Sent to the shop email address.', 'computer-repair-shop' ); ?></p>
+												<?php
+												$wcrb_weekly_last_sent = get_option( 'wcrb_weekly_report_last_sent' );
+												$wcrb_weekly_next      = function_exists( 'wcrb_weekly_report_is_scheduled' ) ? wcrb_weekly_report_is_scheduled() : false;
+												?>
+												<p class="description">
+													<?php
+													if ( $wcrb_weekly_next ) {
+														echo esc_html( sprintf(
+															/* translators: %s: date and time of the next scheduled email. */
+															__( 'Next report: %s.', 'computer-repair-shop' ),
+															wp_date( get_option( 'date_format', 'F j, Y' ) . ' ' . get_option( 'time_format', 'H:i' ), $wcrb_weekly_next )
+														) );
+													} elseif ( $weekly_report_email ) {
+														echo esc_html__( 'The report is enabled but not queued yet. It is scheduled on the next page load.', 'computer-repair-shop' );
+													}
+													?>
+													<?php if ( ! empty( $wcrb_weekly_last_sent ) ) : ?>
+														<?php echo esc_html( sprintf(
+															/* translators: %s: date of the last report. */
+															__( 'Last sent: %s.', 'computer-repair-shop' ),
+															$wcrb_weekly_last_sent
+														) ); ?>
+													<?php endif; ?>
+												</p></td>
 											</tr>
 											<tr>
 												<th scope="row"><label for="wcrb_attach_pdf_in_customer_emails"><?php echo esc_html__( 'Attach PDF', 'computer-repair-shop' ); ?></label></th>
@@ -397,7 +425,7 @@ function wc_comp_repair_shop_main() {
 											<tr>
 												<th scope="row">
 													<label for="wcrb_walkin_customer_devices">
-														<?php echo sprintf( esc_html__( 'Load %s for Walk-in customer', 'computer-repair-shop' ), esc_html( $wc_device_label_plural ?? __( 'Devices', 'computer-repair-shop' ) ) ); ?>
+														<?php echo sprintf( /* translators: %s: plural device label from Settings */ esc_html__( 'Load %s for Walk-in customer', 'computer-repair-shop' ), esc_html( $wc_device_label_plural ?? __( 'Devices', 'computer-repair-shop' ) ) ); ?>
 													</label>
 												</th>
 												<td>
@@ -555,7 +583,7 @@ function wc_comp_repair_shop_main() {
 											</th>
 											<td class="forminp forminp-text">
 												<input name="wc_cr_thousand_separator" id="wc_cr_thousand_separator" type="text" 
-												style="width:50px;" value="<?php echo esc_html__( $wc_cr_thousand_separator ); ?>"> 							
+												style="width:50px;" value="<?php echo esc_attr( $wc_cr_thousand_separator ); ?>"> 							
 											</td>
 										</tr>
 										<tr valign="top">
@@ -566,7 +594,7 @@ function wc_comp_repair_shop_main() {
 											</th>
 											<td class="forminp forminp-text">
 												<input name="wc_cr_decimal_separator" id="wc_cr_decimal_separator" type="text" style="width:50px;" 
-												value="<?php echo esc_html__( $wc_cr_decimal_separator ); ?>"> 							
+												value="<?php echo esc_attr( $wc_cr_decimal_separator ); ?>"> 							
 											</td>
 										</tr>
 										<tr valign="top">
@@ -577,7 +605,7 @@ function wc_comp_repair_shop_main() {
 											</th>
 											<td class="forminp forminp-number">
 												<input name="wc_cr_number_of_decimals" id="wc_cr_number_of_decimals" type="number" style="width:50px;" 
-												value="<?php echo esc_html__( $wc_cr_number_of_decimals ); ?>" min="0" step="1"> 							
+												value="<?php echo esc_attr( $wc_cr_number_of_decimals ); ?>" min="0" step="1"> 							
 											</td>
 										</tr>
 										<tr>
@@ -636,19 +664,19 @@ function wc_comp_repair_shop_main() {
 											?>
 											<tr>
 												<th scope="row"><label for="wcrb_disable_signatures_on_invoice"><?php echo esc_html__( "Disable Signatures on invoice", 'computer-repair-shop'); ?></label></th>
-												<td><input type="checkbox" <?php echo esc_html__( $wcrb_disable_signatures_on_invoice ); ?> name="wcrb_disable_signatures_on_invoice" id="wcrb_disable_signatures_on_invoice" />
+												<td><input type="checkbox" <?php echo esc_attr( $wcrb_disable_signatures_on_invoice ); ?> name="wcrb_disable_signatures_on_invoice" id="wcrb_disable_signatures_on_invoice" />
 													<p class="description"><?php echo esc_html__( "Disable signatures on invoice.", "computer-repair-shop"); ?></p>
 												</td>
 											</tr>
 											
 											
 												<tr><th scope="row"><label for="wcrb_add_invoice_qr_code"><?php echo esc_html__( "Add QR Code to invoice", 'computer-repair-shop'); ?></label></th>
-													<td><input type="checkbox" <?php echo esc_html__( $wcrb_add_invoice_qr_code ); ?> name="wcrb_add_invoice_qr_code" id="wcrb_add_invoice_qr_code" />
+													<td><input type="checkbox" <?php echo esc_attr( $wcrb_add_invoice_qr_code ); ?> name="wcrb_add_invoice_qr_code" id="wcrb_add_invoice_qr_code" />
 														<p class="description"><?php echo esc_html__( "Add a QR code below invoice for status or history check page later.", "computer-repair-shop"); ?></p>
 													</td></tr>
 
 												<tr><th scope="row"><label for="wcrb_disable_payments_on_invoice"><?php echo esc_html__( "Disable Payments Table from Invoice", 'computer-repair-shop'); ?></label></th>
-													<td><input type="checkbox" <?php echo esc_html__( $wcrb_disable_payments_on_invoice ); ?> name="wcrb_disable_payments_on_invoice" id="wcrb_disable_payments_on_invoice" />
+													<td><input type="checkbox" <?php echo esc_attr( $wcrb_disable_payments_on_invoice ); ?> name="wcrb_disable_payments_on_invoice" id="wcrb_disable_payments_on_invoice" />
 														<p class="description"><?php echo esc_html__( "Disable the payments received table shown on the invoice.", "computer-repair-shop"); ?></p>
 													</td></tr>
 
@@ -701,11 +729,11 @@ function wc_comp_repair_shop_main() {
 													?>
 													<fieldset class="large-12 cell">
 														<input name="pickupdate" id="pickupdate" <?php echo ( ( $_pickupdate == 'show' ) ? 'checked' : '' ); ?> type="checkbox" value="show" />
-														<label for="pickupdate"><?php echo sprintf( esc_html__( 'Show %s as created', 'computer-repair-shop' ), wcrb_get_label( 'pickup_date', 'none' ) ); ?> </label>
+														<label for="pickupdate"><?php echo esc_html( sprintf( /* translators: %s: pickup date label from Settings */ esc_html__( 'Show %s as created', 'computer-repair-shop' ), wcrb_get_label( 'pickup_date', 'none' ) ) ); ?> </label>
 														<input name="deliverydate" id="deliverydate" <?php echo ( ( $_deliverydate == 'show' ) ? 'checked' : '' ); ?> type="checkbox" value="show" />
-														<label for="deliverydate"><?php echo sprintf( esc_html__( 'Show %s', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'none' ) ); ?> </label>
+														<label for="deliverydate"><?php echo esc_html( sprintf( /* translators: %s: delivery date label from Settings */ esc_html__( 'Show %s', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'none' ) ) ); ?> </label>
 														<input name="nextservicedate" id="nextservicedate" <?php echo ( ( $_nextservicedate == 'show' ) ? 'checked' : '' ); ?> type="checkbox" value="show" />
-														<label for="nextservicedate"><?php echo sprintf( esc_html__( 'Show %s', 'computer-repair-shop' ), wcrb_get_label( 'nextservice_date', 'none' ) ); ?> </label>
+														<label for="nextservicedate"><?php echo esc_html( sprintf( /* translators: %s: next service date label from Settings */ esc_html__( 'Show %s', 'computer-repair-shop' ), wcrb_get_label( 'nextservice_date', 'none' ) ) ); ?> </label>
 													</fieldset>
 												</td>
 											</tr>
@@ -790,7 +818,7 @@ function wc_comp_repair_shop_main() {
 													<label for="wc_rb_cr_display_add_on_ro"><?php echo esc_html__("Display Business Address Details", 'computer-repair-shop'); ?></label>
 												</th>
 												<td>
-													<input type="checkbox" <?php echo esc_html__( $wc_rb_cr_display_add_on_ro ); ?> name="wc_rb_cr_display_add_on_ro" id="wc_rb_cr_display_add_on_ro" />
+													<input type="checkbox" <?php echo esc_attr( $wc_rb_cr_display_add_on_ro ); ?> name="wc_rb_cr_display_add_on_ro" id="wc_rb_cr_display_add_on_ro" />
 													<p class="description"><?php echo esc_html__("Show business address, email and phone details on repair order.", "computer-repair-shop"); ?></p>
 												</td>
 											</tr>
@@ -800,7 +828,7 @@ function wc_comp_repair_shop_main() {
 													<label for="wc_rb_cr_display_add_on_ro_cu"><?php echo esc_html__("Display Customer Email & Address Details", 'computer-repair-shop'); ?></label>
 												</th>
 												<td>
-													<input type="checkbox" <?php echo esc_html__( $wc_rb_cr_display_add_on_ro_cu ); ?> name="wc_rb_cr_display_add_on_ro_cu" id="wc_rb_cr_display_add_on_ro_cu" />
+													<input type="checkbox" <?php echo esc_attr( $wc_rb_cr_display_add_on_ro_cu ); ?> name="wc_rb_cr_display_add_on_ro_cu" id="wc_rb_cr_display_add_on_ro_cu" />
 													<p class="description"><?php echo esc_html__("Show customer address, email and phone details on repair order.", "computer-repair-shop"); ?></p>
 												</td>
 											</tr>
@@ -824,7 +852,8 @@ function wc_comp_repair_shop_main() {
 											<tr><td><?php if ( wc_rs_license_state() ) : ?><input 
 														class="button button-primary" 
 														type="Submit"  
-														value="<?php echo esc_html__("Save Changes", "computer-repair-shop"); ?>"/><?php else : ?><?php echo wcrb_pro_required_notice(); ?><?php endif; ?>
+														<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wcrb_pro_required_notice() returns escaped markup.
+														echo wcrb_pro_required_notice();  ?><?php endif; ?>
 												</td>
 												<td>
 													<div class="report_setting_success_class"></div>
@@ -964,21 +993,21 @@ function wc_comp_repair_shop_main() {
 												$computer_repair_job_status = $wpdb->prefix.'wc_cr_job_status';
 
 												$select_query 	= "SELECT * FROM `".$computer_repair_job_status."`";
-												$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+												$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 												
 												$output = '';
 												foreach($select_results as $result) {
 																								
-													$output .= '<tr><td>'.$result->status_id.'</td>';
+													$output .= '<tr><td>'.esc_html( $result->status_id ).'</td>';
 
-													$output .= '<td><strong>'.$result->status_name.'</strong></td>';
-													$output .= '<td>'.$result->status_slug.'</td>';
+													$output .= '<td><strong>'.esc_html( $result->status_name ).'</strong></td>';
+													$output .= '<td>'.esc_html( $result->status_slug ).'</td>';
 
 													$wcrb_stages      = wcrb_repair_flow_stages();
 													$wcrb_stage_key   = ! empty( $result->stage ) ? $result->stage : 'inprocess';
 													$wcrb_stage_label = isset( $wcrb_stages[ $wcrb_stage_key ] ) ? $wcrb_stages[ $wcrb_stage_key ]['label'] : $wcrb_stage_key;
 													$output .= '<td>' . esc_html( $wcrb_stage_label ) . '</td>';
-													$output .= '<td>'.$result->status_description.'</td>';
+													$output .= '<td>'.esc_html( $result->status_description ).'</td>';
 
 													$invoice_label = ( empty( $result->invoice_label ) ) ? 'Invoice' : $result->invoice_label;
 													$output .= '<td>' . esc_html( $invoice_label ) . '</td>';
@@ -1081,7 +1110,7 @@ function wc_comp_repair_shop_main() {
 																				}
 																				$wcrb_has_option = true;
 																				$wcrb_selected   = ( isset( $wcrb_flow_defaults[ $wcrb_stage_key ] ) && $wcrb_flow_defaults[ $wcrb_stage_key ] === $wcrb_row->status_slug ) ? 'selected="selected"' : '';
-																				echo '<option value="' . esc_attr( $wcrb_row->status_slug ) . '" ' . $wcrb_selected . '>' . esc_html( $wcrb_row->status_name ) . '</option>';
+																				echo '<option value="' . esc_attr( $wcrb_row->status_slug ) . '" ' . esc_attr( $wcrb_selected ) . '>' . esc_html( $wcrb_row->status_name ) . '</option>';
 																			}
 																			if ( ! $wcrb_has_option ) {
 																				echo '<option value="">' . esc_html__( 'No active status in this column', 'computer-repair-shop' ) . '</option>';

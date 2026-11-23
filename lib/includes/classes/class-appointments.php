@@ -70,9 +70,9 @@ class WCRB_APPOINTMENTS {
         }
         
         $page_titles = array(
-            'pickup_date'       => sprintf( esc_html__( 'Appointments by %s', 'computer-repair-shop' ), wcrb_get_label( 'pickup_date', 'none' ) ),
-            'delivery_date'     => sprintf( esc_html__( 'Appointments by %s', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'none' ) ),
-            'next_service_date' => sprintf( esc_html__( 'Appointments by %s', 'computer-repair-shop' ), wcrb_get_label( 'nextservice_date', 'none' ) ),
+            'pickup_date'       => sprintf( /* translators: %s: pickup date label from Settings */ esc_html__( 'Appointments by %s', 'computer-repair-shop' ), wcrb_get_label( 'pickup_date', 'none' ) ),
+            'delivery_date'     => sprintf( /* translators: %s: delivery date label from Settings */ esc_html__( 'Appointments by %s', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'none' ) ),
+            'next_service_date' => sprintf( /* translators: %s: next service date label from Settings */ esc_html__( 'Appointments by %s', 'computer-repair-shop' ), wcrb_get_label( 'nextservice_date', 'none' ) ),
             'creation_date'     => esc_html__( 'Appointments by Creation Date', 'computer-repair-shop' )
         );
         
@@ -90,16 +90,16 @@ class WCRB_APPOINTMENTS {
                         <div class="btn-group btn-group-sm" role="group" aria-label="Calendar view options">
                             <a href="admin.php?page=wc-computer-rep-shop-appointments" 
                               class="button btn <?php echo ( ! isset( $_GET['dataload'] ) || $_GET['dataload'] == 'by_pickup_date' ) ? esc_attr( 'btn-primary' ) : esc_attr( 'btn-outline-secondary' ); ?>">
-                                <?php echo wcrb_get_label( 'pickup_date', 'first' ); ?>
+                                <?php echo esc_html( wcrb_get_label( 'pickup_date', 'first' ) ); ?>
                             </a>
                             <a href="admin.php?page=wc-computer-rep-shop-appointments&dataload=by_delivery_date" 
                               class="button btn <?php echo ( isset( $_GET['dataload'] ) && $_GET['dataload'] == 'by_delivery_date' ) ? esc_attr( 'btn-primary' ) : esc_attr( 'btn-outline-secondary' ); ?>">
-                                <?php echo wcrb_get_label( 'delivery_date', 'first' ); ?>
+                                <?php echo esc_html( wcrb_get_label( 'delivery_date', 'first' ) ); ?>
                             </a>
                             <?php if ( $_enable_next_service_d == 'yes' ) : ?>
                                 <a href="admin.php?page=wc-computer-rep-shop-appointments&dataload=by_next_service" 
                                 class="button btn <?php echo ( isset( $_GET['dataload'] ) && $_GET['dataload'] == 'by_next_service' ) ? esc_attr( 'btn-primary' ) : esc_attr( 'btn-outline-secondary' ); ?>">
-                                    <?php echo wcrb_get_label( 'nextservice_date', 'first' ); ?>
+                                    <?php echo esc_html( wcrb_get_label( 'nextservice_date', 'first' ) ); ?>
                                 </a>
                             <?php endif; ?>
                             <a href="admin.php?page=wc-computer-rep-shop-appointments&dataload=by_creation_date" 
@@ -508,8 +508,8 @@ class WCRB_APPOINTMENTS {
             
             // Add date range if provided
             if ( ! empty( $start_date ) && ! empty( $end_date ) ) {
-                $start_date_clean = date('Y-m-d', strtotime($start_date));
-                $end_date_clean   = date('Y-m-d', strtotime($end_date));
+                $start_date_clean = wp_date( 'Y-m-d', strtotime( $start_date ) );
+                $end_date_clean   = wp_date( 'Y-m-d', strtotime( $end_date ) );
                 
                 // Add date range to meta query for non-draft posts
                 $meta_query[] = array(
@@ -610,7 +610,7 @@ class WCRB_APPOINTMENTS {
                     if ($timestamp === false) {
                         continue;
                     }
-                    $event_date = date('Y-m-d', $timestamp);
+                    $event_date = wp_date( 'Y-m-d', $timestamp );
                 }
                 
                 // Use your existing prepare_calendar_event function (for backend)
@@ -718,11 +718,11 @@ class WCRB_APPOINTMENTS {
         
         // Calculate end time
         $duration = $appointment->duration_minutes ?: 60;
-        $end_datetime = date('Y-m-d H:i:s', strtotime($start_datetime) + ($duration * 60));
+        $end_datetime = wp_date( 'Y-m-d H:i:s', strtotime( $start_datetime ) + ( $duration * 60 ) );
         
         // Build title (backend can show more info)
         $title = sprintf(
-            esc_html__('Appointment #%s - %s', 'computer-repair-shop'),
+            /* translators: 1: appointment number, 2: customer name */ esc_html__('Appointment #%1$s - %2$s', 'computer-repair-shop'),
             $appointment->appointment_number,
             $appointment->customer_name
         );
@@ -742,34 +742,34 @@ class WCRB_APPOINTMENTS {
         
         // Add appointment number
         $tooltip_parts[] = sprintf(
-            esc_html__('Appointment: #%s', 'computer-repair-shop'),
+            /* translators: %s: appointment number */ esc_html__('Appointment: #%s', 'computer-repair-shop'),
             $appointment->appointment_number
         );
         
         // Add customer
         if (!empty($appointment->customer_name)) {
             $tooltip_parts[] = sprintf(
-                esc_html__('Customer: %s', 'computer-repair-shop'),
+                /* translators: %s: customer name */ esc_html__('Customer: %s', 'computer-repair-shop'),
                 $appointment->customer_name
             );
         }
         
         // Add type
         $tooltip_parts[] = sprintf(
-            esc_html__('Type: %s', 'computer-repair-shop'),
+            /* translators: %s: appointment type */ esc_html__('Type: %s', 'computer-repair-shop'),
             $type_text
         );
         
         // Add status
         $tooltip_parts[] = sprintf(
-            esc_html__('Status: %s', 'computer-repair-shop'),
+            /* translators: %s: appointment status */ esc_html__('Status: %s', 'computer-repair-shop'),
             $status_text
         );
         
         // Add time if available
         if ($appointment->appointment_time) {
             $tooltip_parts[] = sprintf(
-                esc_html__('Time: %s', 'computer-repair-shop'),
+                /* translators: %s: appointment time */ esc_html__('Time: %s', 'computer-repair-shop'),
                 $appointment->appointment_time
             );
         }
@@ -777,7 +777,7 @@ class WCRB_APPOINTMENTS {
         // Add technician if available
         if ($appointment->technician_name) {
             $tooltip_parts[] = sprintf(
-                esc_html__('Technician: %s', 'computer-repair-shop'),
+                /* translators: %s: technician name */ esc_html__('Technician: %s', 'computer-repair-shop'),
                 $appointment->technician_name
             );
         }
@@ -785,7 +785,7 @@ class WCRB_APPOINTMENTS {
         // Add job if linked
         if ($appointment->job_title) {
             $tooltip_parts[] = sprintf(
-                esc_html__('Job: %s', 'computer-repair-shop'),
+                /* translators: %s: job title */ esc_html__('Job: %s', 'computer-repair-shop'),
                 $appointment->job_title
             );
         }
@@ -797,7 +797,7 @@ class WCRB_APPOINTMENTS {
                 $short_notes .= '...';
             }
             $tooltip_parts[] = sprintf(
-                esc_html__('Notes: %s', 'computer-repair-shop'),
+                /* translators: %s: appointment notes */ esc_html__('Notes: %s', 'computer-repair-shop'),
                 $short_notes
             );
         }
@@ -956,7 +956,7 @@ class WCRB_APPOINTMENTS {
         if ($post_type === 'rep_estimates') {
             // Keep estimate number as post ID
             $title = sprintf(
-                esc_html__('Estimate #%d - %s', 'computer-repair-shop'),
+                /* translators: 1: estimate ID, 2: customer name */ esc_html__('Estimate #%1$d - %2$s', 'computer-repair-shop'),
                 $post_id,
                 $customer_name
             );
@@ -969,7 +969,7 @@ class WCRB_APPOINTMENTS {
                 '#' . $post_id;
             
             $title = sprintf(
-                esc_html__('Job %s - %s', 'computer-repair-shop'),
+                /* translators: 1: job number, 2: customer name */ esc_html__('Job %1$s - %2$s', 'computer-repair-shop'),
                 $formatted_job_number,
                 $customer_name
             );
@@ -987,7 +987,7 @@ class WCRB_APPOINTMENTS {
         // Add case number
         if ($case_number) {
             $tooltip_parts[] = sprintf(
-                esc_html__('Case: %s', 'computer-repair-shop'),
+                /* translators: %s: case number */ esc_html__('Case: %s', 'computer-repair-shop'),
                 esc_html($case_number)
             );
         } else {
@@ -996,13 +996,13 @@ class WCRB_APPOINTMENTS {
         
         // Add customer
         $tooltip_parts[] = sprintf(
-            esc_html__('Customer: %s', 'computer-repair-shop'),
+            /* translators: %s: customer name */ esc_html__('Customer: %s', 'computer-repair-shop'),
             $customer_name
         );
         
         // Add status
         $tooltip_parts[] = sprintf(
-            esc_html__('Status: %s', 'computer-repair-shop'),
+            /* translators: %s: appointment status */ esc_html__('Status: %s', 'computer-repair-shop'),
             $status
         );
         
@@ -1025,7 +1025,7 @@ class WCRB_APPOINTMENTS {
                     $date_field_label = ucfirst(str_replace('_', ' ', $date_field));
             }
             $tooltip_parts[] = sprintf(
-                esc_html__('Date Field: %s', 'computer-repair-shop'),
+                /* translators: %s: date field label */ esc_html__('Date Field: %s', 'computer-repair-shop'),
                 $date_field_label
             );
         }
@@ -1157,8 +1157,8 @@ class WCRB_APPOINTMENTS {
             
             // Add date range if provided
             if (!empty($start_date) && !empty($end_date)) {
-                $start_date_clean = date('Y-m-d', strtotime($start_date));
-                $end_date_clean   = date('Y-m-d', strtotime($end_date));
+                $start_date_clean = wp_date( 'Y-m-d', strtotime( $start_date ) );
+                $end_date_clean   = wp_date( 'Y-m-d', strtotime( $end_date ) );
                 
                 $meta_query[] = array(
                     'relation' => 'OR',
@@ -1248,7 +1248,7 @@ class WCRB_APPOINTMENTS {
                     if ($timestamp === false) {
                         continue;
                     }
-                    $event_date = date('Y-m-d', $timestamp);
+                    $event_date = wp_date( 'Y-m-d', $timestamp );
                 }
                 
                 // Use your existing prepare_calendar_event function with frontend flag
@@ -1417,11 +1417,11 @@ class WCRB_APPOINTMENTS {
         
         // Calculate end time
         $duration = $appointment->duration_minutes ?: 60;
-        $end_datetime = date('Y-m-d H:i:s', strtotime($start_datetime) + ($duration * 60));
+        $end_datetime = wp_date( 'Y-m-d H:i:s', strtotime( $start_datetime ) + ( $duration * 60 ) );
         
         // Build title
         $title = sprintf(
-            esc_html__('Appointment #%s', 'computer-repair-shop'),
+            /* translators: %s: appointment number */ esc_html__('Appointment #%s', 'computer-repair-shop'),
             $appointment->appointment_number
         );
         
@@ -1440,34 +1440,34 @@ class WCRB_APPOINTMENTS {
         
         // Add appointment number
         $tooltip_parts[] = sprintf(
-            esc_html__('Appointment: #%s', 'computer-repair-shop'),
+            /* translators: %s: appointment number */ esc_html__('Appointment: #%s', 'computer-repair-shop'),
             $appointment->appointment_number
         );
         
         // Add customer
         if (!empty($appointment->customer_name)) {
             $tooltip_parts[] = sprintf(
-                esc_html__('Customer: %s', 'computer-repair-shop'),
+                /* translators: %s: customer name */ esc_html__('Customer: %s', 'computer-repair-shop'),
                 $appointment->customer_name
             );
         }
         
         // Add type
         $tooltip_parts[] = sprintf(
-            esc_html__('Type: %s', 'computer-repair-shop'),
+            /* translators: %s: appointment type */ esc_html__('Type: %s', 'computer-repair-shop'),
             $type_text
         );
         
         // Add status
         $tooltip_parts[] = sprintf(
-            esc_html__('Status: %s', 'computer-repair-shop'),
+            /* translators: %s: appointment status */ esc_html__('Status: %s', 'computer-repair-shop'),
             $status_text
         );
         
         // Add time if available
         if ($appointment->appointment_time) {
             $tooltip_parts[] = sprintf(
-                esc_html__('Time: %s', 'computer-repair-shop'),
+                /* translators: %s: appointment time */ esc_html__('Time: %s', 'computer-repair-shop'),
                 $appointment->appointment_time
             );
         }
@@ -1475,7 +1475,7 @@ class WCRB_APPOINTMENTS {
         // Add technician if available
         if ($appointment->technician_name) {
             $tooltip_parts[] = sprintf(
-                esc_html__('Technician: %s', 'computer-repair-shop'),
+                /* translators: %s: technician name */ esc_html__('Technician: %s', 'computer-repair-shop'),
                 $appointment->technician_name
             );
         }
@@ -1483,7 +1483,7 @@ class WCRB_APPOINTMENTS {
         // Add job if linked
         if ($appointment->job_title) {
             $tooltip_parts[] = sprintf(
-                esc_html__('Job: %s', 'computer-repair-shop'),
+                /* translators: %s: job title */ esc_html__('Job: %s', 'computer-repair-shop'),
                 $appointment->job_title
             );
         }
@@ -1500,7 +1500,7 @@ class WCRB_APPOINTMENTS {
         $url = $theurl;
         
         // Format date for all-day events if needed
-        $event_date = date('Y-m-d', strtotime($start_datetime));
+        $event_date = wp_date( 'Y-m-d', strtotime( $start_datetime ) );
         
         // For appointments, we need both start and end times for proper calendar display
         return array(

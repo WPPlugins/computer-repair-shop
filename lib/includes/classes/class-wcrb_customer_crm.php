@@ -219,9 +219,11 @@ class WCRB_CUSTOMER_CRM {
                    ORDER BY COALESCE(NULLIF(ln.meta_value,''), NULLIF(fn.meta_value,''), u.display_name) ASC, u.ID ASC
                    LIMIT %d OFFSET %d";
 
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $rows = $wpdb->get_results( $this->prepared( $select, array_merge( $params, array( $limit, $offset ) ) ), ARRAY_A );
 
         $count_query = "SELECT COUNT(DISTINCT u.ID) {$from} {$where}";
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $total       = (int) $wpdb->get_var( $this->prepared( $count_query, $params ) );
 
         return array(
@@ -253,6 +255,7 @@ class WCRB_CUSTOMER_CRM {
                 GROUP BY pm.meta_value";
 
         $out = array();
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         foreach ( (array) $wpdb->get_results( $this->prepared( $sql, $ids ) ) as $row ) {
             $out[ intval( $row->cid ) ] = intval( $row->c );
         }
@@ -407,6 +410,7 @@ class WCRB_CUSTOMER_CRM {
                 ORDER BY job_count DESC
                 LIMIT %d";
 
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $rows = $wpdb->get_results( $this->prepared( $sql, array( $limit ) ), ARRAY_A );
         if ( empty( $rows ) ) {
             return array();
@@ -496,9 +500,11 @@ class WCRB_CUSTOMER_CRM {
             $placeholders   = implode( ',', array_fill( 0, count( $order_ids ), '%d' ) );
             $payments_table = $wpdb->prefix . 'wc_cr_payments';
             $spending       = $wpdb->get_var(
+                /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                 $this->prepared(
                     "SELECT COALESCE(SUM(amount), 0) FROM {$payments_table}
                      WHERE order_id IN ({$placeholders}) AND ( discount = 0 OR discount IS NULL )",
+                    /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                     $order_ids
                 )
             );
@@ -518,11 +524,13 @@ class WCRB_CUSTOMER_CRM {
 
             $payments_table = $wpdb->prefix . 'wc_cr_payments';
             $received       = (float) $wpdb->get_var(
+                /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                 $this->prepared(
                     "SELECT COALESCE(SUM(amount), 0) FROM {$payments_table}
                      WHERE order_id IN ({$placeholders})
                        AND status = 'active'
                        AND NOT (method = 'woocommerce' AND payment_status = 'pending')",
+                    /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                     $job_ids
                 )
             );
@@ -531,9 +539,11 @@ class WCRB_CUSTOMER_CRM {
             $meta_table  = $wpdb->prefix . 'wc_cr_order_itemmeta';
 
             $item_rows = $wpdb->get_results(
+                /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                 $this->prepared(
                     "SELECT order_item_id, order_id, order_item_type FROM {$items_table}
                      WHERE order_id IN ({$placeholders})",
+                    /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                     $job_ids
                 )
             );
@@ -544,10 +554,12 @@ class WCRB_CUSTOMER_CRM {
                 $item_ph  = implode( ',', array_fill( 0, count( $item_ids ), '%d' ) );
 
                 $meta_rows = $wpdb->get_results(
+                    /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                     $this->prepared(
                         "SELECT order_item_id, meta_key, meta_value FROM {$meta_table}
                          WHERE order_item_id IN ({$item_ph})
                            AND meta_key REGEXP '^wc_(part|product|service|extra)_(qty|price|tax)$'",
+                        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                         $item_ids
                     )
                 );
@@ -637,8 +649,10 @@ class WCRB_CUSTOMER_CRM {
             update_meta_cache( 'post', $job_ids );
 
             $last = $wpdb->get_var(
+                /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                 $this->prepared(
                     "SELECT MAX(post_date) FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_fill( 0, count( $job_ids ), '%d' ) ) . ")",
+                    /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                     $job_ids
                 )
             );
@@ -1864,6 +1878,7 @@ class WCRB_CUSTOMER_CRM {
                        ORDER BY datetime DESC
                        LIMIT 300";
 
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
             $history_rows = $wpdb->get_results( $this->prepared( $sql, $params ) );
             foreach ( (array) $history_rows as $row ) {
                 if ( ! isset( $channels[ $row->field ] ) ) {
@@ -1981,7 +1996,7 @@ class WCRB_CUSTOMER_CRM {
             // Signed signatures are stored as serialized extra items.
             $extra_items = get_post_meta( $job_id, 'wc_job_extra_items', true );
             if ( is_string( $extra_items ) && ! empty( $extra_items ) ) {
-                $extra_items = @unserialize( $extra_items );
+                $extra_items = wcrb_safe_unserialize( $extra_items );
             }
             if ( is_array( $extra_items ) ) {
                 foreach ( $extra_items as $item ) {
@@ -2198,7 +2213,7 @@ class WCRB_CUSTOMER_CRM {
             }
 
             if ( $required ) {
-                $html .= '<div class="invalid-feedback">' . sprintf( esc_html__( 'Please provide %s.', 'computer-repair-shop' ), esc_html( strtolower( $label ) ) ) . '</div>';
+                $html .= '<div class="invalid-feedback">' . sprintf( /* translators: %s: field label */ esc_html__( 'Please provide %s.', 'computer-repair-shop' ), esc_html( strtolower( $label ) ) ) . '</div>';
             }
 
             $html .= '</div>';

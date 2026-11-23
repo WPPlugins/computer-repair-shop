@@ -3,7 +3,7 @@
 	Plugin Name: CRM WordPress Plugin - RepairBuddy
 	Plugin URI: https://www.repairbuddycrm.com/
 	Description: WordPress CRM Plugin which helps you manage your jobs, parts, services and extras better client and jobs management system.
-	Version: 4.1237
+	Version: 4.1239
 	Author: Webful Creations
 	Author URI: https://www.webfulcreations.com/
 	License: GPLv2 or later.
@@ -11,10 +11,10 @@
 	Text Domain: computer-repair-shop
 	Domain Path: languages
 	Requires at least: 6.5
-	Tested up to: 7.1.4
+	Tested up to: 7.1.5
 	Requires PHP: 8.1
 
-	@package : 4.1237
+	@package : 4.1239
  */
 if ( ! defined( 'ABSPATH' ) ) { 
 	exit;
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! defined( 'DS' ) ) {
 	define( 'DS', '/' ); // Defining Directory seprator, not using php default Directory seprator to avoide problem in windows.
 }
-define( 'WC_CR_SHOP_VERSION', '4.1237' );
+define( 'WC_CR_SHOP_VERSION', '4.1239' );
 
 if ( ! function_exists( 'wc_language_plugin_init' ) ) :
 	/**

@@ -184,7 +184,7 @@
                                                     $business_name = 'RepairBuddy';
                                                 } 
                                         ?>
-                                        <h4 class="fw-bold"><?php echo sprintf( esc_html__( 'Welcome to %s', 'computer-repair-shop' ), $business_name ); ?>!</h4>
+                                        <h4 class="fw-bold"><?php echo esc_html( sprintf( /* translators: %s: business name */ esc_html__( 'Welcome to %s', 'computer-repair-shop' ), $business_name ) ); ?>!</h4>
                                         <p class="text-muted"><?php echo esc_html__( "Let's sign you in to your account", "computer-repair-shop" ); ?></p>
                                     </div>
 
@@ -233,7 +233,7 @@
                                         
                                         <div class="d-grid mb-3">
                                             <button type="submit" name="wp-submit" class="btn btn-primary btn-lg">
-                                                <i class="bi bi-box-arrow-in-right me-2"></i><?php echo $login_args['label_log_in']; ?>
+                                                <i class="bi bi-box-arrow-in-right me-2"></i><?php echo esc_html( $login_args['label_log_in'] ); ?>
                                             </button>
                                             <input type="hidden" name="redirect_to" value="<?php echo esc_url($login_args['redirect']); ?>">
                                         </div>
@@ -344,7 +344,7 @@
                                                         <select name="userCountry" id="userCountry" class="form-control">
                                                             <?php
                                                             $country = get_option("wc_primary_country") ?: "";
-                                                            echo wc_cr_countries_dropdown( $country, 'return' );
+                                                            echo wp_kses( wc_cr_countries_dropdown( $country, 'return' ), array( 'select' => array( 'name' => true, 'id' => true, 'class' => true ), 'option' => array( 'value' => true, 'selected' => true ) ) );
                                                             ?>
                                                         </select>
                                                     </div>
@@ -354,7 +354,7 @@
                                             <?php 
                                             if (function_exists('repairbuddy_booking_captcha_field')) {
                                                 echo '<div class="mb-3">';
-                                                echo repairbuddy_booking_captcha_field();
+                                                echo wp_kses_post( repairbuddy_booking_captcha_field() );
                                                 echo '</div>';
                                             }
                                             ?>

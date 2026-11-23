@@ -86,6 +86,12 @@ class WCRB_JOB_EDITOR {
         // Devices tab: persist just the device rows so a new device becomes a saved device.
         add_action( 'wp_ajax_wcrb_job_editor_save_devices', array( $this, 'ajax_save_devices' ) );
 
+        // Save the whole job/estimate from the front-end editor without going through
+        // wp-admin. wp-admin/post.php requires the `edit_posts` capability, which the
+        // technician role does not have, so the old form submit bounced technicians
+        // out to WooCommerce's My Account page instead of saving.
+        add_action( 'wp_ajax_wcrb_job_editor_save_job', array( $this, 'ajax_save_job' ) );
+
         // Items tab: rebuild the per-device Parts/Services pickers after a device
         // is added or edited on the Devices tab.
         add_action( 'wp_ajax_wcrb_job_editor_device_pickers', array( $this, 'ajax_device_pickers' ) );
@@ -115,19 +121,34 @@ class WCRB_JOB_EDITOR {
      * Is the current user one of the staff roles allowed in this editor?
      */
     public function user_is_staff() {
-        $roles = (array) wp_get_current_user()->roles;
-        return (bool) array_intersect( $roles, $this->staff_roles );
+        // A network Super Admin may hold no role at all, so the shared helper is
+        // used here: asking about `administrator` also answers yes for one.
+        return wcrb_user_has_role( $this->staff_roles );
     }
 
     /**
      * Is the current user a manager (administrator / store_manager)?
      *
-     * Mirrors the access rules of the Customers screen: technicians are staff
-     * but must not be able to create or edit customer records.
+     * Editing an existing customer record stays manager-only: the edit form can
+     * change a customer's e-mail and address, which is the same data guests were
+     * previously able to overwrite through the booking form. Technicians may add
+     * a customer and pick one for a job (see user_can_add_customer()).
      */
     public function user_is_manager() {
-        $roles = (array) wp_get_current_user()->roles;
-        return (bool) array_intersect( $roles, array( 'administrator', 'store_manager' ) );
+        return wcrb_user_is_manager();
+    }
+
+    /**
+     * May the current user create a customer from the job / estimate editor?
+     *
+     * Staff only. Technicians need to be able to take a walk-in booking, so they
+     * can add a customer and attach it to the job they are working on. They still
+     * cannot edit an existing customer's stored details.
+     *
+     * @return bool
+     */
+    public function user_can_add_customer() {
+        return (bool) $this->user_is_staff();
     }
 
     /**
@@ -360,6 +381,10 @@ class WCRB_JOB_EDITOR {
             'order'            => 'DESC',
             'posts_per_page'   => 10,
             'no_found_rows'    => true,
+            // Keep WPML/Polylang posts_* filters out of the draft lookup so the user's
+            // own draft is not hidden by the current language filter. VIP-only rule;
+            // this plugin is self-hosted, and the scan below needs the unfiltered set.
+            // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.SuppressFilters_suppress_filters
             'suppress_filters' => true,
         ) );
 
@@ -494,6 +519,10 @@ class WCRB_JOB_EDITOR {
             'order'            => 'DESC',
             'posts_per_page'   => 10,
             'no_found_rows'    => true,
+            // Keep WPML/Polylang posts_* filters out of the draft lookup so the user's
+            // own draft is not hidden by the current language filter. VIP-only rule;
+            // this plugin is self-hosted, and the scan below needs the unfiltered set.
+            // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.SuppressFilters_suppress_filters
             'suppress_filters' => true,
         ) );
 
@@ -611,8 +640,7 @@ class WCRB_JOB_EDITOR {
             $GLOBALS['wcrb_frontend_save_blocked'] = true;
         } else {
             // Technicians must not be able to reassign the job to someone else.
-            $roles = (array) wp_get_current_user()->roles;
-            if ( ! array_intersect( $roles, array( 'administrator', 'store_manager' ) ) ) {
+            if ( ! wcrb_user_is_manager() ) {
                 unset( $_POST['technician'] );
             }
         }
@@ -911,7 +939,7 @@ class WCRB_JOB_EDITOR {
             'feedback'     => array( 'label' => __( 'Feedback', 'computer-repair-shop' ), 'icon' => 'bi-star' ),
         );
 
-        if ( array_intersect( (array) wp_get_current_user()->roles, array( 'administrator', 'store_manager' ) ) ) {
+        if ( wcrb_user_is_manager() ) {
             // Insert Expenses before Notes for managers.
             $tabs = $this->array_insert_before( $tabs, 'notes', 'expenses', array(
                 'label' => __( 'Expenses', 'computer-repair-shop' ),
@@ -1083,6 +1111,8 @@ class WCRB_JOB_EDITOR {
                         <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#wcrbEditCustomerModal">
                             <i class="bi bi-pencil me-1"></i><?php esc_html_e( 'Edit Customer', 'computer-repair-shop' ); ?>
                         </button>
+                    <?php endif; ?>
+                    <?php if ( $this->user_can_add_customer() ) : ?>
                         <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#wcrbAddCustomerModal">
                             <i class="bi bi-person-plus me-1"></i><?php esc_html_e( 'Add Customer', 'computer-repair-shop' ); ?>
                         </button>
@@ -1571,16 +1601,18 @@ class WCRB_JOB_EDITOR {
                 <div class="card job-widget mb-4">
                     <div class="widget-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <h5 class="mb-0"><i class="bi bi-person me-2 text-primary"></i><?php esc_html_e( 'Customer', 'computer-repair-shop' ); ?></h5>
-                        <?php if ( $this->user_is_manager() ) : ?>
                         <div class="d-flex gap-2">
+                            <?php if ( $this->user_is_manager() ) : ?>
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="wcrbEditCustomerBtn" data-bs-toggle="modal" data-bs-target="#wcrbEditCustomerModal">
                                 <i class="bi bi-pencil me-1"></i><?php esc_html_e( 'Edit Customer', 'computer-repair-shop' ); ?>
                             </button>
+                            <?php endif; ?>
+                            <?php if ( $this->user_can_add_customer() ) : ?>
                             <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#wcrbAddCustomerModal">
                                 <i class="bi bi-person-plus me-1"></i><?php esc_html_e( 'Add Customer', 'computer-repair-shop' ); ?>
                             </button>
+                            <?php endif; ?>
                         </div>
-                        <?php endif; ?>
                     </div>
                     <div class="widget-body">
                         <label class="form-label fw-semibold"><?php esc_html_e( 'Select Customer', 'computer-repair-shop' ); ?></label>
@@ -2176,15 +2208,26 @@ class WCRB_JOB_EDITOR {
             'device_post_id' => $post_id,
             'device_serial_id' => $serial,
             'device_login'   => $pin,
-            'device_note'    => '',
+            'device_note'    => isset( $row->device_note ) ? (string) $row->device_note : '',
         );
+
+        /*
+         * Extras saved with the customer's device. They are stored as JSON because
+         * a shop can add or rename those fields at any time, so a fixed column set
+         * cannot hold them. Anything missing falls back to an empty string.
+         */
+        $saved_extras = array();
+        if ( isset( $row->device_extra ) && '' !== $row->device_extra ) {
+            $decoded      = json_decode( (string) $row->device_extra, true );
+            $saved_extras = is_array( $decoded ) ? $decoded : array();
+        }
 
         $body_arr = ( $WCRB_MANAGE_DEVICES && method_exists( $WCRB_MANAGE_DEVICES, 'return_extra_devices_fields' ) )
             ? $WCRB_MANAGE_DEVICES->return_extra_devices_fields( 'body', '', '' )
             : array();
         if ( is_array( $body_arr ) ) {
             foreach ( $body_arr as $field ) {
-                $fields[ $field ] = '';
+                $fields[ $field ] = isset( $saved_extras[ $field ] ) ? (string) $saved_extras[ $field ] : '';
             }
         }
 
@@ -2290,6 +2333,7 @@ class WCRB_JOB_EDITOR {
         // tab) are unnamed and kept in sync by JS so nothing is double-submitted.
         $name_attr = $named ? ' name="technician[]"' : '';
 
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $name_attr is a fixed internal attribute string.
         echo '<select' . $name_attr . ' class="form-select wcrb-select2 wcrb-technician-select" multiple data-placeholder="' . esc_attr__( 'Select technician(s)', 'computer-repair-shop' ) . '">';
         foreach ( $users as $user ) {
             $label = trim( $user->first_name . ' ' . $user->last_name );
@@ -2372,10 +2416,10 @@ class WCRB_JOB_EDITOR {
                 </div>
                 <div class="wcrb-devices-header-actions d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-sm btn-outline-primary" id="wcrbAddDeviceRow">
-                        <i class="bi bi-plus-circle me-1"></i><?php printf( esc_html__( 'Add %s', 'computer-repair-shop' ), esc_html( $device_label ) ); ?>
+                        <i class="bi bi-plus-circle me-1"></i><?php printf( /* translators: %s: device label from Settings (e.g. "Model") */ esc_html__( 'Add %s', 'computer-repair-shop' ), esc_html( $device_label ) ); ?>
                     </button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#wcrbAddDeviceModal">
-                        <i class="bi bi-plus-lg me-1"></i><?php printf( esc_html__( 'Add new %s', 'computer-repair-shop' ), esc_html( $device_label ) ); ?>
+                        <i class="bi bi-plus-lg me-1"></i><?php printf( /* translators: %s: device label from Settings (e.g. "Model") */ esc_html__( 'Add new %s', 'computer-repair-shop' ), esc_html( $device_label ) ); ?>
                     </button>
                 </div>
             </div>
@@ -3094,7 +3138,7 @@ class WCRB_JOB_EDITOR {
      * Add-customer modal. Uses the same fields as the customers screen.
      */
     private function render_add_customer_modal() {
-        if ( ! $this->user_is_manager() ) {
+        if ( ! $this->user_can_add_customer() ) {
             return;
         }
         $fields = '';
@@ -3250,23 +3294,27 @@ class WCRB_JOB_EDITOR {
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold"><?php esc_html_e( 'Select Brand', 'computer-repair-shop' ); ?></label>
-                                    <?php echo $this->render_taxonomy_field( array(
+                                    <?php
+                                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_taxonomy_field() returns escaped markup.
+                                    echo $this->render_taxonomy_field( array(
                                         'name'      => 'part_partBrand',
                                         'id'        => 'wcrbNewPartBrand',
-                                        'label'     => __( 'Select Brand', 'computer-repair-shop' ),
+                                        'label'     => esc_html__( 'Select Brand', 'computer-repair-shop' ),
                                         'taxonomy'  => 'brand_type',
                                         'post_type' => 'rep_products',
-                                    ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                    ) ); ?>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold"><?php esc_html_e( 'Select Type', 'computer-repair-shop' ); ?></label>
-                                    <?php echo $this->render_taxonomy_field( array(
+                                    <?php
+                                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_taxonomy_field() returns escaped markup.
+                                    echo $this->render_taxonomy_field( array(
                                         'name'      => 'part_partType',
                                         'id'        => 'wcrbNewPartType',
-                                        'label'     => __( 'Select Type', 'computer-repair-shop' ),
+                                        'label'     => esc_html__( 'Select Type', 'computer-repair-shop' ),
                                         'taxonomy'  => 'part_type',
                                         'post_type' => 'rep_products',
-                                    ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                    ) ); ?>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold"><?php esc_html_e( 'Manufacturing Code', 'computer-repair-shop' ); ?> *</label>
@@ -3313,13 +3361,15 @@ class WCRB_JOB_EDITOR {
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold"><?php esc_html_e( 'Select Type', 'computer-repair-shop' ); ?></label>
-                                    <?php echo $this->render_taxonomy_field( array(
+                                    <?php
+                                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_taxonomy_field() returns escaped markup.
+                                    echo $this->render_taxonomy_field( array(
                                         'name'      => 'service_serviceType',
                                         'id'        => 'wcrbNewServiceType',
-                                        'label'     => __( 'Select Type', 'computer-repair-shop' ),
+                                        'label'     => esc_html__( 'Select Type', 'computer-repair-shop' ),
                                         'taxonomy'  => 'service_type',
                                         'post_type' => 'rep_services',
-                                    ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                    ) ); ?>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold"><?php esc_html_e( 'Service Code', 'computer-repair-shop' ); ?></label>
@@ -3387,13 +3437,15 @@ class WCRB_JOB_EDITOR {
                                 </div>
                                 <div class="col-md-6 d-none" id="wcrbEditServiceTypeWrap">
                                     <label class="form-label fw-semibold" for="wcrbEditServiceType"><?php esc_html_e( 'Select Type', 'computer-repair-shop' ); ?></label>
-                                    <?php echo $this->render_taxonomy_field( array(
+                                    <?php
+                                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_taxonomy_field() returns escaped markup.
+                                    echo $this->render_taxonomy_field( array(
                                         'name'      => 'service_type',
                                         'id'        => 'wcrbEditServiceType',
-                                        'label'     => __( 'Select Type', 'computer-repair-shop' ),
+                                        'label'     => esc_html__( 'Select Type', 'computer-repair-shop' ),
                                         'taxonomy'  => 'service_type',
                                         'post_type' => 'rep_services',
-                                    ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                    ) ); ?>
                                 </div>
                                 <div class="col-md-12 d-none" id="wcrbEditServiceHideWrap">
                                     <div class="form-check">
@@ -3495,7 +3547,7 @@ class WCRB_JOB_EDITOR {
                 <?php endforeach; ?>
             </datalist>
             <a class="btn btn-outline-secondary" href="<?php echo esc_url( $tax_url ); ?>" target="_blank" rel="noopener"
-               title="<?php echo esc_attr( sprintf( __( 'Add %s', 'computer-repair-shop' ), $args['label'] ) ); ?>">
+               title="<?php echo esc_attr( sprintf( /* translators: %s: field label (e.g. "Model" or "Manufacturer") */ __( 'Add %s', 'computer-repair-shop' ), $args['label'] ) ); ?>">
                 <i class="bi bi-plus-lg"></i>
             </a>
         </div>
@@ -3517,42 +3569,46 @@ class WCRB_JOB_EDITOR {
                 <div class="modal-content">
                     <form id="wcrbAddDeviceForm" novalidate>
                         <div class="modal-header">
-                            <h5 class="modal-title"><?php printf( esc_html__( 'Add New %s', 'computer-repair-shop' ), esc_html( $device_label ) ); ?></h5>
+                            <h5 class="modal-title"><?php printf( /* translators: %s: device label from Settings (e.g. "Model") */ esc_html__( 'Add New %s', 'computer-repair-shop' ), esc_html( $device_label ) ); ?></h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body">
                             <div class="alert alert-danger d-none" id="wcrbAddDeviceError"></div>
                             <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold"><?php printf( esc_html__( 'Select %s', 'computer-repair-shop' ), esc_html( $brand_label ) ); ?> *</label>
-                                    <?php echo $this->render_taxonomy_field( array(
+                                    <label class="form-label fw-semibold"><?php printf( /* translators: %s: brand label from Settings */ esc_html__( 'Select %s', 'computer-repair-shop' ), esc_html( $brand_label ) ); ?> *</label>
+                                    <?php
+                                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_taxonomy_field() returns escaped markup.
+                                    echo $this->render_taxonomy_field( array(
                                         'name'      => 'manufacture',
                                         'id'        => 'wcrbNewDeviceBrand',
-                                        'label'     => sprintf( __( 'Select %s', 'computer-repair-shop' ), $brand_label ),
+                                        'label'     => esc_html( sprintf( /* translators: %s: brand label from Settings */ __( 'Select %s', 'computer-repair-shop' ), $brand_label ) ),
                                         'taxonomy'  => 'device_brand',
                                         'post_type' => 'rep_devices',
                                         'required'  => true,
-                                    ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                    ) ); ?>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold"><?php printf( esc_html__( 'Select %s', 'computer-repair-shop' ), esc_html( $type_label ) ); ?> *</label>
-                                    <?php echo $this->render_taxonomy_field( array(
+                                    <label class="form-label fw-semibold"><?php printf( /* translators: %s: type label from Settings */ esc_html__( 'Select %s', 'computer-repair-shop' ), esc_html( $type_label ) ); ?> *</label>
+                                    <?php
+                                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_taxonomy_field() returns escaped markup.
+                                    echo $this->render_taxonomy_field( array(
                                         'name'      => 'devicetype',
                                         'id'        => 'wcrbNewDeviceType',
-                                        'label'     => sprintf( __( 'Select %s', 'computer-repair-shop' ), $type_label ),
+                                        'label'     => esc_html( sprintf( /* translators: %s: type label from Settings */ __( 'Select %s', 'computer-repair-shop' ), $type_label ) ),
                                         'taxonomy'  => 'device_type',
                                         'post_type' => 'rep_devices',
-                                    ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                    ) ); ?>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold"><?php printf( esc_html__( '%s Name', 'computer-repair-shop' ), esc_html( $device_label ) ); ?> *</label>
+                                    <label class="form-label fw-semibold"><?php printf( /* translators: %s: device label from Settings (e.g. "Model") */ esc_html__( '%s Name', 'computer-repair-shop' ), esc_html( $device_label ) ); ?> *</label>
                                     <input type="text" class="form-control" name="device_name" id="wcrbNewDeviceName" required>
                                 </div>
                                 <div class="col-md-6 d-flex align-items-end">
                                     <div class="form-check">
                                         <input class="form-check-input" type="checkbox" name="disable_in_booking_form" value="yes" id="wcrbDisableDeviceBooking">
                                         <label class="form-check-label" for="wcrbDisableDeviceBooking">
-                                            <?php printf( esc_html__( 'Disable this %s in booking forms', 'computer-repair-shop' ), esc_html( $device_label ) ); ?>
+                                            <?php printf( /* translators: %s: device label from Settings */ esc_html__( 'Disable this %s in booking forms', 'computer-repair-shop' ), esc_html( $device_label ) ); ?>
                                         </label>
                                     </div>
                                 </div>
@@ -3562,7 +3618,7 @@ class WCRB_JOB_EDITOR {
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?php esc_html_e( 'Close', 'computer-repair-shop' ); ?></button>
-                            <button type="submit" class="btn btn-primary" id="wcrbSaveDevice"><?php printf( esc_html__( 'Add %s', 'computer-repair-shop' ), esc_html( $device_label ) ); ?></button>
+                            <button type="submit" class="btn btn-primary" id="wcrbSaveDevice"><?php printf( /* translators: %s: device label from Settings (e.g. "Model") */ esc_html__( 'Add %s', 'computer-repair-shop' ), esc_html( $device_label ) ); ?></button>
                         </div>
                     </form>
                 </div>
@@ -3571,6 +3627,10 @@ class WCRB_JOB_EDITOR {
         <?php
     }
 
+    /**
+     * @param bool $require_manager True for edit/update operations (manager only);
+     *                              false for read-only lookups and adding a customer.
+     */
     private function verify_customer_request( $require_manager = false ) {
         if ( ! is_user_logged_in() || ! $this->user_is_staff() ) {
             wp_send_json_error( array( 'message' => __( 'You do not have permission to manage customers.', 'computer-repair-shop' ) ) );
@@ -3600,7 +3660,9 @@ class WCRB_JOB_EDITOR {
     }
 
     public function ajax_add_job_customer() {
-        $this->verify_customer_request( true );
+        // Adding a customer is allowed for any staff member, including technicians,
+        // so a walk-in booking can be started without fetching a manager.
+        $this->verify_customer_request( false );
 
         if ( ! class_exists( 'WCRB_CUSTOMER_CRM' ) ) {
             wp_send_json_error( array( 'message' => __( 'Customers are unavailable.', 'computer-repair-shop' ) ) );
@@ -3805,7 +3867,7 @@ class WCRB_JOB_EDITOR {
     private function get_extra_items( $job_id ) {
         $items = get_post_meta( $job_id, 'wc_job_extra_items', true );
         if ( is_string( $items ) && ! empty( $items ) ) {
-            $items = @unserialize( $items );
+            $items = wcrb_safe_unserialize( $items );
         }
         return is_array( $items ) ? array_values( $items ) : array();
     }
@@ -4253,7 +4315,7 @@ class WCRB_JOB_EDITOR {
             $html .= '<td><span class="badge" style="background-color:' . esc_attr( $expense->color_code ) . '">' . esc_html( $expense->category_name ) . '</span></td>';
             $html .= '<td>' . esc_html( wp_trim_words( $expense->description, 30 ) );
             if ( ! empty( $expense->receipt_number ) ) {
-                $html .= '<br><small class="text-muted">' . sprintf( esc_html__( 'Receipt: %s', 'computer-repair-shop' ), esc_html( $expense->receipt_number ) ) . '</small>';
+                $html .= '<br><small class="text-muted">' . sprintf( /* translators: %s: receipt number */ esc_html__( 'Receipt: %s', 'computer-repair-shop' ), esc_html( $expense->receipt_number ) ) . '</small>';
             }
             $html .= '</td>';
             $html .= '<td>' . esc_html( wc_cr_currency_format( $expense->amount ) ) . '</td>';
@@ -4719,6 +4781,7 @@ class WCRB_JOB_EDITOR {
                                 <label class="form-label fw-semibold"><?php esc_html_e( 'Technician', 'computer-repair-shop' ); ?></label>
                                 <?php
                                 if ( function_exists( 'wcrb_dropdown_users_multiple_roles' ) ) {
+                                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wcrb_dropdown_users_multiple_roles() returns escaped markup.
                                     echo wcrb_dropdown_users_multiple_roles( array(
                                         'show_option_all' => esc_html__( 'Select technician', 'computer-repair-shop' ),
                                         'name'            => 'wcrb_appt_technician_idadd',
@@ -5170,6 +5233,174 @@ class WCRB_JOB_EDITOR {
      * its (hidden) evaluation row and the Evaluation button works immediately.
      * Returns the re-rendered devices card.
      */
+    /**
+     * Save the whole job / estimate from the front-end editor.
+     *
+     * The editor used to submit a normal form to wp-admin/post.php. That screen
+     * requires the `edit_posts` capability, which the technician role does not
+     * hold, so a technician's save was rejected by wp-admin and bounced to a
+     * login page (and then on to WooCommerce's My Account). This endpoint applies
+     * the same logic without needing wp-admin access.
+     *
+     * Security: login + nonce + order_is_editable() (which checks the record
+     * belongs to the caller and that it is not locked). The technician role
+     * cannot reassign a job, matching guard_frontend_save().
+     */
+    public function ajax_save_job() {
+        if ( ! is_user_logged_in() ) {
+            wp_send_json_error( array( 'message' => __( 'You are not logged in.', 'computer-repair-shop' ) ) );
+        }
+
+        $job_id = isset( $_POST['job_id'] ) ? intval( $_POST['job_id'] ) : 0;
+        if ( ! $job_id ) {
+            wp_send_json_error( array( 'message' => __( 'Missing job.', 'computer-repair-shop' ) ) );
+        }
+
+        /*
+         * Nonce.
+         *
+         * Two are accepted because the action includes the job id, so job_id has
+         * to be read first:
+         *
+         *  - `nonce`                    the editor's own save nonce (localized as
+         *                               `save_nonce`), used when present.
+         *  - `wcrb_frontend_edit_nonce` the nonce the editor form always renders,
+         *                               scoped to this job. It is also re-verified
+         *                               by guard_frontend_save() during the write,
+         *                               so accepting it here adds no new trust.
+         *
+         * Only the delivery of the nonce is handled here; who may save the job is
+         * still decided by order_is_editable() below.
+         */
+        $nonce_ok = isset( $_POST['nonce'] )
+            && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wcrb_job_editor_save_nonce' );
+
+        if ( ! $nonce_ok && isset( $_POST['wcrb_frontend_edit_nonce'] ) ) {
+            $nonce_ok = (bool) wp_verify_nonce(
+                sanitize_text_field( wp_unslash( $_POST['wcrb_frontend_edit_nonce'] ) ),
+                'wcrb_frontend_edit_' . $job_id
+            );
+        }
+
+        if ( ! $nonce_ok ) {
+            wp_send_json_error( array( 'message' => __( 'Security verification failed.', 'computer-repair-shop' ) ) );
+        }
+
+        if ( ! $this->order_is_editable( $job_id ) ) {
+            wp_send_json_error( array( 'message' => __( 'You do not have permission to edit this job.', 'computer-repair-shop' ) ) );
+        }
+
+        $post = get_post( $job_id );
+        if ( ! $post || ! in_array( $post->post_type, array( 'rep_jobs', 'rep_estimates' ), true ) ) {
+            wp_send_json_error( array( 'message' => __( 'This record cannot be saved.', 'computer-repair-shop' ) ) );
+        }
+
+        // Technicians must not be able to reassign a job, same rule as the
+        // wp-admin guard.
+        if ( ! wcrb_user_is_manager() ) {
+            unset( $_POST['technician'] );
+        }
+
+        /*
+         * Build the $_POST shape the existing save handlers expect, then run them
+         * directly. They are normally fired by `save_post`, which wp-admin triggers;
+         * calling them here keeps a single source of truth for how a job is saved.
+         */
+        $_POST['post_ID']   = $job_id;
+        $_POST['post_type'] = $post->post_type;
+
+        if ( empty( $_POST['wc_jobs_features_sub'] ) ) {
+            $_POST['wc_jobs_features_sub'] = wp_create_nonce( 'wc_meta_box_nonce' );
+        }
+
+        // Allow the handlers' `current_user_can( 'edit_post', ... )` checks to pass
+        // for staff who can edit this record but who WordPress does not consider
+        // the post author.
+        add_filter( 'map_meta_cap', array( $this, 'ajax_save_allow_edit_post' ), 10, 4 );
+
+        // The save handlers read the global $post, which is not populated on an
+        // admin-ajax request. `set_current_screen()` is an admin-only function and
+        // is not available here (and is not needed).
+        $GLOBALS['post'] = $post;
+
+        /*
+         * Snapshot line items for the history log, then run the record's own
+         * save callback (the same one save_post would call).
+         */
+        $this->items_before = $this->get_items_by_type( $job_id );
+
+        if ( 'rep_estimates' === $post->post_type ) {
+            if ( ! empty( $GLOBALS['WCRB_ESTIMATES_OBJ'] ) && method_exists( $GLOBALS['WCRB_ESTIMATES_OBJ'], 'wcrb_save_estimate_post' ) ) {
+                $GLOBALS['WCRB_ESTIMATES_OBJ']->wcrb_save_estimate_post( $job_id );
+            }
+        } elseif ( function_exists( 'wc_jobs_features_save_box' ) ) {
+            wc_jobs_features_save_box( $job_id );
+        }
+
+        remove_filter( 'map_meta_cap', array( $this, 'ajax_save_allow_edit_post' ), 10 );
+
+        // Post title / status fields the editor posts, applied through core so
+        // filters and revisions behave normally.
+        $update = array( 'ID' => $job_id );
+
+        if ( isset( $_POST['post_title'] ) ) {
+            $new_title = sanitize_text_field( wp_unslash( $_POST['post_title'] ) );
+            if ( '' !== $new_title ) {
+                $update['post_title'] = $new_title;
+            }
+        }
+
+        if ( count( $update ) > 1 ) {
+            // The title is the case number; keep core from re-triggering the save
+            // handlers we just ran by hand.
+            remove_all_actions( 'save_post' );
+            wp_update_post( $update );
+            add_action( 'save_post', array( $this, 'guard_frontend_save' ), 1 );
+            add_action( 'save_post', array( $this, 'log_item_changes' ), 20 );
+        }
+
+        // Record item-level changes for the Job History.
+        $this->log_item_changes( $job_id );
+
+        wp_reset_postdata();
+
+        $tab   = isset( $_POST['wcrb_active_tab'] ) ? sanitize_key( wp_unslash( $_POST['wcrb_active_tab'] ) ) : '';
+        $extra = ( '' !== $tab ) ? array( 'wcrb_tab' => $tab ) : array();
+
+        $url = ( 'rep_estimates' === $post->post_type )
+            ? $this->get_estimate_editor_url( $job_id, $extra )
+            : $this->get_editor_url( $job_id, $extra );
+
+        wp_send_json_success( array(
+            'message'  => __( 'Saved.', 'computer-repair-shop' ),
+            'redirect' => $url,
+        ) );
+    }
+
+    /**
+     * Let a caller who already passed order_is_editable() satisfy the save
+     * handlers' core capability check for this one request.
+     *
+     * @param array  $caps    Required primitive capabilities.
+     * @param string $cap     Capability being checked.
+     * @param int    $user_id User being checked.
+     * @param array  $args    Extra arguments (the post ID for meta caps).
+     * @return array
+     */
+    public function ajax_save_allow_edit_post( $caps, $cap, $user_id, $args ) {
+        if ( 'edit_post' !== $cap || (int) $user_id !== get_current_user_id() ) {
+            return $caps;
+        }
+
+        $target = isset( $args[0] ) ? (int) $args[0] : 0;
+
+        if ( $target && $this->order_is_editable( $target ) ) {
+            return array( 'exist' );
+        }
+
+        return $caps;
+    }
+
     public function ajax_save_devices() {
         if ( ! is_user_logged_in() ) {
             wp_send_json_error( array( 'message' => __( 'You are not logged in.', 'computer-repair-shop' ) ) );
@@ -5218,6 +5449,30 @@ class WCRB_JOB_EDITOR {
             }
 
             $array_devices[] = $row;
+
+            /*
+             * Also keep the customer's saved device record complete. The editor is
+             * where devices are entered day to day, so without this the customer's
+             * "Select model" list never learns the extra fields (pin, note, colour…).
+             */
+            $customer_id = (int) get_post_meta( $job_id, '_customer', true );
+
+            if ( $customer_id && $WCRB_MANAGE_DEVICES && method_exists( $WCRB_MANAGE_DEVICES, 'add_customer_device' ) ) {
+                $device_extras = array();
+
+                foreach ( (array) $body_arr as $field ) {
+                    $device_extras[ $field ] = isset( $row[ $field ] ) ? $row[ $field ] : '';
+                }
+
+                $WCRB_MANAGE_DEVICES->add_customer_device(
+                    $row['device_post_id'],
+                    $row['device_id'],
+                    $row['device_login'],
+                    $customer_id,
+                    $device_extras,
+                    $row['device_note']
+                );
+            }
         }
 
         update_post_meta( $job_id, '_wc_device_data', $array_devices );

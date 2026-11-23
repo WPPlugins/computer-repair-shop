@@ -144,7 +144,7 @@ usort( $rows, function ( $a, $b ) {
             <?php if ( empty( $rows ) ) : ?>
                 <div class="text-center text-muted py-5">
                     <i class="bi bi-calendar-x display-4"></i>
-                    <p class="mt-3 mb-0"><?php echo esc_html( sprintf( __( 'No upcoming %s found for your devices.', 'computer-repair-shop' ), strtolower( $next_label ) ) ); ?></p>
+                    <p class="mt-3 mb-0"><?php echo esc_html( sprintf( /* translators: %s: next service date label from Settings (lowercase) */ __( 'No upcoming %s found for your devices.', 'computer-repair-shop' ), strtolower( $next_label ) ) ); ?></p>
                 </div>
             <?php else : ?>
                 <div class="table-responsive">

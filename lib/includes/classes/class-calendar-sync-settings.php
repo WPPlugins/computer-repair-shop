@@ -568,7 +568,7 @@ class WCRB_CALENDAR_SYNC_SETTINGS {
 
 		wp_send_json_success(
 			array(
-				'message'   => sprintf( __( 'Connected. Found %d calendar(s).', 'computer-repair-shop' ), count( $result ) ),
+				'message'   => sprintf( /* translators: %d: number of calendars found */ __( 'Connected. Found %d calendar(s).', 'computer-repair-shop' ), count( $result ) ),
 				'calendars' => $result,
 			)
 		);

@@ -20,7 +20,7 @@ class WCRB_EMAILS {
 		if ( empty( $password ) ) {
 			$passMessage = esc_html__( 'Please reset your password if you do not have your password.', 'computer-repair-shop' ) . "/r/n/r/n";	
 		} else {
-			$passMessage = sprintf( esc_html__( 'Password: %s', 'computer-repair-shop' ), $password );
+			$passMessage = sprintf( /* translators: %s: user password */ esc_html__( 'Password: %s', 'computer-repair-shop' ), $password );
 		}
 		
 		$user = get_user_by( 'id', $user_id );
@@ -36,17 +36,17 @@ class WCRB_EMAILS {
 		$loginURL = ( ! empty( get_option( 'wc_rb_my_account_page_id' ) ) ) ? get_the_permalink( get_option( 'wc_rb_my_account_page_id' ) ) : wp_login_url();
 
 		$message  = '<p>' . esc_html__( 'Hi there,', 'computer-repair-shop' ) . '<br><br>';
-		$message .= sprintf( esc_html__( "Welcome to %s! Here's how to log in:", 'computer-repair-shop' ), esc_html( $blogname ) ) . "<br><br>";
+		$message .= sprintf( /* translators: %s: site name */ esc_html__( "Welcome to %s! Here's how to log in:", 'computer-repair-shop' ), esc_html( $blogname ) ) . "<br><br>";
 		$message .= esc_url( $loginURL ) . "<br><br>";
-		$message .= sprintf( esc_html__( 'Username: %s', 'computer-repair-shop' ), $user_login ) . "<br>";
-		$message .= sprintf( esc_html__( 'Email: %s', 'computer-repair-shop' ), $user_email ) . "<br>";
+		$message .= sprintf( /* translators: %s: username */ esc_html__( 'Username: %s', 'computer-repair-shop' ), $user_login ) . "<br>";
+		$message .= sprintf( /* translators: %s: email address */ esc_html__( 'Email: %s', 'computer-repair-shop' ), $user_email ) . "<br>";
 		$message .= $passMessage . '<br><br>';
 
         $computer_repair_email = wcrb_admin_email( '' );
-		$message .= sprintf( esc_html__( 'If you have any problems, please contact us at %s.', 'computer-repair-shop' ), $computer_repair_email ) . "<br><br>";
+		$message .= sprintf( /* translators: %s: support email address */ esc_html__( 'If you have any problems, please contact us at %s.', 'computer-repair-shop' ), $computer_repair_email ) . "<br><br>";
 		$message .= esc_html__( 'Thank You!', 'computer-repair-shop' ) . '<br>';
 
-		$subject = sprintf( esc_html__( '[%s] Your credentials.', 'computer-repair-shop' ), $blogname );
+		$subject = sprintf( /* translators: %s: site name */ esc_html__( '[%s] Your credentials.', 'computer-repair-shop' ), $blogname );
 
 		$body_output = $message;
 

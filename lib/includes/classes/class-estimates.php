@@ -405,7 +405,7 @@ Thank you!';
 
 		if ( $_warranty_claim == 'claim' ) {
 			$_warranty_label = ( empty( $_warranty_label ) ) ? esc_html__( 'Warranty Claim', 'computer-repair-shop' ) : $_warranty_label;
-			$content .= '<div class="wcrb_order_ID warranty_label text-center">' . esc_html__( $_warranty_label, 'computer-repair-shop' ) . '</div>';
+			$content .= '<div class="wcrb_order_ID warranty_label text-center">' . esc_html( $_warranty_label ) . '</div>';
 		}
 
 		$content .= '<div class="order_calculations">';
@@ -822,7 +822,7 @@ Thank you!';
 		$content .= $btnLabel;
 		$content .= '</a></label>';
 		$content .= '<div class="device-body-message"></div>';
-		$content .= '<input type="hidden" name="messageforadddevice" value="'. sprintf( esc_html__( 'You have not inserted %s to job.', 'computer-repair-shop' ), esc_html( $wc_device_label ) ) . '" />';
+		$content .= '<input type="hidden" name="messageforadddevice" value="'. sprintf( /* translators: %s: device label from Settings */ esc_html__( 'You have not inserted %s to job.', 'computer-repair-shop' ), esc_html( $wc_device_label ) ) . '" />';
 		$content .= '</div>';
 		
 		$content .= $WCRB_MANAGE_DEVICES->return_extra_device_input_fields( 'backend' );
@@ -842,7 +842,7 @@ Thank you!';
 	 * Extra Items in Jobs
 	 */
 	$wc_job_extra_items = get_post_meta( $post->ID, 'wc_job_extra_items', true );
-	$wc_job_extra_items = unserialize( $wc_job_extra_items );
+	$wc_job_extra_items = wcrb_safe_unserialize( $wc_job_extra_items );
 
 	$content .= '<div class="wcRbJob_services_wrap"><h3>';
 	$content .= esc_html__( 'Attach Fields & Files', 'computer-repair-shop' );
@@ -1233,13 +1233,23 @@ Thank you!';
 					"device_login"   => $device_login_h,
 					"device_note"	 => $device_note_h,
 				);
-				$WCRB_MANAGE_DEVICES->add_customer_device( $device_post_id_h, $device_serial_id_h, $device_login_h, $customer_id );
 	
 				if ( is_array( $body_arr ) ) {
 					foreach( $body_arr as $body_item ) {
 						$device_arrray[$body_item] = ( isset( $_POST[$body_item.'_html'][$i] ) ) ? sanitize_text_field( $_POST[$body_item.'_html'][$i] ) : '';
 					}
 				}
+
+				// Keep the customer's saved device record complete, including extras.
+				$wcrb_device_extras = array();
+				if ( is_array( $body_arr ) ) {
+					foreach ( $body_arr as $body_item ) {
+						$wcrb_device_extras[ $body_item ] = isset( $device_arrray[ $body_item ] ) ? $device_arrray[ $body_item ] : '';
+					}
+				}
+
+				$WCRB_MANAGE_DEVICES->add_customer_device( $device_post_id_h, $device_serial_id_h, $device_login_h, $customer_id, $wcrb_device_extras, $device_note_h );
+
 				$array_devices[] = $device_arrray;
 			}
 		endif;
@@ -1296,18 +1306,18 @@ Thank you!';
 		
 		$select_query 	= "SELECT * FROM `".$computer_repair_items."` WHERE order_id = %d";
 		
-		$select_results = $wpdb->get_results( $wpdb->prepare( $select_query, $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$select_results = $wpdb->get_results( $wpdb->prepare( $select_query, $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		foreach ( $select_results as $result ) {
 			$order_item_id = $result->order_item_id;
 			
 			$delete_itemmeta_query = "DELETE  FROM `".$computer_repair_items_meta."` WHERE order_item_id = %d";
 			
-			$wpdb->query( $wpdb->prepare( $delete_itemmeta_query, $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query( $wpdb->prepare( $delete_itemmeta_query, $order_item_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 		$delete_items = "DELETE FROM `".$computer_repair_items."` WHERE order_id = %d";
 
-		$wpdb->query($wpdb->prepare( $delete_items, $post_id )); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query($wpdb->prepare( $delete_items, $post_id )); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		
 		//Now we can save the values into DAtabase 
 		
@@ -1345,6 +1355,7 @@ Thank you!';
 			$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'parts', %s)";
 			
 			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 					$wpdb->prepare($insert_query, $wc_part_name, $post_id)
 			);
 			$order_item_id = $wpdb->insert_id;
@@ -1353,6 +1364,7 @@ Thank you!';
 				$part_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 
 				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 					$wpdb->prepare($part_insert_query, $order_item_id, $key, $value)
 				);
 			}
@@ -1391,6 +1403,7 @@ Thank you!';
 				$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'products', %s)";
 				
 				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 						$wpdb->prepare($insert_query, $wc_product_name, $post_id)
 				);
 				$order_item_id = $wpdb->insert_id;
@@ -1399,6 +1412,7 @@ Thank you!';
 					$part_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 		
 					$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 						$wpdb->prepare($part_insert_query, $order_item_id, $key, $value)
 					);
 				}
@@ -1440,6 +1454,7 @@ Thank you!';
 
 			$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'services', %s)";
 			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 					$wpdb->prepare($insert_query, $wc_service_name, $post_id)
 			);
 			$order_item_id = $wpdb->insert_id;
@@ -1448,6 +1463,7 @@ Thank you!';
 				$service_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 
 				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 					$wpdb->prepare($service_insert_query, $order_item_id, $key, $value)
 				);
 			}
@@ -1485,6 +1501,7 @@ Thank you!';
 
 			$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'extras', %s)";
 			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 					$wpdb->prepare($insert_query, $wc_extra_name, $post_id)
 			);
 			$order_item_id = $wpdb->insert_id;
@@ -1493,6 +1510,7 @@ Thank you!';
 				$extra_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 
 				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 					$wpdb->prepare( $extra_insert_query, $order_item_id, $key, $value )
 				);
 			}
@@ -1839,7 +1857,7 @@ Thank you again for your business!';
 			$computer_repair_items_meta = $wpdb->prefix.'wc_cr_order_itemmeta';
 			
 			$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d", $estimate_id );
-			$items_result = $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$items_result = $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 			$content = '';
 				
@@ -1853,13 +1871,14 @@ Thank you again for your business!';
 				$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, %s, %d)";
 		
 				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 						$wpdb->prepare( $insert_query, $order_item_name, $order_item_type, $order_id )
 				);
 				$new_order_item_id = $wpdb->insert_id;
 
 				//Now get itemmeta by item id and insert into new table id
 				$select_itemmeta_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items_meta}` WHERE `order_item_id`= %d", $order_item_id );
-				$itemmeta_result = $wpdb->get_results( $select_itemmeta_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$itemmeta_result = $wpdb->get_results( $select_itemmeta_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 				foreach( $itemmeta_result as $itemmeta ) {
 					$meta_id = $itemmeta->meta_id;
@@ -1870,6 +1889,7 @@ Thank you again for your business!';
 					$meta_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 
 					$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 						$wpdb->prepare( $meta_insert_query, $new_order_item_id, $meta_key, $meta_value )
 					);
 				}
@@ -2126,7 +2146,7 @@ Thank you!';
 
 			$this->admin_email_on_estimate_reject_or_approve( $estimate_id, $choice );
 
-			return sprintf( esc_html__( 'Thank you for approving the estimate your job have been started. Please check status of your job below using %s.', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) . ' {' . $case_number . '}';
+			return sprintf( /* translators: %s: case number label from Settings */ esc_html__( 'Thank you for approving the estimate your job have been started. Please check status of your job below using %s.', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) . ' {' . $case_number . '}';
 		}
 	}
 
@@ -2287,6 +2307,7 @@ Thank you!';
     $sql .= " WHERE " . $where_sql;
 
     // Run the query
+    /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
     $count = (int) $wpdb->get_var( $sql );
     return $count;
 }

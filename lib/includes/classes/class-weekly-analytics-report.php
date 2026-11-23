@@ -44,12 +44,14 @@ class WCRB_WEEKLY_ANALYTICS {
      * function so it is also usable from activation and even if this class
      * has not been instantiated.
      *
-     * @param string $enabled 'on' to schedule, '' to unschedule.
+     * @param string $enabled 'on' to schedule, anything else to unschedule.
      * @return void
      */
     public static function reschedule( $enabled ) {
         if ( function_exists( 'wcrb_weekly_report_sync_cron' ) ) {
-            wcrb_weekly_report_sync_cron( $enabled );
+            // Normalise to the explicit contract the sync function understands;
+            // an empty string from an unticked checkbox means "off".
+            wcrb_weekly_report_sync_cron( ( 'on' === $enabled ) ? 'on' : 'off' );
         }
     }
 
@@ -64,7 +66,7 @@ class WCRB_WEEKLY_ANALYTICS {
      */
     private function format_date( $date ) {
         if ( '' === (string) $date || '0000-00-00' === (string) $date ) {
-            return 'â€”';
+            return '—';
         }
 
         if ( function_exists( 'wcrb_format_local_date' ) ) {
@@ -215,9 +217,9 @@ class WCRB_WEEKLY_ANALYTICS {
             $totals['rows'][] = array(
                 'date'          => $this->format_date( $this->job_range_date( $job_id ) ),
                 'customer_info' => $customer_name . '<br>' . implode( '<br>', array_filter( $info_parts ) ),
-                'delivery'      => ( '' !== $delivery ) ? $this->format_date( $delivery ) : 'â€”',
-                'status'        => ( '' !== $status_slug ) ? wc_return_status_name( $status_slug ) : 'â€”',
-                'payment'       => ( '' !== $payment_slug ) ? wc_return_payment_status( $payment_slug ) : 'â€”',
+                'delivery'      => ( '' !== $delivery ) ? $this->format_date( $delivery ) : '—',
+                'status'        => ( '' !== $status_slug ) ? wc_return_status_name( $status_slug ) : '—',
+                'payment'       => ( '' !== $payment_slug ) ? wc_return_payment_status( $payment_slug ) : '—',
                 'parts'         => $parts,
                 'services'      => $services,
                 'extras'        => $extras,
@@ -319,27 +321,27 @@ class WCRB_WEEKLY_ANALYTICS {
         ob_start();
         ?>
         <!-- ================================================ -->
-        <!-- START BODY CONTENT â€“ Insert into #body_content_inner -->
+        <!-- START BODY CONTENT – Insert into #body_content_inner -->
         <!-- ================================================ -->
 
         <!-- Report Title -->
-        <h2 style="margin:0 0 5px; font-size:22px; color:#2c3e50; font-weight:600; text-align:center;">ðŸ“Š <?php esc_html_e( 'Weekly Repair Analytics', 'computer-repair-shop' ); ?></h2>
+        <h2 style="margin:0 0 5px; font-size:22px; color:#2c3e50; font-weight:600; text-align:center;"> <?php esc_html_e( 'Weekly Repair Analytics', 'computer-repair-shop' ); ?></h2>
         <p style="margin:0 0 18px; font-size:14px; color:#7f8c8d; text-align:center;">
             <?php
                 echo esc_html(
                     $this->format_date( $start_date ) .
-                    ' â€“ ' .
+                    ' – ' .
                     $this->format_date( $end_date )
                 );
             ?>
         </p>
 
-        <!-- Summary Cards â€” lifetime totals, with the selected period as context -->
+        <!-- Summary Cards — lifetime totals, with the selected period as context -->
         <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:20px;">
           <tr>
             <td width="33%" style="padding:0 5px 0 0;" valign="top">
               <table width="100%" cellpadding="12" cellspacing="0" border="0" style="background:#ebf5fb; border-radius:8px; border:1px solid #d4e6f1;">
-                <tr><td style="font-size:13px; color:#2980b9; text-transform:uppercase; letter-spacing:0.5px;">ðŸ“± <?php echo esc_html( $data['device_label_cards'] ); ?></td></tr>
+                <tr><td style="font-size:13px; color:#2980b9; text-transform:uppercase; letter-spacing:0.5px;"> <?php echo esc_html( $data['device_label_cards'] ); ?></td></tr>
                 <tr><td style="font-size:32px; font-weight:700; color:#1f618d; line-height:1;"><?php echo esc_html( number_format_i18n( (int) $data['devices_repaired'] ) ); ?></td></tr>
                 <tr><td style="font-size:12px; color:#7f8c8d;"><?php
                     /* translators: 1: number, 2: plural brand label from Settings (e.g. "Manufacturers"). */
@@ -353,7 +355,7 @@ class WCRB_WEEKLY_ANALYTICS {
             </td>
             <td width="33%" style="padding:0 5px;" valign="top">
               <table width="100%" cellpadding="12" cellspacing="0" border="0" style="background:#eafaf1; border-radius:8px; border:1px solid #d5f5e3;">
-                <tr><td style="font-size:13px; color:#27ae60; text-transform:uppercase; letter-spacing:0.5px;">ðŸ’° <?php esc_html_e( 'Total Revenue', 'computer-repair-shop' ); ?></td></tr>
+                <tr><td style="font-size:13px; color:#27ae60; text-transform:uppercase; letter-spacing:0.5px;"> <?php esc_html_e( 'Total Revenue', 'computer-repair-shop' ); ?></td></tr>
                 <tr><td style="font-size:32px; font-weight:700; color:#1e8449; line-height:1;"><?php echo esc_html( $this->money( $data['total_revenue'] ) ); ?></td></tr>
                 <tr><td style="font-size:12px; color:#7f8c8d;"><?php esc_html_e( 'Excluding cancelled orders', 'computer-repair-shop' ); ?></td></tr>
                 <tr><td style="font-size:11px; color:#95a5a6; padding-top:4px;"><?php
@@ -364,10 +366,10 @@ class WCRB_WEEKLY_ANALYTICS {
             </td>
             <td width="33%" style="padding:0 0 0 5px;" valign="top">
               <table width="100%" cellpadding="12" cellspacing="0" border="0" style="background:#fef9e7; border-radius:8px; border:1px solid #fdebd0;">
-                <tr><td style="font-size:13px; color:#f39c12; text-transform:uppercase; letter-spacing:0.5px;">â­ <?php esc_html_e( 'Avg. Rating', 'computer-repair-shop' ); ?></td></tr>
+                <tr><td style="font-size:13px; color:#f39c12; text-transform:uppercase; letter-spacing:0.5px;"> <?php esc_html_e( 'Avg. Rating', 'computer-repair-shop' ); ?></td></tr>
                 <tr><td style="font-size:32px; font-weight:700; color:#d68910; line-height:1;"><?php
                     $has_reviews = ( (int) $data['review_count'] ) > 0;
-                    echo $has_reviews ? esc_html( $data['avg_rating'] ) . ' â˜…' : 'â€”';
+                    echo $has_reviews ? esc_html( $data['avg_rating'] ) . ' ' : '—';
                 ?></td></tr>
                 <tr><td style="font-size:12px; color:#7f8c8d;"><?php
                     if ( $has_reviews ) {
@@ -386,7 +388,7 @@ class WCRB_WEEKLY_ANALYTICS {
           </tr>
         </table>
 
-        <!-- Jobs Overview â€” split by workflow STAGE, not raw statuses -->
+        <!-- Jobs Overview — split by workflow STAGE, not raw statuses -->
         <?php
         $stage_total = 0;
         foreach ( $data['stage_rows'] as $stage_row ) {
@@ -404,11 +406,11 @@ class WCRB_WEEKLY_ANALYTICS {
         ?>
         <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:25px; background:#ffffff; border:1px solid #e0e0e0; border-radius:8px;">
           <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#f9f9f9; border-radius:8px 8px 0 0;">
-            <h3 style="margin:0; font-size:16px; font-weight:600; color:#2c3e50;">ðŸ“‹ <?php esc_html_e( 'Jobs Overview', 'computer-repair-shop' ); ?></h3>
+            <h3 style="margin:0; font-size:16px; font-weight:600; color:#2c3e50;"> <?php esc_html_e( 'Jobs Overview', 'computer-repair-shop' ); ?></h3>
             <div style="font-size:12px; color:#7f8c8d; margin-top:2px;"><?php
                 /* translators: %s: total number of jobs currently on the board. */
                 echo esc_html( sprintf( _n( '%s job on the board by stage', '%s jobs on the board by stage', $stage_total, 'computer-repair-shop' ), number_format_i18n( $stage_total ) ) );
-            ?> Â· <?php esc_html_e( 'current workload, all dates', 'computer-repair-shop' ); ?></div>
+            ?> · <?php esc_html_e( 'current workload, all dates', 'computer-repair-shop' ); ?></div>
           </td></tr>
           <tr><td style="padding:18px 20px;">
             <table width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -439,7 +441,7 @@ class WCRB_WEEKLY_ANALYTICS {
         <!-- Priority Jobs (reference: job number makes the "id" line redundant) -->
         <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:25px; background:#fff; border:1px solid #e0e0e0; border-radius:8px;">
           <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#fef5f5; border-radius:8px 8px 0 0;">
-            <h3 style="margin:0; font-size:16px; font-weight:600; color:#c0392b;">ðŸš¨ <?php esc_html_e( 'Priority Jobs', 'computer-repair-shop' ); ?></h3>
+            <h3 style="margin:0; font-size:16px; font-weight:600; color:#c0392b;"> <?php esc_html_e( 'Priority Jobs', 'computer-repair-shop' ); ?></h3>
           </td></tr>
           <tr><td style="padding:8px 20px;">
             <?php if ( empty( $data['priority_jobs'] ) ) : ?>
@@ -467,14 +469,14 @@ class WCRB_WEEKLY_ANALYTICS {
           </td></tr>
         </table>
 
-        <!-- Upcoming Appointments â€” full width, 3 per row -->
+        <!-- Upcoming Appointments — full width, 3 per row -->
         <?php
         $appointments = $data['appointments'];
         $apt_chunks   = array_chunk( $appointments, 3 );
         ?>
         <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:25px; background:#fff; border:1px solid #e0e0e0; border-radius:8px;">
           <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#f0f8ff; border-radius:8px 8px 0 0;">
-            <h3 style="margin:0; font-size:16px; font-weight:600; color:#2980b9;">ðŸ“… <?php esc_html_e( 'Upcoming Appointments', 'computer-repair-shop' ); ?></h3>
+            <h3 style="margin:0; font-size:16px; font-weight:600; color:#2980b9;"> <?php esc_html_e( 'Upcoming Appointments', 'computer-repair-shop' ); ?></h3>
           </td></tr>
           <tr><td style="padding:16px 20px;">
             <?php if ( empty( $appointments ) ) : ?>
@@ -490,15 +492,15 @@ class WCRB_WEEKLY_ANALYTICS {
                             <strong style="font-size:13px; color:#2c3e50;"><?php echo esc_html( $apt['id'] ); ?></strong><br>
                             <span style="background:#3498db; color:#fff; padding:2px 8px; border-radius:12px; font-size:10px; display:inline-block; margin-top:4px;"><?php echo esc_html( $apt['status'] ); ?></span>
                           </td></tr>
-                          <tr><td style="padding:3px 0; font-size:12px; color:#555;">ðŸ“† <?php echo esc_html( $apt['datetime'] ); ?></td></tr>
-                          <tr><td style="padding:3px 0; font-size:12px; color:#555;">ðŸ› ï¸ <?php echo esc_html( $apt['type'] ); ?></td></tr>
-                          <tr><td style="padding:3px 0; font-size:12px; color:#555;">ðŸ‘¤ <?php echo esc_html( $apt['customer'] ); ?><?php if ( ! empty( $apt['phone'] ) ) : ?> Â· <?php echo esc_html( $apt['phone'] ); ?><?php endif; ?></td></tr>
-                          <tr><td style="padding:3px 0; font-size:12px; color:#555;">ðŸ”§ <?php echo esc_html( $apt['tech'] ); ?></td></tr>
-                          <?php if ( ! empty( $apt['job_number'] ) && 'â€”' !== $apt['job_number'] ) : ?>
+                          <tr><td style="padding:3px 0; font-size:12px; color:#555;"> <?php echo esc_html( $apt['datetime'] ); ?></td></tr>
+                          <tr><td style="padding:3px 0; font-size:12px; color:#555;"> <?php echo esc_html( $apt['type'] ); ?></td></tr>
+                          <tr><td style="padding:3px 0; font-size:12px; color:#555;"> <?php echo esc_html( $apt['customer'] ); ?><?php if ( ! empty( $apt['phone'] ) ) : ?> · <?php echo esc_html( $apt['phone'] ); ?><?php endif; ?></td></tr>
+                          <tr><td style="padding:3px 0; font-size:12px; color:#555;"> <?php echo esc_html( $apt['tech'] ); ?></td></tr>
+                          <?php if ( ! empty( $apt['job_number'] ) && '—' !== $apt['job_number'] ) : ?>
                             <tr><td style="padding:3px 0; font-size:12px; color:#7f8c8d;"><?php esc_html_e( 'Job', 'computer-repair-shop' ); ?> #<?php echo esc_html( $apt['job_number'] ); ?></td></tr>
                           <?php endif; ?>
                           <?php if ( '' !== (string) $apt['note'] ) : ?>
-                            <tr><td style="padding:6px 0 0; font-size:11px; color:#7f8c8d; font-style:italic;">â€œ<?php echo esc_html( wp_trim_words( $apt['note'], 12, 'â€¦' ) ); ?>â€</td></tr>
+                            <tr><td style="padding:6px 0 0; font-size:11px; color:#7f8c8d; font-style:italic;">“<?php echo esc_html( wp_trim_words( $apt['note'], 12, '…' ) ); ?>”</td></tr>
                           <?php endif; ?>
                         </table>
                       </td>
@@ -517,15 +519,15 @@ class WCRB_WEEKLY_ANALYTICS {
           </td></tr>
         </table>
 
-        <!-- Estimates Overview â€” all-time totals, selected period underneath -->
+        <!-- Estimates Overview — all-time totals, selected period underneath -->
         <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:25px; background:#ffffff; border:1px solid #e0e0e0; border-radius:8px;">
           <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#fdf2e9; border-radius:8px 8px 0 0;">
-            <h3 style="margin:0; font-size:16px; font-weight:600; color:#d35400;">ðŸ“ <?php esc_html_e( 'Estimates Overview', 'computer-repair-shop' ); ?></h3>
+            <h3 style="margin:0; font-size:16px; font-weight:600; color:#d35400;"> <?php esc_html_e( 'Estimates Overview', 'computer-repair-shop' ); ?></h3>
             <div style="font-size:12px; color:#7f8c8d; margin-top:2px;"><?php
                 $est_total = (int) $data['estimates']['sent'];
                 /* translators: %s: total number of estimates. */
                 echo esc_html( sprintf( _n( '%s estimate in total', '%s estimates in total', $est_total, 'computer-repair-shop' ), number_format_i18n( $est_total ) ) );
-            ?> Â· <?php esc_html_e( 'all dates', 'computer-repair-shop' ); ?></div>
+            ?> · <?php esc_html_e( 'all dates', 'computer-repair-shop' ); ?></div>
           </td></tr>
           <tr><td style="padding:20px;">
             <table width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -558,7 +560,7 @@ class WCRB_WEEKLY_ANALYTICS {
         <!-- Jobs By Technicians -->
         <?php if ( empty( $data['technicians'] ) ) : ?>
           <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:25px; background:#ffffff; border:1px solid #e0e0e0; border-radius:8px;">
-            <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#f4f6f7; border-radius:8px 8px 0 0;"><h3 style="margin:0; font-size:16px; font-weight:600;">ðŸ‘¨â€ðŸ”§ <?php esc_html_e( 'Jobs By Technician', 'computer-repair-shop' ); ?></h3></td></tr>
+            <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#f4f6f7; border-radius:8px 8px 0 0;"><h3 style="margin:0; font-size:16px; font-weight:600;"> <?php esc_html_e( 'Jobs By Technician', 'computer-repair-shop' ); ?></h3></td></tr>
             <tr><td style="padding:20px; font-size:14px; color:#7f8c8d;"><?php esc_html_e( 'No technician activity in this period.', 'computer-repair-shop' ); ?></td></tr>
           </table>
         <?php else : ?>
@@ -567,7 +569,7 @@ class WCRB_WEEKLY_ANALYTICS {
             <?php $i = 0; foreach ( $data['technicians'] as $tech ) : $i++; ?>
               <td width="48%" valign="top" style="padding-<?php echo $i % 2 == 1 ? 'right' : 'left'; ?>:2%;">
                 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fff; border:1px solid #e0e0e0; border-radius:8px;">
-                  <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#f4f6f7;"><h3 style="margin:0; font-size:16px; font-weight:600;">ðŸ‘¨â€ðŸ”§ <?php echo esc_html( sprintf( __( 'Tech: %s', 'computer-repair-shop' ), $tech['name'] ) ); ?></h3></td></tr>
+                  <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#f4f6f7;"><h3 style="margin:0; font-size:16px; font-weight:600;"> <?php echo esc_html( sprintf( /* translators: %s: technician name */ __( 'Tech: %s', 'computer-repair-shop' ), $tech['name'] ) ); ?></h3></td></tr>
                   <tr><td style="padding:16px 20px;">
                     <table width="100%" style="font-size:14px;">
                       <tr><td><?php esc_html_e( 'In Progress', 'computer-repair-shop' ); ?>:</td><td align="right"><strong><?php echo esc_html( $tech['in_progress'] ); ?></strong></td></tr>
@@ -575,8 +577,8 @@ class WCRB_WEEKLY_ANALYTICS {
                       <tr><td><?php esc_html_e( 'Cancelled', 'computer-repair-shop' ); ?>:</td><td align="right"><strong><?php echo esc_html( $tech['cancelled'] ); ?></strong></td></tr>
                       <tr><td><?php esc_html_e( 'New Orders', 'computer-repair-shop' ); ?>:</td><td align="right"><strong><?php echo esc_html( $tech['new_orders'] ); ?></strong></td></tr>
                       <tr><td colspan="2"><hr style="border-top:1px dashed #ccc; margin:10px 0;"></td></tr>
-                      <tr><td>â±ï¸ <?php esc_html_e( 'Hours Logged', 'computer-repair-shop' ); ?>:</td><td align="right"><strong><?php echo esc_html( sprintf( __( '%s hrs', 'computer-repair-shop' ), $tech['hours'] ) ); ?></strong></td></tr>
-                      <tr><td>ðŸ’° <?php esc_html_e( 'Rate', 'computer-repair-shop' ); ?>:</td><td align="right"><strong><?php echo esc_html( sprintf( __( '%s/hr', 'computer-repair-shop' ), $this->money( $tech['rate'] ) ) ); ?></strong></td></tr>
+                      <tr><td> <?php esc_html_e( 'Hours Logged', 'computer-repair-shop' ); ?>:</td><td align="right"><strong><?php echo esc_html( sprintf(/* translators: %s: hours logged */ __( '%s hrs', 'computer-repair-shop' ), $tech['hours'] ) ); ?></strong></td></tr>
+                      <tr><td> <?php esc_html_e( 'Rate', 'computer-repair-shop' ); ?>:</td><td align="right"><strong><?php echo esc_html( sprintf(/* translators: %s: hourly rate */ __( '%s/hr', 'computer-repair-shop' ), $this->money( $tech['rate'] ) ) ); ?></strong></td></tr>
                     </table>
                   </td></tr>
                 </table>
@@ -599,7 +601,7 @@ class WCRB_WEEKLY_ANALYTICS {
         <?php $sales_data = $this->get_weekly_sales_data( $start_date, $end_date ); ?>
         <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:25px; background:#ffffff; border:1px solid #e0e0e0; border-radius:8px;">
         <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#f4f6f7; border-radius:8px 8px 0 0;">
-            <h3 style="margin:0; font-size:16px; font-weight:600; color:#2c3e50;">ðŸ’° <?php esc_html_e( 'Sales Summary', 'computer-repair-shop' ); ?></h3>
+            <h3 style="margin:0; font-size:16px; font-weight:600; color:#2c3e50;"> <?php esc_html_e( 'Sales Summary', 'computer-repair-shop' ); ?></h3>
             <div style="font-size:12px; color:#7f8c8d; margin-top:2px;"><?php
                 /* translators: %s: number of jobs. */
                 echo esc_html( sprintf( _n( '%s job', '%s jobs', count( $sales_data['rows'] ), 'computer-repair-shop' ), number_format_i18n( count( $sales_data['rows'] ) ) ) );
@@ -661,7 +663,7 @@ class WCRB_WEEKLY_ANALYTICS {
           <tr valign="top">
             <td width="48%" valign="top" style="padding-right:2%;">
               <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fff; border:1px solid #e0e0e0; border-radius:8px;">
-                <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#e8f8f5; border-radius:8px 8px 0 0;"><h3 style="margin:0; font-size:16px; font-weight:600;">ðŸ“Œ <?php esc_html_e( 'Appointments by Type', 'computer-repair-shop' ); ?></h3></td></tr>
+                <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#e8f8f5; border-radius:8px 8px 0 0;"><h3 style="margin:0; font-size:16px; font-weight:600;"> <?php esc_html_e( 'Appointments by Type', 'computer-repair-shop' ); ?></h3></td></tr>
                 <tr><td style="padding:16px 20px;">
                   <?php
                   // Labels come from the appointment types configured in the plugin.
@@ -688,7 +690,7 @@ class WCRB_WEEKLY_ANALYTICS {
             </td>
             <td width="48%" valign="top" style="padding-left:2%;">
               <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fff; border:1px solid #e0e0e0; border-radius:8px;">
-                <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#fdedec; border-radius:8px 8px 0 0;"><h3 style="margin:0; font-size:16px; font-weight:600;">ðŸ’¸ <?php esc_html_e( 'Expenses', 'computer-repair-shop' ); ?></h3></td></tr>
+                <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#fdedec; border-radius:8px 8px 0 0;"><h3 style="margin:0; font-size:16px; font-weight:600;"> <?php esc_html_e( 'Expenses', 'computer-repair-shop' ); ?></h3></td></tr>
                 <tr><td style="padding:16px 20px;">
                   <?php if ( empty( $data['expenses'] ) ) : ?>
                     <p style="margin:4px 0; font-size:14px; color:#7f8c8d;"><?php esc_html_e( 'No expenses recorded in this period.', 'computer-repair-shop' ); ?></p>
@@ -709,7 +711,7 @@ class WCRB_WEEKLY_ANALYTICS {
 
         <!-- Recent Reviews -->
         <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:25px; background:#ffffff; border:1px solid #e0e0e0; border-radius:8px;">
-          <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#fef9e7;"><h3 style="margin:0; font-size:16px; font-weight:600;">â­ <?php esc_html_e( 'Recent Reviews', 'computer-repair-shop' ); ?></h3></td></tr>
+          <tr><td style="padding:16px 20px; border-bottom:1px solid #eeeeee; background:#fef9e7;"><h3 style="margin:0; font-size:16px; font-weight:600;"> <?php esc_html_e( 'Recent Reviews', 'computer-repair-shop' ); ?></h3></td></tr>
           <tr><td style="padding:20px;">
             <?php if ( empty( $data['reviews'] ) ) : ?>
               <p style="margin:4px 0; font-size:14px; color:#7f8c8d;"><?php esc_html_e( 'No reviews received in this period.', 'computer-repair-shop' ); ?></p>
@@ -718,8 +720,8 @@ class WCRB_WEEKLY_ANALYTICS {
               <?php foreach ( $data['reviews'] as $review ) : ?>
                 <tr><td style="padding-bottom:12px;">
                   <span style="font-weight:600;"><?php echo esc_html( $review['author'] ); ?></span>
-                  <span style="color:#f1c40f;"><?php echo str_repeat( 'â˜…', $review['rating'] ) . str_repeat( 'â˜†', 5 - $review['rating'] ); ?></span><br>
-                  <span style="font-size:13px; color:#555;">â€œ<?php echo esc_html( $review['content'] ); ?>â€</span>
+                  <span style="color:#f1c40f;"><?php echo esc_html( str_repeat( '★', (int) $review['rating'] ) . str_repeat( '☆', 5 - (int) $review['rating'] ) ); ?></span><br>
+                  <span style="font-size:13px; color:#555;">“<?php echo esc_html( $review['content'] ); ?>”</span>
                 </td></tr>
               <?php endforeach; ?>
             </table>
@@ -733,8 +735,8 @@ class WCRB_WEEKLY_ANALYTICS {
             <table width="100%">
               <tr>
                 <td width="70%" style="font-size:15px; color:#1a5276;">
-                  <strong>ðŸ”” <?php esc_html_e( 'Set up maintenance reminders', 'computer-repair-shop' ); ?></strong> <?php esc_html_e( 'and bring customers back automatically!', 'computer-repair-shop' ); ?><br>
-                  <span style="font-size:13px;"><?php esc_html_e( 'Learn how in this quick video', 'computer-repair-shop' ); ?> â†’</span>
+                  <strong> <?php esc_html_e( 'Set up maintenance reminders', 'computer-repair-shop' ); ?></strong> <?php esc_html_e( 'and bring customers back automatically!', 'computer-repair-shop' ); ?><br>
+                  <span style="font-size:13px;"><?php esc_html_e( 'Learn how in this quick video', 'computer-repair-shop' ); ?> →</span>
                 </td>
                 <td width="30%" align="right">
                   <a href="https://youtu.be/z8Eghkk2GSg" style="background:#2980b9; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:30px; font-weight:600; font-size:13px; display:inline-block;"><?php esc_html_e( 'Watch Now', 'computer-repair-shop' ); ?></a>
@@ -747,7 +749,7 @@ class WCRB_WEEKLY_ANALYTICS {
         <!-- Leave a Review CTA -->
         <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:10px;">
           <tr><td align="center" style="padding:15px; background:#f8f9fa; border-radius:8px;">
-            <p style="margin:0 0 5px; font-size:14px; color:#2c3e50;">â¤ï¸ <?php esc_html_e( 'Love RepairBuddy? Help us improve by leaving a review!', 'computer-repair-shop' ); ?></p>
+            <p style="margin:0 0 5px; font-size:14px; color:#2c3e50;"> <?php esc_html_e( 'Love RepairBuddy? Help us improve by leaving a review!', 'computer-repair-shop' ); ?></p>
             <a href="https://wordpress.org/support/plugin/computer-repair-shop/reviews/#new-post" style="color:#e67e22; font-weight:600; text-decoration:underline;"><?php esc_html_e( 'Leave a Review on WordPress.org', 'computer-repair-shop' ); ?></a>
           </td></tr>
         </table>
@@ -783,7 +785,7 @@ class WCRB_WEEKLY_ANALYTICS {
             <table width="100%" cellpadding="0" cellspacing="0" border="0">
               <tr>
                 <td width="65%" valign="middle" style="font-size:14px; color:#7a5b18; line-height:1.5;">
-                  <strong style="font-size:15px; color:#8a6512;">â­ <?php esc_html_e( 'Get more from RepairBuddy', 'computer-repair-shop' ); ?></strong><br>
+                  <strong style="font-size:15px; color:#8a6512;"> <?php esc_html_e( 'Get more from RepairBuddy', 'computer-repair-shop' ); ?></strong><br>
                   <?php esc_html_e( 'Better repair job management and deeper reports: profit and loss, outstanding balances, technician performance, scheduled delivery and more.', 'computer-repair-shop' ); ?>
                 </td>
                 <td width="35%" align="right" valign="middle">
@@ -1093,7 +1095,7 @@ class WCRB_WEEKLY_ANALYTICS {
      * Reads wc_device_label_plural directly, the same way the rest of the
      * plugin does (see wc_devices.php, class-devices.php, class-rb_myaccount.php).
      * The plural is a separate setting, so it must never be derived from the
-     * singular by appending an "s" â€” a shop that saves "Model"/"Models" or
+     * singular by appending an "s" — a shop that saves "Model"/"Models" or
      * "Device"/"Equipment" gets exactly what it typed.
      *
      * @return string
@@ -1262,7 +1264,7 @@ class WCRB_WEEKLY_ANALYTICS {
         $ratings = $this->get_review_ratings_all();
 
         if ( empty( $ratings ) ) {
-            return 'â€”';
+            return '—';
         }
 
         return number_format_i18n( array_sum( $ratings ) / count( $ratings ), 1 );
@@ -1335,7 +1337,7 @@ class WCRB_WEEKLY_ANALYTICS {
     }
 
     /**
-     * Brand taxonomy name â€” device_brand, or product_cat when the shop runs
+     * Brand taxonomy name — device_brand, or product_cat when the shop runs
      * WooCommerce products as devices.
      *
      * @return string
@@ -1390,13 +1392,13 @@ class WCRB_WEEKLY_ANALYTICS {
      *
      * @param string $start_date
      * @param string $end_date
-     * @return string Formatted to one decimal, or 'â€”' when there are none.
+     * @return string Formatted to one decimal, or '—' when there are none.
      */
     private function average_rating( $start_date, $end_date ) {
         $ratings = $this->get_review_ratings( $start_date, $end_date );
 
         if ( empty( $ratings ) ) {
-            return 'â€”';
+            return '—';
         }
 
         return number_format_i18n( array_sum( $ratings ) / count( $ratings ), 1 );
@@ -1501,7 +1503,7 @@ class WCRB_WEEKLY_ANALYTICS {
             $jobs[] = array(
                 'id'       => '#' . $this->get_job_number( $job_id ),
                 'number'   => $this->get_job_number( $job_id ),
-                'pickup'   => ( '' !== $pickup && '0000-00-00' !== $pickup ) ? $this->format_date( $pickup ) : 'â€”',
+                'pickup'   => ( '' !== $pickup && '0000-00-00' !== $pickup ) ? $this->format_date( $pickup ) : '—',
                 'priority' => $priority,
                 'status'   => ( '' !== $slug ) ? wc_return_status_name( $slug ) : '',
                 'sort'     => ( 'high' === $priority ) ? 0 : 1,
@@ -1570,9 +1572,9 @@ class WCRB_WEEKLY_ANALYTICS {
 
             $appointments[] = array(
                 'id'         => '#' . $row->appointment_number,
-                'job_number' => ! empty( $row->job_id ) ? $this->get_job_number( (int) $row->job_id ) : 'â€”',
+                'job_number' => ! empty( $row->job_id ) ? $this->get_job_number( (int) $row->job_id ) : '—',
                 'type'       => isset( $type_labels[ $row->appointment_type ] ) ? $type_labels[ $row->appointment_type ] : $row->appointment_type,
-                'datetime'   => $date_str . ( ! empty( $row->appointment_time ) ? ' Â· ' . $this->format_slot( $row->appointment_time ) : '' ),
+                'datetime'   => $date_str . ( ! empty( $row->appointment_time ) ? ' · ' . $this->format_slot( $row->appointment_time ) : '' ),
                 'customer'   => ( '' !== $name ) ? $name : __( 'Guest', 'computer-repair-shop' ),
                 'phone'      => $phone,
                 'tech'       => $this->get_technician_name( (int) $row->technician_id ),
@@ -1637,7 +1639,7 @@ class WCRB_WEEKLY_ANALYTICS {
      */
     private function format_slot( $slot ) {
         $slot  = trim( (string) $slot );
-        $parts = preg_split( '/\s*[â€“-]\s*/', $slot, 2 );
+        $parts = preg_split( '/\s*[–-]\s*/', $slot, 2 );
 
         if ( ! is_array( $parts ) || empty( $parts ) ) {
             return $slot;
@@ -1651,7 +1653,7 @@ class WCRB_WEEKLY_ANALYTICS {
             $out[] = ( false !== $ts ) ? date_i18n( $time_format, $ts, true ) : trim( $part );
         }
 
-        return implode( ' â€“ ', $out );
+        return implode( ' – ', $out );
     }
 
     /**
@@ -1662,13 +1664,13 @@ class WCRB_WEEKLY_ANALYTICS {
      */
     private function get_technician_name( $user_id ) {
         if ( empty( $user_id ) ) {
-            return 'â€”';
+            return '—';
         }
 
         $user = get_userdata( (int) $user_id );
 
         if ( ! $user ) {
-            return 'â€”';
+            return '—';
         }
 
         $name = trim( $user->first_name . ' ' . $user->last_name );
@@ -1754,7 +1756,7 @@ class WCRB_WEEKLY_ANALYTICS {
          * get_users( 'fields' => array( 'ID', 'first_name', ... ) ) does NOT
          * work: only real WP_User columns may be requested there, and asking
          * for meta keys makes WordPress fall back to a partial stdClass with
-         * just ID/display_name â€” so $user->first_name raised "undefined
+         * just ID/display_name — so $user->first_name raised "undefined
          * property" warnings and every technician name came out empty.
          */
         $user_ids = get_users(
@@ -1859,7 +1861,7 @@ class WCRB_WEEKLY_ANALYTICS {
             );
         }
 
-        // Only technicians who did something in this period â€” an idle roster
+        // Only technicians who did something in this period — an idle roster
         // row is noise in a customer-facing summary.
         $rows = array_values(
             array_filter(
@@ -2033,7 +2035,7 @@ class WCRB_WEEKLY_ANALYTICS {
             $reviews[] = array(
                 'author'  => $author,
                 'rating'  => max( 0, min( 5, $rating ) ),
-                'content' => wp_trim_words( $body, 30, 'â€¦' ),
+                'content' => wp_trim_words( $body, 30, '…' ),
             );
         }
 
@@ -2074,7 +2076,12 @@ if ( ! function_exists( 'wcrb_weekly_report_enabled' ) ) :
 	 * @return bool
 	 */
 	function wcrb_weekly_report_enabled() {
-		return ( '' !== get_option( WCRB_WEEKLY_REPORT_OPTION, 'on' ) );
+		// An unset option must read as enabled. get_option() can also return
+		// false if the option is not loaded yet, so treat only an explicit
+		// empty string as "off" and everything else as "on".
+		$value = get_option( WCRB_WEEKLY_REPORT_OPTION, 'on' );
+
+		return ( ! is_string( $value ) || '' !== $value );
 	}
 endif;
 
@@ -2116,20 +2123,42 @@ if ( ! function_exists( 'wcrb_weekly_report_sync_cron' ) ) :
 	/**
 	 * Make the scheduled event match the current setting.
 	 *
-	 * Called on admin_init (self-healing if the cron entry is lost) and right
-	 * after the setting is saved, so toggling the checkbox takes effect
-	 * immediately rather than at the next page load.
+	 * Runs on every request (see below), right after the setting is saved, and
+	 * on activation, so the event survives a lost cron entry, a plugin update
+	 * that resets it, or a recurrence name WordPress could not resolve.
 	 *
 	 * @param string|null $enabled Optional explicit state ('on' or ''). Defaults to the saved option.
 	 * @return void
 	 */
 	function wcrb_weekly_report_sync_cron( $enabled = null ) {
-		$is_enabled = ( null === $enabled ) ? wcrb_weekly_report_enabled() : ( '' !== $enabled );
+		/*
+		 * Only the two values the settings screen actually stores change the
+		 * state. Everything else - null, the empty string WordPress hands an
+		 * action callback, an array from a cron event - means "use the saved
+		 * option". Without this, merely being hooked to `wp_loaded` switched the
+		 * report off on every request.
+		 */
+		if ( 'on' === $enabled ) {
+			$is_enabled = true;
+		} elseif ( 'off' === $enabled ) {
+			$is_enabled = false;
+		} else {
+			$is_enabled = wcrb_weekly_report_enabled();
+		}
+
+		// Collapse any duplicates first, so the state below is unambiguous.
+		wcrb_weekly_report_clear_duplicates();
 
 		$scheduled = wp_next_scheduled( WCRB_WEEKLY_REPORT_CRON_HOOK );
 
 		if ( $is_enabled ) {
-			// Already booked at the intended Friday slot? Leave it alone.
+			/*
+			 * Already booked at the intended Friday slot? Leave it alone.
+			 *
+			 * Some hosts/reschedule paths strip the custom recurrence name from
+			 * the stored event; treating that as "not scheduled" makes the sync
+			 * re-arm it instead of trusting it forever.
+			 */
 			if ( $scheduled && wp_get_schedule( WCRB_WEEKLY_REPORT_CRON_HOOK ) === 'wcrb_weekly' ) {
 				return;
 			}
@@ -2146,6 +2175,57 @@ if ( ! function_exists( 'wcrb_weekly_report_sync_cron' ) ) :
 		if ( $scheduled ) {
 			wp_clear_scheduled_hook( WCRB_WEEKLY_REPORT_CRON_HOOK );
 		}
+	}
+endif;
+
+if ( ! function_exists( 'wcrb_weekly_report_clear_duplicates' ) ) :
+	/**
+	 * Remove every queued run except the earliest one.
+	 *
+	 * wp_reschedule_event() appends rather than replaces when the recurrence is
+	 * looked up later in the request, so a hook can end up queued at several
+	 * timestamps. More than one copy means the report can mail twice in a week
+	 * (or fire repeatedly while it sits in the past), so extra copies are
+	 * dropped before anything else looks at the schedule.
+	 *
+	 * @return int Number of duplicate events removed.
+	 */
+	function wcrb_weekly_report_clear_duplicates() {
+		$hook     = WCRB_WEEKLY_REPORT_CRON_HOOK;
+		$timestamps = array();
+
+		foreach ( (array) _get_cron_array() as $ts => $hooks ) {
+			if ( is_array( $hooks ) && isset( $hooks[ $hook ] ) ) {
+				$timestamps[] = (int) $ts;
+			}
+		}
+
+		if ( count( $timestamps ) < 2 ) {
+			return 0;
+		}
+
+		sort( $timestamps );
+		array_shift( $timestamps ); // keep the earliest.
+
+		foreach ( $timestamps as $ts ) {
+			wp_unschedule_event( $ts, $hook );
+		}
+
+		return count( $timestamps );
+	}
+endif;
+
+if ( ! function_exists( 'wcrb_weekly_report_is_scheduled' ) ) :
+	/**
+	 * Whether a weekly report is currently queued for delivery.
+	 *
+	 * Used by the settings screen so the "Last sent" note can explain when the
+	 * switch is on but nothing is queued (cron cleared, or no visits yet).
+	 *
+	 * @return bool
+	 */
+	function wcrb_weekly_report_is_scheduled() {
+		return (bool) wp_next_scheduled( WCRB_WEEKLY_REPORT_CRON_HOOK );
 	}
 endif;
 
@@ -2169,7 +2249,12 @@ function wcrb_weekly_report_add_schedule( $schedules ) {
 }
 
 // Keep the event in place (covers a lost/cleared cron entry).
-add_action( 'admin_init', 'wcrb_weekly_report_sync_cron' );
+//
+// Runs on `wp_loaded`, i.e. after every plugin has registered its options and
+// after `wp_cron()` (init:10) has had its say, so the event is re-armed against
+// a settled state. Hooked on `init` it could see the option before the plugin's
+// own option handling had populated it, read `false`, and bail out.
+add_action( 'wp_loaded', 'wcrb_weekly_report_sync_cron', 20 );
 
 // Send the report.
 add_action( WCRB_WEEKLY_REPORT_CRON_HOOK, 'wcrb_send_weekly_analytics_report' );

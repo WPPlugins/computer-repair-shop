@@ -4,8 +4,8 @@ Tags: repair shop software, repair shop crm, booking system, appointment booking
 Donate link: https://www.repairbuddycrm.com/
 Requires PHP: 8.1
 Requires at least: 6.5
-Tested up to: 7.1.4
-Stable tag: 4.1237
+Tested up to: 7.1.5
+Stable tag: 4.1239
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -697,6 +697,31 @@ https://patchstack.com/database/vdp/a047583b-b7e2-4f06-9616-7b75bf958701
 27. All-in-One Repair Shop Software for Phone, Computer, Jewelry, Watch, Drone, TV, Appliance & Auto Repair Businesses
 
 == Changelog ==
+= 4.1239 =
+* Security: the public job status lookup now matches the device serial exactly instead of running a regular expression over the device record, so crafted input can no longer reach other customers' jobs
+* Security: a lookup that matches on the device serial no longer reveals the customer's personal details, the case number, the device passcode, the invoice download or the message form - log in or use the case number for those
+* Security: fixed an authorization bypass on adding customer devices
+* Job devices are indexed in their own table for fast, exact lookups
+* Job devices now keep a snapshot of their name, brand and type, so renaming or deleting a device no longer changes what an old job shows
+* Security: fixed an unescaped request parameter on the signature link generator
+* Security: `<style>` and document-level tags are no longer allowed in user-facing output
+* Security: fixed unescaped line-item output in the job editor
+* Security: the device list lookup and the reminder test-send no longer work for unauthorised visitors
+* Security: escaped output in the payments, taxes, job-status, reminders and parts lists
+* Security: the review settings and device-row handlers now require the right capability, and payment methods are no longer unserialized unsafely
+* The public "search your upcoming service" form can now be configured in Settings to ask for email, phone, address and/or zip
+* Next service search settings moved into the My Account settings tab, with an option to disable the whole feature
+* Next service search now shows separate email and phone fields, with an AND / OR match setting (AND recommended)
+* The next service tags button now stays visible and explains any problem on the print page instead
+* The printed tag's QR code now links using the enabled search fields, so scanning it works with the current search
+* Security: appointment and expense sorting is restricted to known columns
+* Security: serialized data is read without allowing PHP objects
+* Customer devices now keep their extra fields and note, so selecting a customer's saved device loads all of its details
+* Customer devices show their note and extra fields on the customer devices screen
+* Existing customer devices are completed from their past jobs on update
+* The Add/Edit Customer dialogs in the job and estimate editors now format phone numbers like the booking form
+* Removed an unused leftover template file
+
 = 4.1237 =
 * Weekly analytics report
 * Fixing some issues
@@ -1269,8 +1294,30 @@ https://patchstack.com/database/vdp/a047583b-b7e2-4f06-9616-7b75bf958701
 * Initial release.
 
 == Upgrade Notice ==
-= 4.1237 =
-* Weekly analytics report
-* Fixing some issues
-* Design improvement
-* RTL language support
+= 4.1238 =
+* Security release: closes an information disclosure in the public job status lookup.
+
+= 4.1239 =
+* Security: the public job status lookup now matches the device serial exactly instead of running a regular expression over the device record, so crafted input can no longer reach other customers' jobs
+* Security: a lookup that matches on the device serial no longer reveals the customer's personal details, the case number, the device passcode, the invoice download or the message form - log in or use the case number for those
+* Security: fixed an authorization bypass on adding customer devices
+* Job devices are indexed in their own table for fast, exact lookups
+* Job devices now keep a snapshot of their name, brand and type, so renaming or deleting a device no longer changes what an old job shows
+* Security: fixed an unescaped request parameter on the signature link generator
+* Security: `<style>` and document-level tags are no longer allowed in user-facing output
+* Security: fixed unescaped line-item output in the job editor
+* Security: the device list lookup and the reminder test-send no longer work for unauthorised visitors
+* Security: escaped output in the payments, taxes, job-status, reminders and parts lists
+* Security: the review settings and device-row handlers now require the right capability, and payment methods are no longer unserialized unsafely
+* The public "search your upcoming service" form can now be configured in Settings to ask for email, phone, address and/or zip
+* Next service search settings moved into the My Account settings tab, with an option to disable the whole feature
+* Next service search now shows separate email and phone fields, with an AND / OR match setting (AND recommended)
+* The next service tags button now stays visible and explains any problem on the print page instead
+* The printed tag's QR code now links using the enabled search fields, so scanning it works with the current search
+* Security: appointment and expense sorting is restricted to known columns
+* Security: serialized data is read without allowing PHP objects
+* Customer devices now keep their extra fields and note, so selecting a customer's saved device loads all of its details
+* Customer devices show their note and extra fields on the customer devices screen
+* Existing customer devices are completed from their past jobs on update
+* The Add/Edit Customer dialogs in the job and estimate editors now format phone numbers like the booking form
+* Removed an unused leftover template file

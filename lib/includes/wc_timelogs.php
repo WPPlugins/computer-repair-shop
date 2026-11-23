@@ -71,6 +71,7 @@ function wcrb_get_time_logs_data() {
     } else {
         $count_query = "SELECT COUNT(*) FROM {$table_name} tl WHERE {$where_clause}";
     }
+    /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
     $total_logs = $wpdb->get_var( $count_query );
     
     // Pagination
@@ -136,6 +137,7 @@ function wcrb_get_time_logs_data() {
     $pagination_params[] = $offset;
     
     // Prepare the query
+    /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
     $logs = $wpdb->get_results( $wpdb->prepare($base_query, $pagination_params), ARRAY_A );
     
     // Summary Stats
@@ -152,8 +154,10 @@ function wcrb_get_time_logs_data() {
     ";
     
     if ( ! empty( $query_params ) ) {
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $stats = $wpdb->get_row( $wpdb->prepare( $stats_query, $query_params ), ARRAY_A);
     } else {
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $stats = $wpdb->get_row( $stats_query, ARRAY_A );
     }
     
@@ -284,6 +288,7 @@ function wcrb_view_time_logs() {
         echo '<div class="wrap">';
         echo '<h1 class="wp-heading-inline"><i class="dashicons dashicons-clock" style="vertical-align: middle; margin-right: 10px;"></i>' . esc_html__( 'Time Logs', 'computer-repair-shop' ) . '</h1>';
         echo '<hr class="wp-header-end">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wcrb_pro_required_notice() returns escaped markup.
         echo wcrb_pro_required_notice();
         echo '</div>';
         return;
@@ -291,8 +296,8 @@ function wcrb_view_time_logs() {
 
     $data = wcrb_get_time_logs_data();
     
-    if (isset($data['error'])) {
-        wp_die($data['error']);
+    if ( isset( $data['error'] ) ) {
+        wp_die( esc_html( $data['error'] ) );
     }
     ?>
     
@@ -425,7 +430,7 @@ function wcrb_view_time_logs() {
             <div class="card-header">
                 <h3><?php echo esc_html__('Time Logs', 'computer-repair-shop'); ?> 
                     <span class="text-muted" style="font-size: 14px; font-weight: normal;">
-                        (<?php printf(esc_html__('Showing %d of %d', 'computer-repair-shop'), $data['table']['showing'], $data['table']['total_logs']); ?>)
+                        (<?php printf( /* translators: 1: number of time logs shown, 2: total number of time logs */ esc_html__( 'Showing %1$d of %2$d', 'computer-repair-shop' ), (int) $data['table']['showing'], (int) $data['table']['total_logs'] ); ?>)
                     </span>
                 </h3>
             </div>

@@ -34,12 +34,12 @@
         <div class="card-header d-flex justify-content-between align-items-center">
             <h5 class="card-title mb-0">
                 <i class="bi bi-device-hdd me-2"></i>
-                <?php echo $is_admin_user ? sprintf( esc_html__( 'All %s', 'computer-repair-shop' ), $wc_device_label ) : sprintf( esc_html__( 'My %s', 'computer-repair-shop' ), $wc_device_label ); ?>
+                <?php echo esc_html( $is_admin_user ? sprintf( /* translators: %s: device label from Settings */ esc_html__( 'All %s', 'computer-repair-shop' ), $wc_device_label ) : sprintf( /* translators: %s: device label from Settings */ esc_html__( 'My %s', 'computer-repair-shop' ), $wc_device_label ) ); ?>
             </h5>
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addDeviceModal">
                     <i class="bi bi-plus-circle me-1"></i>
-                    <?php echo sprintf( esc_html__( 'Add %s', 'computer-repair-shop' ), $sing_device_label ); ?>
+                    <?php echo esc_html( sprintf( /* translators: %s: singular device label from Settings */ esc_html__( 'Add %s', 'computer-repair-shop' ), $sing_device_label ) ); ?>
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">
                     <i class="bi bi-printer me-1"></i>
@@ -57,7 +57,7 @@
                             <th><?php echo esc_html( $sing_device_label ); ?></th>
                             <th><?php echo esc_html( $wc_device_id_imei_label ); ?></th>
                             <th><?php echo esc_html( $wc_pin_code_label ); ?></th>
-                            <th><?php echo esc_html( sprintf( esc_html__( '%s Details', 'computer-repair-shop' ), $sing_device_label ) ); ?></th>
+                            <th><?php echo esc_html( sprintf( /* translators: %s: singular device label from Settings */ esc_html__( '%s Details', 'computer-repair-shop' ), $sing_device_label ) ); ?></th>
                             <?php if ( $is_admin_user ) : ?>
                             <th><?php esc_html_e( 'Customer', 'computer-repair-shop' ); ?></th>
                             <?php endif; ?>

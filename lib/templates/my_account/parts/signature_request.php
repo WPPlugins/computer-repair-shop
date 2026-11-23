@@ -207,7 +207,7 @@
                                                         <div class="d-flex align-items-start">
                                                             <span class="text-muted me-2" style="min-width: 100px;">
                                                                 <i class="bi bi-folder me-1"></i>
-                                                                <?php echo wcrb_get_label( 'casenumber', 'first' ); ?>:
+                                                                <?php echo esc_html( wcrb_get_label( 'casenumber', 'first' ) ); ?>:
                                                             </span>
                                                             <span class="fw-medium"><?php echo esc_html( $case_number ); ?></span>
                                                         </div>
@@ -333,8 +333,8 @@
         signatureType:'<?php echo esc_html( $signature_type ); ?>',
         verificationCode:'<?php echo esc_html( $verification_code ); ?>',
         timestamp:'<?php echo esc_html( $timestamp ); ?>',
-        ajaxUrl: '<?php echo admin_url("admin-ajax.php"); ?>',
-        nonce: '<?php echo wp_create_nonce("signature_upload_nonce"); ?>'
+        ajaxUrl: '<?php echo esc_js( admin_url( 'admin-ajax.php' ) ); ?>',
+        nonce: '<?php echo esc_js( wp_create_nonce( 'signature_upload_nonce' ) ); ?>'
     };
 
     let signaturePad = null;

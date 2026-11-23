@@ -232,6 +232,8 @@
         </div>
     </div>
 
+    <?php echo $WCRB_DASHBOARD_JOBS->get_import_report(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside the method. ?>
+
     <!-- Jobs Table/Card -->
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
@@ -283,7 +285,7 @@
                     <thead class="table-light">
                         <tr>
                             <th><?php esc_html_e( "ID", "computer-repair-shop" ); ?></th>
-                            <th><?php echo esc_html__( wcrb_get_label( 'casenumber', 'first' ) ); ?>/<?php echo esc_html__( 'Tech', 'computer-repair-shop' ); ?></th>
+                            <th><?php echo esc_html( wcrb_get_label( 'casenumber', 'first' ) ); ?>/<?php echo esc_html__( 'Tech', 'computer-repair-shop' ); ?></th>
                             <th><?php echo esc_html__( 'Customer', 'computer-repair-shop' ); ?></th>
                             <th><?php echo esc_html( $WCRB_DASHBOARD->_device_label_plural ); ?></th>
                             <th><?php echo esc_html__( 'Dates', 'computer-repair-shop' ); ?></th>
@@ -309,7 +311,10 @@
 
 <?php 
     $WCRB_DUPLICATE_JOB = WCRB_DUPLICATE_JOB::getInstance();
-    $WCRB_DUPLICATE_JOB->wcrb_duplicate_job_reveal_front_box( $_mainpage ); ?>
+    $WCRB_DUPLICATE_JOB->wcrb_duplicate_job_reveal_front_box( $_mainpage );
+
+    // Import / whole-record export dialogs.
+    $WCRB_DASHBOARD_JOBS->render_transfer_modals(); ?>
 
 <!-- Bootstrap Modal for Post Entry -->
 <div class="modal fade" id="openTakePaymentModal" tabindex="-1" aria-labelledby="openTakePaymentModalLabel" aria-hidden="true">

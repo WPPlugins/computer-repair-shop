@@ -142,14 +142,14 @@ class WCRB_DEVICE_SERVICE_MANAGER {
             'pro_url'       => $pro_url,
             'page_url'      => admin_url( 'admin.php?page=wcrb_manage_devices_services' ),
             'labels'        => array(
-                'confirm_delete'   => sprintf( __( 'Are you sure you want to delete this %s?', 'computer-repair-shop' ), $_device_labels['device'] ),
+                'confirm_delete'   => sprintf( /* translators: %s: device label from Settings (e.g. "Model") */ __( 'Are you sure you want to delete this %s?', 'computer-repair-shop' ), $_device_labels['device'] ),
                 'shortcode_copied' => __( 'Shortcode copied!', 'computer-repair-shop' ),
                 'saving'           => __( 'Saving...', 'computer-repair-shop' ),
-                'saved'            => sprintf( __( '%s saved.', 'computer-repair-shop' ), $_device_labels['device'] ),
+                'saved'            => sprintf( /* translators: %s: device label from Settings (e.g. "Model") */ __( '%s saved.', 'computer-repair-shop' ), $_device_labels['device'] ),
                 'error'            => __( 'Something went wrong.', 'computer-repair-shop' ),
-                'all_types'        => sprintf( __( 'All %s', 'computer-repair-shop' ), $_device_labels['device_type_plural'] ),
-                'all_brands'       => sprintf( __( 'All %s', 'computer-repair-shop' ), $_device_labels['device_brand_plural'] ),
-                'search_devices'   => sprintf( __( 'Search %s...', 'computer-repair-shop' ), $_device_labels['device_plural'] ),
+                'all_types'        => sprintf( /* translators: %s: plural type label from Settings (e.g. "Types") */ __( 'All %s', 'computer-repair-shop' ), $_device_labels['device_type_plural'] ),
+                'all_brands'       => sprintf( /* translators: %s: plural brand label from Settings (e.g. "Manufacturers") */ __( 'All %s', 'computer-repair-shop' ), $_device_labels['device_brand_plural'] ),
+                'search_devices'   => sprintf( /* translators: %s: plural device label from Settings (e.g. "Models") */ __( 'Search %s...', 'computer-repair-shop' ), $_device_labels['device_plural'] ),
                 'search_services'  => __( 'Search services...', 'computer-repair-shop' ),
                 'service_type_all' => __( 'All Service Types', 'computer-repair-shop' ),
                 'select_item'      => __( 'Select an item from the list.', 'computer-repair-shop' ),
@@ -161,24 +161,24 @@ class WCRB_DEVICE_SERVICE_MANAGER {
                 'confirm_clear'    => __( 'Clear this override and inherit from the parent scope?', 'computer-repair-shop' ),
                 'base_price'       => __( 'Base price', 'computer-repair-shop' ),
                 'default_price'    => __( 'Default (base) price', 'computer-repair-shop' ),
-                'unsaved'          => __( '%d unsaved', 'computer-repair-shop' ),
+                'unsaved'          =>/* translators: %d: number of unsaved changes */ __( '%d unsaved', 'computer-repair-shop' ),
                 'pro_bulk'         => __( 'Bulk pricing by type/brand is a Pro feature.', 'computer-repair-shop' ),
                 'pro_group'        => __( 'Enabling/disabling a whole group is a Pro feature.', 'computer-repair-shop' ),
                 'upgrade'          => __( 'Upgrade to Pro', 'computer-repair-shop' ),
                 'no_items'         => __( 'Nothing found.', 'computer-repair-shop' ),
                 'of'               => __( 'of', 'computer-repair-shop' ),
                 'load_more'        => __( 'Load more', 'computer-repair-shop' ),
-                'saving_progress'  => __( 'Saving %1$d / %2$d', 'computer-repair-shop' ),
-                'saving_percent'   => __( 'Saving %1$d / %2$d (%3$d%%)', 'computer-repair-shop' ),
+                'saving_progress'  =>/* translators: 1: number of items saved so far, 2: total number of items */ __( 'Saving %1$d / %2$d', 'computer-repair-shop' ),
+                'saving_percent'   =>/* translators: 1: number of items saved so far, 2: total number of items, 3: progress percentage */ __( 'Saving %1$d / %2$d (%3$d%%)', 'computer-repair-shop' ),
                 'cancel'             => __( 'Cancel', 'computer-repair-shop' ),
                 'batch_limit_title'  => __( 'Save more with Pro', 'computer-repair-shop' ),
-                'batch_limit_msg'    => __( 'You have %1$d unsaved changes. The free version saves up to %2$d at a time.', 'computer-repair-shop' ),
-                'batch_limit_save_first' => __( 'Save first %d', 'computer-repair-shop' ),
+                'batch_limit_msg'    =>/* translators: 1: number of unsaved changes, 2: maximum number of changes saved at once */ __( 'You have %1$d unsaved changes. The free version saves up to %2$d at a time.', 'computer-repair-shop' ),
+                'batch_limit_save_first' =>/* translators: %d: number of changes to save first */ __( 'Save first %d', 'computer-repair-shop' ),
                 'bulk_matching'    => __( 'services match', 'computer-repair-shop' ),
                 'bulk_old'         => __( 'Current', 'computer-repair-shop' ),
                 'bulk_new'         => __( 'New', 'computer-repair-shop' ),
-                'bulk_applying'    => __( 'Updating %1$d / %2$d', 'computer-repair-shop' ),
-                'bulk_done'        => __( 'Updated %d prices.', 'computer-repair-shop' ),
+                'bulk_applying'    =>/* translators: 1: number of prices updated so far, 2: total number of prices */ __( 'Updating %1$d / %2$d', 'computer-repair-shop' ),
+                'bulk_done'        =>/* translators: %d: number of prices updated */ __( 'Updated %d prices.', 'computer-repair-shop' ),
             )
         );
 
@@ -297,13 +297,13 @@ class WCRB_DEVICE_SERVICE_MANAGER {
         // HEADER SECTION
         $output .= '<div class="crs-mgmt-header">';
         $output .= '    <div class="grid-x align-middle">';
-        $output .= '        <div class="auto cell"><h1 class="margin-0">'. sprintf( __( '%s Services Management', 'computer-repair-shop' ), $_device_labels['device'] ) .'</h1></div>';
+        $output .= '        <div class="auto cell"><h1 class="margin-0">'. sprintf( /* translators: %s: device label from Settings (e.g. "Model") */ __( '%s Services Management', 'computer-repair-shop' ), $_device_labels['device'] ) .'</h1></div>';
         
         // ADDED IMPORT EXPORT LINK HERE
         $output .= '        <div class="shrink cell">';
         $output .= '            <button type="button" class="button margin-0 margin-right-ten" data-open="crs-bulk-price-modal"><span class="dashicons dashicons-chart-line"></span> '. __( 'Bulk Price Update', 'computer-repair-shop' ) .'</button>';
         $output .= '            <a href="'.admin_url('admin.php?page=wcrb_imports_exports').'" class="button secondary margin-0 margin-right-ten"><span class="dashicons dashicons-download"></span> '. __( 'Import / Export', 'computer-repair-shop' ) .'</a>';
-        $output .= '            <button class="button button-primary margin-0" data-open="configuredevicelabels">'. sprintf( __( 'Configure %s Labels', 'computer-repair-shop' ), $_device_labels['device'] ) .'</button>';
+        $output .= '            <button class="button button-primary margin-0" data-open="configuredevicelabels">'. sprintf( /* translators: %s: device label from Settings (e.g. "Model") */ __( 'Configure %s Labels', 'computer-repair-shop' ), $_device_labels['device'] ) .'</button>';
         $output .= '        </div>';
         
         $output .= '    </div>'; // End header inner grid
@@ -340,7 +340,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
         // PERSPECTIVE SWITCH (By Device / By Service)
         $output .= '<div class="crs-view-toggle">';
         $output .= '    <div class="button-group">';
-        $output .= '        <button type="button" id="crs-view-device" class="button small margin-0 crs-view-btn active" data-view="device"><span class="dashicons dashicons-desktop"></span> '. sprintf( __( 'By %s', 'computer-repair-shop' ), $_device_labels['device'] ) .'</button>';
+        $output .= '        <button type="button" id="crs-view-device" class="button small margin-0 crs-view-btn active" data-view="device"><span class="dashicons dashicons-desktop"></span> '. sprintf( /* translators: %s: device label from Settings (e.g. "Model") */ __( 'By %s', 'computer-repair-shop' ), $_device_labels['device'] ) .'</button>';
         $output .= '        <button type="button" id="crs-view-service" class="button small margin-0 secondary crs-view-btn" data-view="service"><span class="dashicons dashicons-hammer"></span> '. __( 'By Service', 'computer-repair-shop' ) .'</button>';
         $output .= '    </div>';
         $output .= '</div>';
@@ -350,7 +350,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
 
         $output .= '<div class="crs-ws-list">';
         $output .= '  <div class="crs-ws-list-head">';
-        $output .= '    <input type="text" id="crs-ws-search" class="margin-0" placeholder="'. esc_attr( sprintf( __( 'Search %s...', 'computer-repair-shop' ), $_device_labels['device_plural'] ) ) .'" />';
+        $output .= '    <input type="text" id="crs-ws-search" class="margin-0" placeholder="'. esc_attr( sprintf( /* translators: %s: plural device label from Settings (e.g. "Models") */ __( 'Search %s...', 'computer-repair-shop' ), $_device_labels['device_plural'] ) ) .'" />';
         $output .= '    <div id="crs-ws-device-filters" class="crs-ws-filters">';
         $output .= '      <select id="crs-ws-device-type" class="margin-0">' . $WCRB_MANAGE_DEVICES->generate_device_type_options( '', '' ) . '</select>';
         $output .= '      <select id="crs-ws-device-brand" class="margin-0">' . $WCRB_MANAGE_DEVICES->generate_manufacture_options( '', '' ) . '</select>';
@@ -512,19 +512,19 @@ class WCRB_DEVICE_SERVICE_MANAGER {
         check_ajax_referer( 'crs_add_taxonomy', 'nonce' );
         $this->crs_require_cap( 'edit_rep_devices' );
         $tax = sanitize_text_field($_POST['taxonomy']); $name = sanitize_text_field($_POST['term_name']);
-        if(term_exists($name, $tax)) wp_send_json_error(sprintf(__('"%s" already exists.', 'computer-repair-shop'), $name));
+        if(term_exists($name, $tax)) wp_send_json_error(sprintf( /* translators: %s: term name */ __( '"%s" already exists.', 'computer-repair-shop'), $name));
         wp_insert_term($name, $tax);
-        wp_send_json_success(sprintf(__('"%s" added.', 'computer-repair-shop'), $name));
+        wp_send_json_success(sprintf( /* translators: %s: term name */ __( '"%s" added.', 'computer-repair-shop'), $name));
     }
 
     function crs_add_bulk_taxonomy_terms_callback() {
         check_ajax_referer( 'crs_add_bulk_taxonomy', 'nonce' );
         $this->crs_require_cap( 'edit_rep_devices' );
-        if(!$this->is_pro()) wp_send_json_error(__('Pro license required.', 'computer-repair-shop'));
+        if(!$this->is_pro()) wp_send_json_error( __( 'Pro license required.', 'computer-repair-shop'));
         $tax = sanitize_text_field($_POST['taxonomy']);
         $names = array_filter(array_map('trim', explode("\n", $_POST['term_names'])));
         foreach($names as $n) { if(!term_exists($n, $tax)) wp_insert_term($n, $tax); }
-        wp_send_json_success(sprintf(__('Processed %d terms.', 'computer-repair-shop'), count($names)));
+        wp_send_json_success(sprintf( /* translators: %d: number of terms processed */ __( 'Processed %d terms.', 'computer-repair-shop'), count($names)));
     }
 
     // Device Addition
@@ -532,17 +532,17 @@ class WCRB_DEVICE_SERVICE_MANAGER {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
         $this->crs_require_cap( 'edit_rep_devices' );
         $title = sanitize_text_field($_POST['model']);
-        if($this->crs_post_title_exists($title, 'rep_devices')) wp_send_json_error(sprintf(__('%s exists.', 'computer-repair-shop'), $title));
+        if($this->crs_post_title_exists($title, 'rep_devices')) wp_send_json_error(sprintf( /* translators: %s: device name */ __( '%s exists.', 'computer-repair-shop'), $title));
         $pid = wp_insert_post(array('post_title'=>$title, 'post_type'=>'rep_devices', 'post_status'=>'publish'));
         wp_set_object_terms($pid, array(intval($_POST['type_id'])), 'device_type');
         wp_set_object_terms($pid, array(intval($_POST['brand_id'])), 'device_brand');
-        wp_send_json_success(sprintf(__('%s added.', 'computer-repair-shop'), $title));
+        wp_send_json_success(sprintf( /* translators: %s: device name */ __( '%s added.', 'computer-repair-shop'), $title));
     }
 
     function crs_add_bulk_devices_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
         $this->crs_require_cap( 'edit_rep_devices' );
-        if(!$this->is_pro()) wp_send_json_error(__('Pro license required.', 'computer-repair-shop'));
+        if(!$this->is_pro()) wp_send_json_error( __( 'Pro license required.', 'computer-repair-shop'));
         $models = array_filter(array_map('trim', explode("\n", $_POST['models'])));
         $count = 0;
         foreach($models as $m) {
@@ -552,7 +552,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
             wp_set_object_terms($pid, array(intval($_POST['brand_id'])), 'device_brand');
             $count++;
         }
-        wp_send_json_success(sprintf(__('Added %d devices.', 'computer-repair-shop'), $count));
+        wp_send_json_success(sprintf( /* translators: %d: number of devices added */ __( 'Added %d devices.', 'computer-repair-shop'), $count));
     }
 
     // Service Addition
@@ -560,16 +560,16 @@ class WCRB_DEVICE_SERVICE_MANAGER {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
         $this->crs_require_cap( 'edit_rep_devices' );
         $title = sanitize_text_field($_POST['title']);
-        if($this->crs_post_title_exists($title, 'rep_services')) wp_send_json_error(sprintf(__('%s exists.', 'computer-repair-shop'), $title));
+        if($this->crs_post_title_exists($title, 'rep_services')) wp_send_json_error(sprintf( /* translators: %s: service name */ __( '%s exists.', 'computer-repair-shop'), $title));
         $pid = wp_insert_post(array('post_title'=>$title, 'post_type'=>'rep_services', 'post_status'=>'publish'));
         wp_set_object_terms($pid, array(intval($_POST['type_id'])), 'service_type');
-        wp_send_json_success(sprintf(__('%s added.', 'computer-repair-shop'), $title));
+        wp_send_json_success(sprintf( /* translators: %s: service name */ __( '%s added.', 'computer-repair-shop'), $title));
     }
 
     function crs_add_bulk_services_callback() {
         check_ajax_referer( 'crs_devices_nonce', 'nonce' );
         $this->crs_require_cap( 'edit_rep_devices' );
-        if(!$this->is_pro()) wp_send_json_error(__('Pro license required.', 'computer-repair-shop'));
+        if(!$this->is_pro()) wp_send_json_error( __( 'Pro license required.', 'computer-repair-shop'));
         $services = array_filter(array_map('trim', explode("\n", $_POST['services'])));
         $count = 0;
         foreach($services as $s) {
@@ -578,7 +578,7 @@ class WCRB_DEVICE_SERVICE_MANAGER {
             wp_set_object_terms($pid, array(intval($_POST['type_id'])), 'service_type');
             $count++;
         }
-        wp_send_json_success(sprintf(__('Added %d services.', 'computer-repair-shop'), $count));
+        wp_send_json_success(sprintf( /* translators: %d: number of services added */ __( 'Added %d services.', 'computer-repair-shop'), $count));
     }
 
     /**
@@ -1807,16 +1807,16 @@ class WCRB_DEVICE_SERVICE_MANAGER {
         $types = get_terms(array('taxonomy'=>'device_type','hide_empty'=>false));
         $brands = get_terms(array('taxonomy'=>'device_brand','hide_empty'=>false));
 
-        $output = '<div class="reveal small" id="add-device-modal" data-reveal><h3 id="device-modal-title">'. sprintf( __( 'Add %s', 'computer-repair-shop' ), esc_html( $labels['device'] ) ) .'</h3>';
+        $output = '<div class="reveal small" id="add-device-modal" data-reveal><h3 id="device-modal-title">'. sprintf( /* translators: %s: device label from Settings (e.g. "Model") */ __( 'Add %s', 'computer-repair-shop' ), esc_html( $labels['device'] ) ) .'</h3>';
         $output .= '<form id="add-device-form"><div class="grid-x grid-padding-x"><div class="medium-6 cell"><label>'. esc_html( $labels['device_type'] ) .'<select id="device-add-type" required><option value="">--</option>';
         foreach($types as $t) $output .= '<option value="'.$t->term_id.'">'.$t->name.'</option>';
         $output .= '</select></label></div><div class="medium-6 cell"><label>'. esc_html( $labels['device_brand'] ) .'<select id="device-add-brand" required><option value="">--</option>';
         foreach($brands as $b) $output .= '<option value="'.$b->term_id.'">'.$b->name.'</option>';
-        $output .= '</select></label></div><div class="cell" id="device-input-single"><label>'. sprintf( __( '%s Name', 'computer-repair-shop' ), esc_html( $labels['device'] ) ) .'<input type="text" id="device-model-name"></label></div>';
+        $output .= '</select></label></div><div class="cell" id="device-input-single"><label>'. sprintf( /* translators: %s: device label from Settings (e.g. "Model") */ __( '%s Name', 'computer-repair-shop' ), esc_html( $labels['device'] ) ) .'<input type="text" id="device-model-name"></label></div>';
         
         $output .= '<div class="cell" id="device-input-bulk" style="display:none;">';
         if(!$is_pro) $output .= $pro_msg;
-        else $output .= '<label>'. sprintf( __( '%s Names (one per line)', 'computer-repair-shop' ), esc_html( $labels['device'] ) ) .'<textarea id="device-model-bulk" rows="5"></textarea></label>';
+        else $output .= '<label>'. sprintf( /* translators: %s: device label from Settings (e.g. "Model") */ __( '%s Names (one per line)', 'computer-repair-shop' ), esc_html( $labels['device'] ) ) .'<textarea id="device-model-bulk" rows="5"></textarea></label>';
         $output .= '</div>';
 
         $output .= '<div class="cell"><button class="button primary expanded" type="submit">'.__('Save', 'computer-repair-shop').'</button></div></div></form><button class="close-button" data-close type="button"><span>&times;</span></button></div>';

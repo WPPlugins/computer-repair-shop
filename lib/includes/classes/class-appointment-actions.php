@@ -57,6 +57,11 @@ class WCRB_APPOINTMENT_ACTIONS {
 		return array(
 			'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
 			'nonce'    => wp_create_nonce( 'wcrb_appointment_nonce' ),
+			// Core dashicons, resolved from the site's own paths. The browser cannot
+			// build this reliably: window.location.origin drops any subdirectory
+			// (WordPress is often installed under /wordpress/), which 404'd the font
+			// in the print window.
+			'dashiconsUrl' => includes_url( 'css/dashicons.min.css' ),
 			'statuses' => $this->get_status_options(),
 			'labels'   => array(
 				'confirmReminder' => __( 'Send the appointment confirmation email again to this customer?', 'computer-repair-shop' ),
@@ -760,7 +765,11 @@ class WCRB_APPOINTMENT_ACTIONS {
 		if ( ! win ) { return; }
 
 		win.document.write( '<html><head><title>' + document.title + '</title>' );
-		win.document.write( '<link rel="stylesheet" href="' + window.location.origin + '/wp-includes/css/dashicons.min.css" />' );
+		// Printed into a blank popup via document.write(), not the WordPress page, so
+		// wp_enqueue_style() cannot apply here. The URL comes from PHP (includes_url)
+		// so it stays correct on subdirectory installs.
+		// phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet -- stylesheet for a document.write() print popup, not the enqueued page.
+		win.document.write( '<link rel="stylesheet" href="' + ( cfg.dashiconsUrl || '' ) + '" />' );
 		win.document.write( '<style>body{font-family:Arial,Helvetica,sans-serif;padding:24px;font-size:13px}'
 			+ '.info-card{border:1px solid #ddd;border-radius:6px;padding:10px;margin-bottom:10px}'
 			+ '.info-label{font-size:11px;text-transform:uppercase;color:#666;letter-spacing:.04em}'

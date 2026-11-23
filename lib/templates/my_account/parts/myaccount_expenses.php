@@ -68,8 +68,8 @@
                             <i class="bi bi-cash-stack fs-1 opacity-75"></i>
                         </div>
                         <h6 class="card-title mb-1 text-white-50"><?php esc_html_e('Total Expenses', 'computer-repair-shop'); ?></h6>
-                        <h3 class="mb-0"><?php echo wc_cr_currency_format($stats['totals']->grand_total ?? 0); ?></h3>
-                        <small class="d-block mt-1 opacity-75"><?php echo sprintf(__('%d Expenses', 'computer-repair-shop'), $stats['totals']->total_count ?? 0); ?></small>
+                        <h3 class="mb-0"><?php echo wp_kses_post( wc_cr_currency_format( $stats['totals']->grand_total ?? 0 ) ); ?></h3>
+                        <small class="d-block mt-1 opacity-75"><?php echo esc_html( sprintf( /* translators: %d: total number of expenses */ __( '%d Expenses', 'computer-repair-shop' ), $stats['totals']->total_count ?? 0 ) ); ?></small>
                     </div>
                 </div>
             </div>
@@ -80,7 +80,7 @@
                             <i class="bi bi-check-circle fs-1 opacity-75"></i>
                         </div>
                         <h6 class="card-title mb-1 text-white-50"><?php esc_html_e('Paid', 'computer-repair-shop'); ?></h6>
-                        <h3 class="mb-0"><?php echo wc_cr_currency_format($stats['totals']->total_amount ?? 0); ?></h3>
+                        <h3 class="mb-0"><?php echo wp_kses_post( wc_cr_currency_format( $stats['totals']->total_amount ?? 0 ) ); ?></h3>
                         <small class="d-block mt-1 opacity-75"><?php esc_html_e('Amount', 'computer-repair-shop'); ?></small>
                     </div>
                 </div>
@@ -92,7 +92,7 @@
                             <i class="bi bi-receipt fs-1 opacity-75"></i>
                         </div>
                         <h6 class="card-title mb-1 text-white-50"><?php esc_html_e('Tax', 'computer-repair-shop'); ?></h6>
-                        <h3 class="mb-0"><?php echo wc_cr_currency_format($stats['totals']->total_tax ?? 0); ?></h3>
+                        <h3 class="mb-0"><?php echo wp_kses_post( wc_cr_currency_format( $stats['totals']->total_tax ?? 0 ) ); ?></h3>
                         <small class="d-block mt-1 opacity-75"><?php esc_html_e('Total Tax', 'computer-repair-shop'); ?></small>
                     </div>
                 </div>
@@ -104,7 +104,7 @@
                             <i class="bi bi-hourglass-split fs-1 opacity-75"></i>
                         </div>
                         <h6 class="card-title mb-1 text-white-50"><?php esc_html_e('Pending', 'computer-repair-shop'); ?></h6>
-                        <h3 class="mb-0"><?php echo wc_cr_currency_format(0); // You'll need to calculate pending ?></h3>
+                        <h3 class="mb-0"><?php echo wp_kses_post( wc_cr_currency_format( 0 ) ); // You'll need to calculate pending ?></h3>
                         <small class="d-block mt-1 opacity-75"><?php esc_html_e('Unpaid Expenses', 'computer-repair-shop'); ?></small>
                     </div>
                 </div>
@@ -131,7 +131,7 @@
                             <select name="category_id" class="form-select">
                                 <option value=""><?php esc_html_e('All Categories', 'computer-repair-shop'); ?></option>
                                 <?php foreach ($categories as $category): ?>
-                                    <option value="<?php echo $category->category_id; ?>" 
+                                    <option value="<?php echo esc_attr( $category->category_id ); ?>" 
                                         <?php selected($category_id, $category->category_id); ?>>
                                         <?php echo esc_html($category->category_name); ?>
                                     </option>
@@ -269,7 +269,7 @@
                                             <strong>#<?php echo esc_html($expense->expense_number); ?></strong>
                                         </td>
                                         <td>
-                                            <?php echo date_i18n(get_option('date_format'), strtotime($expense->expense_date)); ?>
+                                            <?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( $expense->expense_date ) ) ); ?>
                                         </td>
                                         <td>
                                             <span class="badge" style="background-color: <?php echo esc_attr($expense->color_code); ?>">
@@ -279,7 +279,7 @@
                                         <td>
                                             <?php echo esc_html(wp_trim_words($expense->description, 10)); ?>
                                             <?php if ($expense->receipt_number): ?>
-                                                <br><small class="text-muted"><?php echo sprintf(__('Receipt: %s', 'computer-repair-shop'), esc_html($expense->receipt_number)); ?></small>
+                                                <br><small class="text-muted"><?php echo esc_html( sprintf( /* translators: %s: receipt number */ __( 'Receipt: %s', 'computer-repair-shop' ), $expense->receipt_number ) ); ?></small>
                                             <?php endif; ?>
                                             <?php 
                                                 if ( $expense->job_id ) : 
@@ -287,17 +287,17 @@
                                                     $job_data 	  = $jobs_manager->get_job_display_data( $expense->job_id );
                                                     $_job_id  	  = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $expense->job_id;
                                             ?>
-                                                <br><small class="text-muted"><?php echo sprintf(__('Job ID: %s', 'computer-repair-shop'), esc_html( $_job_id ) ); ?></small>
+                                                <br><small class="text-muted"><?php echo esc_html( sprintf( /* translators: %s: job number */ __( 'Job ID: %s', 'computer-repair-shop' ), $_job_id ) ); ?></small>
                                             <?php endif; ?>
                                         </td>
                                         <td>
-                                            <strong><?php echo wc_cr_currency_format($expense->amount); ?></strong>
+                                            <strong><?php echo wp_kses_post( wc_cr_currency_format( $expense->amount ) ); ?></strong>
                                         </td>
                                         <td>
-                                            <?php echo wc_cr_currency_format($expense->tax_amount); ?>
+                                            <?php echo wp_kses_post( wc_cr_currency_format( $expense->tax_amount ) ); ?>
                                         </td>
                                         <td>
-                                            <strong class="text-primary"><?php echo wc_cr_currency_format($expense->total_amount); ?></strong>
+                                            <strong class="text-primary"><?php echo wp_kses_post( wc_cr_currency_format( $expense->total_amount ) ); ?></strong>
                                         </td>
                                         <td>
                                             <?php 
@@ -309,7 +309,7 @@
                                                 'overdue' => 'danger'
                                             );
                                             ?>
-                                            <span class="badge bg-<?php echo $status_class[$expense->payment_status] ?? 'secondary'; ?>">
+                                            <span class="badge bg-<?php echo esc_attr( $status_class[$expense->payment_status] ?? 'secondary' ); ?>">
                                                 <?php echo esc_html($payment_status_labels[$expense->payment_status] ?? $expense->payment_status); ?>
                                             </span>
                                         </td>
@@ -341,7 +341,7 @@
                                                     <li>
                                                         <a class="dropdown-item" href="#" 
                                                            data-bs-toggle="modal" data-bs-target="#editExpenseModal"
-                                                           data-expense-id="<?php echo $expense->expense_id; ?>">
+                                                           data-expense-id="<?php echo esc_attr( $expense->expense_id ); ?>">
                                                             <i class="bi bi-pencil-square text-primary me-2"></i>
                                                             <?php esc_html_e('Edit', 'computer-repair-shop'); ?>
                                                         </a>
@@ -349,14 +349,14 @@
                                                     <li>
                                                         <a class="dropdown-item" href="#" 
                                                            data-bs-toggle="modal" data-bs-target="#viewExpenseModal"
-                                                           data-expense-id="<?php echo $expense->expense_id; ?>">
+                                                           data-expense-id="<?php echo esc_attr( $expense->expense_id ); ?>">
                                                             <i class="bi bi-eye text-info me-2"></i>
                                                             <?php esc_html_e('View Details', 'computer-repair-shop'); ?>
                                                         </a>
                                                     </li>
                                                     <li>
                                                         <a class="dropdown-item text-danger delete-expense-btn" href="#" 
-                                                        data-expense-id="<?php echo $expense->expense_id; ?>">
+                                                        data-expense-id="<?php echo esc_attr( $expense->expense_id ); ?>">
                                                             <i class="bi bi-trash text-danger me-2"></i>
                                                             <?php esc_html_e('Delete', 'computer-repair-shop'); ?>
                                                         </a>
@@ -376,10 +376,11 @@
                 <div class="card-footer">
                     <div class="d-flex justify-content-between align-items-center">
                         <div class="text-muted">
-                            <?php echo sprintf(__('Showing %d to %d of %d expenses', 'computer-repair-shop'), 
-                                $offset + 1, 
-                                min($offset + $limit, $total_expenses), 
-                                $total_expenses); ?>
+                            <?php echo esc_html( sprintf( /* translators: 1: index of the first expense shown, 2: index of the last expense shown, 3: total number of expenses */ __( 'Showing %1$d to %2$d of %3$d expenses', 'computer-repair-shop' ),
+                                (int) $offset + 1,
+                                (int) min( $offset + $limit, $total_expenses ),
+                                (int) $total_expenses
+                            ) ); ?>
                         </div>
                         <ul class="pagination mb-0">
                             <?php if ($page > 1): ?>
@@ -402,7 +403,7 @@
                                     <li class="page-item <?php echo $i == $page ? 'active' : ''; ?>">
                                         <a class="page-link" 
                                            href="<?php echo esc_url(add_query_arg('expenses_page', $i)); ?>">
-                                            <?php echo $i; ?>
+                                            <?php echo (int) $i; ?>
                                         </a>
                                     </li>
                                 <?php elseif ($i == $page - 3 || $i == $page + 3): ?>
@@ -447,7 +448,7 @@
                     <?php endif; ?>
                     <form id="addExpenseForm" data-async method="post">
                         <input type="hidden" name="action" value="wcrb_add_expense">
-                        <input type="hidden" name="nonce" value="<?php echo wp_create_nonce('wcrb_expense_nonce'); ?>">
+                        <input type="hidden" name="nonce" value="<?php echo esc_attr( wp_create_nonce( 'wcrb_expense_nonce' ) ); ?>">
                         
                         <div class="row g-3">
                             <div class="col-md-6">
@@ -464,7 +465,7 @@
                                 <select class="form-select" id="category_id" name="category_id" required>
                                     <option value=""><?php esc_html_e('Select Category', 'computer-repair-shop'); ?></option>
                                     <?php foreach ($categories as $category): ?>
-                                        <option value="<?php echo $category->category_id; ?>">
+                                        <option value="<?php echo esc_attr( $category->category_id ); ?>">
                                             <?php echo esc_html($category->category_name); ?>
                                         </option>
                                     <?php endforeach; ?>
@@ -482,7 +483,7 @@
                                     <?php esc_html_e('Amount *', 'computer-repair-shop'); ?>
                                 </label>
                                 <div class="input-group">
-                                    <span class="input-group-text"><?php echo return_wc_rb_currency_symbol(); ?></span>
+                                    <span class="input-group-text"><?php echo esc_html( return_wc_rb_currency_symbol() ); ?></span>
                                     <input type="number" class="form-control" id="amount" 
                                            name="amount" step="0.01" min="0" required>
                                 </div>
@@ -579,7 +580,7 @@
             <div class="modal-body">
                 <form id="editExpenseForm" data-async method="post">
                     <input type="hidden" name="action" value="wcrb_update_expense">
-                    <input type="hidden" name="nonce" value="<?php echo wp_create_nonce('wcrb_expense_nonce'); ?>">
+                    <input type="hidden" name="nonce" value="<?php echo esc_attr( wp_create_nonce( 'wcrb_expense_nonce' ) ); ?>">
                     <input type="hidden" name="expense_id" id="edit_expense_id">
                     
                     <!-- Same fields as add form but with edit_ prefix IDs -->
@@ -598,7 +599,7 @@
                             <select class="form-select" id="edit_category_id" name="category_id" required>
                                 <option value=""><?php esc_html_e('Select Category', 'computer-repair-shop'); ?></option>
                                 <?php foreach ($categories as $category): ?>
-                                    <option value="<?php echo $category->category_id; ?>">
+                                    <option value="<?php echo esc_attr( $category->category_id ); ?>">
                                         <?php echo esc_html($category->category_name); ?>
                                     </option>
                                 <?php endforeach; ?>
@@ -616,7 +617,7 @@
                                 <?php esc_html_e('Amount *', 'computer-repair-shop'); ?>
                             </label>
                             <div class="input-group">
-                                <span class="input-group-text"><?php echo return_wc_rb_currency_symbol(); ?></span>
+                                <span class="input-group-text"><?php echo esc_html( return_wc_rb_currency_symbol() ); ?></span>
                                 <input type="number" class="form-control" id="edit_amount" 
                                        name="amount" step="0.01" min="0" required>
                             </div>

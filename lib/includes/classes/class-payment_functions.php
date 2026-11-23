@@ -419,18 +419,18 @@ class WCRB_PAYMENT_METHODS {
         $computer_repair_payment_status = $wpdb->prefix.'wc_cr_payment_status';
             
         $select_query 	= "SELECT * FROM `" . $computer_repair_payment_status . "`";
-        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
             
         $output = '';
         foreach( $select_results as $result ) {
-            $output .= '<tr><td>' . $result->status_id . '</td>';
-            $output .= '<td><strong>' . $result->status_name . '</strong></td>';
-            $output .= '<td>' . $result->status_slug . '</td>';
-            $output .= '<td>' . $result->status_description . '</td>';
+            $output .= '<tr><td>' . esc_html( $result->status_id ) . '</td>';
+            $output .= '<td><strong>' . esc_html( $result->status_name ) . '</strong></td>';
+            $output .= '<td>' . esc_html( $result->status_slug ) . '</td>';
+            $output .= '<td>' . esc_html( $result->status_description ) . '</td>';
             if ( $is_active ) {
-                $output .= '<td><a href="#" title="'.esc_html__("Change Status", "computer-repair-shop").'" class="change_tax_status"  data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" data-type="paymentStatus" data-value="'.esc_attr($result->status_id).'">'.$result->status_status.'</a></td>';
+                $output .= '<td><a href="#" title="'.esc_html__("Change Status", "computer-repair-shop").'" class="change_tax_status"  data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" data-type="paymentStatus" data-value="'.esc_attr($result->status_id).'">'.esc_html( $result->status_status ).'</a></td>';
             } else {
-                $output .= '<td>' . $result->status_status . '</td>';
+                $output .= '<td>' . esc_html( $result->status_status ) . '</td>';
             }
 
             // Renaming a status is always allowed; only its slug is locked so
@@ -688,6 +688,7 @@ Thank you again for your business!';
 						$insert_query =  "INSERT INTO `{$computer_repair_payment_status}` VALUES( NULL, %s, %s, %s, %s, %s )";
 		
 						$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+								/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 								$wpdb->prepare( $insert_query, $status_name, $status_slug, $status_description, $status_email_message, $status_status )
 						);
 
@@ -839,7 +840,7 @@ Thank you again for your business!';
 							$fee_amount = -1 * $discount; // Make negative
 
 							$WCfee = new WC_Order_Item_Fee();
-							$WCfee->set_name(esc_html__('Received', 'computer-repair-shop'));
+							$WCfee->set_name( esc_html__( 'Received', 'computer-repair-shop'));
 							$WCfee->set_amount($fee_amount);
 							$WCfee->set_total($fee_amount);
 							$WCfee->set_tax_status('none'); // Make fee non-taxable
@@ -988,7 +989,7 @@ Thank you again for your business!';
 		$sms_message = str_replace( '{{payment_qr_code}}', $qr_code_url, $sms_message );
 		
 		// Remove HTML tags for SMS
-		$sms_message = strip_tags( $sms_message );
+		$sms_message = wp_strip_all_tags( $sms_message );
 		
 		// Limit SMS length (recommended 160 characters for standard SMS)
 		if ( strlen( $sms_message ) > 160 ) {
@@ -1137,8 +1138,9 @@ Thank you again for your business!';
 		$table_items       = $wpdb->prefix . 'wc_cr_order_items';
 		$table_items_meta  = $wpdb->prefix . 'wc_cr_order_itemmeta';
 		
-		$select_items_query = $wpdb->prepare( "SELECT * FROM `{$table_items}` WHERE `order_id`= %d AND `order_item_type`='%s'", $job_id, $item_type );
-		$items_result       = $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.QuotedSimplePlaceholder -- placeholders are unquoted (%d, %s); the sniff mistakes the query string's opening quote (column 41) for a quoted placeholder.
+		$select_items_query = $wpdb->prepare( "SELECT * FROM `{$table_items}` WHERE `order_id`= %d AND `order_item_type` = %s", $job_id, $item_type );
+		$items_result       = $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		foreach( $items_result as $item ) {
 			$_item_id    = $item->order_item_id;
@@ -1269,7 +1271,7 @@ Thank you again for your business!';
 		$arguments = array(
 			'customer_id'   => $user_value,
 			'status'        => 'pending',
-			'customer_note' => sprintf( esc_html__( 'Order is created for job %s', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) . ' : ' . get_the_title( $job_id ),
+			'customer_note' => sprintf( /* translators: %s: case number label from Settings */ esc_html__( 'Order is created for job %s', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) . ' : ' . get_the_title( $job_id ),
 			'created_via'   => esc_html__( 'Order created via RepairBuddy CRM by staff', 'computer-repair-shop' ),
 		);
 		$new_order = wc_create_order( $arguments );
@@ -1304,7 +1306,7 @@ Thank you again for your business!';
 						$payment_methods = $_POST['wc_rb_payment_method'];
 					} elseif ( is_string( $_POST['wc_rb_payment_method'] ) ) {
 						// It's a string, try to unserialize it
-						$payment_methods = @unserialize( $_POST['wc_rb_payment_method'] );
+						$payment_methods = @unserialize( $_POST['wc_rb_payment_method'], array( 'allowed_classes' => false ) );
 						
 						// If unserialize failed or returned false, check if it's JSON
 						if ( $payment_methods === false && $_POST['wc_rb_payment_method'] !== serialize(false) ) {
@@ -1546,7 +1548,7 @@ Thank you again for your business!';
 		// If there was overpayment, add a note to the payment record
 		if ($is_overpayment && $overpayment_amount > 0) {
 			$overpayment_note = sprintf(
-				__('Overpayment of %s detected', 'computer-repair-shop'),
+				/* translators: %s: overpaid amount */ __('Overpayment of %s detected', 'computer-repair-shop'),
 				wc_price($overpayment_amount)
 			);
 			
@@ -1631,10 +1633,10 @@ Thank you again for your business!';
 			$discount = 0;
 
 			$select_items_query = "SELECT * FROM `{$table_wc_cr_payments}` WHERE `discount` = %s ORDER BY `payment_id` DESC LIMIT %d OFFSET %d";
-			$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $discount, $limit, $offset ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $discount, $limit, $offset ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		} else {
 			$select_items_query = "SELECT * FROM `{$table_wc_cr_payments}` WHERE `order_id`= %d ORDER BY `payment_id` DESC";
-			$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $args['job_id'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $args['job_id'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 		
 		$content 	 = $theHEad;
@@ -1688,7 +1690,7 @@ Thank you again for your business!';
 				$content .= '<td>' . esc_html( $transaction_id ) . '</td>';
 				$_payment_status = ( $payment_status == 'pending' ) ? esc_html__( 'Pending', 'computer-repair-shop' ) : wc_return_payment_status( $payment_status );
 				$content .= '<td>' . $_payment_status . '</td>';
-				$content .= '<td>' . $note . '</td>';
+				$content .= '<td>' . esc_html( $note ) . '</td>';
 				
 				$url_title = ( $status == 'active' ) ? esc_html__( 'Deactivate', 'computer-repair-shop' ) : esc_html__( 'Activate', 'computer-repair-shop' );
 
@@ -1812,7 +1814,7 @@ Thank you again for your business!';
 				'type' => 'system', 
 				"field" => 'payment_status_update', 
 				"change_detail" => sprintf( 
-					esc_html__( 'Payment status updated from pending to paid (WooCommerce Order: %1$s, Status: %2$s)', 'computer-repair-shop' ),
+					/* translators: 1: WooCommerce order ID, 2: order status */ esc_html__( 'Payment status updated from pending to paid (WooCommerce Order: %1$s, Status: %2$s)', 'computer-repair-shop' ),
 					$woo_order_id,
 					$woo_status
 				)
@@ -1828,7 +1830,7 @@ Thank you again for your business!';
 				
 				$new_note = $payment->note;
 				$new_note .= "\n" . sprintf(
-					esc_html__( 'Payment completed on %s via %s', 'computer-repair-shop' ),
+					/* translators: 1: payment date, 2: payment method */ esc_html__( 'Payment completed on %1$s via %2$s', 'computer-repair-shop' ),
 					$payment_date ? $payment_date->date_i18n( 'Y-m-d H:i:s' ) : current_time( 'mysql' ),
 					$payment_method
 				);
@@ -1890,6 +1892,7 @@ Thank you again for your business!';
 				LIMIT 1";
 				
 		$order_id = $wpdb->get_var(
+			/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 			$wpdb->prepare($query, 'woocommerce', $woo_order_id)
 		);
 		
@@ -1913,6 +1916,7 @@ Thank you again for your business!';
 				ORDER BY payment_id DESC";
 		
 		$results = $wpdb->get_col(
+			/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 			$wpdb->prepare($query, $job_id)
 		);
 		
@@ -1936,6 +1940,7 @@ Thank you again for your business!';
 					AND NOT (method = 'woocommerce' AND payment_status = 'pending')";
 		
 		$total = $wpdb->get_var(
+			/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 			$wpdb->prepare($query, $job_id)
 		);
 		
@@ -1968,7 +1973,7 @@ Thank you again for your business!';
 					AND NOT (method = 'woocommerce' AND payment_status = 'pending')
 				ORDER BY `date` ASC, `payment_id` ASC";
 
-		$payments = $wpdb->get_results( $wpdb->prepare( $query, $job_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$payments = $wpdb->get_results( $wpdb->prepare( $query, $job_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( empty( $payments ) ) {
 			return '';
@@ -2230,7 +2235,7 @@ Thank you again for your business!';
 
 		// Modified query to order by status_name alphabetically
 		$select_query   = "SELECT * FROM `" . $computer_repair_payment_status . "` WHERE `status_status`='active' ORDER BY `status_name` ASC";
-		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		
 		$output = '';
 		foreach($select_results as $result) {
@@ -2274,7 +2279,7 @@ Thank you again for your business!';
 		}
 
 		$selectedMethods = get_option( 'wc_rb_payment_methods_active' );
-		$selectedMethods = unserialize( $selectedMethods );
+		$selectedMethods = wcrb_safe_unserialize( $selectedMethods );
 
 		$output = '';
 		foreach ( $array_of_all_methods as $the_array ) {
@@ -2332,7 +2337,7 @@ Thank you again for your business!';
 		} else {
 			$select_query 	= "SELECT * FROM `" . $computer_repair_payment_status . "`";
 		}
-		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		
 		$output = array();
 		foreach ( $select_results as $result ) {
@@ -2361,7 +2366,7 @@ Thank you again for your business!';
 		}
 
 		$select_items_query = "SELECT * FROM `{$table_wc_cr_payments}` WHERE `order_id`= %d AND `method`='woocommerce' AND `status` = 'active' ORDER BY `payment_id` DESC";
-		$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $order_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $order_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		$content = '';
 		foreach( $items_result as $theresult ) {

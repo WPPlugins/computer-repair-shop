@@ -1,7 +1,8 @@
 /**
  * Next Service Search - My Account guest tab.
  *
- * Searches customers by zip + address and renders upcoming next service dates.
+ * Searches customers by the fields the shop enabled (email and/or phone, optionally
+ * with address and zip) and renders upcoming next service dates.
  * Wording is supplied by the server through the wcrbNextService object.
  */
 jQuery( function ( $ ) {
@@ -35,12 +36,34 @@ jQuery( function ( $ ) {
     }
 
     /**
+     * Collect the fields the server rendered into the form.
+     *
+     * Only inputs that exist are sent, so the same script works whatever the
+     * shop owner enabled in settings.
+     *
+     * @return {object}
+     */
+    function collectFields() {
+        var fields = {};
+        var names = [ 'contact', 'email', 'phone', 'zip', 'address' ];
+
+        $.each( names, function ( i, name ) {
+            var $input = $( '#next-service-search-form [name="' + name + '"]' );
+
+            if ( $input.length ) {
+                fields[ name ] = $.trim( $input.val() || '' );
+            }
+        } );
+
+        return fields;
+    }
+
+    /**
      * Perform the AJAX search.
      *
-     * @param {string} zip     Zip code.
-     * @param {string} address Street address.
+     * @param {object} fields Field name/value pairs.
      */
-    function performSearch( zip, address ) {
+    function performSearch( fields ) {
         var $btn = $( '#next-service-search-btn' );
         $btn.prop( 'disabled', true ).html(
             '<span class="spinner-border spinner-border-sm"></span> ' + ( i18n.searching || '' )
@@ -52,12 +75,12 @@ jQuery( function ( $ ) {
             '<span class="visually-hidden">Loading...</span></div></div>'
         );
 
-        $.post( wcrbNextService.ajax_url, {
+        var payload = $.extend( {
             action: 'wcrb_next_service_search',
-            nonce: wcrbNextService.nonce,
-            zip: zip,
-            address: address
-        }, function ( response ) {
+            nonce: wcrbNextService.nonce
+        }, fields );
+
+        $.post( wcrbNextService.ajax_url, payload, function ( response ) {
             $btn.prop( 'disabled', false ).html( '<i class="bi bi-search me-2"></i>' + ( i18n.search || '' ) );
 
             if ( response.success ) {
@@ -76,15 +99,22 @@ jQuery( function ( $ ) {
     $( '#next-service-search-form' ).on( 'submit', function ( e ) {
         e.preventDefault();
 
-        var zip = $( '#next_service_zip' ).val();
-        var address = $( '#next_service_address' ).val();
+        var fields = collectFields();
+        var missing = false;
 
-        if ( ! zip || ! address ) {
+        // Every rendered input is required by the server's configuration.
+        $.each( $( '#next-service-search-form input' ), function () {
+            if ( ! $.trim( $( this ).val() || '' ) ) {
+                missing = true;
+            }
+        } );
+
+        if ( missing ) {
             alert( i18n.fill_fields || '' );
             return;
         }
 
-        performSearch( zip, address );
+        performSearch( fields );
     } );
 
     // Toggle the full width class on the card when the next service tab is shown.
@@ -101,14 +131,47 @@ jQuery( function ( $ ) {
         }
     } );
 
-    // Auto-search when query strings are present.
+    // Auto-search when query strings are present (e.g. scanned from a printed tag).
     var urlParams = new URLSearchParams( window.location.search );
-    var zipParam = urlParams.get( 'clean_zip' );
+
+    var emailParam   = urlParams.get( 'clean_email' );
+    var phoneParam   = urlParams.get( 'clean_phone' );
+    var zipParam     = urlParams.get( 'clean_zip' );
     var addressParam = urlParams.get( 'clean_address' );
 
-    if ( zipParam && addressParam ) {
-        $( '#next_service_zip' ).val( zipParam );
-        $( '#next_service_address' ).val( addressParam );
+    /*
+     * Older links carried a single `clean_contact` value. Treat it as an e-mail or
+     * a phone number so previously printed tags keep working.
+     */
+    var legacyContact = urlParams.get( 'clean_contact' );
+    if ( legacyContact ) {
+        if ( ! emailParam && /@/.test( legacyContact ) ) {
+            emailParam = legacyContact;
+        } else if ( ! phoneParam && /^[0-9+()\-.\s]{6,}$/.test( legacyContact ) ) {
+            phoneParam = legacyContact;
+        }
+    }
+
+    var hasParam = emailParam || phoneParam || zipParam || addressParam;
+
+    if ( hasParam ) {
+        // Fill whichever fields the form actually has.
+        var map = {
+            '#next_service_email': emailParam,
+            '#next_service_phone': phoneParam,
+            '#next_service_zip': zipParam,
+            '#next_service_address': addressParam
+        };
+
+        $.each( map, function ( selector, value ) {
+            if ( ! value ) {
+                return;
+            }
+            var $field = $( selector );
+            if ( $field.length ) {
+                $field.val( value );
+            }
+        } );
 
         var triggerEl = document.querySelector( '#next-service-tab' );
         if ( triggerEl ) {
@@ -120,7 +183,21 @@ jQuery( function ( $ ) {
         }
 
         setTimeout( function () {
-            performSearch( zipParam, addressParam );
+            var fields = collectFields();
+            /*
+             * In AND mode every field must be supplied, so only search automatically
+             * when the link carried them all. Otherwise let the visitor fill the rest.
+             */
+            var complete = true;
+            $( '#next-service-search-form input' ).each( function () {
+                if ( ! $.trim( $( this ).val() || '' ) ) {
+                    complete = false;
+                }
+            } );
+
+            if ( complete || ( wcrbNextService.matchMode || 'AND' ) === 'OR' ) {
+                performSearch( fields );
+            }
         }, 500 );
     }
 } );

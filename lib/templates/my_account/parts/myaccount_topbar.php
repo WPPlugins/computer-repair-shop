@@ -76,7 +76,7 @@
                     ?>
                     <?php if ( $is_staff_role ) : ?>
                         <div class="btn-group btn-group-sm">
-                            <a class="btn btn-primary" href="<?php echo esc_url( $_jobURL ); ?>" target="_blank">
+                            <a class="btn btn-primary" href="<?php echo esc_url( $_jobURL ); ?>">
                                 <i class="bi bi-plus-circle me-1" aria-hidden="true"></i><?php echo esc_html__( 'New Job', 'computer-repair-shop' ); ?>
                             </a>
                             <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
@@ -84,14 +84,14 @@
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li>
-                                    <a class="dropdown-item" href="<?php echo esc_url( $_blankJobURL ); ?>" target="_blank">
+                                    <a class="dropdown-item" href="<?php echo esc_url( $_blankJobURL ); ?>">
                                         <i class="bi bi-file-earmark-plus me-1" aria-hidden="true"></i><?php echo esc_html__( 'Start blank job', 'computer-repair-shop' ); ?>
                                     </a>
                                 </li>
                             </ul>
                         </div>
                     <?php else : ?>
-                        <a class="btn btn-primary btn-sm" href="<?php echo esc_url( $_jobURL ); ?>" target="_blank">
+                        <a class="btn btn-primary btn-sm" href="<?php echo esc_url( $_jobURL ); ?>">
                             <i class="bi bi-plus-circle me-1" aria-hidden="true"></i><?php echo esc_html__( 'New Job', 'computer-repair-shop' ); ?>
                         </a>
                     <?php endif; ?>
@@ -103,7 +103,7 @@
                             $_blankEstimateURL = add_query_arg( array( 'screen' => 'edit-estimate', 'new' => 1 ), get_the_permalink( $_mainpage ) );
                         ?>
                         <div class="btn-group btn-group-sm wcrb-topbar-secondary">
-                            <a class="btn btn-outline-primary" href="<?php echo esc_url( $_estimateURL ); ?>" target="_blank">
+                            <a class="btn btn-outline-primary" href="<?php echo esc_url( $_estimateURL ); ?>">
                                 <i class="bi bi-clipboard-plus me-1" aria-hidden="true"></i><?php echo esc_html__( 'New Estimate', 'computer-repair-shop' ); ?>
                             </a>
                             <button type="button" class="btn btn-outline-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
@@ -111,7 +111,7 @@
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li>
-                                    <a class="dropdown-item" href="<?php echo esc_url( $_blankEstimateURL ); ?>" target="_blank">
+                                    <a class="dropdown-item" href="<?php echo esc_url( $_blankEstimateURL ); ?>">
                                         <i class="bi bi-file-earmark-plus me-1" aria-hidden="true"></i><?php echo esc_html__( 'Start blank estimate', 'computer-repair-shop' ); ?>
                                     </a>
                                 </li>

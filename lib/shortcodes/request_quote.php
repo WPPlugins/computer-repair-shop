@@ -1,5 +1,9 @@
 <?php
-	/*
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Prevent direct access.
+}
+
+/*
 	 * Request Quote Shortcode
 	 * 
 	 * Generates a Form which requests Quote

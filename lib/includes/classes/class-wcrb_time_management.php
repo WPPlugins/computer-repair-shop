@@ -214,7 +214,7 @@ class WCRB_TIME_MANAGEMENT {
                 'type'          => 'private',
                 'field'         => 'time_log_entry',
                 'change_detail' => sprintf(
-                    esc_html__( 'Time entry of %d minutes added by technician %s.', 'computer-repair-shop' ),
+                    /* translators: 1: number of minutes, 2: technician name */ esc_html__( 'Time entry of %1$d minutes added by technician %2$s.', 'computer-repair-shop' ),
                     $entry_data['total_minutes'],
                     $technician_name
                 )
@@ -393,7 +393,7 @@ class WCRB_TIME_MANAGEMENT {
         $this->finalize_time_entry( $result['entry_id'], $result['entry_data'] );
 
         wp_send_json_success( array(
-            'message'   => sprintf( __( 'Time entry saved! (%d minutes)', 'computer-repair-shop' ), $total_minutes ),
+            'message'   => sprintf( /* translators: %d: number of minutes */ __( 'Time entry saved! (%d minutes)', 'computer-repair-shop' ), $total_minutes ),
             'entry_id'  => $result['entry_id'],
             'log_state' => 'pending',
             'timer'     => null,
@@ -1248,7 +1248,7 @@ class WCRB_TIME_MANAGEMENT {
 
                 wp_send_json_success([
                     'message' => sprintf(
-                        __('Time entry saved! (%d minutes)', 'computer-repair-shop'), 
+                        /* translators: %d: number of minutes */ __('Time entry saved! (%d minutes)', 'computer-repair-shop'), 
                         $entry_data['total_minutes']
                     ),
                     'entry_id' => $entry_id,
@@ -1349,6 +1349,7 @@ class WCRB_TIME_MANAGEMENT {
         // Insert the main order item
         $insert_query = "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'extras', %s)";
         $wpdb->query(
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
             $wpdb->prepare($insert_query, $wc_extra_name, $entry['job_id'])
         );
         
@@ -1362,6 +1363,7 @@ class WCRB_TIME_MANAGEMENT {
         foreach ( $process_extra_array as $key => $value ) {
             $extra_insert_query = "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
             $wpdb->query(
+                /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                 $wpdb->prepare($extra_insert_query, $order_item_id, $key, $value)
             );
         }
@@ -1388,7 +1390,7 @@ class WCRB_TIME_MANAGEMENT {
             'type' => 'public',
             'field' => 'time_log_billing',
             'change_detail' => sprintf(
-                esc_html__( 'Time charges added: %s hours of %s. (Time Log Entry #%d)', 'computer-repair-shop' ),
+                /* translators: 1: number of hours, 2: work description, 3: time log entry ID */ esc_html__( 'Time charges added: %1$s hours of %2$s. (Time Log Entry #%3$d)', 'computer-repair-shop' ),
                 number_format($wc_extra_qty, 2),
                 $entry['activity'],
                 $entry_id
@@ -1402,7 +1404,7 @@ class WCRB_TIME_MANAGEMENT {
                 'type' => 'private',
                 'field' => 'expense_creation',
                 'change_detail' => sprintf(
-                    esc_html__( 'Labor expense recorded: %s hours at %s/hour = %s (Expense #%s)', 'computer-repair-shop' ),
+                    /* translators: 1: number of hours, 2: hourly rate, 3: total cost, 4: expense ID */ esc_html__( 'Labor expense recorded: %1$s hours at %2$s/hour = %3$s (Expense #%4$s)', 'computer-repair-shop' ),
                     number_format($wc_extra_qty, 2),
                     wc_cr_currency_format($hourly_cost),
                     wc_cr_currency_format($total_cost),

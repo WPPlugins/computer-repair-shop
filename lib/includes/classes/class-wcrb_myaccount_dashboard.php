@@ -202,7 +202,10 @@ class WCRB_MYACCOUNT_DASHBOARD {
         
         // Your Styles
         'wcrb-bootstrap-css', 'bootstrap-icons', 'wcrb-dark-mode', 
-        'wcrb-myaccount-styles', 'checkstatus-style'
+        'wcrb-myaccount-styles', 'checkstatus-style',
+        // Web font enqueued by clean_and_enqueue_dashboard_assets(); without this it
+        // would be stripped here and the dashboard would fall back to a system font.
+        'wcrb-google-fonts-inter'
     ];
 
     // On the Job / Estimate Editor screens we also keep WP core assets (TinyMCE,
@@ -386,7 +389,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
                 'timer_paused'          => __('Timer paused', 'computer-repair-shop'),
                 'timer_running'         => __('Running', 'computer-repair-shop'),
                 'timer_stopped'         => __('Stopped', 'computer-repair-shop'),
-                'time_entry_saved'      => __('Time entry saved! (%d minutes)', 'computer-repair-shop'),
+                'time_entry_saved'      =>/* translators: %d: number of minutes */ __('Time entry saved! (%d minutes)', 'computer-repair-shop'),
                 'timelog_page_url'      => esc_url( get_permalink( $this->_myaccount_page_id ) ),
                 'work_description_required' => __('Please enter work description before starting timer.', 'computer-repair-shop'),
                 'activity_type_required'    => __('Please select activity type before starting timer.', 'computer-repair-shop'),
@@ -415,7 +418,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         }
 
         if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'calendar'
-            && array_intersect( (array) wp_get_current_user()->roles, array( 'administrator', 'store_manager', 'technician' ) ) ) {
+            && wcrb_user_is_staff() ) {
             // Get next service date option
             $wcrb_next_service_date = get_option('wcrb_next_service_date');
             $_enable_next_service_d = ($wcrb_next_service_date == 'on') ? 'yes' : 'no';
@@ -458,6 +461,17 @@ class WCRB_MYACCOUNT_DASHBOARD {
             ));
         }
         
+        // Web font: Inter, used throughout the dashboard stylesheet. Enqueued rather
+        // than printed as a raw <link> so it follows WordPress's asset system and is
+        // not stripped by nuclear_cleaner(). Must be listed in $allowed_handles there.
+        wp_enqueue_style(
+            'wcrb-google-fonts-inter',
+            'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap',
+            array(),
+            null,
+            'all'
+        );
+
         // Use unique handle for Bootstrap CSS
         wp_enqueue_style( 'wcrb-bootstrap-css', MYACCOUNT_FOLDER_URL . '/css/bootstrap.min.css', [], '5.3.2', 'all' );
         wp_enqueue_style( 'bootstrap-icons',       MYACCOUNT_FOLDER_URL . '/css/bootstrap-icons.min.css', [], '1.13.1', 'all' );
@@ -518,7 +532,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         // report-relevant CSS from the backend (assets/admin/css/style.css) and the
         // print screens, scoped to .wcrb-report-view, plus the A4 sheet rules.
         if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'reports'
-             && array_intersect( (array) wp_get_current_user()->roles, array( 'administrator', 'store_manager' ) ) ) {
+             && wcrb_user_is_manager() ) {
 
             $wcrb_report_css_version = filemtime( MYACCOUNT_TEMP_DIR . 'css' . DS . 'report-view.css' );
             $wcrb_report_css_version = false !== $wcrb_report_css_version ? $wcrb_report_css_version : WC_CR_SHOP_VERSION;
@@ -528,7 +542,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
 
         // Conditionally enqueue the Payments screen script (validity toggle).
         if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'payments'
-             && array_intersect( (array) wp_get_current_user()->roles, array( 'administrator', 'store_manager' ) ) ) {
+             && wcrb_user_is_manager() ) {
 
             wp_enqueue_script( 'wcrb-payments-script', MYACCOUNT_FOLDER_URL . '/js/payments.js', ['jquery', 'wcrb-bootstrap-js', 'wcrb-ajax'], WC_CR_SHOP_VERSION, true );
 
@@ -556,7 +570,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
                     'error'     => __( 'An error occurred. Please try again.', 'computer-repair-shop' ),
                     'select'    => __( 'Select a customer from the list.', 'computer-repair-shop' ),
                     'saving'    => __( 'Saving...', 'computer-repair-shop' ),
-                    'showing'   => __( 'Showing %1$s of %2$s', 'computer-repair-shop' ),
+                    'showing'   =>/* translators: 1: index of the first customer shown, 2: total number of customers */ __( 'Showing %1$s of %2$s', 'computer-repair-shop' ),
                 ),
             ) );
         }
@@ -587,7 +601,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         $wcrb_editor_screen = isset( $_GET['screen'] ) ? sanitize_text_field( $_GET['screen'] ) : '';
 
         if ( in_array( $wcrb_editor_screen, array( 'edit-job', 'edit-estimate' ), true )
-             && array_intersect( (array) wp_get_current_user()->roles, array( 'administrator', 'store_manager', 'technician' ) ) ) {
+             && wcrb_user_is_staff() ) {
 
             // Rich text + media support for the Details tab.
             wp_enqueue_editor();
@@ -627,6 +641,9 @@ class WCRB_MYACCOUNT_DASHBOARD {
                 'review_nonce'  => wp_create_nonce( 'request_review_security' ),
                 'feedback_refresh_nonce' => wp_create_nonce( 'wcrb_job_editor_feedback_nonce' ),
                 'customer_nonce' => wp_create_nonce( 'wcrb_job_editor_customer_nonce' ),
+                // Nonce the editor's own save endpoint expects. The form also carries
+                // wcrb_frontend_edit_nonce, which the endpoint accepts as a fallback.
+                'save_nonce' => wp_create_nonce( 'wcrb_job_editor_save_nonce' ),
                 'device_nonce' => wp_create_nonce( 'wcrb_job_editor_device_nonce' ),
                 'recent_nonce' => wp_create_nonce( 'wcrb_job_editor_recent_nonce' ),
                 'payments_nonce' => wp_create_nonce( 'wcrb_job_editor_payments_nonce' ),
@@ -658,7 +675,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
 
         // Conditionally enqueue the Repair Flow board (front-end staff screen).
         if ( isset( $_GET['screen'] ) && sanitize_text_field( $_GET['screen'] ) === 'repair-flow'
-             && array_intersect( (array) wp_get_current_user()->roles, array( 'administrator', 'store_manager', 'technician' ) ) ) {
+             && wcrb_user_is_staff() ) {
 
             wp_enqueue_script( 'wcrb-repair-flow', MYACCOUNT_FOLDER_URL . '/js/repair-flow.js', array( 'jquery', 'wcrb-bootstrap-js', 'wcrb-ajax' ), WC_CR_SHOP_VERSION, true );
 
@@ -727,7 +744,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
                     'device_brand' => $_device_brand_label,
                     'device' => $_device_label,
                     'devices' => $_device_label_plural,
-                    'select_device_first' => sprintf( __('Please select at least one %s first.', 'computer-repair-shop'), strtolower($_device_label) )
+                    'select_device_first' => sprintf( /* translators: %s: device label from Settings (lowercase) */ __('Please select at least one %s first.', 'computer-repair-shop'), strtolower($_device_label) )
                 ),
                 'i18n' => array(
                     // Loading messages
@@ -742,8 +759,8 @@ class WCRB_MYACCOUNT_DASHBOARD {
                     'slot_past' => __('This time slot is in the past', 'computer-repair-shop'),
                     
                     // Error messages
-                    'select_at_least_one_device' => sprintf( __('Please select at least one %s first.', 'computer-repair-shop'), strtolower($_device_label) ),
-                    'select_at_least_one_service' => sprintf( __('Please select at least one %s to continue.', 'computer-repair-shop'), strtolower($_service_label) ),
+                    'select_at_least_one_device' => sprintf( /* translators: %s: device label from Settings (lowercase) */ __('Please select at least one %s first.', 'computer-repair-shop'), strtolower($_device_label) ),
+                    'select_at_least_one_service' => sprintf( /* translators: %s: service label from Settings (lowercase) */ __('Please select at least one %s to continue.', 'computer-repair-shop'), strtolower($_service_label) ),
                     'select_appointment_option' => __('Please select an appointment option to continue.', 'computer-repair-shop'),
                     'select_date_time' => __('Please select both a date and time to continue.', 'computer-repair-shop'),
                     'select_available_slot' => __('Please select an available time slot.', 'computer-repair-shop'),
@@ -768,7 +785,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
                     'next' => __('Next', 'computer-repair-shop'),
                     'continue' => __('Continue', 'computer-repair-shop'),
                     'back' => __('Back', 'computer-repair-shop'),
-                    'continue_to_services' => sprintf( __('Continue to %s', 'computer-repair-shop'), $_service_label_plural ),
+                    'continue_to_services' => sprintf( /* translators: %s: plural service label from Settings */ __('Continue to %s', 'computer-repair-shop'), $_service_label_plural ),
                     'continue_to_appointment_options' => __('Continue to Appointment Options', 'computer-repair-shop'),
                     'continue_to_details' => __('Continue to Details', 'computer-repair-shop'),
                     'print_confirmation' => __('Print Confirmation', 'computer-repair-shop'),
@@ -776,8 +793,8 @@ class WCRB_MYACCOUNT_DASHBOARD {
                     'edit_booking' => __('Edit Booking', 'computer-repair-shop'),
                     
                     // Section headings - Using custom labels
-                    'services_for' => sprintf( __('%s for', 'computer-repair-shop'), $_service_label_plural ),
-                    'service_option' => sprintf( __('%s Option', 'computer-repair-shop'), $_service_label ),
+                    'services_for' => sprintf( /* translators: %s: plural service label from Settings */ __('%s for', 'computer-repair-shop'), $_service_label_plural ),
+                    'service_option' => sprintf( /* translators: %s: service label from Settings */ __('%s Option', 'computer-repair-shop'), $_service_label ),
                     'schedule' => __('Schedule', 'computer-repair-shop'),
                     'date_label' => __('Date:', 'computer-repair-shop'),
                     'time_label' => __('Time:', 'computer-repair-shop'),
@@ -786,7 +803,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
                     'appointment_type' => __('Type:', 'computer-repair-shop'),
                     
                     // Search
-                    'search_hint' => sprintf( __('Type to search for %s...', 'computer-repair-shop'), strtolower($_device_label_plural) ),
+                    'search_hint' => sprintf( /* translators: %s: plural device label from Settings (lowercase) */ __('Type to search for %s...', 'computer-repair-shop'), strtolower($_device_label_plural) ),
                     'search_error' => __('Error loading search results', 'computer-repair-shop'),
                     'no_search_results' => __('No results found for', 'computer-repair-shop'),
                     'results' => __('Results', 'computer-repair-shop'),
@@ -795,7 +812,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
                     'devices' => $_device_label_plural,
                     'services' => $_service_label_plural,
                     'total' => __('Total', 'computer-repair-shop'),
-                    'booking_id' => sprintf( __('%s', 'computer-repair-shop'), $_casenumber_label ),
+                    'booking_id' => $_casenumber_label,
                     'appointment_id' => __('Appointment ID', 'computer-repair-shop'),
 
                     // Add to calendar buttons on the confirmation screen
@@ -868,7 +885,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         $user_id = $current_user->ID;
         $user_roles = $current_user->roles;
         
-        $is_administrator = in_array('administrator', $user_roles);
+        $is_administrator = in_array('administrator', $user_roles) || is_super_admin( $user_id );
         $is_store_manager = in_array('store_manager', $user_roles);
         $is_technician = in_array('technician', $user_roles);
         $is_customer = in_array('customer', $user_roles);
@@ -2247,7 +2264,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         );
         $_nav_array[] = array(
             'id'     => 'my-devices',
-            'title'  => sprintf( __( 'My %s', 'computer-repair-shop' ), $this->_device_label_plural ),
+            'title'  => sprintf( /* translators: %s: plural device label from Settings */ __( 'My %s', 'computer-repair-shop' ), $this->_device_label_plural ),
             'icon'   => 'bi bi-phone',
             'url'    => add_query_arg( 'screen', 'customer-devices', get_permalink() ),
             'access' => array( 'customer' ),
@@ -2275,7 +2292,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         );
         $_nav_array[] = array(
             'id'     => 'customer-devices',
-            'title'  => sprintf( __( 'Customer %s', 'computer-repair-shop' ), $this->_device_label_plural ),
+            'title'  => sprintf( /* translators: %s: plural device label from Settings */ __( 'Customer %s', 'computer-repair-shop' ), $this->_device_label_plural ),
             'icon'   => 'bi bi-phone',
             'url'    => add_query_arg( 'screen', 'customer-devices', get_permalink() ),
             'access' => array( 'administrator', 'store_manager', 'technician' ),
@@ -2296,7 +2313,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         );
         $_nav_array[] = array(
             'id'     => 'book-my-device',
-            'title'  => sprintf( __( 'Book My %s', 'computer-repair-shop' ), $this->_device_label ),
+            'title'  => sprintf( /* translators: %s: device label from Settings */ __( 'Book My %s', 'computer-repair-shop' ), $this->_device_label ),
             'icon'   => 'bi bi-calendar-plus',
             'url'    => add_query_arg( 'screen', 'book-my-device', get_permalink() ),
             'access' => array( 'customer' ),
@@ -2710,7 +2727,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
             $computer_repair_job_status = $wpdb->prefix . 'wc_cr_job_status';
 
             $select_query   = "SELECT * FROM `" . $computer_repair_job_status . "` WHERE `status_status` = 'active'";
-            $select_results = (array) $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+            $select_results = (array) $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
         }
         
         // Get the display name for selected status
@@ -2841,8 +2858,8 @@ class WCRB_MYACCOUNT_DASHBOARD {
         $user_roles = (array) $current_user->roles;
         $user_id = $current_user->ID;
 
-        // Administrators and Store Managers have access to all jobs
-        if ( array_intersect( $user_roles, array( 'administrator', 'store_manager' ) ) ) {
+        // Administrators (incl. super admins) and Store Managers have access to all jobs
+        if ( wcrb_user_is_manager() ) {
             return true;
         }
 
@@ -2905,7 +2922,7 @@ class WCRB_MYACCOUNT_DASHBOARD {
         $user_id      = $current_user->ID;
         $user_roles   = $current_user->roles;
 
-        $is_administrator = in_array('administrator', $user_roles);
+        $is_administrator = in_array('administrator', $user_roles) || is_super_admin( $user_id );
         $is_store_manager = in_array('store_manager', $user_roles);
         $is_technician    = in_array('technician', $user_roles);
         $is_customer      = in_array('customer', $user_roles);

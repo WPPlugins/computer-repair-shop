@@ -45,13 +45,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title><?php echo esc_html( $_thepagetitle ); ?></title>
 
-    <!-- Inter Font from Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
     <?php
     /*
+     * The Inter web font is enqueued by
+     * WCRB_MYACCOUNT_DASHBOARD::clean_and_enqueue_dashboard_assets() and printed by
+     * wp_head() below. It used to be a raw <link> here, which bypassed the enqueue
+     * system and nuclear_cleaner()'s allow-list.
+     *
      * Palette before paint: the front-end Primary/Secondary colours become CSS
      * custom properties the dashboard reads, so buttons, active states, focus rings
      * and the sidebar highlight all follow the shop branding instead of Bootstrap blue.

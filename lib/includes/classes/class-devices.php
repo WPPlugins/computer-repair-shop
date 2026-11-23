@@ -315,7 +315,12 @@ class WCRB_MANAGE_DEVICES {
 
 		$setting_body .= '</div><!-- Tabs Panel /-->';
 
-		$allowedHTML = ( function_exists( 'wc_return_allowed_tags' ) ) ? wc_return_allowed_tags() : '';
+		/*
+		 * The panel includes the tutorial button, which carries its own inline
+		 * stylesheet, so the second wp_kses() pass must allow <style> or it strips
+		 * the button's styling. The rest of the panel is markup this plugin builds.
+		 */
+		$allowedHTML = ( function_exists( 'wc_return_allowed_tags_with_styles' ) ) ? wc_return_allowed_tags_with_styles() : ( function_exists( 'wc_return_allowed_tags' ) ? wc_return_allowed_tags() : '' );
 		
 		if ( $return == false ) {
 			return wp_kses( $setting_body, $allowedHTML );
@@ -776,7 +781,7 @@ class WCRB_MANAGE_DEVICES {
 		$output .= '</div>';
 
 		$output .= '<div class="cell medium-6"><p></p><p></p>
-						<label for="disable_in_booking_form">' . sprintf( esc_html__( 'Disable this %s in booking forms', 'computer-repair-shop' ), esc_html( $wc_device_label )  )  . '
+						<label for="disable_in_booking_form">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Disable this %s in booking forms', 'computer-repair-shop' ), esc_html( $wc_device_label )  )  . '
 							<input name="disable_in_booking_form" type="checkbox" class="form-control login-field"
 								   value="yes" id="disable_in_booking_form" /></label>';
 		$output .= '</div>';
@@ -848,7 +853,7 @@ class WCRB_MANAGE_DEVICES {
 		$output .= '<select class="form-select wcrbupdatedatalist" id="devicetype" name="devicetype" required>';
 		$output .= $this->generate_device_type_options( '', '' );
 		$output .= '</select>';
-		$output .= '<div class="invalid-feedback">' . sprintf( esc_html__( 'Please select a %s.', 'computer-repair-shop' ), $wc_device_type_label ) . '</div>';
+		$output .= '<div class="invalid-feedback">' . sprintf( /* translators: %s: type label from Settings */ esc_html__( 'Please select a %s.', 'computer-repair-shop' ), $wc_device_type_label ) . '</div>';
 		$output .= '</div>';
 
 		// Device Brand
@@ -857,7 +862,7 @@ class WCRB_MANAGE_DEVICES {
 		$output .= '<select class="form-select wcrbupdatedatalist" id="manufacture" name="manufacture" required>';
 		$output .= $this->generate_manufacture_options( '', '' );
 		$output .= '</select>';
-		$output .= '<div class="invalid-feedback">' . sprintf( esc_html__( 'Please select a %s.', 'computer-repair-shop' ), $wc_device_brand_label ) . '</div>';
+		$output .= '<div class="invalid-feedback">' . sprintf( /* translators: %s: brand label from Settings */ esc_html__( 'Please select a %s.', 'computer-repair-shop' ), $wc_device_brand_label ) . '</div>';
 		$output .= '</div>';
 
 
@@ -998,8 +1003,10 @@ class WCRB_MANAGE_DEVICES {
 		// Get total count for pagination
 		$count_query = "SELECT COUNT(*) FROM `{$computer_repair_customer_devices}` {$where_clause}";
 		if ( ! empty( $query_params ) ) {
+			/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 			$count_query = $wpdb->prepare( $count_query, $query_params );
 		}
+		/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 		$total_devices = $wpdb->get_var( $count_query );
 		
 		// Get stats for top 6 device types/brands
@@ -1028,6 +1035,7 @@ class WCRB_MANAGE_DEVICES {
 				LIMIT 6
 			";
 			
+			/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 			$stats_results = $wpdb->get_results( $stats_query );
 			
 			foreach ( $stats_results as $stat ) {
@@ -1122,7 +1130,7 @@ class WCRB_MANAGE_DEVICES {
 		$filters_html .= '<span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>';
 		$filters_html .= '<input type="text" class="form-control border-start-0" name="device_search" id="deviceSearch" ';
 		$filters_html .= 'value="' . ( isset( $_GET['device_search'] ) ? esc_attr( sanitize_text_field( $_GET['device_search'] ) ) : '' ) . '" ';
-		$filters_html .= 'placeholder="' . sprintf( esc_attr__( 'Search %s...', 'computer-repair-shop' ), strtolower( $wc_device_label ) ) . '">';
+		$filters_html .= 'placeholder="' . sprintf( /* translators: %s: device label from Settings */ esc_attr__( 'Search %s...', 'computer-repair-shop' ), strtolower( $wc_device_label ) ) . '">';
 		$filters_html .= '</div>';
 		$filters_html .= '</div>';
 		
@@ -1196,7 +1204,9 @@ class WCRB_MANAGE_DEVICES {
 		$query_params[] = $devices_per_page;
 		$query_params[] = $offset;
 		
+		/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 		$select_query = $wpdb->prepare( $select_query, $query_params );
+		/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 		$select_results = $wpdb->get_results( $select_query );
 		
 		// Generate table rows
@@ -1205,7 +1215,7 @@ class WCRB_MANAGE_DEVICES {
 			$rows_html .= '<tr>';
 			$rows_html .= '<td colspan="' . ( $is_admin ? '8' : '6' ) . '" class="text-center py-5">';
 			$rows_html .= '<i class="bi bi-device-hdd display-1 text-muted"></i>';
-			$rows_html .= '<h4 class="text-muted mt-3">' . sprintf( esc_html__( 'No %s found!', 'computer-repair-shop' ), strtolower( $wc_device_label ) ) . '</h4>';
+			$rows_html .= '<h4 class="text-muted mt-3">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( 'No %s found!', 'computer-repair-shop' ), strtolower( $wc_device_label ) ) . '</h4>';
 			if ( $is_admin && ! isset( $_GET['job_customer'] ) ) {
 				$rows_html .= '<p class="text-muted">' . esc_html__( 'Try filtering by customer or search term.', 'computer-repair-shop' ) . '</p>';
 			}
@@ -1239,7 +1249,7 @@ class WCRB_MANAGE_DEVICES {
 				}
 				$rows_html .= '</td>';
 				
-				// Device details column (shows device post details if available)
+				// Device details column (device model, note and any extra fields)
 				$rows_html .= '<td>';
 				if ( ! empty( $device_post_id ) && get_post_status( $device_post_id ) ) {
 					$device_post = get_post( $device_post_id );
@@ -1248,8 +1258,28 @@ class WCRB_MANAGE_DEVICES {
 						$rows_html .= '<span class="badge bg-secondary">' . esc_html( $device_post->post_title ) . '</span>';
 						$rows_html .= '</a>';
 					}
-				} else {
-					$rows_html .= '<span class="text-muted">-</span>';
+				}
+
+				/*
+				 * The device's note and extra fields, shown exactly like the serial and
+				 * pin columns above: this row is the customer's copy of their device, so
+				 * it carries every field the job carries.
+				 */
+				$wcrb_row_note   = isset( $item->device_note ) ? (string) $item->device_note : '';
+				$wcrb_row_extras = $this->customer_device_extras( $item );
+
+				if ( '' !== $wcrb_row_note ) {
+					$rows_html .= '<div class="device-row-note small mt-1"><i class="bi bi-card-text me-1"></i>' . esc_html( $wcrb_row_note ) . '</div>';
+				}
+
+				foreach ( $wcrb_row_extras as $extra_label => $extra_value ) {
+					$rows_html .= '<div class="device-row-extra small mt-1"><i class="bi bi-dot me-1"></i>' . esc_html( $extra_label ) . ': <strong>' . esc_html( $extra_value ) . '</strong></div>';
+				}
+
+				if ( empty( $device_post_id ) || ! get_post_status( $device_post_id ) ) {
+					if ( '' === $wcrb_row_note && empty( $wcrb_row_extras ) ) {
+						$rows_html .= '<span class="text-muted">-</span>';
+					}
 				}
 				$rows_html .= '</td>';
 				
@@ -1356,7 +1386,7 @@ class WCRB_MANAGE_DEVICES {
 			$pagination_html .= '<div class="d-flex justify-content-between align-items-center">';
 			$pagination_html .= '<div class="text-muted">';
 			$pagination_html .= sprintf( 
-				esc_html__( 'Showing %1$s to %2$s of %3$s %4$s', 'computer-repair-shop' ),
+/* translators: 1: index of the first item shown, 2: index of the last item shown, 3: total number of items, 4: item type label */ esc_html__( 'Showing %1$s to %2$s of %3$s %4$s', 'computer-repair-shop' ),
 				$showing_start,
 				$showing_end,
 				$total_devices,
@@ -1411,6 +1441,44 @@ class WCRB_MANAGE_DEVICES {
 		);
 	}
 
+	/**
+	 * A customer device's extra fields, as label => value, for display.
+	 *
+	 * Only configured fields are returned, and only when they carry a value, so the
+	 * list matches exactly what the job editor shows for the same device.
+	 *
+	 * @param object $row Customer-devices row.
+	 * @return array
+	 */
+	function customer_device_extras( $row ) {
+		if ( empty( $row->device_extra ) ) {
+			return array();
+		}
+
+		$saved = json_decode( (string) $row->device_extra, true );
+		$saved = is_array( $saved ) ? $saved : array();
+
+		if ( empty( $saved ) ) {
+			return array();
+		}
+
+		$fields = get_option( '_extra_device_fields' );
+		$out    = array();
+
+		if ( ! empty( $fields ) && is_array( $fields ) ) {
+			foreach ( $fields as $field ) {
+				$id    = isset( $field['rb_device_field_id'] ) ? $field['rb_device_field_id'] : '';
+				$label = isset( $field['rb_device_field_label'] ) ? $field['rb_device_field_label'] : $id;
+
+				if ( '' !== $id && isset( $saved[ $id ] ) && '' !== trim( (string) $saved[ $id ] ) ) {
+					$out[ $label ] = (string) $saved[ $id ];
+				}
+			}
+		}
+
+		return $out;
+	}
+
 	function list_customer_devices( $view ) {
 		global $wpdb;
 
@@ -1429,7 +1497,7 @@ class WCRB_MANAGE_DEVICES {
 			$select_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_customer_devices}` WHERE `customer_id`= %d ORDER BY `device_id` DESC", $customer_id );			
 			$view = ( empty( $view ) ) ? $view : 'admin';
 		}
-        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
             
         $output = ( $wpdb->num_rows == 0 ) ? esc_html__( 'There is no record available', 'computer-repair-shop' ) : '';
 
@@ -1583,7 +1651,22 @@ class WCRB_MANAGE_DEVICES {
 		<?php
 	}
 
-	function add_customer_device( $device_post_id, $imei_serial, $device_pincode, $customer_id ) {
+	/**
+	 * Register a customer's device, keeping its extra fields.
+	 *
+	 * `$device_extras` is the device's non-core fields (the Pro "extra device
+	 * fields"), stored as JSON so a shop can add or rename those fields later
+	 * without a schema change. Existing rows are updated rather than duplicated,
+	 * and extras that are already saved are only replaced when new values arrive.
+	 *
+	 * @param int    $device_post_id Device post ID.
+	 * @param string $imei_serial    Serial number.
+	 * @param string $device_pincode Device passcode.
+	 * @param int    $customer_id    Customer user ID.
+	 * @param array  $device_extras  Extra field name => value.
+	 * @return void
+	 */
+	function add_customer_device( $device_post_id, $imei_serial, $device_pincode, $customer_id, $device_extras = array(), $device_note = null ) {
 		global $wpdb;
 
 		if ( empty( $device_post_id ) || empty( $customer_id ) ) {
@@ -1591,18 +1674,71 @@ class WCRB_MANAGE_DEVICES {
 		}
 
 		$computer_repair_customer_devices = $wpdb->prefix.'wc_cr_customer_devices';
+
+		$device_extras = is_array( $device_extras ) ? $device_extras : array();
+
+		// Only fields that actually carry a value count as extras.
+		$filled_extras = array();
+		foreach ( $device_extras as $key => $value ) {
+			if ( is_scalar( $value ) && '' !== trim( (string) $value ) ) {
+				$filled_extras[ $key ] = (string) $value;
+			}
+		}
+
 		$wc_meta_value	 = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$computer_repair_customer_devices} WHERE `customer_id` = %d AND `device_post_id` = %s AND `serial_nuumber` = %s", $customer_id, $device_post_id, $imei_serial ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
 		if ( ! empty( $wc_meta_value ) ) {
+			/*
+			 * Already registered: add any extras we have that the stored row does
+			 * not, so a device saved before extras were captured is completed. An
+			 * established value is never thrown away.
+			 */
+			$existing_extras = ! empty( $wc_meta_value->device_extra ) ? json_decode( $wc_meta_value->device_extra, true ) : array();
+			$existing_extras = is_array( $existing_extras ) ? $existing_extras : array();
+
+			$merged = $existing_extras;
+
+			foreach ( $filled_extras as $key => $value ) {
+				if ( ! isset( $merged[ $key ] ) || '' === trim( (string) $merged[ $key ] ) ) {
+					$merged[ $key ] = $value;
+				}
+			}
+
+			if ( $merged !== $existing_extras ) {
+				$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$computer_repair_customer_devices,
+					array( 'device_extra' => wp_json_encode( $merged ) ),
+					array( 'device_id' => (int) $wc_meta_value->device_id )
+				);
+			}
+
+			// Keep the note current when one is supplied.
+			if ( null !== $device_note && '' !== trim( (string) $device_note ) && $device_note !== $wc_meta_value->device_note ) {
+				$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$computer_repair_customer_devices,
+					array( 'device_note' => (string) $device_note ),
+					array( 'device_id' => (int) $wc_meta_value->device_id )
+				);
+			}
+
 			return;
 		}
+
 		$device_label = return_device_label( $device_post_id );
-		$insert_query = "INSERT INTO 
-						`" . $computer_repair_customer_devices . "` 
-					VALUES
-						(NULL, %d, %s, %s, %s, %d)";
-		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$wpdb->prepare($insert_query, array( $device_post_id, $device_label, $imei_serial, $device_pincode, $customer_id ))
+
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$computer_repair_customer_devices,
+			array(
+				'device_post_id' => $device_post_id,
+				'device_label'   => $device_label,
+				'serial_nuumber' => $imei_serial,
+				'pint_code'      => $device_pincode,
+				'customer_id'    => $customer_id,
+				'device_extra'   => empty( $filled_extras ) ? '{}' : wp_json_encode( $filled_extras ),
+				'device_note'    => ( null === $device_note ) ? '' : (string) $device_note,
+			)
 		);
+
 		$history_id = $wpdb->insert_id;
 	}
 
@@ -1933,6 +2069,17 @@ class WCRB_MANAGE_DEVICES {
 	function wc_add_device_row() {
 		$values = array();
 
+		if ( ! function_exists( 'wcrb_user_is_staff' ) || ! wcrb_user_is_staff() ) {
+			wp_send_json( $values );
+			wp_die();
+		}
+
+		if ( ! isset( $_POST['nonce'] )
+			|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wcrb_device_row_nonce' ) ) {
+			wp_send_json( $values );
+			wp_die();
+		}
+
 		$wc_pin_code_field = get_option( 'wc_pin_code_field' );
 
 		$device_post_id_html   = isset( $_POST['device_post_id_html'] ) ? sanitize_text_field( $_POST['device_post_id_html'] ) : '';
@@ -2010,6 +2157,17 @@ class WCRB_MANAGE_DEVICES {
 
 		$values = array();
 		$values['partsdropdown'] = '';
+
+		if ( ! function_exists( 'wcrb_user_is_staff' ) || ! wcrb_user_is_staff() ) {
+			wp_send_json( $values );
+			wp_die();
+		}
+
+		if ( ! isset( $_POST['nonce'] )
+			|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wcrb_device_row_nonce' ) ) {
+			wp_send_json( $values );
+			wp_die();
+		}
 
 		$device_post_id_html = ( isset( $_POST['device_post_id_html'] ) && !empty( $_POST['device_post_id_html'] ) ) ? sanitize_text_field( $_POST['device_post_id_html'] ) : '';
 		$device_serial       = ( isset( $_POST['device_serial'] ) ) ? sanitize_text_field( wp_unslash( $_POST['device_serial'] ) ) : '';

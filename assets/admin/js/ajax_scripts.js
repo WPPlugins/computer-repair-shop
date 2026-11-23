@@ -1252,6 +1252,7 @@
 
 		var myData = {
 			'action': 'wc_add_device_row',
+			'nonce': ( window.ajax_obj && ajax_obj.device_row_nonce ) ? ajax_obj.device_row_nonce : '',
 			'device_post_id_html': $device_post_id_html,
 			'device_serial_id_html': $device_serial_id_html,
 			'device_login_html': $device_login_html,
@@ -1392,6 +1393,7 @@
 				type: 'POST',
 				data: {
 					'action': 'add_device_based_parts_dropdown',
+					'nonce': ( window.ajax_obj && ajax_obj.device_row_nonce ) ? ajax_obj.device_row_nonce : '',
 					'device_post_id_html': d.id,
 					'device_serial': d.serial
 				},
@@ -2293,6 +2295,7 @@
 		e.preventDefault();
 
 		var $reminderID = $(this).attr('recordid');
+		var $nonce      = $(this).attr('data-security');
 
 		$.ajax({
 			type: 'POST',
@@ -2300,6 +2303,7 @@
 				'action': 'wcrb_load_reminder_test_form',
 				'wcrb_load_reminder_form': 'yes',
 				'reminder_id': $reminderID,
+				'nonce': $nonce,
 			},
 			url: ajax_obj.ajax_url,
 			dataType: 'json',

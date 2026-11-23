@@ -217,7 +217,7 @@
                                                         <div class="d-flex align-items-start">
                                                             <span class="text-muted me-2" style="min-width: 100px;">
                                                                 <i class="bi bi-folder me-1"></i>
-                                                                <?php echo wcrb_get_label( 'casenumber', 'first' ); ?>:
+                                                                <?php echo esc_html( wcrb_get_label( 'casenumber', 'first' ) ); ?>:
                                                             </span>
                                                             <span class="fw-medium"><?php echo esc_html( $case_number ); ?></span>
                                                         </div>
@@ -271,7 +271,7 @@
                                             <input type="hidden" name="signature_type" value="<?php echo esc_attr($signature_type); ?>">
                                             
                                             <?php if ( isset( $_GET['page_id'] ) && ! empty( $_GET['page_id'] ) ) { ?>
-                                                <input type="hidden" name="page_id" value="<?php echo sanitize_text_field( $_GET['page_id'] ); ?>" />
+                                                <input type="hidden" name="page_id" value="<?php echo esc_attr( sanitize_text_field( wp_unslash( $_GET['page_id'] ) ) ); ?>" />
                                             <?php } ?>
 
                                             <div class="mb-4">
@@ -325,8 +325,7 @@
                                                 </div>
                                                 <div class="mt-2">
                                                     <a href="<?php echo esc_url($signature_url); ?>" 
-                                                       class="btn btn-success me-2" 
-                                                       target="_blank">
+                                                       class="btn btn-success me-2">
                                                         <i class="bi bi-box-arrow-up-right me-1"></i>
                                                         <?php echo esc_html__('Open Signature Page', 'computer-repair-shop'); ?>
                                                     </a>
@@ -377,7 +376,7 @@
                                     <?php echo esc_html($current_user->display_name); ?> 
                                     (<?php echo esc_html($role); ?>)
                                     | 
-                                    <?php echo date_i18n(get_option('date_format') . ' ' . get_option('time_format')); ?>
+                                    <?php echo esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) ); ?>
                                 </p>
                             </div>
                         </div>

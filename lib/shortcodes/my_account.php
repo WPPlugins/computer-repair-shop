@@ -136,7 +136,10 @@ if ( ! function_exists( 'wc_cr_my_account' ) ) :
 			$content .= esc_html__( 'Login', 'computer-repair-shop' );
 			$content .= '</h3>';
 			$content .= '<div class="post-content blog-page-content">';
-			$content .= wp_login_form( array( 'echo' => false ) );
+			$content .= wp_login_form( array(
+				'echo'         => false,
+				'redirect'     => get_permalink( $object_id ),
+			) );
 			$content .= '<a href="' . esc_url( wp_lostpassword_url( get_permalink() ) ) . '">' . esc_html__( 'Lost Password?', 'computer-repair-shop' ) . '</a>';
 			$content .= '</div><!-- Post Content /-->';
 			$content .= '</div>';
@@ -149,14 +152,9 @@ if ( ! function_exists( 'wc_cr_my_account' ) ) :
 		else :
 			$current_user = wp_get_current_user();
 
-			if ( in_array( 'technician', (array) $current_user->roles ) ) {
-				//Technician
-				$content = rb_return_my_account_dashboard();
-			} elseif ( in_array( 'store_manager', (array) $current_user->roles ) ) {
-				//Manager
-				$content = rb_return_my_account_dashboard();
-			} elseif ( in_array( 'administrator', (array) $current_user->roles ) ) {
-				//admin
+			if ( wcrb_user_is_staff() ) {
+				// Technician / manager / administrator (incl. network super admin):
+				// the same front-end dashboard.
 				$content = rb_return_my_account_dashboard();
 			} else {
 				//Customer and all other

@@ -304,18 +304,18 @@ class WCRB_APPOINTMENT_CALENDAR {
 		list( $start ) = $this->get_event_range( $appointment );
 
 		$lines   = array();
-		$lines[] = sprintf( __( 'Appointment: %s', 'computer-repair-shop' ), $this->get_reference( $appointment ) );
-		$lines[] = sprintf( __( 'Type: %s', 'computer-repair-shop' ), $this->get_type_label( $appointment ) );
-		$lines[] = sprintf( __( 'Date: %s', 'computer-repair-shop' ), wp_date( get_option( 'date_format' ), $start->getTimestamp() ) );
-		$lines[] = sprintf( __( 'Time: %s', 'computer-repair-shop' ), wp_date( get_option( 'time_format' ), $start->getTimestamp() ) );
+		$lines[] = sprintf( /* translators: %s: appointment reference number */ __( 'Appointment: %s', 'computer-repair-shop' ), $this->get_reference( $appointment ) );
+		$lines[] = sprintf( /* translators: %s: appointment type label */ __( 'Type: %s', 'computer-repair-shop' ), $this->get_type_label( $appointment ) );
+		$lines[] = sprintf( /* translators: %s: appointment date */ __( 'Date: %s', 'computer-repair-shop' ), wp_date( get_option( 'date_format' ), $start->getTimestamp() ) );
+		$lines[] = sprintf( /* translators: %s: appointment time */ __( 'Time: %s', 'computer-repair-shop' ), wp_date( get_option( 'time_format' ), $start->getTimestamp() ) );
 
 		$location = $this->get_location( $appointment );
 		if ( ! empty( $location ) ) {
-			$lines[] = sprintf( __( 'Location: %s', 'computer-repair-shop' ), $location );
+			$lines[] = sprintf( /* translators: %s: appointment location */ __( 'Location: %s', 'computer-repair-shop' ), $location );
 		}
 
 		if ( ! empty( $appointment->notes ) ) {
-			$lines[] = sprintf( __( 'Notes: %s', 'computer-repair-shop' ), $this->clean_text( $appointment->notes ) );
+			$lines[] = sprintf( /* translators: %s: appointment notes */ __( 'Notes: %s', 'computer-repair-shop' ), $this->clean_text( $appointment->notes ) );
 		}
 
 		if ( ! empty( $appointment->job_id ) ) {
@@ -323,11 +323,11 @@ class WCRB_APPOINTMENT_CALENDAR {
 			$case_number = get_post_meta( $appointment->job_id, '_case_number', true );
 
 			if ( ! empty( $job_number ) ) {
-				$lines[] = sprintf( __( 'Job ID: %s', 'computer-repair-shop' ), $job_number );
+				$lines[] = sprintf( /* translators: %s: job number */ __( 'Job ID: %s', 'computer-repair-shop' ), $job_number );
 			}
 
 			if ( ! empty( $case_number ) ) {
-				$lines[] = sprintf( __( 'Case number: %s', 'computer-repair-shop' ), $case_number );
+				$lines[] = sprintf( /* translators: %s: case number */ __( 'Case number: %s', 'computer-repair-shop' ), $case_number );
 			}
 		}
 
@@ -771,14 +771,14 @@ class WCRB_APPOINTMENT_CALENDAR {
 		}
 
 		$description_lines   = array();
-		$description_lines[] = sprintf( __( '%1$s: %2$s', 'computer-repair-shop' ), $date_label, $this->format_date_string( $date_string ) );
+		$description_lines[] = sprintf( /* translators: 1: day label, 2: formatted date */ __( '%1$s: %2$s', 'computer-repair-shop' ), $date_label, $this->format_date_string( $date_string ) );
 
 		if ( ! empty( $case ) ) {
-			$description_lines[] = sprintf( __( 'Case number: %s', 'computer-repair-shop' ), $case );
+			$description_lines[] = sprintf( /* translators: %s: case number */ __( 'Case number: %s', 'computer-repair-shop' ), $case );
 		}
 
 		if ( ! empty( $customer ) ) {
-			$description_lines[] = sprintf( __( 'Customer: %s', 'computer-repair-shop' ), $customer );
+			$description_lines[] = sprintf( /* translators: %s: customer name */ __( 'Customer: %s', 'computer-repair-shop' ), $customer );
 		}
 
 		$status_label = get_post_meta( $post->ID, '_wc_order_status_label', true );
@@ -786,7 +786,7 @@ class WCRB_APPOINTMENT_CALENDAR {
 			$status_label = get_post_meta( $post->ID, '_wc_order_status', true );
 		}
 		if ( ! empty( $status_label ) ) {
-			$description_lines[] = sprintf( __( 'Status: %s', 'computer-repair-shop' ), $status_label );
+			$description_lines[] = sprintf( /* translators: %s: appointment status label */ __( 'Status: %s', 'computer-repair-shop' ), $status_label );
 		}
 
 		$description_lines[] = '';
@@ -856,7 +856,7 @@ class WCRB_APPOINTMENT_CALENDAR {
 			return '';
 		}
 
-		return date( 'Y-m-d', $timestamp );
+		return wp_date( 'Y-m-d', $timestamp );
 	}
 
 	/**

@@ -163,12 +163,14 @@ if ( ! function_exists( 'wcrb_license_is_dev_host' ) ) {
 		if ( in_array( $host, array( 'localhost', '127.0.0.1', '::1', '0.0.0.0' ), true ) ) {
 			return true;
 		}
+		// phpcs:disable PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Host patterns matched with preg_match() below to detect local/staging sites; no asset is loaded from them.
 		$patterns = array(
 			'*.local', '*.test', '*.localhost', '*.invalid',
 			'*.wpengine.com', '*.wpenginepowered.com', '*.kinsta.cloud',
 			'*.pantheonsite.io', '*.myftpupload.com', '*.cloudwaysapps.com',
 			'*.flywheelsites.com', '*.loca.lt', '*.trycloudflare.com',
 		);
+		// phpcs:enable PluginCheck.CodeAnalysis.Offloading.OffloadedContent
 		foreach ( $patterns as $pattern ) {
 			$regex = '/^' . str_replace( '\*', '[^.]+', preg_quote( $pattern, '/' ) ) . '$/i';
 			if ( preg_match( $regex, $host ) ) {
@@ -300,7 +302,7 @@ function wc_rs_verify_purchase( $userEmail, $purchaseCode ) {
 			// License is locked to another domain.
 			if ( 'domain_mismatch' === $reason && ! empty( $registered_url ) ) {
 				return sprintf(
-					esc_html__( 'This license is already registered to %1$s. Please log in at %2$s and release the license, then verify again.', 'computer-repair-shop' ),
+					/* translators: 1: registered domain, 2: license release page URL */ esc_html__( 'This license is already registered to %1$s. Please log in at %2$s and release the license, then verify again.', 'computer-repair-shop' ),
 					$registered_url,
 					'https://www.webfulcreations.com/members/'
 				);
@@ -393,7 +395,7 @@ if(!function_exists("wc_rs_purchase_details")):
 
 		if ( ! empty( $registeredDomain ) ) {
 			$output .= '<p class="description" style="margin:10px 0 0;">' . sprintf(
-				esc_html__( 'This license is locked to the domain above. To move it to another domain, log in at %s, release the license, then verify again.', 'computer-repair-shop' ),
+				/* translators: %s: license release page link */ esc_html__( 'This license is locked to the domain above. To move it to another domain, log in at %s, release the license, then verify again.', 'computer-repair-shop' ),
 				'<a href="https://www.webfulcreations.com/members/" target="_blank">webfulcreations.com/members</a>'
 			) . '</p>';
 		}

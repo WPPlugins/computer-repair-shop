@@ -232,7 +232,7 @@ if ( ! class_exists( 'WCRB_REPAIR_FLOW' ) ) :
 																}
 																$has_option = true;
 																$selected   = ( isset( $defaults[ $stage_key ] ) && $defaults[ $stage_key ] === $row->status_slug ) ? 'selected="selected"' : '';
-																echo '<option value="' . esc_attr( $row->status_slug ) . '" ' . $selected . '>' . esc_html( $row->status_name ) . '</option>';
+																echo '<option value="' . esc_attr( $row->status_slug ) . '" ' . esc_attr( $selected ) . '>' . esc_html( $row->status_name ) . '</option>';
 															}
 															if ( ! $has_option ) {
 																echo '<option value="">' . esc_html__( 'No active status in this column', 'computer-repair-shop' ) . '</option>';
@@ -544,7 +544,7 @@ if ( ! class_exists( 'WCRB_REPAIR_FLOW' ) ) :
 						if ( $i > self::CARDS_VISIBLE ) {
 							$more = $i - self::CARDS_VISIBLE;
 							echo '<button type="button" class="wcrb-flow-more btn btn-sm btn-outline-secondary w-100 mt-2">'
-								. sprintf( esc_html__( 'Show %d more', 'computer-repair-shop' ), (int) $more )
+								. sprintf( /* translators: %d: number of additional items to show */ esc_html__( 'Show %d more', 'computer-repair-shop' ), (int) $more )
 								. '</button>';
 						}
 						if ( $found > count( $jobs ) ) {
@@ -629,7 +629,7 @@ if ( ! class_exists( 'WCRB_REPAIR_FLOW' ) ) :
 				data-stage="<?php echo esc_attr( $stage_key ); ?>">
 
 				<div class="wcrb-flow-card-top">
-					<a class="wcrb-flow-card-id" href="<?php echo esc_url( $edit_url ); ?>" target="_blank" rel="noopener" title="<?php echo esc_attr__( 'Open job', 'computer-repair-shop' ); ?>">
+					<a class="wcrb-flow-card-id" href="<?php echo esc_url( $edit_url ); ?>" title="<?php echo esc_attr__( 'Open job', 'computer-repair-shop' ); ?>">
 						<span class="wcrb-flow-order-label"><?php esc_html_e( 'Order', 'computer-repair-shop' ); ?></span>
 						<span class="wcrb-flow-order">#<?php echo esc_html( $order_number ); ?></span>
 					</a>

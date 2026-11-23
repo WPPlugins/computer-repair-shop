@@ -207,7 +207,7 @@ if ( ! function_exists( 'wcrb_booking_system' ) ) {
         if ( $show_device_step ) {
             $progress_bar .= '<div class="rb-step stepselectdevice step-active">
                                 <div class="step-number">1</div>
-                                <div class="step-label">'. sprintf( esc_html__( 'Select %s', 'computer-repair-shop' ), $_device_label ) .'</div>
+                                <div class="step-label">'. sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Select %s', 'computer-repair-shop' ), $_device_label ) .'</div>
                             </div>';
         }
         
@@ -225,9 +225,9 @@ if ( ! function_exists( 'wcrb_booking_system' ) ) {
                         </div>
                         </div>';
 
-        $search_section_heading     = ( ! empty( $_search_section_heading ) ) ? esc_html( $_search_section_heading ) : sprintf( esc_html__( 'Find Your %s', 'computer-repair-shop' ), $_device_label );
-        $search_section_description = ( ! empty( $_search_section_description ) ) ? esc_html( $_search_section_description ) : sprintf( esc_html__( 'Search for your %s or browse by %s', 'computer-repair-shop' ), $_device_label, $_device_brand_label );
-        $search_section_label       = ( ! empty( $_search_input_label ) ) ? esc_html( $_search_input_label ) : sprintf( esc_html__( 'Enter %s, or %s name...', 'computer-repair-shop' ), $_device_brand_label, $_device_label );
+        $search_section_heading     = ( ! empty( $_search_section_heading ) ) ? esc_html( $_search_section_heading ) : sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Find Your %s', 'computer-repair-shop' ), $_device_label );
+        $search_section_description = ( ! empty( $_search_section_description ) ) ? esc_html( $_search_section_description ) : sprintf( /* translators: 1: device label from Settings, 2: brand label from Settings */ esc_html__( 'Search for your %1$s or browse by %2$s', 'computer-repair-shop' ), $_device_label, $_device_brand_label );
+        $search_section_label       = ( ! empty( $_search_input_label ) ) ? esc_html( $_search_input_label ) : sprintf( /* translators: 1: brand label from Settings, 2: device label from Settings */ esc_html__( 'Enter %1$s, or %2$s name...', 'computer-repair-shop' ), $_device_brand_label, $_device_label );
 
         // Search section - hide if requested
         $search_section = '';
@@ -297,7 +297,7 @@ if ( ! function_exists( 'wcrb_booking_system' ) ) {
         $_thedevices .= '<div class="devicesrows"><div class="loading-message">Select a brand to see available devices</div></div>';
         $_thedevices .= '</div>';
 
-        $_enter_device_details_label = ( ! empty( $_enter_device_details_label ) ) ? esc_html( $_enter_device_details_label ) : sprintf( esc_html__( 'Enter information about your selected %s', 'computer-repair-shop' ), $_device_label );
+        $_enter_device_details_label = ( ! empty( $_enter_device_details_label ) ) ? esc_html( $_enter_device_details_label ) : sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Enter information about your selected %s', 'computer-repair-shop' ), $_device_label );
         //Create Device Details container. (Hidden initially)
         $_thedevicedetails .= '<div class="services-section" data-section="selected_devices" style="display: none;">';
         $_thedevicedetails .= '<div class="section-header sectionheader">
@@ -308,7 +308,7 @@ if ( ! function_exists( 'wcrb_booking_system' ) ) {
 
         $_thedevicedetails .= '<div class="wcrb-btn-grp-services">
                                     <a class="btn btn-secondary movetofirststep" data-first-step="'. esc_attr( $_firststep ) .'" href="#">
-                                        '. sprintf( esc_html__( 'Add another %s', 'computer-repair-shop' ), $_device_label ) .'
+                                        '. sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Add another %s', 'computer-repair-shop' ), $_device_label ) .'
                                     </a>
                                     <a class="btn btn-primary wcrbmovetoservices" href="#">
                                         '. esc_html__( 'Select service', 'computer-repair-shop' ) .'
@@ -952,8 +952,8 @@ if ( ! function_exists( 'wcrb_generate_devices_html' ) ) :
         $_devicelabel = get_option( 'wcrb_device_label', esc_html__( 'Device', 'computer-repair-shop' ) );
 
         $content .= '<div class="device-card other-device-option" data-device-id="other">';
-        $content .= '<div class="device-model" style="font-weight: 600; color: #666;">' . sprintf( esc_html__( 'Other %s', 'computer-repair-shop' ), $_devicelabel ) . '</div>';
-        $content .= '<div class="device-description">' . sprintf( esc_html__( "Can't find your %s? Click here to add a custom one.", 'computer-repair-shop' ), $_devicelabel ) . '</div>';
+        $content .= '<div class="device-model" style="font-weight: 600; color: #666;">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Other %s', 'computer-repair-shop' ), $_devicelabel ) . '</div>';
+        $content .= '<div class="device-description">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( "Can't find your %s? Click here to add a custom one.", 'computer-repair-shop' ), $_devicelabel ) . '</div>';
         $content .= '</div>';
 
         return $content;
@@ -986,6 +986,7 @@ if ( ! function_exists( 'wcrb_generate_popular_devices_html' ) ) :
             LIMIT %d
         ", $limit);
         
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $popular_device_ids = $wpdb->get_results( $sql );
         
         // If no customer devices found, get recently added devices as fallback
@@ -1228,8 +1229,8 @@ if ( ! function_exists( 'wcrb_booking_system_return_taxnomies' ) ) :
             }
 
             $output .= '<a href="#" class="category-card wcrb-other-color" ' . $data_attrs . ' title="' . esc_attr__( 'Other', 'computer-repair-shop' ) . '">';
-            $output .= '<div class="category-name">' . sprintf( esc_html__( 'Other %s', 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
-            $output .= '<div class="category-count">' . sprintf( esc_html__( "Can't find your %s? Click here to add it.", 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
+            $output .= '<div class="category-name">' . sprintf( /* translators: %s: brand label from Settings */ esc_html__( 'Other %s', 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
+            $output .= '<div class="category-count">' . sprintf( /* translators: %s: brand label from Settings */ esc_html__( "Can't find your %s? Click here to add it.", 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
             $output .= '</a>';
         }
 
@@ -2046,8 +2047,8 @@ if ( ! function_exists( 'wcrb_ajax_filter_brands_by_type' ) ) :
                                 wcrb_device_brand_id="brand_other" 
                                 title="' . esc_attr__( 'Other', 'computer-repair-shop' ) . '">';
                     $html .= '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 3.75a.75.75 0 01.75.75v6.75h6.75a.75.75 0 010 1.5h-6.75v6.75a.75.75 0 01-1.5 0v-6.75H4.5a.75.75 0 010-1.5h6.75V4.5a.75.75 0 01.75-.75z" clip-rule="evenodd"/></svg></div>';
-                    $html .= '<div class="category-name">' . sprintf( esc_html__( 'Other %s', 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
-                    $html .= '<div class="category-count">' . sprintf( esc_html__( "Can't find your %s? Click here to add it.", 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
+                    $html .= '<div class="category-name">' . sprintf( /* translators: %s: brand label from Settings */ esc_html__( 'Other %s', 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
+                    $html .= '<div class="category-count">' . sprintf( /* translators: %s: brand label from Settings */ esc_html__( "Can't find your %s? Click here to add it.", 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
                     $html .= '</a>';
                 }
             }
@@ -2112,7 +2113,7 @@ if ( ! function_exists( 'wcrb_render_device_fields' ) ) :
         $html = '<div class="device-fields-row" data-device-row-id="' . esc_attr( $unique_id ) . '">';
         $html .= '<input type="hidden" name="device_unique_ids[]" value="' . esc_attr( $unique_id ) . '">';
         $html .= '<div class="device-fields-header">';
-        $html .= '<h4>' . ( $is_other ? sprintf( esc_html__( 'Custom %s', 'computer-repair-shop' ), esc_html( $device_label ) ) : esc_html( get_the_title( $device_id ) ) ) . '</h4>';
+        $html .= '<h4>' . ( $is_other ? sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Custom %s', 'computer-repair-shop' ), esc_html( $device_label ) ) : esc_html( get_the_title( $device_id ) ) ) . '</h4>';
         $html .= '<button type="button" class="theremovebtnn remove-device-btn" data-device-row-id="' . esc_attr( $unique_id ) . '">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" 
                         fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2373,8 +2374,8 @@ if ( ! function_exists( 'wcrb_ajax_get_devices_by_filters' ) ) :
             
             // Add "Other" device option at the end
             $html .= '<div class="device-card other-device-option" data-device-id="other">';
-            $html .= '<div class="device-model" style="font-weight: 600; color: #666;">' . sprintf( esc_html__( 'Other %s', 'computer-repair-shop' ), $_devicelabel ) . '</div>';
-            $html .= '<div class="device-description">' . sprintf( esc_html__( "Can't find your %s? Click here to add a custom one.", 'computer-repair-shop' ), $_devicelabel ) . '</div>';
+            $html .= '<div class="device-model" style="font-weight: 600; color: #666;">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Other %s', 'computer-repair-shop' ), $_devicelabel ) . '</div>';
+            $html .= '<div class="device-description">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( "Can't find your %s? Click here to add a custom one.", 'computer-repair-shop' ), $_devicelabel ) . '</div>';
             $html .= '</div>';
             
             $html .= '</div>';
@@ -2382,8 +2383,8 @@ if ( ! function_exists( 'wcrb_ajax_get_devices_by_filters' ) ) :
             // No devices found, show "Other" option only
             $html = '<div class="devices-grid">';
             $html .= '<div class="device-card other-device-option" data-device-id="other">';
-            $html .= '<div class="device-model" style="font-weight: 600; color: #666;">' . sprintf( esc_html__( 'Other %s', 'computer-repair-shop' ), $_devicelabel ) . '</div>';
-            $html .= '<div class="device-description">' . sprintf( esc_html__( "Can't find your %s? Click here to add a custom one.", 'computer-repair-shop' ), $_devicelabel ) . '</div>';
+            $html .= '<div class="device-model" style="font-weight: 600; color: #666;">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Other %s', 'computer-repair-shop' ), $_devicelabel ) . '</div>';
+            $html .= '<div class="device-description">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( "Can't find your %s? Click here to add a custom one.", 'computer-repair-shop' ), $_devicelabel ) . '</div>';
             $html .= '</div>';
             $html .= '</div>';
         }
@@ -2971,7 +2972,7 @@ if ( ! function_exists( 'wcrb_generate_datetime_section' ) ) :
         // Time slot duration info
         $html .= '<div class="time-slot-info">';
         $html .= '<p><small>' . sprintf(
-            __('Time slots are %d minutes each with %d minutes buffer between appointments.', 'computer-repair-shop'),
+            /* translators: 1: appointment slot length in minutes, 2: buffer time in minutes */ __('Time slots are %1$d minutes each with %2$d minutes buffer between appointments.', 'computer-repair-shop'),
             $slot_duration,
             $buffer_time
         ) . '</small></p>';
@@ -3074,8 +3075,14 @@ if ( ! function_exists( 'wcrb_ajax_get_time_slots' ) ) :
             $slot_end = $current + ($slot_duration * 60);
             
             $slots[] = array(
-                'start' => date('H:i', $current),
-                'end' => date('H:i', $slot_end),
+                // Timestamps here are wall-clock values encoded as UTC (see the
+                // 'display' line below), so they must be formatted with GMT=true.
+                // Using wp_date() added the site offset again (Asia/Karachi +5h
+                // turned 07:30 into 12:30), which made the posted data-time
+                // disagree with get_available_time_slots() and every booking
+                // failed with "Selected time slot is no longer available."
+                'start' => gmdate( 'H:i', $current ),
+                'end' => gmdate( 'H:i', $slot_end ),
                 // Timestamps here are wall-clock values encoded as UTC, so format with GMT=true
                 'display' => date_i18n( get_option( 'time_format', 'g:i a' ), $current, true ) . ' - ' . date_i18n( get_option( 'time_format', 'g:i a' ), $slot_end, true )
             );
@@ -3194,6 +3201,19 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
             }
 
             $customer_manager = WCRB_CUSTOMERS_MANAGEMENT::getInstance();
+
+            // Did this booking match an account that the visitor was not allowed
+            // to modify (guest using an existing e-mail)? Decided before the call,
+            // using the same rule create_or_update_customer() applies, so the
+            // confirmation can explain why nothing on their account changed.
+            $wcrb_existing_account_untouched = false;
+            if ( ! is_user_logged_in() ) {
+                $wcrb_posted_email = isset( $_POST['userEmail'] ) ? sanitize_email( $_POST['userEmail'] ) : '';
+                if ( $wcrb_posted_email && is_email( $wcrb_posted_email ) && email_exists( $wcrb_posted_email ) ) {
+                    $wcrb_existing_account_untouched = true;
+                }
+            }
+
             $theUserId = $customer_manager->create_or_update_customer( $_POST );
 
             if ( is_wp_error( $theUserId ) ) {
@@ -3236,7 +3256,7 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
             $pickup_date = isset($post_data['post_date']) ? $post_data['post_date'] : current_time('mysql');
             
             // Format it as Y-m-d (date only) or keep full datetime
-            $pickup_date_formatted = date('Y-m-d', strtotime($pickup_date));
+            $pickup_date_formatted = wp_date( 'Y-m-d', strtotime( $pickup_date ) );
             
             update_post_meta( $post_id, '_wc_prices_inclu_exclu', $wc_prices_inclu_exclu );
             update_post_meta( $post_id, '_case_number', $case_number );
@@ -3321,11 +3341,15 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
                     if (count($selected_time_parts) >= 2) {
                         $start_time = trim($selected_time_parts[0]);
                         $end_time = trim($selected_time_parts[1]);
-                        
-                        // Convert to 24-hour format
-                        $start_24h = date('H:i', strtotime($start_time));
-                        $end_24h = date('H:i', strtotime($end_time));
-                        
+
+                        // The posted value is a bare wall-clock time ("07:30"), not an
+                        // instant. strtotime() reads it as UTC, so formatting it with
+                        // wp_date() applied the site offset a second time and turned
+                        // "07:30" into "12:30" on a +5 site, which matched no slot.
+                        // Format with gmdate() so the time is compared unchanged.
+                        $start_24h = gmdate( 'H:i', strtotime( $start_time ) );
+                        $end_24h = gmdate( 'H:i', strtotime( $end_time ) );
+
                         $selected_time_normalized = $start_24h . ' - ' . $end_24h;
                     }
                     
@@ -3496,12 +3520,14 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
                                 
                                 // Insert the extra service
                                 $insert_query = "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'extras', %s)";
+                                /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                                 $wpdb->query( $wpdb->prepare( $insert_query, $wc_extra_name, $post_id ) );
                                 $order_item_id = $wpdb->insert_id;
                                 
                                 // Insert meta data
                                 foreach( $process_extra_array as $key => $value ) {
                                     $extra_insert_query = "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
+                                    /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                                     $wpdb->query( $wpdb->prepare( $extra_insert_query, $order_item_id, $key, $value ) );
                                 }
                             }
@@ -3543,12 +3569,14 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
                                 
                                 // Insert the service
                                 $insert_query = "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'services', %s)";
+                                /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                                 $wpdb->query( $wpdb->prepare( $insert_query, $wc_service_name, $post_id ) );
                                 $order_item_id = $wpdb->insert_id;
                                 
                                 // Insert meta data
                                 foreach ( $process_service_array as $key => $value ) {
                                     $service_insert_query = "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
+                                    /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                                     $wpdb->query( $wpdb->prepare( $service_insert_query, $order_item_id, $key, $value ) );
                                 }
                             }
@@ -3598,8 +3626,15 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
                                 }
                             }
                             
-                            // Add device to customer's devices
-                            $WCRB_MANAGE_DEVICES->add_customer_device( $device_post_id_h, $device_serial_id_h, $device_login_h, $customer_id );
+                            // Add device to customer's devices, keeping its extra fields
+                            $wcrb_device_extras = array();
+                            if ( is_array( $body_arr ) ) {
+                                foreach ( $body_arr as $body_item ) {
+                                    $wcrb_device_extras[ $body_item ] = isset( $device_array[ $body_item ] ) ? $device_array[ $body_item ] : '';
+                                }
+                            }
+
+                            $WCRB_MANAGE_DEVICES->add_customer_device( $device_post_id_h, $device_serial_id_h, $device_login_h, $customer_id, $wcrb_device_extras, $device_note_h );
                             
                             // Store device in array for meta
                             $array_devices[] = $device_array;
@@ -3638,12 +3673,14 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
                                             
                                             // Insert the extra service
                                             $insert_query = "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'extras', %s)";
+                                            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                                             $wpdb->query( $wpdb->prepare( $insert_query, $wc_extra_name, $post_id ) );
                                             $order_item_id = $wpdb->insert_id;
                                             
                                             // Insert meta data
                                             foreach( $process_extra_array as $key => $value ) {
                                                 $extra_insert_query = "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
+                                                /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                                                 $wpdb->query( $wpdb->prepare( $extra_insert_query, $order_item_id, $key, $value ) );
                                             }
                                         }
@@ -3692,12 +3729,14 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
                                             
                                             // Insert the service
                                             $insert_query = "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'services', %s)";
+                                            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                                             $wpdb->query( $wpdb->prepare( $insert_query, $wc_service_name, $post_id ) );
                                             $order_item_id = $wpdb->insert_id;
                                             
                                             // Insert meta data
                                             foreach ( $process_service_array as $key => $value ) {
                                                 $service_insert_query = "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
+                                                /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                                                 $wpdb->query( $wpdb->prepare( $service_insert_query, $order_item_id, $key, $value ) );
                                             }
                                         }
@@ -3749,7 +3788,24 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
             // SUCCESS MESSAGE WITH APPOINTMENT DETAILS
             // ============================================
             $message = esc_html__("We have received your quote request we would get back to you asap! Thanks. Refresh the page to book more devices. ", "computer-repair-shop");
-            $message .= '<br>' . sprintf( esc_html__("Your %s is ", "computer-repair-shop"), wcrb_get_label( 'casenumber', 'none' ) ) . ' { ' . esc_html( $case_number ) . ' } ';
+            $message .= '<br>' . sprintf( /* translators: %s: case number label from Settings */ esc_html__( "Your %s is ", "computer-repair-shop"), wcrb_get_label( 'casenumber', 'none' ) ) . ' { ' . esc_html( $case_number ) . ' } ';
+
+            // Tell a guest whose e-mail already belongs to an account that the
+            // booking was filed but their saved details were left as they were.
+            // Returned separately so the front-end can render it as its own
+            // notice below the appointment / calendar buttons.
+            $wcrb_customer_account_notice = '';
+            if ( ! empty( $wcrb_existing_account_untouched ) ) {
+                // Point at the My Account page: for guests it renders the real
+                // WordPress login form (with redirect_to), which is the shop's
+                // public login screen.
+                $wcrb_account_page_id = get_option( 'wc_rb_my_account_page_id' );
+                $wcrb_login_url = ( ! empty( $wcrb_account_page_id ) && (int) $wcrb_account_page_id > 0 )
+                    ? get_permalink( (int) $wcrb_account_page_id )
+                    : wp_login_url();
+
+                $wcrb_customer_account_notice = '<strong>' . esc_html__( 'Already a customer?', 'computer-repair-shop' ) . '</strong><br>' . esc_html__( 'An account already exists with this email address. Your booking is confirmed, but we did not change the details saved to that account because you were not logged in.', 'computer-repair-shop' ) . ' <a href="' . esc_url( $wcrb_login_url ) . '">' . esc_html__( 'Log in to update your details', 'computer-repair-shop' ) . '</a>.';
+            }
             
             // Add appointment details to success message if appointment was created
             if ($appointment_id) {
@@ -3795,6 +3851,7 @@ if ( ! function_exists( 'wcrb_submit_booking_system' ) ) :
                     'appointment_number' => isset($appointment_number) ? $appointment_number : '',
                     'calendar_links'     => $calendar_links,
                     'message'            => $message,
+                    'account_notice'     => isset( $wcrb_customer_account_notice ) ? $wcrb_customer_account_notice : '',
                 )
             );
         endif;

@@ -201,7 +201,7 @@ class WCRB_DUPLICATE_JOB {
 		$computer_repair_items_meta = $wpdb->prefix.'wc_cr_order_itemmeta';
 			
 		$select_items_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d AND `order_item_type`=%s", $old_job_id, $items );
-		$items_result 		= $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$items_result 		= $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		$content = '';
 				
@@ -215,13 +215,14 @@ class WCRB_DUPLICATE_JOB {
 			$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, %s, %d)";
 		
 			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 					$wpdb->prepare( $insert_query, $order_item_name, $order_item_type, $order_id )
 			);
 			$new_order_item_id = $wpdb->insert_id;
 
 			//Now get itemmeta by item id and insert into new table id
 			$select_itemmeta_query = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items_meta}` WHERE `order_item_id`= %d", $order_item_id );
-			$itemmeta_result = $wpdb->get_results( $select_itemmeta_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$itemmeta_result = $wpdb->get_results( $select_itemmeta_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 			foreach( $itemmeta_result as $itemmeta ) {
 				$meta_id = $itemmeta->meta_id;
@@ -232,6 +233,7 @@ class WCRB_DUPLICATE_JOB {
 				$meta_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 
 				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 					$wpdb->prepare( $meta_insert_query, $new_order_item_id, $meta_key, $meta_value )
 				);
 			}

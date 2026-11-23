@@ -331,7 +331,7 @@ class WCRB_ADVANCED_REPORTS {
 					WHERE e.status = 'active' AND e.expense_date >= %s AND e.expense_date <= %s";
 		}
 
-		return $wpdb->get_results( $wpdb->prepare( $sql, $start, $end ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return $wpdb->get_results( $wpdb->prepare( $sql, $start, $end ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 	}
 
 	/**
@@ -681,10 +681,10 @@ class WCRB_ADVANCED_REPORTS {
 				<p class="text-muted"><small>
 					<?php
 					printf(
-						/* translators: %d: number of rows not shown */
+						/* translators: 1: number of balances shown, 2: total number of balances. */
 						esc_html__( 'Showing the %1$d largest balances of %2$d. Narrow the stages to see fewer rows.', 'computer-repair-shop' ),
-						$limit,
-						count( $rows )
+						(int) $limit,
+						(int) count( $rows )
 					);
 					?>
 				</small></p>
@@ -1170,7 +1170,7 @@ class WCRB_ADVANCED_REPORTS {
 						<th><?php esc_html_e( 'Conversion rate', 'computer-repair-shop' ); ?></th>
 						<td>
 							<?php echo esc_html( $decided ? $conversion . '%' : '—' ); ?><br>
-							<small><?php echo esc_html( sprintf( __( '%1$d approved of %2$d decided', 'computer-repair-shop' ), $buckets['approved']['n'], $decided ) ); ?></small>
+							<small><?php echo esc_html( sprintf( /* translators: 1: number of approved estimates, 2: number of estimates decided */ __( '%1$d approved of %2$d decided', 'computer-repair-shop' ), $buckets['approved']['n'], $decided ) ); ?></small>
 						</td>
 					</tr>
 					<tr>
@@ -1181,7 +1181,7 @@ class WCRB_ADVANCED_REPORTS {
 						<th><?php esc_html_e( 'Waiting on customers', 'computer-repair-shop' ); ?></th>
 						<td>
 							<?php echo esc_html( $this->fmt( $buckets['pending']['value'] ) ); ?><br>
-							<small><?php echo esc_html( sprintf( __( '%d estimates', 'computer-repair-shop' ), $buckets['pending']['n'] ) ); ?></small>
+							<small><?php echo esc_html( sprintf( /* translators: %d: number of pending estimates */ __( '%d estimates', 'computer-repair-shop' ), $buckets['pending']['n'] ) ); ?></small>
 						</td>
 					</tr>
 				</tbody>

@@ -185,7 +185,7 @@ if ( ! function_exists( 'wc_rb_update_services_list_grouped' ) ) {
             $post_output .= '<div class="wc_rb_mb_body text-center service-message">';
             $post_output .= '<ul class="accordion" data-accordion data-allow-all-closed="true">';
 
-			$service_group 	= get_terms( 'service_type', array( 'orderby' => 'name', 'order' => 'ASC' ) );
+			$service_group 	= get_terms( array( 'taxonomy' => 'service_type', 'orderby' => 'name', 'order' => 'ASC' ) );
 
 			// One query for every service in this group set (was one query per
 			// service type), grouped by term below.

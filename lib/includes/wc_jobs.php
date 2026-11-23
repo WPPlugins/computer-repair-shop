@@ -183,7 +183,7 @@
 
 		if ( $_warranty_claim == 'claim' ) {
 			$_warranty_label = ( empty( $_warranty_label ) ) ? esc_html__( 'Warranty Claim', 'computer-repair-shop' ) : $_warranty_label;
-			$content .= '<div class="wcrb_order_ID warranty_label text-center">' . esc_html__( $_warranty_label, 'computer-repair-shop' ) . '</div>';
+			$content .= '<div class="wcrb_order_ID warranty_label text-center">' . esc_html( $_warranty_label ) . '</div>';
 		}
 
 		$_priority = get_post_meta( $post->ID, '_wc_job_priority', true );
@@ -611,7 +611,7 @@
 		$content .= esc_html__( 'Add', 'computer-repair-shop' ) . ' ' . $wc_device_label;
 		$content .= '</a></label>';
 		$content .= '<div class="device-body-message"></div>';
-		$content .= '<input type="hidden" name="messageforadddevice" value="'. sprintf( esc_html__( 'You have not inserted %s to job.', 'computer-repair-shop' ), esc_html( $wc_device_label ) ) . '" />';
+		$content .= '<input type="hidden" name="messageforadddevice" value="'. sprintf( /* translators: %s: device label from Settings */ esc_html__( 'You have not inserted %s to job.', 'computer-repair-shop' ), esc_html( $wc_device_label ) ) . '" />';
 		$content .= '</div>';
 
 		$content .= $WCRB_MANAGE_DEVICES->return_extra_device_input_fields( 'backend' );
@@ -640,7 +640,7 @@
 		 * Extra Items in Jobs - Attach Fields & Files
 		 */
 		$wc_job_extra_items = get_post_meta( $post->ID, 'wc_job_extra_items', true );
-		$wc_job_extra_items = unserialize( $wc_job_extra_items );
+		$wc_job_extra_items = wcrb_safe_unserialize( $wc_job_extra_items );
 
 		$content .= '<div class="wcRbJob_services_wrap"><h3>';
 		$content .= esc_html__( 'Attach Fields & Files', 'computer-repair-shop' );
@@ -1048,10 +1048,6 @@
 				continue;
 			}
 
-			if ( $WCRB_MANAGE_DEVICES && method_exists( $WCRB_MANAGE_DEVICES, 'add_customer_device' ) ) {
-				$WCRB_MANAGE_DEVICES->add_customer_device( $device_post_id_h, $device_serial_id_h, $device_login_h, $customer_id );
-			}
-
 			$device_array = array(
 				'device_post_id' => $device_post_id_h,
 				'device_id'      => $device_serial_id_h,
@@ -1064,6 +1060,18 @@
 					$field = isset( $_POST[ $body_item . '_html' ] ) ? (array) wp_unslash( $_POST[ $body_item . '_html' ] ) : array();
 					$device_array[ $body_item ] = isset( $field[ $i ] ) ? sanitize_text_field( $field[ $i ] ) : '';
 				}
+			}
+
+			// Keep the customer's saved device record complete, including extras.
+			$wcrb_device_extras = array();
+			if ( is_array( $body_arr ) ) {
+				foreach ( $body_arr as $body_item ) {
+					$wcrb_device_extras[ $body_item ] = isset( $device_array[ $body_item ] ) ? $device_array[ $body_item ] : '';
+				}
+			}
+
+			if ( $WCRB_MANAGE_DEVICES && method_exists( $WCRB_MANAGE_DEVICES, 'add_customer_device' ) ) {
+				$WCRB_MANAGE_DEVICES->add_customer_device( $device_post_id_h, $device_serial_id_h, $device_login_h, $customer_id, $wcrb_device_extras, $device_note_h );
 			}
 
 			$array_devices[] = $device_array;
@@ -1209,16 +1217,16 @@
 				$error = 0;
 				//Record History
 				if ( $submit_value == "delivery_date" ) {
-					$name 			= sprintf( esc_html__( '%s modified to', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'first' ) );
+					$name 			= sprintf( /* translators: %s: delivery date label from Settings */ esc_html__( '%s modified to', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'first' ) );
 					$change_detail 	= $my_value;
 				} elseif ( $submit_value == "pickup_date" ) {
-					$name 			= sprintf( esc_html__( '%s modified to', 'computer-repair-shop' ), wcrb_get_label( 'pickup_date', 'first' ) );
+					$name 			= sprintf( /* translators: %s: pickup date label from Settings */ esc_html__( '%s modified to', 'computer-repair-shop' ), wcrb_get_label( 'pickup_date', 'first' ) );
 					$change_detail 	= $my_value;
 				} elseif ( $submit_value == "next_service_date" ) {
-					$name 			= sprintf( esc_html__( '%s modified to', 'computer-repair-shop' ), wcrb_get_label( 'nextservice_date', 'first' ) );
+					$name 			= sprintf( /* translators: %s: next service date label from Settings */ esc_html__( '%s modified to', 'computer-repair-shop' ), wcrb_get_label( 'nextservice_date', 'first' ) );
 					$change_detail 	= $my_value;
 				}  elseif ( $submit_value == "case_number" ) {
-					$name 			= sprintf( esc_html__( '%s modified to', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'first' ) );
+					$name 			= sprintf( /* translators: %s: case number label from Settings */ esc_html__( '%s modified to', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'first' ) );
 					$change_detail 	= $my_value;
 				} elseif ( $submit_value == "case_detail" ) {
 					$name 			= esc_html__( "Job details modified to", "computer-repair-shop" );
@@ -1331,13 +1339,23 @@
 					"device_login"   => $device_login_h,
 					"device_note"	 => $device_note_h,
 				);
-				$WCRB_MANAGE_DEVICES->add_customer_device( $device_post_id_h, $device_serial_id_h, $device_login_h, $customer_id );
 
 				if ( is_array( $body_arr ) ) {
 					foreach( $body_arr as $body_item ) {
 						$device_arrray[$body_item] = ( isset( $_POST[$body_item.'_html'][$i] ) ) ? sanitize_text_field( $_POST[$body_item.'_html'][$i] ) : '';
 					}
 				}
+
+				// Keep the customer's saved device record complete, including extras.
+				$wcrb_device_extras = array();
+				if ( is_array( $body_arr ) ) {
+					foreach ( $body_arr as $body_item ) {
+						$wcrb_device_extras[ $body_item ] = isset( $device_arrray[ $body_item ] ) ? $device_arrray[ $body_item ] : '';
+					}
+				}
+
+				$WCRB_MANAGE_DEVICES->add_customer_device( $device_post_id_h, $device_serial_id_h, $device_login_h, $customer_id, $wcrb_device_extras, $device_note_h );
+
 				$array_devices[] = $device_arrray;
 			}
 		endif;
@@ -1531,18 +1549,18 @@
 		
 		$select_query 	= "SELECT * FROM `".$computer_repair_items."` WHERE order_id = %d";
 		
-		$select_results = $wpdb->get_results( $wpdb->prepare( $select_query, $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$select_results = $wpdb->get_results( $wpdb->prepare( $select_query, $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		foreach ( $select_results as $result ) {
 			$order_item_id = $result->order_item_id;
 			
 			$delete_itemmeta_query = "DELETE  FROM `".$computer_repair_items_meta."` WHERE order_item_id = %d";
 			
-			$wpdb->query($wpdb->prepare( $delete_itemmeta_query, $order_item_id )); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query($wpdb->prepare( $delete_itemmeta_query, $order_item_id )); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 		$delete_items = "DELETE FROM `".$computer_repair_items."` WHERE order_id = %d";
 
-		$wpdb->query($wpdb->prepare( $delete_items, $post_id )); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query($wpdb->prepare( $delete_items, $post_id )); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 	
 		//Now we can save the values into DAtabase 
 	
@@ -1580,6 +1598,7 @@
 				$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'parts', %s)";
 				
 				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 						$wpdb->prepare($insert_query, $wc_part_name, $post_id)
 				);
 				$order_item_id = $wpdb->insert_id;
@@ -1588,6 +1607,7 @@
 					$part_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 
 					$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 						$wpdb->prepare($part_insert_query, $order_item_id, $key, $value)
 					);
 				}
@@ -1626,6 +1646,7 @@
 				$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'products', %s)";
 				
 				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 						$wpdb->prepare($insert_query, $wc_product_name, $post_id)
 				);
 				$order_item_id = $wpdb->insert_id;
@@ -1634,6 +1655,7 @@
 					$part_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 		
 					$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 						$wpdb->prepare($part_insert_query, $order_item_id, $key, $value)
 					);
 				}
@@ -1675,6 +1697,7 @@
 
 			$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'services', %s)";
 			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 					$wpdb->prepare($insert_query, $wc_service_name, $post_id)
 			);
 			$order_item_id = $wpdb->insert_id;
@@ -1683,6 +1706,7 @@
 				$service_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 
 				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 					$wpdb->prepare($service_insert_query, $order_item_id, $key, $value)
 				);
 			}
@@ -1719,6 +1743,7 @@
 
 			$insert_query =  "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'extras', %s)";
 			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 					$wpdb->prepare($insert_query, $wc_extra_name, $post_id)
 			);
 			$order_item_id = $wpdb->insert_id;
@@ -1727,6 +1752,7 @@
 				$extra_insert_query =  "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
 
 				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 					$wpdb->prepare($extra_insert_query, $order_item_id, $key, $value)
 				);
 			}
@@ -2103,7 +2129,7 @@
 						// For numeric searches, include post ID matching with cleaned number
 						$sql['where'] = sprintf(
 							" AND ( %s OR %s OR {$wpdb->posts}.ID = %d ) ",
-							$wpdb->prepare( "{$wpdb->posts}.post_title like '%%%s%%'", $title),
+							$wpdb->prepare( "{$wpdb->posts}.post_title like %s", '%' . $wpdb->esc_like( $title ) . '%' ),
 							mb_substr( $sql['where'], 5, mb_strlen( $sql['where'] ) ),
 							$clean_title // Use cleaned number for post ID search
 						);
@@ -2111,7 +2137,7 @@
 						// Original behavior for text searches
 						$sql['where'] = sprintf(
 							" AND ( %s OR %s ) ",
-							$wpdb->prepare( "{$wpdb->posts}.post_title like '%%%s%%'", $title),
+							$wpdb->prepare( "{$wpdb->posts}.post_title like %s", '%' . $wpdb->esc_like( $title ) . '%' ),
 							mb_substr( $sql['where'], 5, mb_strlen( $sql['where'] ) )
 						);
 					}
@@ -2453,7 +2479,7 @@
 
 				if ( $expense->receipt_number ) {
 					$content .= '<br><small class="text-muted">' .
-						sprintf( esc_html__( 'Receipt: %s', 'computer-repair-shop' ), esc_html( $expense->receipt_number ) ) .
+						sprintf( /* translators: %s: receipt number */ esc_html__( 'Receipt: %s', 'computer-repair-shop' ), esc_html( $expense->receipt_number ) ) .
 					'</small>';
 				}
 
@@ -2463,7 +2489,7 @@
 					$job_label = $job_data['formatted_job_number'] ?? $expense->job_id;
 
 					$content .= '<br><small class="text-muted">' .
-									sprintf( esc_html__( 'Job ID: %s', 'computer-repair-shop' ), esc_html( $job_label ) ) .
+									sprintf( /* translators: %s: job number */ esc_html__( 'Job ID: %s', 'computer-repair-shop' ), esc_html( $job_label ) ) .
 								'</small>';
 				}
 
@@ -2489,10 +2515,10 @@
 				// Actions
 				$content .= '<td>
 								<div class="actionswrapperjobs">
-									<a title="'. esc_html__( 'Print Appointment' ) .'" target="_blank" href="'. esc_url( $theurl ) .'">
+									<a title="'. esc_html__( 'Print Appointment', 'computer-repair-shop' ) .'" target="_blank" href="'. esc_url( $theurl ) .'">
 										<span class="dashicons dashicons-printer"></span>
 									</a>
-									<a title="'. esc_html__( 'View Appointment' ) .'" target="_blank" href="'. esc_url( $theurl ) .'">
+									<a title="'. esc_html__( 'View Appointment', 'computer-repair-shop' ) .'" target="_blank" href="'. esc_url( $theurl ) .'">
 										<span class="dashicons dashicons-visibility"></span>
 									</a>
 								</div>
@@ -2530,7 +2556,7 @@
 				<form id="addExpenseForm" method="post">
 					<input type="hidden" name="action" value="wcrb_add_expense">
 					<input type="hidden" name="job_id" value="<?php echo esc_attr( $job_id ); ?>" />
-					<input type="hidden" name="nonce" value="<?php echo wp_create_nonce( 'wcrb_expense_nonce' ); ?>">
+					<input type="hidden" name="nonce" value="<?php echo esc_attr( wp_create_nonce( 'wcrb_expense_nonce' ) ); ?>">
 					
 					<div class="grid-x grid-margin-x">
 						<div class="cell medium-6">
@@ -2547,7 +2573,7 @@
 							<select class="form-select" id="category_id" name="category_id" required>
 								<option value=""><?php esc_html_e('Select Category', 'computer-repair-shop'); ?></option>
 								<?php foreach ($categories as $category): ?>
-									<option value="<?php echo $category->category_id; ?>">
+									<option value="<?php echo esc_attr( $category->category_id ); ?>">
 										<?php echo esc_html($category->category_name); ?>
 									</option>
 								<?php endforeach; ?>
@@ -2565,7 +2591,7 @@
 								<?php esc_html_e('Amount *', 'computer-repair-shop'); ?>
 							</label>
 							<div class="input-group">
-								<span class="input-group-text"><?php echo return_wc_rb_currency_symbol(); ?></span>
+								<span class="input-group-text"><?php echo esc_html( return_wc_rb_currency_symbol() ); ?></span>
 								<input type="number" class="form-control" id="amount" 
 										name="amount" step="0.01" min="0" required>
 							</div>
@@ -2783,10 +2809,10 @@
 				// Actions
 				$content .= '<td>
 								<div class="actionswrapperjobs">
-									<a title="'. esc_html__( 'Print Appointment' ) .'" target="_blank" href="'. esc_url( $theurl ) .'">
+									<a title="'. esc_html__( 'Print Appointment', 'computer-repair-shop' ) .'" target="_blank" href="'. esc_url( $theurl ) .'">
 										<span class="dashicons dashicons-printer"></span>
 									</a>
-									<a title="'. esc_html__( 'View Appointment' ) .'" target="_blank" href="'. esc_url( $theurl ) .'">
+									<a title="'. esc_html__( 'View Appointment', 'computer-repair-shop' ) .'" target="_blank" href="'. esc_url( $theurl ) .'">
 										<span class="dashicons dashicons-visibility"></span>
 									</a>
 								</div>
@@ -2845,7 +2871,7 @@
 				<input type="hidden" name="action" value="wcrb_add_appointment">
 				<input type="hidden" name="job_id" value="<?php echo esc_attr($job_id); ?>">
 				<input type="hidden" name="customer_id" value="<?php echo esc_attr($customer_id); ?>">
-				<input type="hidden" name="nonce" value="<?php echo wp_create_nonce('wcrb_appointment_nonce'); ?>">
+				<input type="hidden" name="nonce" value="<?php echo esc_attr( wp_create_nonce( 'wcrb_appointment_nonce' ) ); ?>">
 				
 				<div class="grid-x grid-margin-x">
 					<!-- Customer Info (read-only since it's from the job) -->
@@ -2986,9 +3012,9 @@
 		
 		<script>
 		jQuery(document).ready(function($) {
-			var ajax_url = '<?php echo admin_url("admin-ajax.php"); ?>';
-			var appointment_nonce = '<?php echo wp_create_nonce("wcrb_appointment_nonce"); ?>';
-			var current_job_id = <?php echo $job_id; ?>;
+			var ajax_url = '<?php echo esc_js( admin_url( 'admin-ajax.php' ) ); ?>';
+			var appointment_nonce = '<?php echo esc_js( wp_create_nonce( 'wcrb_appointment_nonce' ) ); ?>';
+			var current_job_id = <?php echo (int) $job_id; ?>;
 			
 			// Show/hide location details based on appointment type
 			$('#job_appointment_type').on('change', function() {

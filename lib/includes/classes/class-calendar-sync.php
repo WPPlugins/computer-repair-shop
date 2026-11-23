@@ -170,6 +170,7 @@ class WCRB_CALENDAR_SYNC {
 
 		return $wpdb->get_row(
 			$wpdb->prepare(
+				/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 				'SELECT * FROM ' . $this->get_table() . ' WHERE provider = %s AND source_type = %s AND source_id = %d',
 				$provider,
 				$source_type,
@@ -585,6 +586,7 @@ class WCRB_CALENDAR_SYNC {
 
 		return $wpdb->get_results(
 			$wpdb->prepare(
+				/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 				'SELECT * FROM ' . $this->get_table() . ' ORDER BY sync_id DESC LIMIT %d',
 				absint( $limit )
 			)
@@ -597,6 +599,7 @@ class WCRB_CALENDAR_SYNC {
 	function get_status_counts() {
 		global $wpdb;
 
+		/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 		$rows = $wpdb->get_results( 'SELECT sync_status, COUNT(*) AS total FROM ' . $this->get_table() . ' GROUP BY sync_status' );
 
 		$counts = array(

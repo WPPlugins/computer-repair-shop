@@ -46,7 +46,7 @@ class WCRB_NEXT_SERVICE_REMINDER {
         $next_service_label = $this->next_service_label( 'first' );
         $menu_output = '<li class="tabs-title' . esc_attr( $active ) . '" role="presentation">';
         $menu_output .= '<a href="#' . esc_attr( $this->TABID ) . '" role="tab" aria-controls="' . esc_attr( $this->TABID ) . '" aria-selected="true" id="' . esc_attr( $this->TABID ) . '-label">';
-        $menu_output .= '<h2>' . esc_html( sprintf( __( '%s Reminders', 'computer-repair-shop' ), $next_service_label ) ) . '</h2>';
+        $menu_output .= '<h2>' . esc_html( sprintf( /* translators: %s: next service date label from Settings */ __( '%s Reminders', 'computer-repair-shop' ), $next_service_label ) ) . '</h2>';
         $menu_output .= '</a>';
         $menu_output .= '</li>';
         echo wp_kses_post( $menu_output );
@@ -64,8 +64,8 @@ class WCRB_NEXT_SERVICE_REMINDER {
 
         $setting_body = '<div class="tabs-panel team-wrap' . esc_attr( $active ) . '" id="' . esc_attr( $this->TABID ) . '" role="tabpanel" aria-hidden="true" aria-labelledby="' . esc_attr( $this->TABID ) . '-label">';
         $setting_body .= '<div class="wc-rb-manage-devices">';
-        $setting_body .= '<h2>' . esc_html( sprintf( __( '%s Reminders', 'computer-repair-shop' ), $next_service_label ) ) . '</h2>';
-        $setting_body .= '<p>' . esc_html( sprintf( __( 'Send notifications to customers before their %s.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</p>';
+        $setting_body .= '<h2>' . esc_html( sprintf( /* translators: %s: next service date label from Settings */ __( '%s Reminders', 'computer-repair-shop' ), $next_service_label ) ) . '</h2>';
+        $setting_body .= '<p>' . esc_html( sprintf( /* translators: %s: next service date label from Settings (lowercase) */ __( 'Send notifications to customers before their %s.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</p>';
 
         if ( ! $license_active ) {
             $setting_body .= wcrb_pro_required_notice();
@@ -80,10 +80,10 @@ class WCRB_NEXT_SERVICE_REMINDER {
         $enabled = get_option( 'wcrb_enable_next_service_reminders', 'yes' );
         $checked = ( $enabled === 'yes' ) ? 'checked="checked"' : '';
         $setting_body .= '<tr>
-            <th scope="row"><label for="wcrb_enable_next_service_reminders">' . esc_html( sprintf( __( 'Enable %s Reminders', 'computer-repair-shop' ), $next_service_label ) ) . '</label></th>
+            <th scope="row"><label for="wcrb_enable_next_service_reminders">' . esc_html( sprintf( /* translators: %s: next service date label from Settings */ __( 'Enable %s Reminders', 'computer-repair-shop' ), $next_service_label ) ) . '</label></th>
             <td>
                 <input type="checkbox" ' . $checked . ' name="wcrb_enable_next_service_reminders" id="wcrb_enable_next_service_reminders" value="yes" />
-                <label for="wcrb_enable_next_service_reminders">' . esc_html( sprintf( __( 'Enable automatic notifications based on %s.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</label>
+                <label for="wcrb_enable_next_service_reminders">' . esc_html( sprintf( /* translators: %s: next service date label from Settings (lowercase) */ __( 'Enable automatic notifications based on %s.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</label>
             </td>
         </tr>';
 
@@ -96,7 +96,7 @@ class WCRB_NEXT_SERVICE_REMINDER {
                     <option value="0">' . esc_html__( 'Disabled', 'computer-repair-shop' ) . '</option>
                     ' . $this->generate_days_options( $first_days ) . '
                 </select>
-                <label>' . esc_html( sprintf( __( 'Send first reminder this many days before the %s.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</label>
+                <label>' . esc_html( sprintf( /* translators: %s: next service date label from Settings (lowercase) */ __( 'Send first reminder this many days before the %s.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</label>
             </td>
         </tr>';
 
@@ -109,12 +109,12 @@ class WCRB_NEXT_SERVICE_REMINDER {
                     <option value="0">' . esc_html__( 'Disabled', 'computer-repair-shop' ) . '</option>
                     ' . $this->generate_days_options( $second_days ) . '
                 </select>
-                <label>' . esc_html( sprintf( __( 'Send second reminder this many days before the %s.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</label>
+                <label>' . esc_html( sprintf( /* translators: %s: next service date label from Settings (lowercase) */ __( 'Send second reminder this many days before the %s.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</label>
             </td>
         </tr>';
 
         // Customer Email Subject – disabled if no license
-        $subject = get_option( 'wcrb_next_service_customer_email_subject', sprintf( __( 'Upcoming %1$s reminder for your %2$s', 'computer-repair-shop' ), $next_service_label_lc, $device_label_lc ) );
+        $subject = get_option( 'wcrb_next_service_customer_email_subject', sprintf( /* translators: 1: next service date label from Settings (lowercase), 2: device label from Settings (lowercase) */ __( 'Upcoming %1$s reminder for your %2$s', 'computer-repair-shop' ), $next_service_label_lc, $device_label_lc ) );
         $setting_body .= '<tr>
             <th scope="row"><label for="wcrb_next_service_customer_email_subject">' . esc_html__( 'Customer Email Subject', 'computer-repair-shop' ) . '</label></th>
             <td>
@@ -207,7 +207,7 @@ class WCRB_NEXT_SERVICE_REMINDER {
         $days = array( 7, 14, 30, 40, 60 );
         foreach ( $days as $d ) {
             $sel = ( $selected == $d ) ? 'selected="selected"' : '';
-            $options .= '<option value="' . $d . '" ' . $sel . '>' . sprintf( esc_html__( '%d Days', 'computer-repair-shop' ), $d ) . '</option>';
+            $options .= '<option value="' . $d . '" ' . $sel . '>' . sprintf( /* translators: %d: number of days */ esc_html__( '%d Days', 'computer-repair-shop' ), $d ) . '</option>';
         }
         return $options;
     }
@@ -457,7 +457,7 @@ class WCRB_NEXT_SERVICE_REMINDER {
             if ( ! empty( $admin_body ) ) {
                 $admin_email = get_option( 'admin_email' );
                 $admin_body_parsed = str_replace( array_keys( $placeholders ), array_values( $placeholders ), $admin_body );
-                $admin_subject = sprintf( __( '%1$s Reminder sent for Job #%2$d', 'computer-repair-shop' ), $this->next_service_label( 'first' ), $job_id );
+                $admin_subject = sprintf( /* translators: 1: next service date label from Settings, 2: job ID */ __( '%1$s Reminder sent for Job #%2$d', 'computer-repair-shop' ), $this->next_service_label( 'first' ), $job_id );
                 $WCRB_EMAILS->send_email( $admin_email, $admin_subject, nl2br( $admin_body_parsed ), $headers );
 
                 $wpdb->insert(
@@ -495,10 +495,10 @@ class WCRB_NEXT_SERVICE_REMINDER {
             return;
         }
         $name = ( $type === 'first' )
-            ? sprintf( __( 'First %s Reminder Sent', 'computer-repair-shop' ), $this->next_service_label( 'first' ) )
-            : sprintf( __( 'Second %s Reminder Sent', 'computer-repair-shop' ), $this->next_service_label( 'first' ) );
+            ? sprintf( /* translators: %s: next service date label from Settings */ __( 'First %s Reminder Sent', 'computer-repair-shop' ), $this->next_service_label( 'first' ) )
+            : sprintf( /* translators: %s: next service date label from Settings */ __( 'Second %s Reminder Sent', 'computer-repair-shop' ), $this->next_service_label( 'first' ) );
         $change_detail = sprintf(
-            __( 'Channel: %1$s | Recipient: %2$s | Detail: %3$s', 'computer-repair-shop' ),
+            /* translators: 1: notification channel, 2: recipient, 3: change details */ __( 'Channel: %1$s | Recipient: %2$s | Detail: %3$s', 'computer-repair-shop' ),
             $channel,
             $recipient,
             $detail

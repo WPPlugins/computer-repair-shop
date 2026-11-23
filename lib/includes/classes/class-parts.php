@@ -35,6 +35,7 @@ class WCRB_PARTS {
 			}
 		}
 		
+		/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 		return $wpdb->get_var( $wpdb->prepare( $query, $params ) );
 	}
 
@@ -130,7 +131,7 @@ class WCRB_PARTS {
 			foreach( $cat_terms as $term ) :
 				$selected = ( $term->term_id == $selected_brand ) ? ' selected' : '';
 				$output .= '<option ' . $selected . ' value="' . esc_html( $term->term_id ) . '">';
-				$output .= $term->name;
+				$output .= esc_html( $term->name );
 				$output .= '</option>';
 
 			endforeach;
@@ -161,7 +162,7 @@ class WCRB_PARTS {
 			foreach( $cat_terms as $term ) :
 				$selected = ( $term->term_id == $selected_type ) ? ' selected' : '';
 				$output .= '<option ' . $selected . ' value="' . esc_html( $term->term_id ) . '">';
-				$output .= $term->name;
+				$output .= esc_html( $term->name );
 				$output .= '</option>';
 
 			endforeach;
@@ -261,6 +262,7 @@ class WCRB_PARTS {
 			$term_id
 		);
 		
+		/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 		return $wpdb->get_var( $query );
 	}
 

@@ -715,7 +715,7 @@ class WCRB_CUSTOMERS_MANAGEMENT {
 
                     // Special case: first name is always required, but it's also in expected_fields probably.
                     if ( ! isset( $customer_data[ $field_name ] ) || $customer_data[ $field_name ] === '' ) {
-                        $required_errors[] = sprintf( esc_html__( "%s is required.", "computer-repair-shop" ), $field_label );
+                        $required_errors[] = sprintf( /* translators: %s: name of the required field */ esc_html__( "%s is required.", "computer-repair-shop" ), $field_label );
                     }
                 }
             }
@@ -756,6 +756,16 @@ class WCRB_CUSTOMERS_MANAGEMENT {
         }
         if ( ! $user && ! empty( $username ) ) {
             $user = get_user_by( 'login', $username );
+        }
+
+        // --- Step 3b: Ownership check ---
+        // An anonymous visitor can post any e-mail address to the public booking
+        // form. If that address belongs to an existing account, the booking must
+        // still go through, but the account itself must not be modified: the
+        // visitor has proven nothing about who they are. Only the account holder
+        // (logged in) or staff may change an existing profile.
+        if ( $user && ! $this->caller_may_modify_customer( $user->ID ) ) {
+            return (int) $user->ID;
         }
 
         $user_id = $user ? $user->ID : 0;
@@ -865,7 +875,7 @@ class WCRB_CUSTOMERS_MANAGEMENT {
                 if ( $field_required === 'required' && $field_value === '' ) {
                     return new WP_Error(
                         'empty_required_field',
-                        sprintf( esc_html__( "%s cannot be empty.", "computer-repair-shop" ), $field_label )
+                        sprintf( /* translators: %s: name of the required field */ esc_html__( "%s cannot be empty.", "computer-repair-shop" ), $field_label )
                     );
                 }
 
@@ -933,6 +943,30 @@ class WCRB_CUSTOMERS_MANAGEMENT {
 
         // If we reach here, something went wrong
         return new WP_Error( 'customer_creation_failed', esc_html__( "Failed to create or update customer.", "computer-repair-shop" ) );
+    }
+
+    /**
+     * May the current caller modify the profile of an existing customer?
+     *
+     * True only when the caller IS that customer, or is shop staff. The public
+     * booking forms are registered for logged-out visitors (`wp_ajax_nopriv_*`),
+     * and they submit whatever e-mail address the visitor typed, so a request is
+     * not evidence that the visitor owns that address.
+     *
+     * Staff hold `edit_others_rep_jobs` (administrator, store_manager,
+     * technician). Customers do not.
+     *
+     * @param int $target_user_id Existing user being written to.
+     * @return bool
+     */
+    private function caller_may_modify_customer( $target_user_id ) {
+        if ( current_user_can( 'edit_others_rep_jobs' ) ) {
+            return true;
+        }
+
+        $current_user_id = get_current_user_id();
+
+        return $current_user_id && (int) $current_user_id === (int) $target_user_id;
     }
 
     private function get_customer_phone_number($customer_data) {

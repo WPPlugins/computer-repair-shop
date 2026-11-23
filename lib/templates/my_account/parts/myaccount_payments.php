@@ -240,7 +240,7 @@ if ( is_object( $PAYMENT_STATUS_OBJ ) && method_exists( $PAYMENT_STATUS_OBJ, 'wc
 						/* translators: 1: shown rows, 2: total rows */
 						esc_html__( 'Showing %1$d of %2$d', 'computer-repair-shop' ),
 						count( $payments ),
-						$total_rows
+						(int) $total_rows
 					);
 					?>
 				</span>

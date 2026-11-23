@@ -100,10 +100,10 @@ class WCRB_JOB_HISTORY_LOGS {
 
         if ( $type == "all" ) {
             $select_items_query = "SELECT * FROM `{$computer_repair_history}` WHERE `job_id`= %s ORDER BY `history_id` DESC";
-            $items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $job_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+            $items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $job_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
         } elseif ( $type == "private" || $type == "public" ) {
             $select_items_query = "SELECT * FROM `{$computer_repair_history}` WHERE `job_id`= %d AND `type`= %s ORDER BY `history_id` DESC";
-            $items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $job_id, $type ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+            $items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $job_id, $type ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
         }
         
         $content = '';
@@ -166,7 +166,7 @@ class WCRB_JOB_HISTORY_LOGS {
 
         if ( $field == '_wc_device_data' ) {
             if ( !empty( $change_detail ) ) {
-                $change_detail = unserialize($change_detail);
+                $change_detail = wcrb_safe_unserialize( $change_detail );
 
                 $counter = 0;
                 foreach ( $change_detail as $device_detail ) {
@@ -201,10 +201,9 @@ class WCRB_JOB_HISTORY_LOGS {
                     $content .= ( isset( $change_detail['visibility'] ) ) ? ' { <strong>' . esc_html__( 'visibility', 'computer-repair-shop' ) . '</strong> : ' . esc_html( $change_detail['visibility'] ) . ' } ' : '';
                 }
             }
-        } elseif ( $field == 'payment_table' ) {
-            if ( ! empty( $change_detail ) ) {
+        } elseif ( $field == 'payment_table' ) {            if ( ! empty( $change_detail ) ) {
                 global $PAYMENT_STATUS_OBJ;
-                $change_detail = unserialize( $change_detail );
+                $change_detail = wcrb_safe_unserialize( $change_detail );
 
                 $Hformated_date =  wcrb_format_local_date( $date_format, $change_detail['date'] );
                 $Hformated_time =  wcrb_format_local_date( $time_format, $change_detail['date'] );
@@ -225,7 +224,7 @@ class WCRB_JOB_HISTORY_LOGS {
             }
         } elseif( $field == 'stock_management' ) {
             if ( ! empty( $change_detail ) ) {
-                $change_detail = unserialize( $change_detail );
+                $change_detail = wcrb_safe_unserialize( $change_detail );
 
                 if ( is_array( $change_detail ) ) {
                     foreach( $change_detail as $change_arr ) {
@@ -237,6 +236,18 @@ class WCRB_JOB_HISTORY_LOGS {
                 }
             }
         } else {
+            /*
+             * Older versions logged the device passcode as a history row
+             * (field `_device_login`). Those rows still exist on upgraded sites, so
+             * a public/status view must never render them — the passcode is the
+             * value an attacker would most want out of the status page.
+             */
+            $wcrb_sensitive_fields = array( '_device_login', 'device_login', '_device_pin', 'pint_code' );
+
+            if ( in_array( $field, $wcrb_sensitive_fields, true ) && $type_display == 'hide' ) {
+                return $content;
+            }
+
             $content .= '<strong> '.esc_html( $change_detail ).'</strong>';
         }
 
@@ -309,13 +320,13 @@ class WCRB_JOB_HISTORY_LOGS {
 
         $the_site_url 	 = get_option( 'siteurl' );
 
-        $body 			.= '<p>' . esc_html__( 'To view all details please visit our site.', 'computer-repair-shop' ) . $the_site_url . '<br><br>' . sprintf( esc_html__( ' Your %s is: '), wcrb_get_label( 'casenumber', 'none' ) ) . get_the_title( $job_id ) . '</p>';
+        $body 			.= '<p>' . esc_html__( 'To view all details please visit our site.', 'computer-repair-shop' ) . $the_site_url . '<br><br>' . sprintf( /* translators: %s: case number label from Settings */ esc_html__( ' Your %s is: ', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) . get_the_title( $job_id ) . '</p>';
 
         $status_check_link = wc_rb_return_status_check_link( $job_id );
 
         if ( ! empty ( $status_check_link ) ) {
             $body .= '<h3>' . esc_html__( 'Check job status online', 'computer-repair-shop' ) . '</h3>';
-            $body .= '<p><a href="' . $status_check_link . '">' . esc_html__( 'Click to open in browser' ) . '</a></p>'; 
+            $body .= '<p><a href="' . $status_check_link . '">' . esc_html__( 'Click to open in browser', 'computer-repair-shop' ) . '</a></p>'; 
         }
 
         $args = array(
@@ -370,6 +381,7 @@ class WCRB_JOB_HISTORY_LOGS {
                         VALUES
                             (NULL, %s, %d, %s, %s, %s, %s, %d)";
         $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+                /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                 $wpdb->prepare($insert_query, array( $datetimest, $job_id, $name, $type, $field, $change_detail, $user_id))
         );
         $history_id = $wpdb->insert_id;
@@ -389,7 +401,7 @@ class WCRB_JOB_HISTORY_LOGS {
         $computer_repair_history = $wpdb->prefix.'wc_cr_job_history';
 
         $select_items_query = "SELECT * FROM `{$computer_repair_history}` WHERE `job_id`= %s ORDER BY `history_id` DESC";
-        $items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $old_job_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        $items_result = $wpdb->get_results( $wpdb->prepare( $select_items_query, $old_job_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
         
         foreach( $items_result as $item ) {
             $datetime 		= $item->datetime;
@@ -402,6 +414,7 @@ class WCRB_JOB_HISTORY_LOGS {
             $insert_query = "INSERT INTO `".$computer_repair_history."` VALUES (NULL, %s, %d, %s, %s, %s, %s, %d)";
 
             $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+                /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                 $wpdb->prepare($insert_query, array( $datetime, $new_job_id, $name, $type, $field, $change_detail, $user_id))
             );
         }

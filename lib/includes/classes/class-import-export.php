@@ -74,32 +74,32 @@ class WCRB_IMPORT_EXPORTS {
         <div class="main-container computer-repair padding-right-twenty">
             <div class="crs-mgmt-header">
                 <div class="grid-x align-middle">
-                    <div class="auto cell"><h1><?php echo sprintf( __( '%s & Services Import/Export', 'computer-repair-shop' ), $_device_labels['device'] ); ?></h1></div>
-                    <div class="shrink cell"><a href="<?php echo admin_url('admin.php?page=wcrb_manage_devices_services'); ?>" class="button secondary margin-0"><i class="fas fa-arrow-left"></i> <?php _e('Back', 'computer-repair-shop'); ?></a></div>
+                    <div class="auto cell"><h1><?php echo esc_html( sprintf( /* translators: %s: device label from Settings (e.g. "Model") */ __( '%s & Services Import/Export', 'computer-repair-shop' ), $_device_labels['device'] ) ); ?></h1></div>
+                    <div class="shrink cell"><a href="<?php echo esc_url( admin_url( 'admin.php?page=wcrb_manage_devices_services' ) ); ?>" class="button secondary margin-0"><i class="fas fa-arrow-left"></i> <?php esc_html_e( 'Back', 'computer-repair-shop' ); ?></a></div>
                 </div>
                 <div class="crs-mgmt-grid topmargin-twentyfive">
                     <div class="crs-mgmt-card">
-                        <label><?php echo sprintf( __('Import/Sync %s', 'computer-repair-shop'), $device_plural ); ?></label>
+                        <label><?php echo esc_html( sprintf( /* translators: %s: plural device label from Settings (e.g. "Models") */ __( 'Import/Sync %s', 'computer-repair-shop' ), $device_plural ) ); ?></label>
                         <input type="file" id="crs-import-file-device" accept=".csv" class="margin-bottom-ten">
-                        <button id="crs-start-import-device" class="button tiny success margin-0"><i class="fas fa-sync"></i> <?php _e('Sync', 'computer-repair-shop'); ?></button>
-                        <hr><button id="crs-start-export-device" class="button tiny secondary margin-0"><i class="fas fa-download"></i> <?php _e('Export', 'computer-repair-shop'); ?></button>
+                        <button id="crs-start-import-device" class="button tiny success margin-0"><i class="fas fa-sync"></i> <?php esc_html_e( 'Sync', 'computer-repair-shop' ); ?></button>
+                        <hr><button id="crs-start-export-device" class="button tiny secondary margin-0"><i class="fas fa-download"></i> <?php esc_html_e( 'Export', 'computer-repair-shop' ); ?></button>
                     </div>
                     <div class="crs-mgmt-card">
-                        <label><?php _e('Import/Sync Services', 'computer-repair-shop'); ?></label>
+                        <label><?php esc_html_e( 'Import/Sync Services', 'computer-repair-shop' ); ?></label>
                         <input type="file" id="crs-import-file-service" accept=".csv" class="margin-bottom-ten">
-                        <button id="crs-start-import-service" class="button tiny success margin-0"><i class="fas fa-sync"></i> <?php _e('Sync', 'computer-repair-shop'); ?></button>
-                        <hr><button id="crs-start-export-service" class="button tiny secondary margin-0"><i class="fas fa-download"></i> <?php _e('Export', 'computer-repair-shop'); ?></button>
+                        <button id="crs-start-import-service" class="button tiny success margin-0"><i class="fas fa-sync"></i> <?php esc_html_e( 'Sync', 'computer-repair-shop' ); ?></button>
+                        <hr><button id="crs-start-export-service" class="button tiny secondary margin-0"><i class="fas fa-download"></i> <?php esc_html_e( 'Export', 'computer-repair-shop' ); ?></button>
                     </div>
                     <div class="crs-mgmt-card">
-                        <label><?php _e('Download Templates', 'computer-repair-shop'); ?></label>
+                        <label><?php esc_html_e( 'Download Templates', 'computer-repair-shop' ); ?></label>
                         <select id="crs-tpl-industry" class="margin-bottom-ten">
-                            <?php foreach($industries as $key => $data): ?>
-                                <option value="<?php echo $key; ?>"><?php echo $data['label']; ?></option>
+                            <?php foreach ( $industries as $key => $data ) : ?>
+                                <option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $data['label'] ); ?></option>
                             <?php endforeach; ?>
                         </select>
                         <div class="button-group">
-                            <button type="button" class="button tiny primary margin-0" onclick="window.location.href='admin.php?page=wcrb_manage_devices_services&download_tpl=' + jQuery('#crs-tpl-industry').val() + '&tpl_type=devices'"><?php _e('Models', 'computer-repair-shop'); ?></button>
-                            <button type="button" class="button tiny primary margin-0" onclick="window.location.href='admin.php?page=wcrb_manage_devices_services&download_tpl=' + jQuery('#crs-tpl-industry').val() + '&tpl_type=services'"><?php _e('Services', 'computer-repair-shop'); ?></button>
+                            <button type="button" class="button tiny primary margin-0" onclick="window.location.href='admin.php?page=wcrb_manage_devices_services&download_tpl=' + jQuery('#crs-tpl-industry').val() + '&tpl_type=devices'"><?php esc_html_e( 'Models', 'computer-repair-shop' ); ?></button>
+                            <button type="button" class="button tiny primary margin-0" onclick="window.location.href='admin.php?page=wcrb_manage_devices_services&download_tpl=' + jQuery('#crs-tpl-industry').val() + '&tpl_type=services'"><?php esc_html_e( 'Services', 'computer-repair-shop' ); ?></button>
                         </div>
                     </div>
                 </div>
@@ -110,14 +110,14 @@ class WCRB_IMPORT_EXPORTS {
                         <label><strong>Progress: <span id="crs-progress-percent">0%</span></strong></label>
                         <div class="progress" style="height:15px; background:#eee; border-radius:8px; overflow:hidden;"><div id="crs-progress-bar" class="progress-meter" style="width: 0%; background:#2271b1; height:100%;"></div></div>
                     </div>
-                    <div id="crs-console" style="background: #1e1e1e; color: #00ff00; font-family: monospace; padding: 15px; height: 350px; overflow-y: scroll; border-radius: 4px; font-size: 13px; border: 5px solid #333;"><div>> <?php _e('System ready...', 'computer-repair-shop'); ?></div></div>
-                    <div id="crs-export-link-wrapper" class="topmargin-twenty" style="display:none;"><a href="#" id="crs-download-csv-link" class="button success expanded large"><?php _e('Download CSV', 'computer-repair-shop'); ?></a></div>
+                    <div id="crs-console" style="background: #1e1e1e; color: #00ff00; font-family: monospace; padding: 15px; height: 350px; overflow-y: scroll; border-radius: 4px; font-size: 13px; border: 5px solid #333;"><div>> <?php esc_html_e( 'System ready...', 'computer-repair-shop' ); ?></div></div>
+                    <div id="crs-export-link-wrapper" class="topmargin-twenty" style="display:none;"><a href="#" id="crs-download-csv-link" class="button success expanded large"><?php esc_html_e( 'Download CSV', 'computer-repair-shop' ); ?></a></div>
                 </div>
             </div>
         </div>
         <script>
         jQuery(document).ready(function($) {
-            var rows = []; var total = 0; var done = 0; var nonce = '<?php echo $nonce; ?>';
+            var rows = []; var total = 0; var done = 0; var nonce = '<?php echo esc_js( $nonce ); ?>';
             function log(msg, color) { var c = color || '#00ff00'; $('#crs-console').append('<div>> '+msg+'</div>'); $('#crs-console').scrollTop($('#crs-console')[0].scrollHeight); }
             $('#crs-start-import-device').click(function() { start('crs_import_init', 'crs_import_process_row', '#crs-import-file-device'); });
             $('#crs-start-import-service').click(function() { start('crs_import_init', 'crs_import_services_process_row', '#crs-import-file-service'); });
@@ -149,7 +149,35 @@ class WCRB_IMPORT_EXPORTS {
         <?php
     }
 
-    public function crs_import_init_callback() { $this->check_security(); if (empty($_FILES['file']['tmp_name'])) wp_send_json_error('No file'); $rows = []; if (($h = fopen($_FILES['file']['tmp_name'], "r")) !== FALSE) { fgetcsv($h); while (($d = fgetcsv($h)) !== FALSE) { $rows[] = $d; } fclose($h); } wp_send_json_success(array('rows' => $rows)); }
+    public function crs_import_init_callback() {
+        $this->check_security();
+
+        if ( empty( $_FILES['file']['tmp_name'] ) ) {
+            wp_send_json_error( 'No file' );
+        }
+
+        // Only accept a genuine multipart upload of a .csv — the tmp_name is used
+        // as a path below, so it must not be attacker-chosen.
+        $tmp = $_FILES['file']['tmp_name'];
+        $ext = strtolower( (string) pathinfo( isset( $_FILES['file']['name'] ) ? $_FILES['file']['name'] : '', PATHINFO_EXTENSION ) );
+
+        if ( ! is_uploaded_file( $tmp ) || 'csv' !== $ext ) {
+            wp_send_json_error( 'Please upload a valid .csv file.' );
+        }
+
+        $rows = array();
+
+        if ( ( $h = fopen( $tmp, 'r' ) ) !== false ) {
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- reading the upload's temp file, which WP_Filesystem does not manage.
+            fgetcsv( $h );
+            while ( ( $d = fgetcsv( $h ) ) !== false ) {
+                $rows[] = $d;
+            }
+            fclose( $h );
+        }
+
+        wp_send_json_success( array( 'rows' => $rows ) );
+    }
     public function crs_import_services_process_row_callback() {
         $this->check_security(); $row = $_POST['row']; $repair_name = sanitize_text_field($row[4]); if (empty($repair_name)) wp_send_json_error('Empty Row');
         if (!$this->is_pro()) { $count = wp_count_posts('rep_services'); if (intval($count->publish) >= 100) wp_send_json_error('Free Limit Reached'); }
@@ -188,24 +216,48 @@ class WCRB_IMPORT_EXPORTS {
         }
         wp_send_json_error('DB Error');
     }
-    public function crs_export_init_callback() { $this->check_security(); $is_pro = $this->is_pro(); $ids = get_posts(array('post_type' => 'rep_devices', 'fields' => 'ids', 'posts_per_page' => $is_pro ? -1 : 20, 'post_status' => 'publish')); $file = 'crs_export_' . wp_generate_password(8, false) . '_' . time() . '.csv'; $path = wp_upload_dir()['basedir'] . DS . $file; $fp = fopen($path, 'w'); fputcsv($fp, array('Type', 'Brand', 'Sub Brand', 'Device', 'Description', 'Image')); fclose($fp); wp_send_json_success(array('ids' => $ids, 'temp_file' => $file)); }
-    public function crs_export_services_init_callback() { $this->check_security(); $ids = get_posts(array('post_type' => 'rep_services', 'fields' => 'ids', 'posts_per_page' => $this->is_pro() ? -1 : 20, 'post_status' => 'publish')); $file = 'services_export_' . wp_generate_password(8, false) . '_' . time() . '.csv'; $path = wp_upload_dir()['basedir'] . DS . $file; $fp = fopen($path, 'w'); fputcsv($fp, array('Type', 'Brand', 'Device', 'Repair Category', 'Repair Name', 'Price', 'Duration (mins)', 'Warranty', 'Description', 'Image')); fclose($fp); wp_send_json_success(array('ids' => $ids, 'temp_file' => $file)); }
+    public function crs_export_init_callback() { $this->check_security(); $is_pro = $this->is_pro(); $ids = get_posts(array('post_type' => 'rep_devices', 'fields' => 'ids', 'posts_per_page' => $is_pro ? -1 : 20, 'post_status' => 'publish')); $file = 'crs_export_' . wp_generate_password(8, false) . '_' . time() . '.csv'; $path = wp_upload_dir()['basedir'] . DS . $file; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- real CSV in uploads, opened plain so fputcsv can append chunks later; WP_Filesystem has no append-stream API.
+        $fp = fopen($path, 'w'); fputcsv($fp, array('Type', 'Brand', 'Sub Brand', 'Device', 'Description', 'Image')); fclose($fp); wp_send_json_success(array('ids' => $ids, 'temp_file' => $file)); }
+    public function crs_export_services_init_callback() { $this->check_security(); $ids = get_posts(array('post_type' => 'rep_services', 'fields' => 'ids', 'posts_per_page' => $this->is_pro() ? -1 : 20, 'post_status' => 'publish')); $file = 'services_export_' . wp_generate_password(8, false) . '_' . time() . '.csv'; $path = wp_upload_dir()['basedir'] . DS . $file; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- real CSV in uploads, opened plain so fputcsv can append chunks later; WP_Filesystem has no append-stream API.
+        $fp = fopen($path, 'w'); fputcsv($fp, array('Type', 'Brand', 'Device', 'Repair Category', 'Repair Name', 'Price', 'Duration (mins)', 'Warranty', 'Description', 'Image')); fclose($fp); wp_send_json_success(array('ids' => $ids, 'temp_file' => $file)); }
     public function crs_export_process_chunk_callback() {
         $this->check_security(); $path = wp_upload_dir()['basedir'] . DS . sanitize_file_name($_POST['file']); if ( ! str_ends_with($path, '.csv') || ! file_exists($path) ) wp_send_json_error('Invalid File');
-        $fp = fopen($path, 'a'); foreach ($_POST['ids'] as $id) { if ( ! current_user_can( 'edit_post', $id ) ) continue; $t = wp_get_post_terms($id, 'device_type', array('fields' => 'names')); $bt = wp_get_post_terms($id, 'device_brand'); $b = ""; $sb = ""; if (!empty($bt)) { $term = $bt[0]; if ($term->parent != 0) { $sb = $term->name; $p = get_term($term->parent, 'device_brand'); $b = $p->name; } else { $b = $term->name; } } fputcsv($fp, array($t[0]??'', $b, $sb, get_the_title($id), get_post_field('post_content', $id), get_the_post_thumbnail_url($id, 'full'))); } fclose($fp); wp_send_json_success();
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- appending one chunk per request to the export CSV; WP_Filesystem has no append-stream API.
+        $fp = fopen($path, 'a');
+        foreach ($_POST['ids'] as $id) {
+            if ( ! current_user_can( 'edit_post', $id ) ) continue;
+            $t = wp_get_post_terms($id, 'device_type', array('fields' => 'names'));
+            $bt = wp_get_post_terms($id, 'device_brand');
+            $b = ""; $sb = "";
+            if (!empty($bt)) { $term = $bt[0]; if ($term->parent != 0) { $sb = $term->name; $p = get_term($term->parent, 'device_brand'); $b = $p->name; } else { $b = $term->name; } }
+            fputcsv($fp, array($t[0]??'', $b, $sb, get_the_title($id), get_post_field('post_content', $id), get_the_post_thumbnail_url($id, 'full')));
+        }
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closes the append stream opened above; same WP_Filesystem limitation.
+        fclose($fp); wp_send_json_success();
     }
     public function crs_export_services_process_chunk_callback() {
         $this->check_security(); global $wpdb; $path = wp_upload_dir()['basedir'] . DS . sanitize_file_name($_POST['file']); if ( ! str_ends_with($path, '.csv') || ! file_exists($path) ) wp_send_json_error('Invalid File');
-        $fp = fopen($path, 'a'); foreach ($_POST['ids'] as $id) { if ( ! current_user_can( 'edit_post', $id ) ) continue; $cat = wp_get_post_terms($id, 'service_type', array('fields' => 'names')); $title = get_the_title($id); $base_price = (float)get_post_meta($id, '_cost', true); $dur = get_post_meta($id, '_time_required', true); $war = get_post_meta($id, '_warranty', true); $desc = get_post_field('post_content', $id); $img = get_the_post_thumbnail_url($id, 'full'); fputcsv($fp, array('', '', '', $cat[0]??'', $title, $base_price, $dur, $war, $desc, $img)); $meta = $wpdb->get_results($wpdb->prepare("SELECT meta_key, meta_value FROM {$wpdb->postmeta} WHERE post_id = %d AND (meta_key LIKE 'type_price_%' OR meta_key LIKE 'brand_price_%' OR meta_key LIKE 'device_price_%')", $id)); foreach ($meta as $m) { $oprice = (float)$m->meta_value; if ($oprice <= 0 || $oprice === $base_price) continue; if (strpos($m->meta_key, 'type_price_') === 0) { $t = get_term(str_replace('type_price_', '', $m->meta_key), 'device_type'); if ($t && !is_wp_error($t)) fputcsv($fp, array($t->name, '', '', $cat[0]??'', $title, $oprice, $dur, $war, $desc, $img)); } elseif (strpos($m->meta_key, 'brand_price_') === 0) { $rest = substr($m->meta_key, 12); $btid = 0; $bid = $rest; if (strpos($rest, '_') !== false) { list($btid, $bid) = explode('_', $rest, 2); } $b = get_term($bid, 'device_brand'); if ($b && !is_wp_error($b)) { $tname = ""; if ($btid) { $tt = get_term($btid, 'device_type'); if ($tt && !is_wp_error($tt)) { $tname = $tt->name; } } else { $devices = get_posts(array('post_type' => 'rep_devices', 'posts_per_page' => 1, 'tax_query' => array(array('taxonomy' => 'device_brand', 'field' => 'term_id', 'terms' => $bid)))); if($devices) { $dt = wp_get_post_terms($devices[0]->ID, 'device_type', array('fields' => 'names')); $tname = $dt[0] ?? ""; } } fputcsv($fp, array($tname, $b->name, '', $cat[0]??'', $title, $oprice, $dur, $war, $desc, $img)); } } elseif (strpos($m->meta_key, 'device_price_') === 0) { $did = str_replace('device_price_', '', $m->meta_key); $dp = get_post($did); if ($dp) { $dt = wp_get_post_terms($did, 'device_type', array('fields' => 'names')); $db = wp_get_post_terms($did, 'device_brand', array('fields' => 'names')); fputcsv($fp, array($dt[0]??'', $db[0]??'', $dp->post_title, $cat[0]??'', $title, $oprice, $dur, $war, $desc, $img)); } } } } fclose($fp); wp_send_json_success();
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- appending one chunk per request to the export CSV; WP_Filesystem has no append-stream API.
+        $fp = fopen($path, 'a'); foreach ($_POST['ids'] as $id) { if ( ! current_user_can( 'edit_post', $id ) ) continue; $cat = wp_get_post_terms($id, 'service_type', array('fields' => 'names')); $title = get_the_title($id); $base_price = (float)get_post_meta($id, '_cost', true); $dur = get_post_meta($id, '_time_required', true); $war = get_post_meta($id, '_warranty', true); $desc = get_post_field('post_content', $id); $img = get_the_post_thumbnail_url($id, 'full'); fputcsv($fp, array('', '', '', $cat[0]??'', $title, $base_price, $dur, $war, $desc, $img)); $meta = $wpdb->get_results($wpdb->prepare(
+	// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.LikeWildcardsInQuery -- the % wildcards are passed as placeholders via $wpdb->esc_like(); the sniff cannot see them across arguments.
+	"SELECT meta_key, meta_value FROM {$wpdb->postmeta} WHERE post_id = %d AND (meta_key LIKE %s OR meta_key LIKE %s OR meta_key LIKE %s)",
+	$id,
+	$wpdb->esc_like( 'type_price_' ) . '%',
+	$wpdb->esc_like( 'brand_price_' ) . '%',
+	$wpdb->esc_like( 'device_price_' ) . '%'
+)); foreach ($meta as $m) { $oprice = (float)$m->meta_value; if ($oprice <= 0 || $oprice === $base_price) continue; if (strpos($m->meta_key, 'type_price_') === 0) { $t = get_term(str_replace('type_price_', '', $m->meta_key), 'device_type'); if ($t && !is_wp_error($t)) fputcsv($fp, array($t->name, '', '', $cat[0]??'', $title, $oprice, $dur, $war, $desc, $img)); } elseif (strpos($m->meta_key, 'brand_price_') === 0) { $rest = substr($m->meta_key, 12); $btid = 0; $bid = $rest; if (strpos($rest, '_') !== false) { list($btid, $bid) = explode('_', $rest, 2); } $b = get_term($bid, 'device_brand'); if ($b && !is_wp_error($b)) { $tname = ""; if ($btid) { $tt = get_term($btid, 'device_type'); if ($tt && !is_wp_error($tt)) { $tname = $tt->name; } } else { $devices = get_posts(array('post_type' => 'rep_devices', 'posts_per_page' => 1, 'tax_query' => array(array('taxonomy' => 'device_brand', 'field' => 'term_id', 'terms' => $bid)))); if($devices) { $dt = wp_get_post_terms($devices[0]->ID, 'device_type', array('fields' => 'names')); $tname = $dt[0] ?? ""; } } fputcsv($fp, array($tname, $b->name, '', $cat[0]??'', $title, $oprice, $dur, $war, $desc, $img)); } } elseif (strpos($m->meta_key, 'device_price_') === 0) { $did = str_replace('device_price_', '', $m->meta_key); $dp = get_post($did); if ($dp) { $dt = wp_get_post_terms($did, 'device_type', array('fields' => 'names')); $db = wp_get_post_terms($did, 'device_brand', array('fields' => 'names')); fputcsv($fp, array($dt[0]??'', $db[0]??'', $dp->post_title, $cat[0]??'', $title, $oprice, $dur, $war, $desc, $img)); } } } } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closing the append stream above; same WP_Filesystem limitation.
+        fclose($fp); wp_send_json_success();
     }
     public function crs_final_download_callback() {
         $this->check_security(); $file = sanitize_file_name( $_GET['file'] ); $path = wp_upload_dir()['basedir'] . DS . $file;
         if ( ! str_starts_with($file, 'crs_export_') && ! str_starts_with($file, 'services_export_') ) wp_die('Access denied.');
-        if ( file_exists($path) && str_ends_with($file, '.csv') ) { if ( ob_get_level() ) ob_end_clean(); header( 'Content-Type: text/csv' ); header( 'Content-Disposition: attachment; filename="'.$file.'"' ); readfile($path); unlink($path); exit; }
+        if ( file_exists($path) && str_ends_with($file, '.csv') ) { if ( ob_get_level() ) ob_end_clean(); header( 'Content-Type: text/csv' ); header( 'Content-Disposition: attachment; filename="'.$file.'"' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- streams the generated CSV to the browser; WP_Filesystem cannot write to the response.
+            readfile($path); wp_delete_file($path); exit; }
     }
     public function handle_template_download() {
         if (isset($_GET['download_tpl'])) {
-            if ( ! current_user_can( 'manage_options' ) ) wp_die('Access denied.'); $key = sanitize_key($_GET['download_tpl']); $type = sanitize_key($_GET['tpl_type']); $industries = $this->get_industry_configs(); $filename = ($type === 'devices') ? $industries[$key]['devices'] : $industries[$key]['services']; $f = WC_COMPUTER_REPAIR_SHOP_DIR . 'assets' . DS . 'demodata' . DS . $filename; if (file_exists($f)) { header('Content-Type: text/csv'); header('Content-Disposition: attachment; filename="'.basename($f).'"'); readfile($f); exit; }
+            if ( ! current_user_can( 'manage_options' ) ) wp_die('Access denied.'); $key = sanitize_key($_GET['download_tpl']); $type = sanitize_key($_GET['tpl_type']); $industries = $this->get_industry_configs(); $filename = ($type === 'devices') ? $industries[$key]['devices'] : $industries[$key]['services']; $f = WC_COMPUTER_REPAIR_SHOP_DIR . 'assets' . DS . 'demodata' . DS . $filename; if (file_exists($f)) { header('Content-Type: text/csv'); header('Content-Disposition: attachment; filename="'.basename($f).'"'); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- streams a bundled template CSV to the browser; WP_Filesystem cannot write to the response.
+                readfile($f); exit; }
         }
     }
     private function apply_global_blocker($sid) { if (get_post_meta($sid, '_crs_exclusivity_locked', true)) return; $types = get_terms(array('taxonomy' => 'device_type', 'fields' => 'ids', 'hide_empty' => false)); foreach ($types as $tid) { update_post_meta($sid, 'type_status_' . $tid, 'inactive'); } update_post_meta($sid, '_crs_exclusivity_locked', '1'); }

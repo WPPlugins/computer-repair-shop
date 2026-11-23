@@ -48,7 +48,7 @@
 
 					$display_to 	= ($display_to >= $total_users) ? $total_users : $display_to;
 				?>
-				<p><?php echo esc_html__("Display", "computer-repair-shop")." ".esc_html($display_from)." - ".esc_html($display_to)." ".esc_html__("From Total")." ".esc_html($total_users)." ".esc_html__("Store Managers.", "computer-repair-shop"); ?></p>
+				<p><?php echo esc_html__("Display", "computer-repair-shop")." ".esc_html($display_from)." - ".esc_html($display_to)." ".esc_html__("From Total", "computer-repair-shop")." ".esc_html($total_users)." ".esc_html__("Store Managers.", "computer-repair-shop"); ?></p>
 				
 			<table class="wp-list-table widefat fixed striped users">
 				<thead>

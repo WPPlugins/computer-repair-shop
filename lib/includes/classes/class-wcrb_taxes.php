@@ -80,18 +80,18 @@ class WCRB_TAXES {
 		$setting_body .= '</tr></thead><tbody>';
 
 		$select_query 	= "SELECT * FROM `".$computer_repair_taxes."`";
-		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 												
 		$output = '';
 		if ( ! empty( $select_results ) ) {
 			foreach( $select_results as $result ) {
 													
-				$output .= '<tr><td>'.$result->tax_id.'</td>';
+				$output .= '<tr><td>'.esc_html( $result->tax_id ).'</td>';
 
-				$output .= '<td><strong>'.$result->tax_name.'</strong></td>';
-				$output .= '<td>'.$result->tax_description.'</td>';
-				$output .= '<td>'.$result->tax_rate.'</td>';
-				$output .= '<td>'.$result->tax_status.'</td>';
+				$output .= '<td><strong>'.esc_html( $result->tax_name ).'</strong></td>';
+				$output .= '<td>'.esc_html( $result->tax_description ).'</td>';
+				$output .= '<td>'.esc_html( $result->tax_rate ).'</td>';
+				$output .= '<td>'.esc_html( $result->tax_status ).'</td>';
 				if ( $is_active ) {
 					$output .= '<td><a href="#" class="change_tax_status" data-security="' . wp_create_nonce( 'request_statusupdates_security' ) . '" data-type="tax" data-value="'.esc_attr($result->tax_id).'">'.esc_html__("Change Status", "computer-repair-shop").'</a></td></tr>';
 				} else {
@@ -113,7 +113,7 @@ class WCRB_TAXES {
 		$setting_body .= '<table class="form-table border"><tbody>';
 
 		$setting_body .= '<tr><th scope="row"><label for="wc_add_taxes">' . esc_html__( 'Enable Taxes', 'computer-repair-shop' ) . '</label></th>';
-		$setting_body .= '<td><input type="checkbox" ' . esc_html__( $usetaxes ) . ' name="wc_use_taxes" id="wc_add_taxes" /></td></tr>';
+		$setting_body .= '<td><input type="checkbox" ' . esc_attr( $usetaxes ) . ' name="wc_use_taxes" id="wc_add_taxes" /></td></tr>';
 
 		$setting_body .= '<tr><th scope="row"><label for="wc_primary_tax">' . esc_html__( 'Default Tax', 'computer-repair-shop' ) . '</label></th>';
 		$setting_body .= '<td><select name="wc_primary_tax" id="wc_primary_tax" class="form-control">';
@@ -269,6 +269,7 @@ class WCRB_TAXES {
 				} else {
 					$insert_query =  "INSERT INTO `{$computer_repair_taxes}` VALUES( NULL, %s, %s, %s, %s )";
 						$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+							/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 							$wpdb->prepare( $insert_query,  $tax_name, $tax_description, $tax_rate, $tax_status)
 					);
 					$tax_id = $wpdb->insert_id;

@@ -49,7 +49,7 @@ class WCRB_MAINTENANCE_REMINDER {
 
 		$setting_body .= '<div class="wc-rb-manage-devices">';
 		$setting_body .= '<h2>' . esc_html__( 'Maintenance Reminders', 'computer-repair-shop' ) . '</h2>';
-		$setting_body .= '<p>' . sprintf( esc_html__( 'Jobs should have %s set for reminders to work', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'none' ) ) . '</p>';
+		$setting_body .= '<p>' . sprintf( /* translators: %s: delivery date label from Settings */ esc_html__( 'Jobs should have %s set for reminders to work', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'none' ) ) . '</p>';
 		
 		$setting_body .= '<p class="help-text addmaintenancereminderbtn">
                                 <a class="button button-primary button-small" data-open="maintenancereminderReveal">'.
@@ -91,7 +91,7 @@ class WCRB_MAINTENANCE_REMINDER {
         $computer_repair_maint_reminders = $wpdb->prefix.'wc_cr_maint_reminders';
             
         $select_query 	= "SELECT * FROM `" . $computer_repair_maint_reminders . "`";
-        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
             
         $output = '';
         foreach( $select_results as $result ) {
@@ -99,17 +99,17 @@ class WCRB_MAINTENANCE_REMINDER {
 			$typeName   = ( ! empty( $result->device_type ) && $result->device_type != 'All' ) ? get_term( $result->device_type )->name : $result->device_type;
 			$brandName  = ( ! empty( $result->device_brand ) && $result->device_brand != 'All' ) ? get_term( $result->device_brand )->name : $result->device_brand;
 
-            $output .= '<tr><td>' . $result->reminder_id . '</td>';
-            $output .= '<td><strong>' . $result->name . '</strong></td>';
-            $output .= '<td>' . $result->interval . '</td>';
-            $output .= '<td>' . $typeName . '</td>';
-			$output .= '<td>' . $brandName . '</td>';
-			$output .= '<td>' . $result->email_status . '</td>';
-			$output .= '<td>' . $result->sms_status . '</td>';
-			$output .= '<td>' . $result->reminder_status . '</td>';
-			$output .= '<td>' . $result->last_execution . '</td>';
+            $output .= '<tr><td>' . esc_html( $result->reminder_id ) . '</td>';
+            $output .= '<td><strong>' . esc_html( $result->name ) . '</strong></td>';
+            $output .= '<td>' . esc_html( $result->interval ) . '</td>';
+            $output .= '<td>' . esc_html( $typeName ) . '</td>';
+			$output .= '<td>' . esc_html( $brandName ) . '</td>';
+			$output .= '<td>' . esc_html( $result->email_status ) . '</td>';
+			$output .= '<td>' . esc_html( $result->sms_status ) . '</td>';
+			$output .= '<td>' . esc_html( $result->reminder_status ) . '</td>';
+			$output .= '<td>' . esc_html( $result->last_execution ) . '</td>';
 			
-			$output .= '<td><a href="#" data-open="send_reminder_test" recordid="' . $result->reminder_id . '">' . esc_html__( 'Send test to admin', 'computer-repair-shop' ) . '</a></td>';
+			$output .= '<td><a href="#" data-open="send_reminder_test" data-security="' . esc_attr( wp_create_nonce( 'wcrb_reminder_test_nonce' ) ) . '" recordid="' . esc_attr( $result->reminder_id ) . '">' . esc_html__( 'Send test to admin', 'computer-repair-shop' ) . '</a></td>';
 
 			$output .= '<td><a href="'.esc_url( add_query_arg( 'update_maintenance_reminder', $result->reminder_id ) ).'" 
 			data-open="update_maintenance_reminder" recordid="' . $result->reminder_id . '">' . esc_html__( 'Edit', 'computer-repair-shop' ) . '</a></td>';
@@ -133,6 +133,18 @@ class WCRB_MAINTENANCE_REMINDER {
 
 	function wcrb_send_reminder_test_form() {
 		global $WCRB_EMAILS;
+
+		// Staff only, with a nonce: this sends mail to an arbitrary address.
+		if ( ! function_exists( 'wcrb_user_is_staff' ) || ! wcrb_user_is_staff() ) {
+			wp_send_json( array( 'message' => esc_html__( 'You are not allowed to do this.', 'computer-repair-shop' ) ) );
+			wp_die();
+		}
+
+		if ( ! isset( $_POST['nonce'] )
+			|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wcrb_reminder_test_nonce' ) ) {
+			wp_send_json( array( 'message' => esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ) ) );
+			wp_die();
+		}
 
 		$values  = array();
 		$message = '';
@@ -191,6 +203,18 @@ class WCRB_MAINTENANCE_REMINDER {
 	}
 
 	function wcrb_load_reminder_test_form() {
+
+		// Staff only: this exposes the reminder template for a test send.
+		if ( ! function_exists( 'wcrb_user_is_staff' ) || ! wcrb_user_is_staff() ) {
+			wp_send_json( array( 'message' => esc_html__( 'You are not allowed to do this.', 'computer-repair-shop' ) ) );
+			wp_die();
+		}
+
+		if ( ! isset( $_POST['nonce'] )
+			|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wcrb_reminder_test_nonce' ) ) {
+			wp_send_json( array( 'message' => esc_html__( 'Something is wrong with your submission!', 'computer-repair-shop' ) ) );
+			wp_die();
+		}
 
 		$reminder_id = '';
 		if ( isset( $_POST['reminder_id'] ) && ! empty( $_POST['reminder_id'] ) ) {
@@ -255,7 +279,7 @@ class WCRB_MAINTENANCE_REMINDER {
 		$computer_repair_maint_reminders = $wpdb->prefix.'wc_cr_maint_reminders';
 
 		$select_query 	= "SELECT * FROM `" . $computer_repair_maint_reminders . "` WHERE `reminder_status`='active'";
-		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		foreach( $select_results as $result ) {
 			$reminder_id = $result->reminder_id;
@@ -461,6 +485,7 @@ class WCRB_MAINTENANCE_REMINDER {
 					$insert_query =  "INSERT INTO `{$computer_repair_maint_reminders}` VALUES( NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '0000-00-00 00:00:00' )";
 	
 					$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+							/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 							$wpdb->prepare( $insert_query, $wcrb_reminder_datetime, $reminder_name, $reminder_description, $reminder_interval, $message_us, $sms_message, $reminder_for_device_types, $reminder_for_device_brand, $active_email_reminder, $active_sms_reminder, $reminder_status )
 					);
 
@@ -815,7 +840,8 @@ class WCRB_MAINTENANCE_REMINDER {
 						<?php if ( wc_rs_license_state() ) : ?>
 							<button class="button" type="submit"><?php echo esc_html( $button_label ); ?></button>
 						<?php else : ?>
-							<?php echo wcrb_pro_required_notice(); ?>
+							<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wcrb_pro_required_notice() returns escaped markup.
+							echo wcrb_pro_required_notice();  ?>
 						<?php endif; ?>
 					</fieldset>
 					<small>(*) <?php echo esc_html__( 'fields are required', 'computer-repair-shop' ); ?></small>	
@@ -934,7 +960,7 @@ class WCRB_MAINTENANCE_REMINDER {
 							'type'          => 'public',
 							'field'         => '_maintenance_reminder',
 							'change_detail' => sprintf(
-								__( 'Reminder ID: %d | To: %s | Subject: %s', 'computer-repair-shop' ),
+								/* translators: 1: reminder ID, 2: recipient, 3: email subject */ __( 'Reminder ID: %1$d | To: %2$s | Subject: %3$s', 'computer-repair-shop' ),
 								$reminder_id,
 								$to,
 								$subject
@@ -1042,7 +1068,7 @@ class WCRB_MAINTENANCE_REMINDER {
 							'type'          => 'public',
 							'field'         => '_maintenance_reminder',
 							'change_detail' => sprintf(
-								__( 'Reminder ID: %d | To: %s | Message: %s', 'computer-repair-shop' ),
+								/* translators: 1: reminder ID, 2: recipient phone number, 3: SMS message */ __( 'Reminder ID: %1$d | To: %2$s | Message: %3$s', 'computer-repair-shop' ),
 								$reminder_id,
 								$phone_number,
 								$sms_body
@@ -1094,6 +1120,7 @@ class WCRB_MAINTENANCE_REMINDER {
 		$insert_query =  "INSERT INTO `{$computer_repair_reminder_logs}` VALUES( NULL, %s, %d, %d, %d, %s, %s, %s )";
 	
 		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 				$wpdb->prepare( $insert_query, $wcrb_log_dateti, $customer_id, $job_id, $reminder_id, $email_to, $sms_to, $status )
 		);
 
@@ -1107,7 +1134,7 @@ class WCRB_MAINTENANCE_REMINDER {
 		$computer_repair_reminder_logs   = $wpdb->prefix . 'wc_cr_reminder_logs';
 
 		$select_query 	= "SELECT * FROM `" . $computer_repair_reminder_logs . "` ORDER BY `log_id` DESC";
-        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
             
         $output = ( $wpdb->num_rows == 0 ) ? esc_html__( 'There is no record available', 'computer-repair-shop' ) : '';
 

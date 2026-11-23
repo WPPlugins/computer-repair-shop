@@ -1,5 +1,9 @@
 <?php
-    //Include Shortcode Files.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Prevent direct access.
+}
+
+//Include Shortcode Files.
 
     require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'shortcodes' . DS . 'list_products.php';
     require_once WC_COMPUTER_REPAIR_SHOP_DIR . 'lib' . DS . 'shortcodes' . DS . 'list_services.php';
@@ -64,8 +68,8 @@ if ( ! function_exists( 'wcrb_booking_system_register' ) ) :
                 'slot_past' => __('This time slot is in the past', 'computer-repair-shop'),
                 
                 // Error messages
-                'select_at_least_one_device' => sprintf( __('Please select at least one %s first.', 'computer-repair-shop'), strtolower($_device_label) ),
-                'select_at_least_one_service' => sprintf( __('Please select at least one %s to continue.', 'computer-repair-shop'), strtolower($_service_label) ),
+                'select_at_least_one_device' => sprintf( /* translators: %s: device label from Settings (lowercase) */ __( 'Please select at least one %s first.', 'computer-repair-shop'), strtolower($_device_label) ),
+                'select_at_least_one_service' => sprintf( /* translators: %s: service label from Settings (lowercase) */ __( 'Please select at least one %s to continue.', 'computer-repair-shop'), strtolower($_service_label) ),
                 'select_appointment_option' => __('Please select an appointment option to continue.', 'computer-repair-shop'),
                 'select_date_time' => __('Please select both a date and time to continue.', 'computer-repair-shop'),
                 'select_available_slot' => __('Please select an available time slot.', 'computer-repair-shop'),
@@ -90,7 +94,7 @@ if ( ! function_exists( 'wcrb_booking_system_register' ) ) :
                 'next' => __('Next', 'computer-repair-shop'),
                 'continue' => __('Continue', 'computer-repair-shop'),
                 'back' => __('Back', 'computer-repair-shop'),
-                'continue_to_services' => sprintf( __('Continue to %s', 'computer-repair-shop'), $_service_label_plural ),
+                'continue_to_services' => sprintf( /* translators: %s: plural service label from Settings */ __( 'Continue to %s', 'computer-repair-shop'), $_service_label_plural ),
                 'continue_to_appointment_options' => __('Continue to Appointment Options', 'computer-repair-shop'),
                 'continue_to_details' => __('Continue to Details', 'computer-repair-shop'),
                 'print_confirmation' => __('Print Confirmation', 'computer-repair-shop'),
@@ -98,8 +102,8 @@ if ( ! function_exists( 'wcrb_booking_system_register' ) ) :
                 'edit_booking' => __('Edit Booking', 'computer-repair-shop'),
                 
                 // Section headings - Using custom labels
-                'services_for' => sprintf( __('%s for', 'computer-repair-shop'), $_service_label_plural ),
-                'service_option' => sprintf( __('%s Option', 'computer-repair-shop'), $_service_label ),
+                'services_for' => sprintf( /* translators: %s: plural service label from Settings */ __( '%s for', 'computer-repair-shop'), $_service_label_plural ),
+                'service_option' => sprintf( /* translators: %s: service label from Settings */ __( '%s Option', 'computer-repair-shop'), $_service_label ),
                 'schedule' => __('Schedule', 'computer-repair-shop'),
                 'date_label' => __('Date:', 'computer-repair-shop'),
                 'time_label' => __('Time:', 'computer-repair-shop'),
@@ -108,7 +112,7 @@ if ( ! function_exists( 'wcrb_booking_system_register' ) ) :
                 'appointment_type' => __('Type:', 'computer-repair-shop'),
                 
                 // Search
-                'search_hint' => sprintf( __('Type to search for %s...', 'computer-repair-shop'), strtolower($_device_label_plural) ),
+                'search_hint' => sprintf( /* translators: %s: plural device label from Settings (lowercase) */ __( 'Type to search for %s...', 'computer-repair-shop'), strtolower($_device_label_plural) ),
                 'search_error' => __('Error loading search results', 'computer-repair-shop'),
                 'no_search_results' => __('No results found for', 'computer-repair-shop'),
                 'results' => __('Results', 'computer-repair-shop'),
@@ -117,7 +121,7 @@ if ( ! function_exists( 'wcrb_booking_system_register' ) ) :
                 'devices' => $_device_label_plural,
                 'services' => $_service_label_plural,
                 'total' => __('Total', 'computer-repair-shop'),
-                'booking_id' => sprintf( __('%s', 'computer-repair-shop'), $_casenumber_label ),
+                'booking_id' => $_casenumber_label,
                 'appointment_id' => __('Appointment ID', 'computer-repair-shop'),
 
                 // Device selection (type > brand > device)
@@ -130,8 +134,8 @@ if ( ! function_exists( 'wcrb_booking_system_register' ) ) :
                 'total_not_calculated' => __('Not calculated yet', 'computer-repair-shop'),
                 'total_quote_after_inspection' => __('Price on request', 'computer-repair-shop'),
                 'total_prices_hidden' => __('Prices not available online', 'computer-repair-shop'),
-                'unpriced_note_single' => __('%d selected service has no online price and is quoted after inspection.', 'computer-repair-shop'),
-                'unpriced_note_plural' => __('%d selected services have no online price and are quoted after inspection.', 'computer-repair-shop'),
+                'unpriced_note_single' =>/* translators: %d: number of selected services */ __('%d selected service has no online price and is quoted after inspection.', 'computer-repair-shop'),
+                'unpriced_note_plural' =>/* translators: %d: number of selected services */ __('%d selected services have no online price and are quoted after inspection.', 'computer-repair-shop'),
 
                 // Add to calendar buttons on the confirmation screen
                 'add_to_calendar' => __('Add this appointment to your calendar:', 'computer-repair-shop'),
@@ -185,7 +189,7 @@ if ( ! function_exists( 'wcrb_booking_system_register' ) ) :
                 'device_brand' => $_device_brand_label,
                 'device' => $_device_label,
                 'devices' => $_device_label_plural,
-                'select_device_first' => sprintf( __('Please select at least one %s first.', 'computer-repair-shop'), strtolower($_device_label) )
+                'select_device_first' => sprintf( /* translators: %s: device label from Settings (lowercase) */ __( 'Please select at least one %s first.', 'computer-repair-shop'), strtolower($_device_label) )
             ),
             'i18n' => $i18n_array
         ));
@@ -434,7 +438,10 @@ function wcrb_register_all_plugin_assets() {
     // Front-end helper (90 KB, fully event-delegated). Only load it on pages that
     // actually render a plugin form instead of on every page of the site.
     wp_register_script( 'ajax_script', WC_COMPUTER_REPAIR_DIR_URL . '/assets/js/ajax_scripts.js', array( 'jquery' ), WC_CR_SHOP_VERSION, true );
-    wp_localize_script( 'ajax_script', 'ajax_obj', array( 'ajax_url' => admin_url( 'admin-ajax.php' ) ) );
+    wp_localize_script( 'ajax_script', 'ajax_obj', array(
+        'ajax_url'       => admin_url( 'admin-ajax.php' ),
+        'device_row_nonce' => wp_create_nonce( 'wcrb_device_row_nonce' ),
+    ) );
 
     // Pre-enqueue in head if detected via post_content or WC endpoints (Prevents FOUC)
     wcrb_detect_and_pre_enqueue();

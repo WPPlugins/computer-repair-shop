@@ -288,6 +288,14 @@ Thank you again for your business!';
 		$message = '';
 		$success = 'NO';
 
+		// Settings write: managers only.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$values['message'] = esc_html__( 'You do not have permission.', 'computer-repair-shop' );
+			$values['success'] = 'NO';
+			wp_send_json( $values );
+			wp_die();
+		}
+
 		if ( ! wc_rs_license_state() ) {
 			$values['message'] = esc_html__( 'Pro feature! Plugin activation required.', 'computer-repair-shop' );
 			$values['success'] = 'NO';
@@ -536,7 +544,7 @@ Thank you again for your business!';
 		$columns = array(
 			'cb' => '<input type="checkbox" />',
 			'review_id' 		=> __( 'Review ID', 'computer-repair-shop' ),
-			'title' 			=> sprintf( __( 'Job ID / %s', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'first' ) ),
+			'title' 			=> sprintf( /* translators: %s: case number label from Settings */ __( 'Job ID / %s', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'first' ) ),
 			'customers' 		=> __( 'Customer', 'computer-repair-shop' ),
 			'device' 			=> $wc_device_label,
 			'ratings' 			=> __( 'Rating', 'computer-repair-shop' ),
@@ -691,9 +699,10 @@ Thank you again for your business!';
 			$select_query 	= "SELECT * FROM `" . $wcrb_feedback_log_table . "` ORDER BY `log_id` DESC";
 		} else {
 			$select_query = "SELECT * FROM `" . $wcrb_feedback_log_table . "` WHERE `job_id`=%d ORDER BY `log_id` DESC";
+			/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 			$select_query = $wpdb->prepare( $select_query, $job_id );
 		}
-        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
             
         $output = ( $wpdb->num_rows == 0 ) ? esc_html__( 'There is no record available', 'computer-repair-shop' ) : '';
 
@@ -863,7 +872,7 @@ Thank you again for your business!';
 		$email_to 	 = ( isset( $args['email_to'] ) && ! empty( $args['email_to'] ) ) ? sanitize_text_field( $args['email_to'] ) : '';
 		$sms_to   	 = ( isset( $args['sms_to'] ) && ! empty( $args['sms_to'] ) ) ? sanitize_text_field( $args['sms_to'] ) : '';
 		$type   	 = ( isset( $args['type'] ) && ! empty( $args['type'] ) ) ? sanitize_text_field( $args['type'] ) : 'auto';
-		$action   	 = ( isset( $args['action'] ) && ! empty( $args['action'] ) ) ? sanitize_text_field( $args['action'] ) : esc_html__( 'No feedback' );
+		$action   	 = ( isset( $args['action'] ) && ! empty( $args['action'] ) ) ? sanitize_text_field( $args['action'] ) : esc_html__( 'No feedback', 'computer-repair-shop' );
 
 		$wcrb_feedback_log_table   = $wpdb->prefix . 'wc_cr_feedback_log';
 		$wcrb_log_dateti = wp_date( 'Y-m-d H:i:s' );
@@ -872,6 +881,7 @@ Thank you again for your business!';
 		$insert_query =  "INSERT INTO `{$wcrb_feedback_log_table}` VALUES( NULL, %s, %d, %s, %s, %s, %s )";
 	
 		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				/* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
 				$wpdb->prepare( $insert_query, $wcrb_log_dateti, $job_id, $email_to, $sms_to, $type, $action )
 		);
 
@@ -1127,10 +1137,10 @@ Thank you again for your business!';
 		
 		$content = '<div class="wc_order_status_form wcrb_review_form">';
 		$content .= '<h2>' . esc_html__( 'How would you rate the service you received?', 'computer-repair-shop' ) . '</h2>';
-		$content .= '<p>' . sprintf( esc_html__( 'Please enter your %s of your job to leave feedback on service you received.', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) . '</p>';
+		$content .= '<p>' . sprintf( /* translators: %s: case number label from Settings */ esc_html__( 'Please enter your %s of your job to leave feedback on service you received.', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) . '</p>';
 		
 		$content .= '<form id="wcrb_reviews" method="post">';
-		$content .= '<input type="text" required autofocus placeholder="' . sprintf( esc_html__( "Your %s", "computer-repair-shop" ), wcrb_get_label( 'casenumber', 'none' ) ) . '...' . '" name="wcrb_case_number" />';
+		$content .= '<input type="text" required autofocus placeholder="' . sprintf( /* translators: %s: case number label from Settings */ esc_html__( "Your %s", "computer-repair-shop" ), wcrb_get_label( 'casenumber', 'none' ) ) . '...' . '" name="wcrb_case_number" />';
 		$content .=  wp_nonce_field( 'wc_computer_repair_nonce', 'wc_job_status_nonce', $echo = false );
 		$content .= '<input type="submit" class="button button-primary primary" value="'.esc_html__( "Review Now!", "computer-repair-shop").'" />';
 		$content .= '</form>';
@@ -1184,7 +1194,7 @@ Thank you again for your business!';
 						}
 					endwhile;
 				else: 
-					$message = sprintf( esc_html__( 'We haven\'t found any job with your given %s!', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) );
+					$message = sprintf( /* translators: %s: case number label from Settings */ esc_html__( 'We haven\'t found any job with your given %s!', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) );
 				endif;
 				wp_reset_postdata();
 			} elseif ( isset( $_POST['_case_number'] ) && ! empty( $_POST['_case_number'] ) && isset( $_POST['_job_id'] ) && ! empty( $_POST['_job_id'] ) ) {
@@ -1296,7 +1306,7 @@ Thank you again for your business!';
 					   }
 				}
 			} else {
-				$message = sprintf( esc_html__( '%s is required', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'first' ) );
+				$message = sprintf( /* translators: %s: case number label from Settings */ esc_html__( '%s is required', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'first' ) );
 			}
 		endif;
 
@@ -1764,7 +1774,7 @@ Thank you again for your business!';
 				$rows_html .= '<i class="bi bi-clipboard-check display-1 text-muted"></i>';
 				$rows_html .= '<h4 class="text-muted mt-3">' . esc_html__( 'No jobs available for review!', 'computer-repair-shop' ) . '</h4>';
 				$rows_html .= '<p class="text-muted">' . sprintf( 
-					esc_html__( 'Jobs with status "%s" will appear here for review.', 'computer-repair-shop' ), 
+/* translators: %s: job status name */ esc_html__( 'Jobs with status "%s" will appear here for review.', 'computer-repair-shop' ), 
 					$selected_status 
 				) . '</p>';
 				$rows_html .= '</td>';
@@ -2134,14 +2144,14 @@ Thank you again for your business!';
 			$pagination_html .= '<div class="text-muted">';
 			if ( $is_admin_user ) {
 				$pagination_html .= sprintf( 
-					esc_html__( 'Showing %1$s to %2$s of %3$s reviews', 'computer-repair-shop' ),
+/* translators: 1: index of the first review shown, 2: index of the last review shown, 3: total number of reviews */ esc_html__( 'Showing %1$s to %2$s of %3$s reviews', 'computer-repair-shop' ),
 					$showing_start,
 					$showing_end,
 					$total_items
 				);
 			} else {
 				$pagination_html .= sprintf( 
-					esc_html__( 'Showing %1$s to %2$s of %3$s jobs', 'computer-repair-shop' ),
+/* translators: 1: index of the first job shown, 2: index of the last job shown, 3: total number of jobs */ esc_html__( 'Showing %1$s to %2$s of %3$s jobs', 'computer-repair-shop' ),
 					$showing_start,
 					$showing_end,
 					$total_items

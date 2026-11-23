@@ -264,7 +264,7 @@ class WC_CR_Expense_Manager {
         if (!empty($data['expense_date']) && isset($_POST['expense_date']) && $data['expense_date'] !== $defaults['expense_date']) {
             $timestamp = strtotime($data['expense_date']);
             if ($timestamp !== false) {
-                $data['expense_date'] = date('Y-m-d H:i:s', $timestamp);
+                $data['expense_date'] = wp_date( 'Y-m-d H:i:s', $timestamp );
             }
         }
         
@@ -378,14 +378,14 @@ class WC_CR_Expense_Manager {
         // Date range filter - Convert to timestamp for proper comparison
         if (!empty($args['start_date'])) {
             $start_timestamp = $this->date_to_timestamp($args['start_date']);
-            $start_date_utc = date('Y-m-d 00:00:00', $start_timestamp);
+            $start_date_utc = wp_date( 'Y-m-d 00:00:00', $start_timestamp );
             $where[] = 'e.expense_date >= %s';
             $params[] = $start_date_utc;
         }
         
         if (!empty($args['end_date'])) {
             $end_timestamp = $this->date_to_timestamp($args['end_date']);
-            $end_date_utc = date('Y-m-d 23:59:59', $end_timestamp);
+            $end_date_utc = wp_date( 'Y-m-d 23:59:59', $end_timestamp );
             $where[] = 'e.expense_date <= %s';
             $params[] = $end_date_utc;
         }
@@ -419,14 +419,31 @@ class WC_CR_Expense_Manager {
         
         $where_clause = implode(' AND ', $where);
         
+        /*
+         * `$wpdb->prepare()` does not cover identifiers, so the ORDER BY columns are
+         * validated against a whitelist here. Nothing user-supplied may reach this
+         * without passing it.
+         */
+        $orderby_allowed = array(
+            'expense_id', 'expense_number', 'expense_date', 'amount', 'description',
+            'receipt_number', 'category_id', 'technician_id', 'job_id', 'created_by',
+            'created_at', 'updated_at', 'category_name', 'created_by_name',
+        );
+
+        $orderby = isset( $args['orderby'] ) ? (string) $args['orderby'] : 'expense_id';
+        $orderby = in_array( $orderby, $orderby_allowed, true ) ? $orderby : 'expense_id';
+        $order   = ( isset( $args['order'] ) && 'ASC' === strtoupper( (string) $args['order'] ) ) ? 'ASC' : 'DESC';
+
         // Get total count
         $count_query = "SELECT COUNT(*) FROM $table_name e WHERE $where_clause";
         
         if (!empty($params)) {
             $count_params = $params;
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
             $count_query = $wpdb->prepare($count_query, $count_params);
         }
         
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $total = $wpdb->get_var($count_query);
         
         // Get data
@@ -436,7 +453,7 @@ class WC_CR_Expense_Manager {
                 LEFT JOIN $categories_table c ON e.category_id = c.category_id
                 LEFT JOIN $users_table u ON e.created_by = u.ID
                 WHERE $where_clause
-                ORDER BY e.{$args['orderby']} {$args['order']}";
+                ORDER BY e.{$orderby} {$order}";
         
         // Add LIMIT and OFFSET if limit > 0
         if ($args['limit'] > 0) {
@@ -447,8 +464,10 @@ class WC_CR_Expense_Manager {
         
         // Prepare and execute the query
         if (!empty($params)) {
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
             $query = $wpdb->prepare($query, $params);
         }
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $expenses = $wpdb->get_results($query);
         
         return array(
@@ -472,9 +491,10 @@ class WC_CR_Expense_Manager {
             $params[] = $user_id;
         }
         
-        // Get WordPress timezone offset for date formatting
-        $offset = get_option('gmt_offset');
-        $offset_hours = (float) $offset;
+        // Get WordPress timezone offset for date formatting. Cast to a float before it
+        // is used inside the SQL INTERVAL below (it is interpolated, not a placeholder).
+        $offset       = get_option( 'gmt_offset' );
+        $offset_hours = is_numeric( $offset ) ? (float) $offset : 0.0;
         
         // Date filters based on period with timezone adjustment
         $date_function = '';
@@ -508,9 +528,11 @@ class WC_CR_Expense_Manager {
             $where_sql";
         
         if ($params) {
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
             $totals_query = $wpdb->prepare($totals_query, $params);
         }
         
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $totals = $wpdb->get_row($totals_query);
         
         // Get breakdown by period
@@ -525,9 +547,11 @@ class WC_CR_Expense_Manager {
             LIMIT 12";
         
         if ($params) {
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
             $breakdown_query = $wpdb->prepare($breakdown_query, $params);
         }
         
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $breakdown = $wpdb->get_results($breakdown_query);
         
         // Get category breakdown
@@ -543,9 +567,11 @@ class WC_CR_Expense_Manager {
             ORDER BY amount DESC";
         
         if ($params) {
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
             $category_query = $wpdb->prepare($category_query, $params);
         }
         
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $categories = $wpdb->get_results($category_query);
         
         return array(
@@ -589,17 +615,20 @@ class WC_CR_Expense_Manager {
 
         $table = $wpdb->prefix . 'wc_cr_expenses';
 
-        $column = $include_tax ? 'SUM(total_amount)' : 'SUM(amount)';
+        /*
+         * Both branches are complete literal queries, so no SQL fragment is ever
+         * interpolated from a variable. $table is the site's own prefix (not user
+         * input), which is why the column/table warnings are suppressed below;
+         * the values are still bound through prepare().
+         */
+        $sql = $include_tax
+            // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is $wpdb->prefix, not user input; values are bound below.
+            ? "SELECT SUM(total_amount) FROM {$table} WHERE job_id = %d AND status = %s"
+            // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is $wpdb->prefix, not user input; values are bound below.
+            : "SELECT SUM(amount) FROM {$table} WHERE job_id = %d AND status = %s";
 
         $total = $wpdb->get_var(
-            $wpdb->prepare(
-                "SELECT {$column}
-                FROM {$table}
-                WHERE job_id = %d
-                AND status = %s",
-                $job_id,
-                'active'
-            )
+            $wpdb->prepare( $sql, $job_id, 'active' )
         );
 
         return (float) $total;
@@ -824,7 +853,7 @@ class WC_CR_Expense_Manager {
             'expense_date' => !empty($time_log_entry['start_time']) ? $time_log_entry['start_time'] : $this->current_datetime('mysql'),
             'category_id' => $labor_category->category_id,
             'description' => sprintf(
-                __('Labor: %s - %s hours by %s [Time Log #%d]', 'computer-repair-shop'),
+                /* translators: 1: work description, 2: number of hours, 3: technician name, 4: time log ID */ __('Labor: %1$s - %2$s hours by %3$s [Time Log #%4$d]', 'computer-repair-shop'),
                 $time_log_entry['activity'] ?? __('Work', 'computer-repair-shop'),
                 number_format($total_hours, 2),
                 $technician_name,
@@ -999,7 +1028,7 @@ function wcrb_ajax_delete_expense() {
             
             // Prepare history log message
             $history_message = sprintf(
-                __('Expense #%d voided: %s (Amount: %s)', 'computer-repair-shop'),
+                /* translators: 1: expense ID, 2: expense description, 3: expense amount */ __('Expense #%1$d voided: %2$s (Amount: %3$s)', 'computer-repair-shop'),
                 $expense_id,
                 $expense->description,
                 wc_cr_currency_format($expense->total_amount)
@@ -1086,7 +1115,7 @@ function wcrb_ajax_add_expense() {
     // Convert expense date to proper format if needed
     $expense_timestamp = strtotime($expense_date);
     if ($expense_timestamp !== false) {
-        $expense_date = date('Y-m-d H:i:s', $expense_timestamp);
+        $expense_date = wp_date( 'Y-m-d H:i:s', $expense_timestamp );
     }
     
     // Prepare data
@@ -1112,7 +1141,7 @@ function wcrb_ajax_add_expense() {
     if ( ! empty( $job_id ) ) {
         $expense_argz = array(
             "job_id" 		=> $job_id, 
-            "name" 			=> sprintf(esc_html__( 'Expense added with id %d and payment status %s', 'computer-repair-shop' ), $expense_id, $payment_status ) , 
+            "name" 			=> sprintf( /* translators: 1: expense ID, 2: payment status */ esc_html__( 'Expense added with id %1$d and payment status %2$s', 'computer-repair-shop' ), $expense_id, $payment_status ) , 
             "type" 			=> 'private', 
             "field" 		=> '_wc_expense_data', 
             "change_detail" => $description
@@ -1241,7 +1270,7 @@ function wcrb_ajax_update_expense() {
     // Convert expense date to proper format
     $expense_timestamp = strtotime($expense_date);
     if ($expense_timestamp !== false) {
-        $expense_date = date('Y-m-d H:i:s', $expense_timestamp);
+        $expense_date = wp_date( 'Y-m-d H:i:s', $expense_timestamp );
     }
     
     // Track changes for history log
@@ -1250,7 +1279,7 @@ function wcrb_ajax_update_expense() {
     // Compare and track changes with proper date formatting
     if ($existing_expense->expense_date != $expense_date) {
         $changes[] = sprintf(
-            __('Date changed from %s to %s', 'computer-repair-shop'),
+            /* translators: 1: previous date, 2: new date */ __('Date changed from %1$s to %2$s', 'computer-repair-shop'),
             $expense_manager->format_date(strtotime($existing_expense->expense_date), get_option('date_format')),
             $expense_manager->format_date(strtotime($expense_date), get_option('date_format'))
         );
@@ -1264,7 +1293,7 @@ function wcrb_ajax_update_expense() {
         $new_name = $new_category ? $new_category->category_name : __('Unknown', 'computer-repair-shop');
         
         $changes[] = sprintf(
-            __('Category changed from %s to %s', 'computer-repair-shop'),
+            /* translators: 1: previous category name, 2: new category name */ __('Category changed from %1$s to %2$s', 'computer-repair-shop'),
             $old_name,
             $new_name
         );
@@ -1276,7 +1305,7 @@ function wcrb_ajax_update_expense() {
     
     if ($existing_expense->amount != $amount) {
         $changes[] = sprintf(
-            __('Amount changed from %s to %s', 'computer-repair-shop'),
+            /* translators: 1: previous amount, 2: new amount */ __('Amount changed from %1$s to %2$s', 'computer-repair-shop'),
             wc_cr_currency_format($existing_expense->amount),
             wc_cr_currency_format($amount)
         );
@@ -1288,7 +1317,7 @@ function wcrb_ajax_update_expense() {
         $new_method = $payment_methods[$payment_method] ?? $payment_method;
         
         $changes[] = sprintf(
-            __('Payment method changed from %s to %s', 'computer-repair-shop'),
+            /* translators: 1: previous payment method, 2: new payment method */ __('Payment method changed from %1$s to %2$s', 'computer-repair-shop'),
             $old_method,
             $new_method
         );
@@ -1300,7 +1329,7 @@ function wcrb_ajax_update_expense() {
         $new_status = $payment_statuses[$payment_status] ?? $payment_status;
         
         $changes[] = sprintf(
-            __('Payment status changed from %s to %s', 'computer-repair-shop'),
+            /* translators: 1: previous payment status, 2: new payment status */ __('Payment status changed from %1$s to %2$s', 'computer-repair-shop'),
             $old_status,
             $new_status
         );
@@ -1309,17 +1338,17 @@ function wcrb_ajax_update_expense() {
     if ($existing_expense->receipt_number != $receipt_number) {
         if (empty($existing_expense->receipt_number)) {
             $changes[] = sprintf(
-                __('Receipt number set to %s', 'computer-repair-shop'),
+                /* translators: %s: receipt number */ __('Receipt number set to %s', 'computer-repair-shop'),
                 $receipt_number
             );
         } else if (empty($receipt_number)) {
             $changes[] = sprintf(
-                __('Receipt number removed (was %s)', 'computer-repair-shop'),
+                /* translators: %s: previous receipt number */ __('Receipt number removed (was %s)', 'computer-repair-shop'),
                 $existing_expense->receipt_number
             );
         } else {
             $changes[] = sprintf(
-                __('Receipt number changed from %s to %s', 'computer-repair-shop'),
+                /* translators: 1: previous receipt number, 2: new receipt number */ __('Receipt number changed from %1$s to %2$s', 'computer-repair-shop'),
                 $existing_expense->receipt_number,
                 $receipt_number
             );
@@ -1332,7 +1361,7 @@ function wcrb_ajax_update_expense() {
         $new_type = $expense_types[$expense_type] ?? $expense_type;
         
         $changes[] = sprintf(
-            __('Expense type changed from %s to %s', 'computer-repair-shop'),
+            /* translators: 1: previous expense type, 2: new expense type */ __('Expense type changed from %1$s to %2$s', 'computer-repair-shop'),
             $old_type,
             $new_type
         );
@@ -1344,7 +1373,7 @@ function wcrb_ajax_update_expense() {
         $new_status = $expense_statuses[$status] ?? $status;
         
         $changes[] = sprintf(
-            __('Status changed from %s to %s', 'computer-repair-shop'),
+            /* translators: 1: previous status, 2: new status */ __('Status changed from %1$s to %2$s', 'computer-repair-shop'),
             $old_status,
             $new_status
         );
@@ -1377,13 +1406,13 @@ function wcrb_ajax_update_expense() {
             // Prepare history log message
             if (!empty($changes)) {
                 $history_message = sprintf(
-                    __('Expense #%d updated: %s', 'computer-repair-shop'),
+                    /* translators: 1: expense ID, 2: comma-separated list of changes */ __('Expense #%1$d updated: %2$s', 'computer-repair-shop'),
                     $expense_id,
                     implode(', ', $changes)
                 );
             } else {
                 $history_message = sprintf(
-                    __('Expense #%d details refreshed', 'computer-repair-shop'),
+                    /* translators: %d: expense ID */ __('Expense #%d details refreshed', 'computer-repair-shop'),
                     $expense_id
                 );
             }
@@ -1456,7 +1485,7 @@ function wcrb_ajax_export_expenses_csv() {
     $csv_content = generate_expenses_csv($expenses);
     
     // Set headers for file download
-    $filename = 'expenses-' . date('Y-m-d-H-i-s') . '.csv';
+    $filename = 'expenses-' . wp_date( 'Y-m-d-H-i-s' ) . '.csv';
     
     wp_send_json_success(array(
         'filename' => $filename,
@@ -1491,7 +1520,9 @@ function generate_expenses_csv($expenses) {
     );
     
     // Output headers to buffer
-    fputcsv($output, $headers);
+    // Explicit escape character: PHP 8.4 deprecates omitting it, and the notice
+    // would otherwise be captured into $csv_content by ob_get_clean() below.
+    fputcsv($output, $headers, ',', '"', '\\');
     
     // CSV Data
     foreach ($expenses as $expense) {
@@ -1521,9 +1552,10 @@ function generate_expenses_csv($expenses) {
             date_i18n(get_option('date_format') . ' ' . get_option('time_format'), strtotime($expense->created_at))
         );
         
-        fputcsv($output, $row);
+        fputcsv($output, $row, ',', '"', '\\');
     }
     
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- php://output is a stream captured by ob_start(), not a file; WP_Filesystem cannot write it.
     fclose($output);
     $csv_content = ob_get_clean();
     
@@ -1535,7 +1567,7 @@ add_action('wp_ajax_wcrb_export_expenses_pdf', 'wcrb_ajax_export_expenses_pdf');
 add_action('wp_ajax_nopriv_wcrb_export_expenses_pdf', 'wcrb_ajax_export_expenses_pdf');
 
 function wcrb_ajax_export_expenses_pdf() {
-    if (!wp_verify_nonce($_POST['nonce'], 'wcrb_expense_nonce')) {
+    if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'wcrb_expense_nonce')) {
         wp_send_json_error(array('message' => __('Security check failed', 'computer-repair-shop')));
     }
     
@@ -1577,10 +1609,10 @@ function wcrb_ajax_export_expenses_pdf() {
 
     // Generate PDF using your existing WCRB_PDF_MAKER class
     $pdf_maker = WCRB_PDF_MAKER::getInstance();
-    $pdf_content = $pdf_maker->generate_pdf_from_html($html_content, 'expenses-report-' . date('Y-m-d-H-i-s'));
+    $pdf_content = $pdf_maker->generate_pdf_from_html($html_content, 'expenses-report-' . wp_date( 'Y-m-d-H-i-s' ));
     
     wp_send_json_success(array(
-        'filename' => 'expenses-' . date('Y-m-d-H-i-s') . '.pdf',
+        'filename' => 'expenses-' . wp_date( 'Y-m-d-H-i-s' ) . '.pdf',
         'content' => base64_encode($pdf_content)
     ));
 }
@@ -1722,14 +1754,18 @@ function generate_expenses_pdf_html($expenses, $stats, $search, $start_date, $en
             <h1><?php esc_html_e('Expenses Report', 'computer-repair-shop'); ?></h1>
             <div class="subtitle">
                 <?php 
-                echo date_i18n(get_option('date_format'));
-                if ($start_date || $end_date) {
+                echo esc_html( date_i18n( get_option( 'date_format' ) ) );
+                if ( $start_date || $end_date ) {
                     echo ' | ';
-                    if ($start_date) echo __('From:', 'computer-repair-shop') . ' ' . $start_date;
-                    if ($end_date) echo ' ' . __('To:', 'computer-repair-shop') . ' ' . $end_date;
+                    if ( $start_date ) {
+                        echo esc_html__( 'From:', 'computer-repair-shop' ) . ' ' . esc_html( $start_date );
+                    }
+                    if ( $end_date ) {
+                        echo ' ' . esc_html__( 'To:', 'computer-repair-shop' ) . ' ' . esc_html( $end_date );
+                    }
                 }
-                if ($search) {
-                    echo ' | ' . __('Search:', 'computer-repair-shop') . ' "' . esc_html($search) . '"';
+                if ( $search ) {
+                    echo ' | ' . esc_html__( 'Search:', 'computer-repair-shop' ) . ' "' . esc_html( $search ) . '"';
                 }
                 ?>
             </div>
@@ -1745,21 +1781,21 @@ function generate_expenses_pdf_html($expenses, $stats, $search, $start_date, $en
             <?php
             $filters = array();
             if ($search) $filters[] = __('Search:', 'computer-repair-shop') . ' "' . esc_html($search) . '"';
-            if ($start_date) $filters[] = __('From:', 'computer-repair-shop') . ' ' . $start_date;
-            if ($end_date) $filters[] = __('To:', 'computer-repair-shop') . ' ' . $end_date;
+            if ($start_date) $filters[] = esc_html__( 'From:', 'computer-repair-shop' ) . ' ' . esc_html( $start_date );
+            if ($end_date) $filters[] = esc_html__( 'To:', 'computer-repair-shop' ) . ' ' . esc_html( $end_date );
             if ($category_id) {
                 $category = $expense_manager->get_category($category_id);
                 if ($category) {
-                    $filters[] = __('Category:', 'computer-repair-shop') . ' ' . $category->category_name;
+                    $filters[] = esc_html__( 'Category:', 'computer-repair-shop' ) . ' ' . esc_html( $category->category_name );
                 } else {
-                    $filters[] = __('Category ID:', 'computer-repair-shop') . ' ' . $category_id;
+                    $filters[] = esc_html__( 'Category ID:', 'computer-repair-shop' ) . ' ' . esc_html( $category_id );
                 }
             }
             if ($payment_status) {
                 $payment_statuses = $expense_manager->get_payment_statuses();
-                $filters[] = __('Payment Status:', 'computer-repair-shop') . ' ' . ($payment_statuses[$payment_status] ?? $payment_status);
+                $filters[] = esc_html__( 'Payment Status:', 'computer-repair-shop' ) . ' ' . esc_html( $payment_statuses[$payment_status] ?? $payment_status );
             }
-            echo implode(' | ', $filters);
+            echo esc_html( implode( ' | ', $filters ) );
             ?>
         </div>
         <?php endif; ?>
@@ -1769,21 +1805,21 @@ function generate_expenses_pdf_html($expenses, $stats, $search, $start_date, $en
             <div class="summary-grid">
                 <div class="summary-item">
                     <div class="summary-label"><?php esc_html_e('Total Expenses', 'computer-repair-shop'); ?></div>
-                    <div class="summary-value"><?php echo wc_cr_currency_format($stats['totals']->grand_total ?? 0); ?></div>
-                    <div class="summary-label"><?php echo sprintf(__('%d expenses', 'computer-repair-shop'), $stats['totals']->total_count ?? 0); ?></div>
+                    <div class="summary-value"><?php echo wp_kses_post( wc_cr_currency_format( $stats['totals']->grand_total ?? 0 ) ); ?></div>
+                    <div class="summary-label"><?php echo esc_html( sprintf( /* translators: %d: total number of expenses */ __( '%d expenses', 'computer-repair-shop' ), $stats['totals']->total_count ?? 0 ) ); ?></div>
                 </div>
                 <div class="summary-item">
                     <div class="summary-label"><?php esc_html_e('Total Amount', 'computer-repair-shop'); ?></div>
-                    <div class="summary-value"><?php echo wc_cr_currency_format($stats['totals']->total_amount ?? 0); ?></div>
+                    <div class="summary-value"><?php echo wp_kses_post( wc_cr_currency_format( $stats['totals']->total_amount ?? 0 ) ); ?></div>
                 </div>
                 <div class="summary-item">
                     <div class="summary-label"><?php esc_html_e('Total Tax', 'computer-repair-shop'); ?></div>
-                    <div class="summary-value"><?php echo wc_cr_currency_format($stats['totals']->total_tax ?? 0); ?></div>
+                    <div class="summary-value"><?php echo wp_kses_post( wc_cr_currency_format( $stats['totals']->total_tax ?? 0 ) ); ?></div>
                 </div>
                 <div class="summary-item">
                     <div class="summary-label"><?php esc_html_e('Generated By', 'computer-repair-shop'); ?></div>
                     <div class="summary-value"><?php echo esc_html($current_user->display_name); ?></div>
-                    <div class="summary-label"><?php echo date_i18n(get_option('date_format') . ' ' . get_option('time_format')); ?></div>
+                    <div class="summary-label"><?php echo esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) ); ?></div>
                 </div>
             </div>
         </div>
@@ -1843,14 +1879,14 @@ function generate_expenses_pdf_html($expenses, $stats, $search, $start_date, $en
                         ?>
                         <tr>
                             <td><?php echo esc_html($expense->expense_number); ?></td>
-                            <td><?php echo date_i18n(get_option('date_format'), strtotime($expense->expense_date)); ?></td>
+                            <td><?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( $expense->expense_date ) ) ); ?></td>
                             <td><?php echo esc_html($expense->category_name); ?></td>
                             <td><?php echo esc_html(wp_trim_words($expense->description, 10)); ?></td>
-                            <td class="text-right"><?php echo wc_cr_currency_format($expense->amount); ?></td>
-                            <td class="text-right"><?php echo wc_cr_currency_format($expense->tax_amount); ?></td>
-                            <td class="text-right"><?php echo wc_cr_currency_format($expense->total_amount); ?></td>
+                            <td class="text-right"><?php echo wp_kses_post( wc_cr_currency_format( $expense->amount ) ); ?></td>
+                            <td class="text-right"><?php echo wp_kses_post( wc_cr_currency_format( $expense->tax_amount ) ); ?></td>
+                            <td class="text-right"><?php echo wp_kses_post( wc_cr_currency_format( $expense->total_amount ) ); ?></td>
                             <td>
-                                <span class="badge <?php echo $status_class; ?>">
+                                <span class="badge <?php echo esc_attr( $status_class ); ?>">
                                     <?php echo esc_html($payment_statuses[$expense->payment_status] ?? $expense->payment_status); ?>
                                 </span>
                                 <?php if ($expense->payment_method): ?>
@@ -1858,7 +1894,7 @@ function generate_expenses_pdf_html($expenses, $stats, $search, $start_date, $en
                                 <?php endif; ?>
                             </td>
                             <td>
-                                <span class="badge <?php echo $expense_status_class; ?>">
+                                <span class="badge <?php echo esc_attr( $expense_status_class ); ?>">
                                     <?php echo esc_html($expense->status); ?>
                                 </span>
                             </td>
@@ -1866,9 +1902,9 @@ function generate_expenses_pdf_html($expenses, $stats, $search, $start_date, $en
                     <?php endforeach; ?>
                     <tr class="total-row">
                         <td colspan="4" class="text-right"><strong><?php esc_html_e('Totals:', 'computer-repair-shop'); ?></strong></td>
-                        <td class="text-right"><strong><?php echo wc_cr_currency_format($total_amount); ?></strong></td>
-                        <td class="text-right"><strong><?php echo wc_cr_currency_format($total_tax); ?></strong></td>
-                        <td class="text-right"><strong><?php echo wc_cr_currency_format($grand_total); ?></strong></td>
+                        <td class="text-right"><strong><?php echo wp_kses_post( wc_cr_currency_format( $total_amount ) ); ?></strong></td>
+                        <td class="text-right"><strong><?php echo wp_kses_post( wc_cr_currency_format( $total_tax ) ); ?></strong></td>
+                        <td class="text-right"><strong><?php echo wp_kses_post( wc_cr_currency_format( $grand_total ) ); ?></strong></td>
                         <td colspan="2"></td>
                     </tr>
                 <?php endif; ?>
@@ -1981,7 +2017,7 @@ function wcrb_ajax_update_category() {
     if ($existing > 0) {
         wp_send_json_error(array(
             'message' => sprintf(
-                __('Category "%s" already exists', 'computer-repair-shop'),
+                /* translators: %s: category name */ __('Category "%s" already exists', 'computer-repair-shop'),
                 $category_name
             )
         ));
@@ -2057,7 +2093,7 @@ if ( ! function_exists( 'wcrb_ajax_add_expense_category' ) ) :
         if ( $existing_category ) {
             wp_send_json_error(array(
                 'message' => sprintf(
-                    __( 'Category "%s" already exists', 'computer-repair-shop' ),
+                    /* translators: %s: category name */ __( 'Category "%s" already exists', 'computer-repair-shop' ),
                     $category_name
                 )
             ));

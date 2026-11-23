@@ -15,7 +15,7 @@ if ( ! function_exists( 'wcrb_device_search' ) ) {
 
         // Default attributes
         $atts = shortcode_atts( array(
-            'placeholder' => sprintf( esc_html__( 'Search for your %s...', 'computer-repair-shop' ), $_device_label ),
+            'placeholder' => sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Search for your %s...', 'computer-repair-shop' ), $_device_label ),
             'button_text' => esc_html__( 'Search', 'computer-repair-shop' ),
             'show_button' => 'no', // 'yes' or 'no'
             'redirect_url' => '', // Optional custom redirect URL

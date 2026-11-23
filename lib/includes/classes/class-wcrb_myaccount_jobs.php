@@ -488,7 +488,7 @@ class WCRB_DASHBOARD_JOBS {
         $pagination_content .= '<div class="d-flex justify-content-between align-items-center">';
         $pagination_content .= '<div class="text-muted">';
         $pagination_content .= sprintf( 
-            esc_html__( 'Showing %1$s to %2$s of %3$s jobs', 'computer-repair-shop' ),
+/* translators: 1: index of the first job shown, 2: index of the last job shown, 3: total number of jobs */ esc_html__( 'Showing %1$s to %2$s of %3$s jobs', 'computer-repair-shop' ),
             $showing_start,
             $showing_end,
             $total_jobs
@@ -954,9 +954,9 @@ class WCRB_DASHBOARD_JOBS {
                 }
 
                 $rows_content .= '<tr class="job_id_'. esc_attr( $job_id ) .' job_status_'. esc_attr( $job_status ) .'">';
-                $rows_content .= '<td  class="ps-4" data-label="'. esc_html__( "ID", "computer-repair-shop" ) .'"><a href="'. esc_url( $_edit_link ) .'" target="_blank"><strong>'. esc_html( $_job_id ) .'</a></strong></th>';
+                $rows_content .= '<td  class="ps-4" data-label="'. esc_html__( "ID", "computer-repair-shop" ) .'"><a href="'. esc_url( $_edit_link ) .'"><strong>'. esc_html( $_job_id ) .'</a></strong></th>';
                 $rows_content .= '<td data-label="'. esc_html( wcrb_get_label( 'casenumber', 'first' ) ) .'/'. esc_html__( 'Tech', 'computer-repair-shop' ) .'">'
-                                    . '<a href="'. esc_url( $_edit_link ) .'" target="_blank">' . esc_html( $case_number ) . '</a>' . ( ! empty( $tech_name ) ? '<br><strong class="text-primary">' . esc_html__( 'Tech', 'computer-repair-shop' ) . ': ' . esc_html( $tech_name ) .'</strong>' : '' ) .
+                                    . '<a href="'. esc_url( $_edit_link ) .'">' . esc_html( $case_number ) . '</a>' . ( ! empty( $tech_name ) ? '<br><strong class="text-primary">' . esc_html__( 'Tech', 'computer-repair-shop' ) . ': ' . esc_html( $tech_name ) .'</strong>' : '' ) .
                                  '</td>';
                 $rows_content .= '<td data-label="'. esc_html__( 'Customer', 'computer-repair-shop' ) .'">' . wp_kses( $_customercontent, $this->_allowedHTML ) . '</td>';
                 $rows_content .= '<td data-label="'. esc_html( $WCRB_DASHBOARD->_device_label_plural ) .'">
@@ -1030,15 +1030,15 @@ class WCRB_DASHBOARD_JOBS {
                                                 </a>
                                             </li>
                                             
-                                            <li><a class="dropdown-item" href="'. esc_url( $_edit_link ) .'" target="_blank"><i class="bi bi-pencil-square text-primary me-2"></i>'. esc_html__( 'Edit', 'computer-repair-shop' ) .'</a></li>';
+                                            <li><a class="dropdown-item" href="'. esc_url( $_edit_link ) .'"><i class="bi bi-pencil-square text-primary me-2"></i>'. esc_html__( 'Edit', 'computer-repair-shop' ) .'</a></li>';
                 else :
                     $rows_content .= '<li>
-                                                <a class="dropdown-item" href="'. esc_url( $_edit_link ) .'" target="_blank">
+                                                <a class="dropdown-item" href="'. esc_url( $_edit_link ) .'">
                                                     <i class="bi bi-files text-warning me-2"></i>'. esc_html__( 'Add message/files', 'computer-repair-shop' ) .'
                                                 </a>
                                             </li>
                                             
-                                            <li><a class="dropdown-item" href="'. esc_url( $_edit_link ) .'" target="_blank"><i class="bi bi-pencil-square text-primary me-2"></i>'. esc_html__( 'View Job', 'computer-repair-shop' ) .'</a></li>';
+                                            <li><a class="dropdown-item" href="'. esc_url( $_edit_link ) .'"><i class="bi bi-pencil-square text-primary me-2"></i>'. esc_html__( 'View Job', 'computer-repair-shop' ) .'</a></li>';
                 endif;
 
                 $rows_content .= '
@@ -1068,7 +1068,7 @@ class WCRB_DASHBOARD_JOBS {
         $pagination_content .= '<div class="d-flex justify-content-between align-items-center">';
         $pagination_content .= '<div class="text-muted">';
         $pagination_content .= sprintf( 
-            esc_html__( 'Showing %1$s to %2$s of %3$s jobs', 'computer-repair-shop' ),
+/* translators: 1: index of the first job shown, 2: index of the last job shown, 3: total number of jobs */ esc_html__( 'Showing %1$s to %2$s of %3$s jobs', 'computer-repair-shop' ),
             $showing_start,
             $showing_end,
             $total_jobs
@@ -1132,7 +1132,10 @@ class WCRB_DASHBOARD_JOBS {
 
         if ( 'customer' === $this->_user_role ) {
             $user_role_string = '_customer';
-            $_jobstatuses = array( 'publish', 'pending', 'future' );
+            // Include draft: a booking is created as a draft, so the customer must
+            // see their own booking before staff review it. The _customer meta
+            // filter below limits this to records that belong to them.
+            $_jobstatuses = array( 'publish', 'pending', 'draft', 'future' );
         } elseif ( 'technician' === $this->_user_role ) {
             $user_role_string = '_technician';
             $_jobstatuses = array( 'publish', 'pending', 'draft', 'private', 'future' );
@@ -1142,7 +1145,7 @@ class WCRB_DASHBOARD_JOBS {
             $_jobstatuses = array( 'publish', 'pending', 'draft', 'private', 'future' );
         } else {
             $user_role_string = '_customer';
-            $_jobstatuses = array( 'publish', 'pending', 'future' );
+            $_jobstatuses = array( 'publish', 'pending', 'draft', 'future' );
         }
 
         if ( $user_role_string == '_technician' ) {
@@ -1467,9 +1470,9 @@ class WCRB_DASHBOARD_JOBS {
                 }
 
                 $rows_content .= '<tr class="job_id_'. esc_attr( $job_id ) .' job_status_'. esc_attr( $job_status ) .'">';
-                $rows_content .= '<td  class="ps-4" data-label="'. esc_html__( "ID", "computer-repair-shop" ) .'"><a href="'. esc_url( $_edit_link ) .'" target="_blank"><strong>'. esc_html( $_job_id ) .'</a></strong></th>';
+                $rows_content .= '<td  class="ps-4" data-label="'. esc_html__( "ID", "computer-repair-shop" ) .'"><a href="'. esc_url( $_edit_link ) .'"><strong>'. esc_html( $_job_id ) .'</a></strong></th>';
                 $rows_content .= '<td data-label="'. esc_html( wcrb_get_label( 'casenumber', 'first' ) ) .'/'. esc_html__( 'Tech', 'computer-repair-shop' ) .'">'
-                                    . '<a href="'. esc_url( $_edit_link ) .'" target="_blank">' . esc_html( $case_number ) . '</a>' . ( ! empty( $tech_name ) ? '<br><strong class="text-primary">' . esc_html__( 'Tech', 'computer-repair-shop' ) . ': ' . esc_html( $tech_name ) .'</strong>' : '' ) .
+                                    . '<a href="'. esc_url( $_edit_link ) .'">' . esc_html( $case_number ) . '</a>' . ( ! empty( $tech_name ) ? '<br><strong class="text-primary">' . esc_html__( 'Tech', 'computer-repair-shop' ) . ': ' . esc_html( $tech_name ) .'</strong>' : '' ) .
                                  '</td>';
                 $rows_content .= '<td data-label="'. esc_html__( 'Customer', 'computer-repair-shop' ) .'">' . wp_kses( $_customercontent, $this->_allowedHTML ) . '</td>';
                 $rows_content .= '<td data-label="'. esc_html( $WCRB_DASHBOARD->_device_label_plural ) .'">
@@ -1537,9 +1540,9 @@ class WCRB_DASHBOARD_JOBS {
 
                     $rows_content .= '<li><hr class="dropdown-divider"></li>';
                     $rows_content .= '<li>
-                                        <a class="dropdown-item" href="'. esc_url( $approve_url ) .'" target="_blank"><i class="bi bi-files text-warning me-2"></i>'. esc_html__( 'Approve Estimate', 'computer-repair-shop' ) .'</a></li>
+                                        <a class="dropdown-item" href="'. esc_url( $approve_url ) .'"><i class="bi bi-files text-warning me-2"></i>'. esc_html__( 'Approve Estimate', 'computer-repair-shop' ) .'</a></li>
                                       <li>
-                                        <a class="dropdown-item" href="'. esc_url( $reject_url ) .'" target="_blank"><i class="bi bi-pencil-square text-primary me-2"></i>'. esc_html__( 'Reject Estimate', 'computer-repair-shop' ) .'</a></li>';
+                                        <a class="dropdown-item" href="'. esc_url( $reject_url ) .'"><i class="bi bi-pencil-square text-primary me-2"></i>'. esc_html__( 'Reject Estimate', 'computer-repair-shop' ) .'</a></li>';
                 endif; 
 
                 $rows_content .= '<li><hr class="dropdown-divider"></li>';
@@ -1550,15 +1553,15 @@ class WCRB_DASHBOARD_JOBS {
                                                 </a>
                                             </li>
                                             
-                                            <li><a class="dropdown-item" href="'. esc_url( $_edit_link ) .'" target="_blank"><i class="bi bi-pencil-square text-primary me-2"></i>'. esc_html__( 'Edit', 'computer-repair-shop' ) .'</a></li>';
+                                            <li><a class="dropdown-item" href="'. esc_url( $_edit_link ) .'"><i class="bi bi-pencil-square text-primary me-2"></i>'. esc_html__( 'Edit', 'computer-repair-shop' ) .'</a></li>';
                 else :
                     $rows_content .= '<li>
-                                                <a class="dropdown-item" href="'. esc_url( $_edit_link ) .'" target="_blank">
+                                                <a class="dropdown-item" href="'. esc_url( $_edit_link ) .'">
                                                     <i class="bi bi-files text-warning me-2"></i>'. esc_html__( 'Add message/files', 'computer-repair-shop' ) .'
                                                 </a>
                                             </li>
                                             
-                                            <li><a class="dropdown-item" href="'. esc_url( $_edit_link ) .'" target="_blank"><i class="bi bi-pencil-square text-primary me-2"></i>'. esc_html__( 'View Job', 'computer-repair-shop' ) .'</a></li>';
+                                            <li><a class="dropdown-item" href="'. esc_url( $_edit_link ) .'"><i class="bi bi-pencil-square text-primary me-2"></i>'. esc_html__( 'View Job', 'computer-repair-shop' ) .'</a></li>';
                 endif;
 
                 $rows_content .= '
@@ -1588,7 +1591,7 @@ class WCRB_DASHBOARD_JOBS {
         $pagination_content .= '<div class="d-flex justify-content-between align-items-center">';
         $pagination_content .= '<div class="text-muted">';
         $pagination_content .= sprintf( 
-            esc_html__( 'Showing %1$s to %2$s of %3$s jobs', 'computer-repair-shop' ),
+/* translators: 1: index of the first job shown, 2: index of the last job shown, 3: total number of jobs */ esc_html__( 'Showing %1$s to %2$s of %3$s jobs', 'computer-repair-shop' ),
             $showing_start,
             $showing_end,
             $total_jobs
@@ -1653,7 +1656,10 @@ class WCRB_DASHBOARD_JOBS {
         // Determine user role
         if ( 'customer' === $this->_user_role ) {
             $user_role_string = '_customer';
-            $_jobstatuses = array( 'publish', 'pending', 'future' );
+            // Include draft: bookings start as drafts, so the customer must see
+            // their own before staff review. The _customer meta filter below
+            // limits this to records that belong to them.
+            $_jobstatuses = array( 'publish', 'pending', 'draft', 'future' );
         } elseif ( 'technician' === $this->_user_role ) {
             $user_role_string = '_technician';
             $_jobstatuses = array( 'publish', 'pending', 'draft', 'private', 'future' );
@@ -1663,7 +1669,7 @@ class WCRB_DASHBOARD_JOBS {
             $_jobstatuses = array( 'publish', 'pending', 'draft', 'private', 'future' );
         } else {
             $user_role_string = '_customer';
-            $_jobstatuses = array( 'publish', 'pending', 'future' );
+            $_jobstatuses = array( 'publish', 'pending', 'draft', 'future' );
         }
 
         // Build user-specific meta query
@@ -2021,10 +2027,10 @@ class WCRB_DASHBOARD_JOBS {
                 if ( $user_role_string == '_technician' ) :
                     // Technician actions
                     $cards_content .= '<div class="btn-group w-100">';
-                    $cards_content .= '<a href="' . esc_url( $_edit_link ) . '" class="btn btn-outline-primary btn-sm" target="_blank">';
+                    $cards_content .= '<a href="' . esc_url( $_edit_link ) . '" class="btn btn-outline-primary btn-sm">';
                     $cards_content .= '<i class="bi bi-eye me-1"></i>' . esc_html__( 'View', 'computer-repair-shop' );
                     $cards_content .= '</a>';
-                    $cards_content .= '<a href="' . esc_url( $_edit_link ) . '" class="btn btn-outline-secondary btn-sm" target="_blank">';
+                    $cards_content .= '<a href="' . esc_url( $_edit_link ) . '" class="btn btn-outline-secondary btn-sm">';
                     $cards_content .= '<i class="bi bi-pencil me-1"></i>' . esc_html__( 'Edit', 'computer-repair-shop' );
                     $cards_content .= '</a>';
                     $cards_content .= '<a href="' . esc_url( $_print_estimate ) . '" target="_blank" class="btn btn-outline-info btn-sm" target="_blank">';
@@ -2043,10 +2049,10 @@ class WCRB_DASHBOARD_JOBS {
                         $reject_url = add_query_arg( $reject_params, $page_link );
                         
                         $cards_content .= '<div class="btn-group w-100">';
-                        $cards_content .= '<a href="' . esc_url( $approve_url ) . '" class="btn btn-success btn-sm" target="_blank">';
+                        $cards_content .= '<a href="' . esc_url( $approve_url ) . '" class="btn btn-success btn-sm">';
                         $cards_content .= '<i class="bi bi-check-circle me-1"></i>' . esc_html__( 'Approve', 'computer-repair-shop' );
                         $cards_content .= '</a>';
-                        $cards_content .= '<a href="' . esc_url( $reject_url ) . '" class="btn btn-danger btn-sm" target="_blank">';
+                        $cards_content .= '<a href="' . esc_url( $reject_url ) . '" class="btn btn-danger btn-sm">';
                         $cards_content .= '<i class="bi bi-x-circle me-1"></i>' . esc_html__( 'Reject', 'computer-repair-shop' );
                         $cards_content .= '</a>';
                         $cards_content .= '</div>';
@@ -2064,7 +2070,7 @@ class WCRB_DASHBOARD_JOBS {
                     else :
                         // View only for approved/rejected estimates
                         $cards_content .= '<div class="btn-group w-100">';
-                        $cards_content .= '<a href="' . esc_url( $_edit_link ) . '" class="btn btn-outline-primary btn-sm" target="_blank">';
+                        $cards_content .= '<a href="' . esc_url( $_edit_link ) . '" class="btn btn-outline-primary btn-sm">';
                         $cards_content .= '<i class="bi bi-eye me-1"></i>' . esc_html__( 'View', 'computer-repair-shop' );
                         $cards_content .= '</a>';
                         $cards_content .= '<a href="' . esc_url( $_print_estimate ) . '" target="_blank" class="btn btn-outline-info btn-sm" target="_blank">';
@@ -2107,7 +2113,7 @@ class WCRB_DASHBOARD_JOBS {
         $pagination_content .= '<div class="d-flex justify-content-between align-items-center">';
         $pagination_content .= '<div class="text-muted">';
         $pagination_content .= sprintf( 
-            esc_html__( 'Showing %1$s to %2$s of %3$s estimates', 'computer-repair-shop' ),
+/* translators: 1: index of the first estimate shown, 2: index of the last estimate shown, 3: total number of estimates */ esc_html__( 'Showing %1$s to %2$s of %3$s estimates', 'computer-repair-shop' ),
             $showing_start,
             $showing_end,
             $total_estimates
@@ -2186,7 +2192,7 @@ class WCRB_DASHBOARD_JOBS {
         $computer_repair_job_status = $wpdb->prefix.'wc_cr_job_status';
 
         $select_query 	= "SELECT * FROM `".$computer_repair_job_status."` WHERE `status_status`='active' ORDER BY `status_name` ASC";
-        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
         
         foreach($select_results as $result) {
             $status_label = $result->status_name;
@@ -2203,6 +2209,13 @@ class WCRB_DASHBOARD_JOBS {
         return $_return_array;
     }
 
+    /**
+     * Export the records of the current list.
+     *
+     * CSV / Excel / PDF write one readable overview row per job (spreadsheets
+     * and quick backups). Whole-record files meant for the import are produced
+     * by export_single().
+     */
     function export_jobs( $arguments = array() ) {
         if ( ! is_user_logged_in() ) {
             wp_die( esc_html__( 'You are not logged in.', 'computer-repair-shop' ) );
@@ -2210,20 +2223,23 @@ class WCRB_DASHBOARD_JOBS {
 
         // Check export type
         $export_type = isset( $_GET['export'] ) ? sanitize_text_field( $_GET['export'] ) : 'csv';
-        
+
         if ( ! in_array( $export_type, array( 'csv', 'excel', 'pdf' ) ) ) {
             wp_die( esc_html__( 'Invalid export type.', 'computer-repair-shop' ) );
         }
 
+        $is_estimate = $this->is_estimates_screen();
+        $file_base   = ( $is_estimate ? 'estimates' : 'jobs' ) . '-export-' . gmdate( 'Y-m-d' );
+
         // Set headers based on export type
         switch( $export_type ) {
             case 'csv':
-                header('Content-Type: text/csv; charset=utf-8');
-                header('Content-Disposition: attachment; filename=jobs-export-' . date('Y-m-d') . '.csv');
+                header( 'Content-Type: text/csv; charset=utf-8' );
+                header( 'Content-Disposition: attachment; filename=' . $file_base . '.csv' );
                 break;
             case 'excel':
-                header('Content-Type: application/vnd.ms-excel; charset=utf-8');
-                header('Content-Disposition: attachment; filename=jobs-export-' . date('Y-m-d') . '.xls');
+                header( 'Content-Type: application/vnd.ms-excel; charset=utf-8' );
+                header( 'Content-Disposition: attachment; filename=' . $file_base . '.xls' );
                 break;
             case 'pdf':
                 // We'll handle PDF separately as it requires different approach
@@ -2231,428 +2247,373 @@ class WCRB_DASHBOARD_JOBS {
                 exit;
         }
 
-        // Create output stream
-        $output = fopen('php://output', 'w');
-        
-        // Add BOM for UTF-8
-        fputs($output, $bom = (chr(0xEF) . chr(0xBB) . chr(0xBF)));
+        $rows = $this->get_jobs_for_export( $arguments );
 
-        // Get all jobs with same filters as list_jobs
-        $jobs_data = $this->get_jobs_for_export( $arguments );
-        
-        if ( empty( $jobs_data ) ) {
-            fclose($output);
-            wp_die( esc_html__( 'No jobs found to export.', 'computer-repair-shop' ) );
+        if ( empty( $rows ) ) {
+            wp_die( esc_html__( 'No records found to export.', 'computer-repair-shop' ) );
         }
+
+        // Create output stream
+        $output = fopen( 'php://output', 'w' );
+
+        // Add BOM for UTF-8
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fputs -- php://output is the HTTP response stream, not a file; WP_Filesystem cannot write it.
+        fputs( $output, chr( 0xEF ) . chr( 0xBB ) . chr( 0xBF ) );
 
         // Output headers
-        fputcsv($output, array_keys( $jobs_data[0] ), ',', '"');
+        // Explicit escape character: PHP 8.4 deprecates omitting it.
+        fputcsv( $output, array_keys( $rows[0] ), ',', '"', '\\' );
 
-        // Output data
-        foreach ( $jobs_data as $job ) {
-            fputcsv($output, $job, ',', '"');
+        // Output data (in the column order of the header row)
+        $columns = array_keys( $rows[0] );
+        foreach ( $rows as $row ) {
+            $line = array();
+            foreach ( $columns as $column ) {
+                $value = isset( $row[ $column ] ) ? $row[ $column ] : '';
+
+                // Keep the cell readable: a spreadsheet would otherwise run it as a formula.
+                if ( is_string( $value ) && '' !== $value && in_array( $value[0], array( '=', '+', '-', '@' ), true ) ) {
+                    $value = "'" . $value;
+                }
+
+                $line[] = $value;
+            }
+            fputcsv( $output, $line, ',', '"', '\\' );
         }
 
-        fclose($output);
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- php://output is the HTTP response stream, not a file.
+        fclose( $output );
         exit;
     }
 
+    /**
+     * True while the estimates screen (list or card view) is being displayed.
+     *
+     * @return bool
+     */
+    private function is_estimates_screen() {
+        return isset( $_GET['screen'] ) && in_array( $_GET['screen'], array( 'estimates', 'estimates_card' ), true );
+    }
+
+    /**
+     * Overview rows of the current list, for the CSV / Excel / PDF export.
+     *
+     * Uses the same records and filters as the list itself.
+     */
     function get_jobs_for_export( $arguments = array() ) {
-        // Reuse the same filtering logic from list_jobs()
-        $_mainpage = get_queried_object_id();
-        $WCRB_DASHBOARD = WCRB_MYACCOUNT_DASHBOARD::getInstance();
+        $is_estimate = $this->is_estimates_screen();
+        $rows        = array();
+        $transfer    = class_exists( 'WCRB_JOB_TRANSFER' ) ? WCRB_JOB_TRANSFER::getInstance() : null;
 
-        $loadAllJobs = 'NO';
-        $is_admin_user = false;
+        foreach ( $this->query_export_posts( $is_estimate ? 'rep_estimates' : 'rep_jobs' ) as $post_id ) {
+            if ( ! $transfer ) {
+                return array();
+            }
 
-        if ( 'customer' === $this->_user_role ) {
-            $user_role_string = '_customer';
-        } elseif ( 'technician' === $this->_user_role ) {
-            $user_role_string = '_technician';
-        } elseif ( 'administrator' === $this->_user_role || 'store_manager' === $this->_user_role ) {
-            $user_role_string = '_technician';
-            $loadAllJobs = 'YES';
-            $is_admin_user = true;
-        } else {
-            $user_role_string = '_customer';
+            $summary = $transfer->summarise( $post_id );
+
+            if ( $is_estimate ) {
+                $rows[] = array(
+                    'Case Number'    => $summary['case_number'],
+                    'Customer'       => $summary['customer_name'],
+                    'Email'          => $summary['customer_email'],
+                    'Phone'          => $summary['customer_phone'],
+                    'Devices'        => $summary['devices'],
+                    'Created'        => $summary['created'],
+                    'Estimate Status' => (string) get_post_meta( $post_id, '_wc_estimate_status', true ),
+                    'Total'          => wc_cr_currency_format( wc_order_grand_total( $post_id, 'grand_total' ) ),
+                );
+                continue;
+            }
+
+            $rows[] = array(
+                'Job ID'            => $summary['job_number'],
+                'Case Number'       => $summary['case_number'],
+                'Customer'          => $summary['customer_name'],
+                'Technician'        => $summary['technicians'],
+                'Devices'           => $summary['devices'],
+                'Order Date'        => $summary['created'],
+                'Pickup Date'       => $summary['pickup_date'],
+                'Delivery Date'     => $summary['delivery_date'],
+                'Next Service Date' => $summary['next_service'],
+                'Job Status'        => $summary['status'],
+                'Payment Status'    => $summary['payment_status'],
+                'Order Total'       => wc_cr_currency_format( wc_order_grand_total( $post_id, 'grand_total' ) ),
+                'Balance'           => wc_cr_currency_format( wc_order_grand_total( $post_id, 'balance' ) ),
+                'Priority'          => $summary['priority'],
+            );
         }
 
-        // Initialize meta query array
-        $meta_query_arr = array();
+        return $rows;
+    }
 
-        // Build the user-specific meta query based on role
-        if ( $user_role_string == '_technician' && !$is_admin_user ) {
-            // For regular technicians - use the OR condition for both single IDs and serialized arrays
-            $meta_query_arr[] = array(
-                'relation' => 'OR',
-                // For single technician IDs
-                array(
-                    'key'     => '_technician',
-                    'value'   => $this->_user_id,
-                    'compare' => '=',
-                    'type'    => 'NUMERIC',
-                ),
-                // For serialized arrays with quotes
-                array(
-                    'key'     => '_technician',
-                    'value'   => '"' . $this->_user_id . '"',
-                    'compare' => 'LIKE',
-                    'type'    => 'CHAR',
-                ),
-                // For serialized arrays with colon-semicolon
-                array(
-                    'key'     => '_technician',
-                    'value'   => ':' . $this->_user_id . ';',
-                    'compare' => 'LIKE',
-                    'type'    => 'CHAR',
-                )
-            );
-        } elseif ( $user_role_string == '_customer' ) {
-            // For customers - simple exact match
-            $meta_query_arr[] = array(
-                'key'     => $user_role_string,
+    /**
+     * IDs of the records the current user may see in the list, with the same
+     * filters applied (no pagination).
+     *
+     * @param string $post_type rep_jobs or rep_estimates.
+     * @return array<int,int>
+     */
+    private function query_export_posts( $post_type ) {
+        $meta_query = array();
+
+        // Role scope, identical to list_jobs() / list_estimates().
+        if ( 'customer' === $this->_user_role ) {
+            $meta_query[] = array(
+                'key'     => '_customer',
                 'value'   => $this->_user_id,
                 'compare' => '=',
                 'type'    => 'NUMERIC',
             );
+        } elseif ( 'technician' === $this->_user_role ) {
+            $meta_query[] = $this->technician_meta_clause( $this->_user_id );
         }
-        // For admin users ($is_admin_user = true), don't add any user filter - they see all jobs
+        // Administrators and store managers see every record.
 
-        // Apply all the same filters as list_jobs()
-        // Filter: Job Status
-        if ( isset( $_GET["job_status"] ) && ! empty( $_GET["job_status"] ) && $_GET["job_status"] != 'all' ) {
-            $meta_query_arr[] = array(
-                'key'     => '_wc_order_status',
-                'value'   => sanitize_text_field( $_GET['job_status'] ),
-                'compare' => '=',
-            );
-        }
+        $filters = array(
+            'job_status'        => '_wc_order_status',
+            'wc_store'          => '_store_id',
+            'wc_payment_status' => '_wc_payment_status',
+            'job_customer'      => '_customer',
+            'wc_job_priority'   => '_wc_job_priority',
+        );
 
-        // Filter: Store
-        if ( isset( $_GET["wc_store"] ) && ! empty( $_GET["wc_store"] ) && $_GET["wc_store"] != 'all' ) {
-            $meta_query_arr[] = array(
-                'key'     => '_store_id',
-                'value'   => sanitize_text_field( $_GET['wc_store'] ),
-                'compare' => '=',
-            );
-        }
-
-        // Filter: Payment Status
-        if ( isset( $_GET["wc_payment_status"] ) && ! empty( $_GET["wc_payment_status"] ) && $_GET["wc_payment_status"] != 'all' ) {
-            $meta_query_arr[] = array(
-                'key'     => '_wc_payment_status',
-                'value'   => sanitize_text_field( $_GET['wc_payment_status'] ),
-                'compare' => '=',
-            );
-        }
-
-        // Filter: Customer - ONLY for admin users
-        if ( $is_admin_user && isset( $_GET["job_customer"] ) && ! empty( $_GET["job_customer"] ) && $_GET["job_customer"] != 'all' ) {
-            $meta_query_arr[] = array(
-                'key'     => '_customer',
-                'value'   => intval( $_GET['job_customer'] ),
-                'compare' => '=',
-                'type'    => 'NUMERIC',
-            );
-        }
-
-        // Filter: Priority
-        if ( isset( $_GET["wc_job_priority"] ) && ! empty( $_GET["wc_job_priority"] ) && $_GET["wc_job_priority"] != 'all' ) {
-            $meta_query_arr[] = array(
-                'key'     => '_wc_job_priority',
-                'value'   => sanitize_text_field( $_GET['wc_job_priority'] ),
-                'compare' => '=',
-            );
-        }
-
-        if ( isset( $_GET['estimate_status'] ) && ! empty( $_GET['estimate_status'] ) ) {
-            if ( $_GET["estimate_status"] == 'pending' ) {
-                $meta_query_arr[] = array(
-                        'key'     => '_wc_estimate_status',
-                        'compare' => 'NOT EXISTS',
-                    );
-            } else {
-                $meta_query_arr[] = array(
-                    'key'     => '_wc_estimate_status',
-                    'value'   => sanitize_text_field( $_GET['estimate_status'] ),
+        foreach ( $filters as $param => $meta_key ) {
+            if ( isset( $_GET[ $param ] ) && '' !== $_GET[ $param ] && 'all' !== $_GET[ $param ] ) {
+                $meta_query[] = array(
+                    'key'     => $meta_key,
+                    'value'   => sanitize_text_field( wp_unslash( $_GET[ $param ] ) ),
                     'compare' => '=',
                 );
             }
         }
 
-        // Filter: Technician - ONLY for admin users
-        if ( $is_admin_user && isset( $_GET["job_technician"] ) && ! empty( $_GET["job_technician"] ) && $_GET["job_technician"] != 'all' ) {
-            $technician_id = intval( $_GET['job_technician'] );
-            $meta_query_arr[] = array(
-                'relation' => 'OR',
-                // For single technician IDs
-                array(
-                    'key'     => '_technician',
-                    'value'   => $technician_id,
-                    'compare' => '=',
-                    'type'    => 'NUMERIC',
-                ),
-                // For serialized arrays with quotes
-                array(
-                    'key'     => '_technician',
-                    'value'   => '"' . $technician_id . '"',
-                    'compare' => 'LIKE',
-                    'type'    => 'CHAR',
-                ),
-                // For serialized arrays with colon-semicolon
-                array(
-                    'key'     => '_technician',
-                    'value'   => ':' . $technician_id . ';',
-                    'compare' => 'LIKE',
-                    'type'    => 'CHAR',
-                )
-            );
+        if ( isset( $_GET['job_technician'] ) && ! empty( $_GET['job_technician'] ) && 'all' !== $_GET['job_technician'] ) {
+            $meta_query[] = $this->technician_meta_clause( (int) $_GET['job_technician'] );
         }
 
-        // Filter: Device Post ID
-        if ( isset( $_GET["device_post_id"] ) && ! empty( $_GET["device_post_id"] ) && $_GET["device_post_id"] != 'All' ) {
-            $device_post_id = sanitize_text_field( $_GET['device_post_id'] );
-            $meta_query_arr[] = array(
+        if ( isset( $_GET['device_post_id'] ) && ! empty( $_GET['device_post_id'] ) && 'All' !== $_GET['device_post_id'] ) {
+            $device_post_id = sanitize_text_field( wp_unslash( $_GET['device_post_id'] ) );
+            $meta_query[]   = array(
                 'key'     => '_wc_device_data',
-                'value'   => '"device_post_id";s:' . strlen($device_post_id) . ':"' . $device_post_id . '"',
+                'value'   => '"device_post_id";s:' . strlen( $device_post_id ) . ':"' . $device_post_id . '"',
                 'compare' => 'LIKE',
             );
         }
 
-        // Set the meta query relation if we have multiple conditions
-        if ( count( $meta_query_arr ) > 1 ) {
-            $meta_query_arr = array(
-                'relation' => 'AND',
-                $meta_query_arr
-            );
+        if ( isset( $_GET['estimate_status'] ) && '' !== $_GET['estimate_status'] ) {
+            $meta_query[] = ( 'pending' === $_GET['estimate_status'] )
+                ? array(
+                    'key'     => '_wc_estimate_status',
+                    'compare' => 'NOT EXISTS',
+                )
+                : array(
+                    'key'     => '_wc_estimate_status',
+                    'value'   => sanitize_text_field( wp_unslash( $_GET['estimate_status'] ) ),
+                    'compare' => '=',
+                );
         }
 
-        // Global Search Functionality
-        if ( isset( $_GET['searchinput'] ) && ! empty( $_GET['searchinput'] ) ) {
-            $search_term = sanitize_text_field( $_GET['searchinput'] );
-            
-            $search_meta_query = array(
+        if ( isset( $_GET['searchinput'] ) && '' !== $_GET['searchinput'] ) {
+            $term = sanitize_text_field( wp_unslash( $_GET['searchinput'] ) );
+
+            $meta_query[] = array(
                 'relation' => 'OR',
-                array(
-                    'key' => '_case_number',
-                    'value' => $search_term,
-                    'compare' => 'LIKE'
-                ),
-                array(
-                    'key' => '_wc_device_data',
-                    'value' => sprintf( ':"%s";', $search_term ),
-                    'compare' => 'RLIKE',
-                    'type'    => 'CHAR',
-                ),
-                array(
-                    'key' => '_case_detail',
-                    'value' => $search_term,
-                    'compare' => 'LIKE'
-                ),
-                array(
-                    'key' => '_wc_order_note',
-                    'value' => $search_term,
-                    'compare' => 'LIKE'
-                ),
-                array(
-                    'key' => '_wc_job_priority',
-                    'value' => $search_term,
-                    'compare' => 'LIKE'
-                ),
-                array(
-                    'key' => '_customer_label',
-                    'value' => $search_term,
-                    'compare' => 'LIKE'
-                ),
-                array(
-                    'key' => '_wc_order_status_label',
-                    'value' => $search_term,
-                    'compare' => 'LIKE'
-                ),
-                array(
-                    'key' => '_wc_payment_status_label',
-                    'value' => $search_term,
-                    'compare' => 'LIKE'
-                ),
-                array(
-                    'key' => '_wcrb_job_id',
-                    'value' => ltrim( $search_term, '0' ),
-                    'compare' => 'LIKE'
-                ),
-                array(
-                    'key' => '_order_id',
-                    'value' => $search_term,
-                    'compare' => 'LIKE'
-                ),
+                array( 'key' => '_case_number', 'value' => $term, 'compare' => 'LIKE' ),
+                array( 'key' => '_case_detail', 'value' => $term, 'compare' => 'LIKE' ),
+                array( 'key' => '_wc_order_note', 'value' => $term, 'compare' => 'LIKE' ),
+                array( 'key' => '_customer_label', 'value' => $term, 'compare' => 'LIKE' ),
+                array( 'key' => '_wc_order_status_label', 'value' => $term, 'compare' => 'LIKE' ),
+                array( 'key' => '_wc_payment_status_label', 'value' => $term, 'compare' => 'LIKE' ),
             );
-            
-            if ( $this->is_date_like( $search_term ) ) {
-                $search_meta_query[] = array(
-                    'key' => '_pickup_date',
-                    'value' => $search_term,
-                    'compare' => 'LIKE'
-                );
-                $search_meta_query[] = array(
-                    'key' => '_next_service_date',
-                    'value' => $search_term,
-                    'compare' => 'LIKE'
-                );
-                $search_meta_query[] = array(
-                    'key' => '_delivery_date',
-                    'value' => $search_term,
-                    'compare' => 'LIKE'
-                );
-            }
-            
-            if ( ! empty( $meta_query_arr ) ) {
-                $meta_query_arr = array(
-                    'relation' => 'AND',
-                    $meta_query_arr,
-                    $search_meta_query
-                );
-            } else {
-                $meta_query_arr = $search_meta_query;
-            }
         }
 
-        // Get ALL jobs (no pagination)
-        $_posttype = ( isset( $_GET['screen'] ) && ( $_GET['screen'] == 'estimates_card' || $_GET['screen'] == 'estimates' ) ) ? 'rep_estimates' : 'rep_jobs';
-
-        $jobs_args = array(
-            'post_type'      => $_posttype,
-            'orderby'        => 'id',
-            'order'          => 'DESC',
-            'posts_per_page' => -1, // Get all posts
-            'post_status'    => array( 'publish', 'pending', 'draft', 'private', 'future' ),
+        $args = array(
+            'post_type'        => $post_type,
+            'post_status'      => array( 'publish', 'pending', 'draft', 'private', 'future' ),
+            'posts_per_page'   => -1,
+            'orderby'          => 'ID',
+            'order'            => 'DESC',
+            'fields'           => 'ids',
+            'no_found_rows'    => true,
+            // Count/search every record regardless of the current language, so the
+            // export and list totals are not filtered by WPML/Polylang. VIP-only rule;
+            // this plugin is self-hosted.
+            // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.SuppressFilters_suppress_filters
+            'suppress_filters' => true,
         );
 
-        if ( ! empty( $meta_query_arr ) ) {
-            $jobs_args['meta_query'] = $meta_query_arr;
+        if ( count( $meta_query ) > 1 ) {
+            $meta_query = array_merge( array( 'relation' => 'AND' ), $meta_query );
         }
 
-        $jobs_query = new WP_Query( $jobs_args );
-        $export_data = array();
+        if ( ! empty( $meta_query ) ) {
+            $args['meta_query'] = $meta_query;
+        }
 
-        if ( $jobs_query->have_posts() ) {
-            while( $jobs_query->have_posts() ) {
-                $jobs_query->the_post();
+        return array_map( 'intval', get_posts( $args ) );
+    }
 
-                $job_id = $jobs_query->post->ID;
-                
-                // Get all the same data as list_jobs()
-                $jobs_manager = WCRB_JOBS_MANAGER::getInstance();
-                $job_data = $jobs_manager->get_job_display_data( $job_id );
-                $_job_id = ( ! empty( $job_data['formatted_job_number'] ) ) ? $job_data['formatted_job_number'] : $job_id;
+    /**
+     * `_technician` clause matching one ID or a serialized list of IDs.
+     */
+    private function technician_meta_clause( $technician_id ) {
+        $technician_id = (int) $technician_id;
 
-                $_customer_id = get_post_meta( $job_id, '_customer', true );
-                $case_number = get_post_meta( $job_id, '_case_number', true ); 
-                $order_date = get_the_date( '', $job_id );
-                $wc_payment_status = get_post_meta( $job_id, '_wc_payment_status', true );
-                $payment_status = get_post_meta( $job_id, '_wc_payment_status_label', true );
-                $job_status = get_post_meta( $job_id, '_wc_order_status_label', true );
-                $estimate_status = get_post_meta( $job_id, '_wc_estimate_status', 'true' );
-                $order_total = wc_order_grand_total( $job_id, 'grand_total' );
-                $theBalance = wc_order_grand_total( $job_id, 'balance' );
-                $technician = get_post_meta( $job_id, '_technician', true );
-                $current_devices = get_post_meta( $job_id, '_wc_device_data', true );
-                $delivery_date = get_post_meta( $job_id, '_delivery_date', true );
-                $pickup_date = get_post_meta( $job_id, '_pickup_date', true );
-                $next_service_date = get_post_meta( $job_id, '_next_service_date', true );
-                $wc_order_status = get_post_meta( $job_id, '_wc_order_status', true );
+        return array(
+            'relation' => 'OR',
+            array(
+                'key'     => '_technician',
+                'value'   => $technician_id,
+                'compare' => '=',
+                'type'    => 'NUMERIC',
+            ),
+            array(
+                'key'     => '_technician',
+                'value'   => '"' . $technician_id . '"',
+                'compare' => 'LIKE',
+                'type'    => 'CHAR',
+            ),
+        );
+    }
 
-                // Format customer info
-                $customer_info = "";
-                if ( ! empty( $_customer_id ) ) {
-                    $user = get_user_by( 'id', $_customer_id );
-                    $phone_number = get_user_meta( $_customer_id, "billing_phone", true );
-                    $billing_tax = get_user_meta( $_customer_id, "billing_tax", true );
-                    $company = get_user_meta( $_customer_id, "billing_company", true );
-                    
-                    $first_name = empty($user->first_name)? "" : $user->first_name;
-                    $last_name = empty($user->last_name)? "" : $user->last_name;
-                    $theFullName = $first_name. ' ' .$last_name;
-                    $email = empty( $user->user_email ) ? "" : $user->user_email;
-                    
-                    $customer_info = $theFullName . " | " . $phone_number . " | " . $email . " | " . $company;
-                }
+    /**
+     * Export one record as a complete, re-importable CSV.
+     *
+     * The file carries everything the job holds (devices, items, attachments,
+     * history, appointments, payments, expenses, notes, feedback) plus the
+     * customer, technicians, device models and catalog records it uses.
+     */
+    function export_single( $post_id ) {
+        $rows = WCRB_JOB_TRANSFER::getInstance()->export_rows( $post_id );
 
-                // Format devices
-                $devices_info = "";
-                if ( ! empty( $current_devices ) && is_array( $current_devices ) ) {
-                    $device_list = array();
-                    foreach( $current_devices as $device_data ) {
-                        $device_post_id = isset( $device_data['device_post_id'] ) ? $device_data['device_post_id'] : '';
-                        $device_id = isset( $device_data['device_id'] ) ? $device_data['device_id'] : '';
-                        $device_list[] = return_device_label( $device_post_id ) . ( $device_id ? " ($device_id)" : "" );
-                    }
-                    $devices_info = implode("; ", $device_list);
-                }
+        if ( empty( $rows ) ) {
+            wp_die( esc_html__( 'Unknown record.', 'computer-repair-shop' ) );
+        }
 
-                // Format technician - handle both single IDs and serialized arrays
-                $tech_name = "";
-                if ( ! empty( $technician ) ) {
-                    // If it's a serialized array, try to unserialize
-                    if ( is_serialized( $technician ) ) {
-                        $tech_array = maybe_unserialize( $technician );
-                        if ( is_array( $tech_array ) ) {
-                            $tech_names = array();
-                            foreach ( $tech_array as $tech_id ) {
-                                $tech_user = get_user_by( 'id', $tech_id );
-                                if ( $tech_user ) {
-                                    $tech_names[] = $tech_user->first_name . ' ' . $tech_user->last_name;
-                                }
-                            }
-                            $tech_name = implode(", ", $tech_names);
-                        } elseif ( is_numeric( $tech_array ) ) {
-                            $tech_user = get_user_by( 'id', $tech_array );
-                            $tech_name = $tech_user->first_name . ' ' . $tech_user->last_name;
-                        }
-                    } elseif ( is_numeric( $technician ) ) {
-                        // Single technician ID
-                        $tech_user = get_user_by( 'id', $technician );
-                        $tech_name = $tech_user->first_name . ' ' . $tech_user->last_name;
-                    }
-                }
+        $case   = get_post_meta( $post_id, '_case_number', true );
+        $suffix = ! empty( $case ) ? $case : $post_id;
+        $suffix = preg_replace( '/[^A-Za-z0-9_\-]+/', '-', (string) $suffix );
 
-                if ( isset( $_GET['screen'] ) && ( $_GET['screen'] == 'estimates' || $_GET['screen'] == 'estimates_card' ) ) {
-                    $job_status = $estimate_status;
-                }
+        header( 'Content-Type: text/csv; charset=utf-8' );
+        header( 'Content-Disposition: attachment; filename=job-export-' . $suffix . '.csv' );
 
-                // Add to export data
-                $export_data[] = array(
-                    'Job ID' => $_job_id,
-                    'Case Number' => $case_number,
-                    'Customer' => $customer_info,
-                    'Technician' => $tech_name,
-                    'Devices' => $devices_info,
-                    'Order Date' => $order_date,
-                    'Pickup Date' => $pickup_date,
-                    'Delivery Date' => $delivery_date,
-                    'Next Service Date' => $next_service_date,
-                    'Job Status' => $job_status,
-                    'Payment Status' => $payment_status,
-                    'Order Total' => wc_cr_currency_format( $order_total ),
-                    'Balance' => wc_cr_currency_format( $theBalance ),
-                    'Priority' => get_post_meta( $job_id, '_wc_job_priority', true ),
+        $output = fopen( 'php://output', 'w' );
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fputs -- php://output is the HTTP response stream, not a file; WP_Filesystem cannot write it.
+        fputs( $output, chr( 0xEF ) . chr( 0xBB ) . chr( 0xBF ) );
+        fputcsv( $output, array( 'label', 'type', 'payload' ), ',', '"', '\\' );
+
+        foreach ( $rows as $row ) {
+            // No escape character: everything is JSON, so backslashes are data.
+            fputcsv(
+                $output,
+                array( $row[0], $row[1], WCRB_JOB_TRANSFER::encode_payload( $row[2] ) ),
+                ',',
+                '"',
+                ''
+            );
+        }
+
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- php://output is the HTTP response stream, not a file.
+        fclose( $output );
+        exit;
+    }
+
+    /**
+     * Download every record of the current list as a ZIP archive.
+     */
+    function export_archive() {
+        $is_estimate = $this->is_estimates_screen();
+        $post_ids    = $this->query_export_posts( $is_estimate ? 'rep_estimates' : 'rep_jobs' );
+
+        // Only the records this user is allowed to carry out.
+        $post_ids = array_values( array_filter( $post_ids, array( $this, 'can_transfer_post' ) ) );
+
+        $zip = WCRB_JOB_TRANSFER::getInstance()->export_archive( $post_ids );
+
+        if ( is_wp_error( $zip ) ) {
+            wp_die( esc_html( $zip->get_error_message() ) );
+        }
+
+        $file_name = ( $is_estimate ? 'estimates' : 'jobs' ) . '-archive-' . gmdate( 'Y-m-d' ) . '.zip';
+
+        nocache_headers();
+        header( 'Content-Type: application/zip' );
+        header( 'Content-Disposition: attachment; filename=' . $file_name );
+        header( 'Content-Length: ' . strlen( $zip ) );
+
+        echo $zip; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- binary archive.
+        exit;
+    }
+
+    /**
+     * Import one or more whole-record CSV files.
+     *
+     * A ZIP archive made by "Export all" is accepted too: its CSV files are
+     * read straight out of the archive.
+     *
+     * Pro only: handle_import_request() checks the license first.
+     *
+     * @return array|WP_Error
+     */
+    function import_single() {
+        $transfer = WCRB_JOB_TRANSFER::getInstance();
+        $mode     = ( isset( $_POST['wcrb_import_mode'] ) && 'skip' === $_POST['wcrb_import_mode'] ) ? 'skip' : 'sync';
+        $files    = array();
+
+        if ( isset( $_FILES['wcrb_import_file'] ) ) {
+            $files[] = $_FILES['wcrb_import_file']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        }
+
+        if ( isset( $_FILES['wcrb_import_files'] ) && is_array( $_FILES['wcrb_import_files']['name'] ) ) {
+            $count = count( $_FILES['wcrb_import_files']['name'] );
+            for ( $i = 0; $i < $count; $i++ ) {
+                $files[] = array(
+                    'name'     => $_FILES['wcrb_import_files']['name'][ $i ],
+                    'type'     => $_FILES['wcrb_import_files']['type'][ $i ],
+                    'tmp_name' => $_FILES['wcrb_import_files']['tmp_name'][ $i ],
+                    'error'    => $_FILES['wcrb_import_files']['error'][ $i ],
+                    'size'     => $_FILES['wcrb_import_files']['size'][ $i ],
                 );
             }
         }
 
-        wp_reset_postdata();
-        return $export_data;
+        if ( empty( $files ) ) {
+            return new WP_Error( 'wcrb_import_no_file', esc_html__( 'Please choose a file to import.', 'computer-repair-shop' ) );
+        }
+
+        $results = array();
+
+        foreach ( $files as $file ) {
+            $result = $transfer->import_file( $file, $mode );
+
+            if ( is_wp_error( $result ) ) {
+                $results[] = array(
+                    'status'  => 'error',
+                    'file'    => isset( $file['name'] ) ? $file['name'] : '',
+                    'message' => $result->get_error_message(),
+                );
+                continue;
+            }
+
+            $result['file'] = isset( $file['name'] ) ? $file['name'] : '';
+            $results[]      = $result;
+        }
+
+        return $results;
     }
 
     function generate_pdf_export() {
-        $jobs_data = $this->get_jobs_for_export();
-    
+        $is_estimate = $this->is_estimates_screen();
+        $jobs_data   = $this->get_jobs_for_export();
+
         if ( empty( $jobs_data ) ) {
-            wp_die( esc_html__( 'No jobs found to export.', 'computer-repair-shop' ) );
+            wp_die( esc_html__( 'No records found to export.', 'computer-repair-shop' ) );
         }
 
-        $_title = esc_html__( 'Jobs Export', 'computer-repair-shop' );
-        if ( isset( $_GET['screen'] ) && ( $_GET['screen'] == 'estimates' || $_GET['screen'] == 'estimates_card' ) ) {
-            $_title = esc_html__( 'Estimates Export', 'computer-repair-shop' );
-        }
+        $_title = $is_estimate
+            ? esc_html__( 'Estimates Export', 'computer-repair-shop' )
+            : esc_html__( 'Jobs Export', 'computer-repair-shop' );
 
         $html = '
         <!DOCTYPE html>
@@ -2780,7 +2741,7 @@ class WCRB_DASHBOARD_JOBS {
             </div>
             
             <div class="summary">
-                <strong>' . esc_html__( 'Total Jobs:', 'computer-repair-shop' ) . '</strong> ' . count($jobs_data) . ' | 
+                <strong>' . esc_html( $is_estimate ? esc_html__( 'Total Estimates:', 'computer-repair-shop' ) : esc_html__( 'Total Jobs:', 'computer-repair-shop' ) ) . '</strong> ' . count($jobs_data) . ' | 
                 <strong>' . esc_html__( 'Generated:', 'computer-repair-shop' ) . '</strong> ' . esc_html( wcrb_format_local_date( get_option( 'date_format', 'F j, Y' ) . ' ' . get_option( 'time_format' ), current_time( 'mysql' ) ) ) . '
             </div>';
 
@@ -2811,54 +2772,541 @@ class WCRB_DASHBOARD_JOBS {
         $dompdf->render();
         
         // Output
-        $dompdf->stream('jobs-export-' . date('Y-m-d') . '.pdf', array('Attachment' => 1));
+        $dompdf->stream( ( $is_estimate ? 'estimates' : 'jobs' ) . '-export-' . gmdate( 'Y-m-d' ) . '.pdf', array( 'Attachment' => 1 ) );
         exit;
     }
 
+    /**
+     * Entry point for the Export / Import actions of the list screens.
+     *
+     * Every action is nonce-checked. Whole-record export and import are
+     * administrator-only Pro features: they read and write customer data,
+     * payment history and files across the whole installation, so they are
+     * never offered to technicians, store managers or customers.
+     */
     function handle_export_requests() {
-        if ( isset( $_GET['export'] ) && in_array( $_GET['export'], array( 'csv', 'excel', 'pdf' ) ) ) {
+        if ( ! isset( $_GET['export'] ) && ! isset( $_GET['export_job'] ) && ! isset( $_GET['export_all'] ) && ! isset( $_POST['wcrb_import_submit'] ) ) {
+            return;
+        }
+
+        // One gate for all four actions, before anything is read from the request.
+        $this->require_transfer_permission_or_die();
+
+        if ( isset( $_GET['export'] ) && in_array( $_GET['export'], array( 'csv', 'excel', 'pdf' ), true ) ) {
             // Verify nonce for security
-            if ( ! isset( $_GET['export_nonce'] ) || ! wp_verify_nonce( $_GET['export_nonce'], 'wcrb_export_jobs' ) ) {
+            if ( ! isset( $_GET['export_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['export_nonce'] ) ), WCRB_JOB_TRANSFER::NONCE_EXPORT ) ) {
                 wp_die( esc_html__( 'Security verification failed.', 'computer-repair-shop' ) );
             }
-            
+
             $this->export_jobs();
         }
-    }
 
-    function get_export_buttons() {
-        // Check license state
-        if ( ! wc_rs_license_state() ) {
-            return '
-                <ul class="dropdown-menu">
-                    <li><span class="dropdown-item text-muted">
-                        <i class="bi bi-lock me-2"></i>' . esc_html__( 'Pro Feature', 'computer-repair-shop' ) . '
-                    </span></li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item text-success" href="https://www.repairbuddycrm.com/pricing/" target="_blank" data-bs-toggle="modal" data-bs-target="#upgradeModal">
-                        <i class="bi bi-star me-2"></i>' . esc_html__( 'Upgrade Now', 'computer-repair-shop' ) . '
-                    </a></li>
-                    <li><a class="dropdown-item text-info" href="https://www.repairbuddycrm.com/repairbuddy-features/" target="_blank">
-                        <i class="bi bi-info-circle me-2"></i>' . esc_html__( 'View Features', 'computer-repair-shop' ) . '
-                    </a></li>
-                </ul>';
+        if ( isset( $_GET['export_job'] ) ) {
+            if ( ! isset( $_GET['transfer_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['transfer_nonce'] ) ), WCRB_JOB_TRANSFER::NONCE_EXPORT ) ) {
+                wp_die( esc_html__( 'Security verification failed.', 'computer-repair-shop' ) );
+            }
+
+            $post_id = absint( $_GET['export_job'] );
+            if ( ! $post_id || ! $this->can_transfer_post( $post_id ) ) {
+                wp_die( esc_html__( 'Unknown record.', 'computer-repair-shop' ) );
+            }
+
+            $this->export_single( $post_id );
         }
 
-        $current_url = add_query_arg( $_GET, get_the_permalink() );
-        $export_nonce = wp_create_nonce( 'wcrb_export_jobs' );
-        
-        return '
-            <ul class="dropdown-menu">
-                <li><a href="' . esc_url( add_query_arg( array( 'export' => 'csv', 'export_nonce' => $export_nonce ), $current_url ) ) . '" class="dropdown-item">
+        if ( isset( $_GET['export_all'] ) ) {
+            if ( ! isset( $_GET['transfer_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['transfer_nonce'] ) ), WCRB_JOB_TRANSFER::NONCE_EXPORT ) ) {
+                wp_die( esc_html__( 'Security verification failed.', 'computer-repair-shop' ) );
+            }
+
+            $this->export_archive();
+        }
+
+        if ( isset( $_POST['wcrb_import_submit'] ) ) {
+            $this->handle_import_request();
+        }
+    }
+
+    /**
+     * Is the current user allowed to move whole records between installations?
+     *
+     * Administrators only, on a licensed (Pro) installation. This is the single
+     * place that answers the question; every endpoint calls it.
+     *
+     * @return bool
+     */
+    private function user_can_transfer() {
+        return current_user_can( 'manage_options' )
+            && wcrb_user_has_role( 'administrator' )
+            && wc_rs_license_state();
+    }
+
+    /**
+     * Stop the request unless the user may move whole records.
+     *
+     * Deliberately says nothing about the licence or the user list: an
+     * unauthenticated or under-privileged caller gets the same answer as a
+     * technician, so the endpoint cannot be used to probe for either.
+     */
+    private function require_transfer_permission_or_die() {
+        if ( is_user_logged_in() && $this->user_can_transfer() ) {
+            return;
+        }
+
+        wp_die(
+            esc_html__( 'You do not have permission to export or import records.', 'computer-repair-shop' ),
+            esc_html__( 'Permission denied', 'computer-repair-shop' ),
+            array( 'response' => 403, 'back_link' => true )
+        );
+    }
+
+    /**
+     * May the current user export this job / estimate?
+     */
+    private function can_transfer_post( $post_id ) {
+        $post_id = (int) $post_id;
+
+        if ( ! $this->user_can_transfer() ) {
+            return false;
+        }
+
+        return in_array( get_post_type( $post_id ), array( 'rep_jobs', 'rep_estimates' ), true );
+    }
+
+    /**
+     * Import handler: receive one or more whole-record CSV files, then land
+     * back on the list with a report of what was created / synced / skipped.
+     */
+    private function handle_import_request() {
+        // Not logged in: no page to send them back to, no report to leave.
+        if ( ! is_user_logged_in() ) {
+            wp_die(
+                esc_html__( 'You do not have permission to import records.', 'computer-repair-shop' ),
+                esc_html__( 'Permission denied', 'computer-repair-shop' ),
+                array( 'response' => 403, 'back_link' => true )
+            );
+        }
+
+        // The administrator + Pro gate has already run in handle_export_requests().
+        $page_url = get_the_permalink( get_queried_object_id() );
+
+        $nonce_ok = isset( $_POST['wcrb_import_nonce'] )
+            && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wcrb_import_nonce'] ) ), WCRB_JOB_TRANSFER::NONCE_IMPORT );
+
+        if ( ! $nonce_ok ) {
+            $this->flash_import_results( array( array(
+                'status'  => 'error',
+                'file'    => '',
+                'message' => esc_html__( 'Security verification failed. Please try again.', 'computer-repair-shop' ),
+            ) ) );
+            wp_safe_redirect( $page_url );
+            exit;
+        }
+
+        $results = $this->import_single();
+
+        if ( is_wp_error( $results ) ) {
+            $results = array( array(
+                'status'  => 'error',
+                'file'    => '',
+                'message' => $results->get_error_message(),
+            ) );
+        }
+
+        $this->flash_import_results( $results );
+
+        wp_safe_redirect( add_query_arg( 'screen', 'jobs', $page_url ) );
+        exit;
+    }
+
+    /**
+     * Keep the report of an import for the next request.
+     */
+    private function flash_import_results( $results ) {
+        set_transient( 'wcrb_import_results_' . get_current_user_id(), $results, 5 * MINUTE_IN_SECONDS );
+    }
+
+    /**
+     * Render (and clear) the report of the last import, if any.
+     *
+     * @return string
+     */
+    function get_import_report() {
+        $key     = 'wcrb_import_results_' . get_current_user_id();
+        $results = get_transient( $key );
+
+        if ( empty( $results ) || ! is_array( $results ) ) {
+            return '';
+        }
+
+        delete_transient( $key );
+
+        $created = 0;
+        $updated = 0;
+        $skipped = 0;
+        $failed  = 0;
+        $files   = 0;
+        $rows    = '';
+
+        $sections = array(
+            'devices'      => __( 'device(s)', 'computer-repair-shop' ),
+            'items'        => __( 'item(s) & service(s)', 'computer-repair-shop' ),
+            'attachments'  => __( 'attachment(s)', 'computer-repair-shop' ),
+            'history'      => __( 'history entr(y/ies)', 'computer-repair-shop' ),
+            'appointments' => __( 'appointment(s)', 'computer-repair-shop' ),
+            'payments'     => __( 'payment(s)', 'computer-repair-shop' ),
+            'expenses'     => __( 'expense(s)', 'computer-repair-shop' ),
+            'notes'        => __( 'note(s)', 'computer-repair-shop' ),
+            'feedback'     => __( 'feedback entr(y/ies)', 'computer-repair-shop' ),
+        );
+
+        foreach ( $results as $result ) {
+            $status = isset( $result['status'] ) ? $result['status'] : 'error';
+            $file   = isset( $result['file'] ) ? $result['file'] : '';
+
+            if ( 'error' === $status ) {
+                $failed++;
+                $badge   = '<span class="badge bg-danger">' . esc_html__( 'Failed', 'computer-repair-shop' ) . '</span>';
+                $message = esc_html( isset( $result['message'] ) ? $result['message'] : '' );
+            } else {
+                $files += isset( $result['files'] ) ? (int) $result['files'] : 0;
+
+                if ( 'created' === $status ) {
+                    $created++;
+                    $badge = '<span class="badge bg-success">' . esc_html__( 'Created', 'computer-repair-shop' ) . '</span>';
+                } elseif ( 'updated' === $status ) {
+                    $updated++;
+                    $badge = '<span class="badge bg-primary">' . esc_html__( 'Synced', 'computer-repair-shop' ) . '</span>';
+                } else {
+                    $skipped++;
+                    $badge = '<span class="badge bg-secondary">' . esc_html__( 'Skipped', 'computer-repair-shop' ) . '</span>';
+                }
+
+                $parts = array();
+                foreach ( $sections as $section_key => $label ) {
+                    $count = isset( $result['sections'][ $section_key ] ) ? (int) $result['sections'][ $section_key ] : 0;
+                    if ( $count > 0 ) {
+                        $parts[] = $count . ' ' . $label;
+                    }
+                }
+
+                $message = esc_html( sprintf(
+                    /* translators: %s: case number. */
+                    __( 'Case #%s', 'computer-repair-shop' ),
+                    isset( $result['case'] ) ? $result['case'] : ''
+                ) );
+
+                if ( ! empty( $parts ) ) {
+                    $message .= ' &middot; ' . esc_html( implode( ', ', $parts ) );
+                }
+
+                if ( ! empty( $result['job_id'] ) && $this->can_transfer_post( (int) $result['job_id'] ) && class_exists( 'WCRB_JOB_EDITOR' ) ) {
+                    $message .= ' &middot; <a href="' . esc_url( WCRB_JOB_EDITOR::getInstance()->get_editor_url( (int) $result['job_id'] ) ) . '">' . esc_html__( 'Open', 'computer-repair-shop' ) . '</a>';
+                }
+
+                if ( ! empty( $result['warnings'] ) ) {
+                    $message .= '<div class="small text-muted mt-1">' . esc_html( implode( ' ', array_map( 'wp_strip_all_tags', (array) $result['warnings'] ) ) ) . '</div>';
+                }
+            }
+
+            $rows .= '<tr><td class="text-nowrap">' . $badge . '</td><td class="text-nowrap small text-muted">' . esc_html( $file ) . '</td><td>' . $message . '</td></tr>';
+        }
+
+        $class = $failed ? 'warning' : 'success';
+
+        $html  = '<div class="alert alert-' . esc_attr( $class ) . ' alert-dismissible fade show" role="alert">';
+        $html .= '<div class="fw-semibold mb-2"><i class="bi bi-box-arrow-in-down me-2"></i>' . esc_html__( 'Import finished', 'computer-repair-shop' ) . '</div>';
+        $html .= '<div class="small mb-2">' . esc_html( sprintf(
+            /* translators: 1: created, 2: synced, 3: skipped, 4: failed, 5: files. */
+            __( '%1$d created, %2$d synced, %3$d skipped, %4$d failed. %5$d file(s) copied.', 'computer-repair-shop' ),
+            $created,
+            $updated,
+            $skipped,
+            $failed,
+            $files
+        ) ) . '</div>';
+        $html .= '<div class="table-responsive"><table class="table table-sm mb-0"><tbody>' . $rows . '</tbody></table></div>';
+        $html .= '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="' . esc_attr__( 'Close', 'computer-repair-shop' ) . '"></button>';
+        $html .= '</div>';
+
+        return $html;
+    }
+
+    /**
+     * Export dropdown menu for the list screens.
+     *
+     * Pro + administrator: overview export, whole-record export and import.
+     * Pro, other roles: only the overview export (whole records are admin-only).
+     * Free: the items stay visible but locked, so the Pro feature is known.
+     */
+    function get_export_buttons() {
+        $is_pro      = wc_rs_license_state();
+        $is_estimate = $this->is_estimates_screen();
+
+        // Whole-record export / import is reserved for administrators.
+        $is_admin = current_user_can( 'manage_options' ) && wcrb_user_has_role( 'administrator' );
+
+        $html = '<ul class="dropdown-menu">';
+
+        if ( $is_pro ) {
+            $current_url  = add_query_arg( $_GET, get_the_permalink() );
+            $export_nonce = wp_create_nonce( WCRB_JOB_TRANSFER::NONCE_EXPORT );
+
+            $html .= '<li><a href="' . esc_url( add_query_arg( array( 'export' => 'csv', 'export_nonce' => $export_nonce ), $current_url ) ) . '" class="dropdown-item">
                     <i class="bi bi-filetype-csv me-2"></i>' . esc_html__( 'CSV', 'computer-repair-shop' ) . '
-                </a></li>
-                <li><a href="' . esc_url( add_query_arg( array( 'export' => 'pdf', 'export_nonce' => $export_nonce ), $current_url ) ) . '" class="dropdown-item">
+                </a></li>';
+            $html .= '<li><a href="' . esc_url( add_query_arg( array( 'export' => 'pdf', 'export_nonce' => $export_nonce ), $current_url ) ) . '" class="dropdown-item">
                     <i class="bi bi-filetype-pdf me-2"></i>' . esc_html__( 'PDF', 'computer-repair-shop' ) . '
-                </a></li>
-                <li><a href="' . esc_url( add_query_arg( array( 'export' => 'excel', 'export_nonce' => $export_nonce ), $current_url ) ) . '" class="dropdown-item">
+                </a></li>';
+            $html .= '<li><a href="' . esc_url( add_query_arg( array( 'export' => 'excel', 'export_nonce' => $export_nonce ), $current_url ) ) . '" class="dropdown-item">
                     <i class="bi bi-filetype-xlsx me-2"></i>' . esc_html__( 'Excel', 'computer-repair-shop' ) . '
-                </a></li>
-            </ul>';
+                </a></li>';
+
+            // Whole-record transfer: administrators only.
+            if ( $is_admin ) {
+                $html .= '<li><hr class="dropdown-divider"></li>';
+
+                $html .= '<li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#wcrbExportFullModal">
+                        <i class="bi bi-box-arrow-up me-2"></i>' . esc_html__( 'Export a whole record', 'computer-repair-shop' ) . '
+                    </button></li>';
+                $html .= '<li><a href="' . esc_url( add_query_arg( array( 'export_all' => '1', 'transfer_nonce' => $export_nonce ), $current_url ) ) . '" class="dropdown-item">
+                        <i class="bi bi-file-zip me-2"></i>' . esc_html( $is_estimate ? __( 'Export all estimates (ZIP)', 'computer-repair-shop' ) : __( 'Export all jobs (ZIP)', 'computer-repair-shop' ) ) . '
+                    </a></li>';
+                $html .= '<li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#wcrbImportModal">
+                        <i class="bi bi-box-arrow-in-down me-2"></i>' . esc_html( $is_estimate ? __( 'Import estimates', 'computer-repair-shop' ) : __( 'Import jobs', 'computer-repair-shop' ) ) . '
+                    </button></li>';
+            }
+        } else {
+            $html .= '<li><span class="dropdown-item text-muted">
+                    <i class="bi bi-lock me-2"></i>' . esc_html__( 'Pro Feature', 'computer-repair-shop' ) . '
+                </span></li>';
+            // Locked items are only shown to administrators: they are the only
+            // role that can use them once Pro is active.
+            if ( $is_admin ) {
+                $html .= '<li><hr class="dropdown-divider"></li>';
+                $html .= '<li><button type="button" class="dropdown-item wcrb-pro-gated" data-wcrb-pro-notice="transfer">
+                        <i class="bi bi-box-arrow-up me-2"></i>' . esc_html__( 'Export a whole record', 'computer-repair-shop' ) . '
+                        <span class="badge bg-warning text-dark ms-1">' . esc_html__( 'Pro', 'computer-repair-shop' ) . '</span>
+                    </button></li>';
+                $html .= '<li><a class="dropdown-item wcrb-pro-gated" href="#" data-wcrb-pro-notice="transfer">
+                        <i class="bi bi-file-zip me-2"></i>' . esc_html( $is_estimate ? __( 'Export all estimates (ZIP)', 'computer-repair-shop' ) : __( 'Export all jobs (ZIP)', 'computer-repair-shop' ) ) . '
+                        <span class="badge bg-warning text-dark ms-1">' . esc_html__( 'Pro', 'computer-repair-shop' ) . '</span>
+                    </a></li>';
+                $html .= '<li><button type="button" class="dropdown-item wcrb-pro-gated" data-wcrb-pro-notice="transfer">
+                        <i class="bi bi-box-arrow-in-down me-2"></i>' . esc_html( $is_estimate ? __( 'Import estimates', 'computer-repair-shop' ) : __( 'Import jobs', 'computer-repair-shop' ) ) . '
+                        <span class="badge bg-warning text-dark ms-1">' . esc_html__( 'Pro', 'computer-repair-shop' ) . '</span>
+                    </button></li>';
+            }
+            $html .= '<li><hr class="dropdown-divider"></li>';
+            $html .= '<li><a class="dropdown-item text-success" href="https://www.repairbuddycrm.com/pricing/" target="_blank" data-bs-toggle="modal" data-bs-target="#upgradeModal">
+                    <i class="bi bi-star me-2"></i>' . esc_html__( 'Upgrade Now', 'computer-repair-shop' ) . '
+                </a></li>';
+            $html .= '<li><a class="dropdown-item text-info" href="https://www.repairbuddycrm.com/repairbuddy-features/" target="_blank">
+                    <i class="bi bi-info-circle me-2"></i>' . esc_html__( 'View Features', 'computer-repair-shop' ) . '
+                </a></li>';
+        }
+
+        $html .= '</ul>';
+
+        return $html;
+    }
+
+    /**
+     * The import / whole-record export dialogs used by the list screens.
+     */
+    function render_transfer_modals() {
+        // Only administrators are offered whole-record export / import.
+        if ( ! is_user_logged_in() || ! current_user_can( 'manage_options' ) || ! wcrb_user_has_role( 'administrator' ) ) {
+            return;
+        }
+
+        $is_pro      = wc_rs_license_state();
+        $is_estimate = $this->is_estimates_screen();
+        $post_type   = $is_estimate ? 'rep_estimates' : 'rep_jobs';
+        $noun        = $is_estimate ? __( 'estimate', 'computer-repair-shop' ) : __( 'job', 'computer-repair-shop' );
+
+        $php_max  = wp_convert_hr_to_bytes( ini_get( 'upload_max_filesize' ) );
+        $post_max = wp_convert_hr_to_bytes( ini_get( 'post_max_size' ) );
+        $limit    = ( $php_max && $post_max ) ? min( $php_max, $post_max ) : $php_max;
+
+        ?>
+        <div class="modal fade" id="wcrbImportModal" tabindex="-1" aria-labelledby="wcrbImportModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <form method="post" enctype="multipart/form-data" action="<?php echo esc_url( add_query_arg( $_GET, get_the_permalink() ) ); ?>">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="wcrbImportModalLabel">
+                                <i class="bi bi-box-arrow-in-down me-2"></i><?php echo esc_html( $is_estimate ? __( 'Import estimates', 'computer-repair-shop' ) : __( 'Import jobs', 'computer-repair-shop' ) ); ?>
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?php echo esc_attr__( 'Close', 'computer-repair-shop' ); ?>"></button>
+                        </div>
+                        <div class="modal-body">
+                            <?php if ( ! $is_pro ) : ?>
+                                <?php echo wcrb_pro_required_notice( esc_html__( 'Importing whole records is a Pro feature. Activate your license to import everything inside a job: customer, devices, items and services, attachments, history, appointments, payments, expenses, notes and feedback.', 'computer-repair-shop' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup, text escaped inside the helper. ?>
+                                <p class="text-muted small mb-0">
+                                    <?php echo esc_html__( 'The Pro version uses this same dialog, with the same file format. Everything inside the record is recreated on import.', 'computer-repair-shop' ); ?>
+                                </p>
+                            <?php else : ?>
+                                <p class="text-muted small">
+                                    <?php echo esc_html__( 'Choose one or more files written by "Export a whole record" (CSV). Everything inside the record is recreated here. What the import needs â€” customer, technician, device model, items, services, tax and statuses â€” is created when missing. A record whose case number already exists is synced instead of duplicated.', 'computer-repair-shop' ); ?>
+                                </p>
+                                <?php if ( $limit ) : ?>
+                                    <p class="text-muted small mb-3">
+                                        <?php echo esc_html( sprintf(
+                                            /* translators: %s: maximum upload size. */
+                                            __( 'Maximum upload size on this server: %s.', 'computer-repair-shop' ),
+                                            size_format( $limit )
+                                        ) ); ?>
+                                    </p>
+                                <?php endif; ?>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold" for="wcrbImportFiles"><?php esc_html_e( 'File(s) to import (.csv or .zip)', 'computer-repair-shop' ); ?></label>
+                                    <input type="file" class="form-control" id="wcrbImportFiles" name="wcrb_import_files[]" accept=".csv,.zip,text/csv,application/zip" multiple required>
+                                    <div class="form-text">
+                                        <?php esc_html_e( 'Select several CSV files at once, or a ZIP archive made by "Export all". Each file is one whole record.', 'computer-repair-shop' ); ?>
+                                    </div>
+                                </div>
+
+                                <fieldset>
+                                    <legend class="form-label fw-semibold h6">
+                                        <?php echo esc_html( sprintf(
+                                            /* translators: %s: job or estimate. */
+                                            __( 'When a %s with the same case number already exists', 'computer-repair-shop' ),
+                                            $noun
+                                        ) ); ?>
+                                    </legend>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="wcrb_import_mode" id="wcrbImportModeSync" value="sync" checked>
+                                        <label class="form-check-label" for="wcrbImportModeSync">
+                                            <?php esc_html_e( 'Sync it: update the existing record with everything in the file (recommended)', 'computer-repair-shop' ); ?>
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="wcrb_import_mode" id="wcrbImportModeSkip" value="skip">
+                                        <label class="form-check-label" for="wcrbImportModeSkip">
+                                            <?php esc_html_e( 'Skip it: leave the existing record untouched', 'computer-repair-shop' ); ?>
+                                        </label>
+                                    </div>
+                                </fieldset>
+                            <?php endif; ?>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?php esc_html_e( 'Cancel', 'computer-repair-shop' ); ?></button>
+                            <?php if ( $is_pro ) : ?>
+                                <input type="hidden" name="wcrb_import_nonce" value="<?php echo esc_attr( wp_create_nonce( WCRB_JOB_TRANSFER::NONCE_IMPORT ) ); ?>">
+                                <button type="submit" class="btn btn-primary" name="wcrb_import_submit" value="1">
+                                    <i class="bi bi-box-arrow-in-down me-1"></i><?php esc_html_e( 'Import', 'computer-repair-shop' ); ?>
+                                </button>
+                            <?php else : ?>
+                                <a class="btn btn-primary" href="https://www.repairbuddycrm.com/pricing/" target="_blank"><?php esc_html_e( 'Upgrade to Pro', 'computer-repair-shop' ); ?></a>
+                            <?php endif; ?>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <?php
+        if ( ! $is_pro ) {
+            return;
+        }
+
+        $export_nonce = wp_create_nonce( WCRB_JOB_TRANSFER::NONCE_EXPORT );
+        $post_ids     = $this->query_export_posts( $post_type );
+
+        $posts = ! empty( $post_ids ) ? get_posts( array(
+            'post_type'      => $post_type,
+            'post__in'       => $post_ids,
+            'posts_per_page' => -1,
+            'orderby'        => 'ID',
+            'order'          => 'DESC',
+            'no_found_rows'  => true,
+        ) ) : array();
+        ?>
+        <div class="modal fade" id="wcrbExportFullModal" tabindex="-1" aria-labelledby="wcrbExportFullModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="wcrbExportFullModalLabel">
+                            <i class="bi bi-box-arrow-up me-2"></i><?php echo esc_html( $is_estimate ? __( 'Export a whole estimate', 'computer-repair-shop' ) : __( 'Export a whole job', 'computer-repair-shop' ) ); ?>
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?php echo esc_attr__( 'Close', 'computer-repair-shop' ); ?>"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-info d-flex align-items-start gap-2 small">
+                            <i class="bi bi-file-zip fs-5"></i>
+                            <div>
+                                <div class="fw-semibold"><?php echo esc_html__( 'Want everything at once?', 'computer-repair-shop' ); ?></div>
+                                <div>
+                                    <?php echo esc_html__( 'Export all records as a ZIP archive (one file per record plus an index) and import it on the other installation in a single upload.', 'computer-repair-shop' ); ?>
+                                </div>
+                                <a class="mt-1 d-inline-block" href="<?php echo esc_url( add_query_arg( array( 'export_all' => '1', 'transfer_nonce' => $export_nonce ), get_the_permalink() ) ); ?>">
+                                    <i class="bi bi-file-zip me-1"></i><?php echo esc_html( $is_estimate ? __( 'Export all estimates (ZIP)', 'computer-repair-shop' ) : __( 'Export all jobs (ZIP)', 'computer-repair-shop' ) ); ?>
+                                </a>
+                            </div>
+                        </div>
+
+                        <p class="text-muted small">
+                            <?php echo esc_html__( 'Each file holds the whole record so it can be imported into another installation: customer, technician, devices, items and services, attachments, history, appointments, payments, expenses, notes and feedback.', 'computer-repair-shop' ); ?>
+                        </p>
+
+                        <?php if ( empty( $posts ) ) : ?>
+                            <p class="text-muted mb-0"><?php esc_html_e( 'No records to export yet.', 'computer-repair-shop' ); ?></p>
+                        <?php else : ?>
+                            <div class="input-group mb-3">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="search" class="form-control" id="wcrbExportFullFilter" placeholder="<?php echo esc_attr__( 'Search by case number or customer...', 'computer-repair-shop' ); ?>">
+                            </div>
+                            <div class="table-responsive" style="max-height:60vh;overflow:auto;">
+                                <table class="table table-sm align-middle mb-0" id="wcrbExportFullTable">
+                                    <thead>
+                                        <tr>
+                                            <th><?php echo esc_html__( 'Case #', 'computer-repair-shop' ); ?></th>
+                                            <th><?php echo esc_html__( 'Customer', 'computer-repair-shop' ); ?></th>
+                                            <th><?php echo esc_html__( 'Date', 'computer-repair-shop' ); ?></th>
+                                            <th class="text-end"><?php echo esc_html__( 'Action', 'computer-repair-shop' ); ?></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ( $posts as $transfer_post ) :
+                                            $case_number = get_post_meta( $transfer_post->ID, '_case_number', true );
+                                            $customer_id = (int) get_post_meta( $transfer_post->ID, '_customer', true );
+                                            $customer    = $customer_id ? get_userdata( $customer_id ) : false;
+                                            $customer_nm = $customer ? trim( $customer->first_name . ' ' . $customer->last_name ) : '';
+                                            $export_url  = add_query_arg(
+                                                array(
+                                                    'export_job'     => $transfer_post->ID,
+                                                    'transfer_nonce' => $export_nonce,
+                                                ),
+                                                get_the_permalink()
+                                            );
+                                            ?>
+                                            <tr data-search="<?php echo esc_attr( strtolower( $case_number . ' ' . $customer_nm ) ); ?>">
+                                                <td class="fw-semibold"><?php echo esc_html( $case_number ); ?></td>
+                                                <td><?php echo esc_html( $customer_nm ); ?></td>
+                                                <td class="small text-muted"><?php echo esc_html( get_the_date( '', $transfer_post ) ); ?></td>
+                                                <td class="text-end">
+                                                    <a class="btn btn-sm btn-outline-primary" href="<?php echo esc_url( $export_url ); ?>">
+                                                        <i class="bi bi-download me-1"></i><?php esc_html_e( 'Export', 'computer-repair-shop' ); ?>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?php esc_html_e( 'Close', 'computer-repair-shop' ); ?></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <?php
     }
 }
+
 WCRB_DASHBOARD_JOBS::getInstance();
+

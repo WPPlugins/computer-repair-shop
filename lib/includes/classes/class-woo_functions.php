@@ -36,7 +36,7 @@ class WCRB_WOO_FUNCTIONS {
 			//Let's readd stock.
 			$state = 'increase';
 			$current_reduction_inv = $current_reduction_record; 
-			$current_reduction_record = unserialize( $current_reduction_record );
+			$current_reduction_record = wcrb_safe_unserialize( $current_reduction_record );
 
 			if ( is_array( $current_reduction_record ) ) {
 				foreach( $current_reduction_record as $the_product_arr ) {
@@ -90,8 +90,9 @@ class WCRB_WOO_FUNCTIONS {
 		$table_items 		= $wpdb->prefix . 'wc_cr_order_items';
 		$table_items_meta = $wpdb->prefix . 'wc_cr_order_itemmeta';
 			
-		$select_items_query = $wpdb->prepare( "SELECT * FROM `{$table_items}` WHERE `order_id`= %d AND `order_item_type`='%s'", $job_id, $item_type );
-		$items_result 		= $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.QuotedSimplePlaceholder -- placeholders are unquoted (%d, %s); the sniff mistakes the query string's opening quote (column 41) for a quoted placeholder.
+		$select_items_query = $wpdb->prepare( "SELECT * FROM `{$table_items}` WHERE `order_id`= %d AND `order_item_type` = %s", $job_id, $item_type );
+		$items_result 		= $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		
 		$array_ret = array();
 		foreach( $items_result as $item ) {

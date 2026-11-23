@@ -1,5 +1,9 @@
 <?php
-	/*
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Prevent direct access.
+}
+
+/*
 	 * Start Job
 	 * 
 	 * By Selecting Device
@@ -333,7 +337,7 @@
 
 					if(!isset($_POST["delivery_date"]) || empty($_POST["delivery_date"])) {
 						$error = 1;
-						$message = sprintf( esc_html__("Please add %s.", "computer-repair-shop"), wcrb_get_label( 'delivery_date', 'none' ) );
+						$message = sprintf( /* translators: %s: delivery date label from Settings */ esc_html__("Please add %s.", "computer-repair-shop"), wcrb_get_label( 'delivery_date', 'none' ) );
 					}
 				endif;
 
@@ -378,7 +382,7 @@
 								'post_title'   => $case_number,
 							) );
 						}
-						$message = sprintf( esc_html__("A new case have been registered with %s", "computer-repair-shop"), wcrb_get_label( 'casenumber', 'none' ) ) . ' ' . esc_html( $case_number );
+						$message = sprintf( /* translators: %s: case number label from Settings */ esc_html__("A new case have been registered with %s", "computer-repair-shop"), wcrb_get_label( 'casenumber', 'none' ) ) . ' ' . esc_html( $case_number );
 					} else {
 						$message = esc_html__("Your case is already registered with us.", "computer-repair-shop");
 					}

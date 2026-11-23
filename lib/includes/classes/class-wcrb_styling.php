@@ -504,13 +504,13 @@ class WCRB_STYLING {
 		//Primary Color
 		$_value = get_option( 'wcrb_delivery_date_label' );
 		$_value = ( empty( $_value ) ) ? wcrb_get_label( 'delivery_date', 'first' ) : $_value;
-		$setting_body .= '<td><label for="wcrb_delivery_date_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'first' ) );
+		$setting_body .= '<td><label for="wcrb_delivery_date_label">' . sprintf( /* translators: %s: delivery date label from Settings */ esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'delivery_date', 'first' ) );
 		$setting_body .= '<input type="text" value="' . esc_html( $_value ) . '" id="wcrb_delivery_date_label" class="form-control" name="wcrb_delivery_date_label" />';
 		$setting_body .= '</label></td>';
 
 		$_value = get_option( 'wcrb_pickup_date_label' );
 		$_value = ( empty( $_value ) ) ? wcrb_get_label( 'pickup_date', 'first' ) : $_value;
-		$setting_body .= '<td><label for="wcrb_pickup_date_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'pickup_date', 'first' ) );
+		$setting_body .= '<td><label for="wcrb_pickup_date_label">' . sprintf( /* translators: %s: pickup date label from Settings */ esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'pickup_date', 'first' ) );
 		$setting_body .= '<input type="text" value="' . esc_html( $_value ) . '" id="wcrb_pickup_date_label" class="form-control" name="wcrb_pickup_date_label" /></label>';
 		$setting_body .= '</td>';
 
@@ -519,13 +519,13 @@ class WCRB_STYLING {
 		$setting_body .= '<tr>';
 		$_value = get_option( 'wcrb_nextservice_date_label' );
 		$_value = ( empty( $_value ) ) ? wcrb_get_label( 'nextservice_date', 'first' ) : $_value;
-		$setting_body .= '<td><label for="wcrb_nextservice_date_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'nextservice_date', 'first' ) );
+		$setting_body .= '<td><label for="wcrb_nextservice_date_label">' . sprintf( /* translators: %s: next service date label from Settings */ esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'nextservice_date', 'first' ) );
 		$setting_body .= '<input type="text" value="' . esc_html( $_value ) . '" id="wcrb_nextservice_date_label" class="form-control" name="wcrb_nextservice_date_label" />';
 		$setting_body .= '</label></td>';
 
 		$_value = get_option( 'wcrb_casenumber_label' );
 		$_value = ( empty( $_value ) ) ? wcrb_get_label( 'casenumber', 'first' ) : $_value;
-		$setting_body .= '<td><label for="wcrb_casenumber_label">' . sprintf( esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'first' ) );
+		$setting_body .= '<td><label for="wcrb_casenumber_label">' . sprintf( /* translators: %s: case number label from Settings */ esc_html__( '%s label', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'first' ) );
 		$setting_body .= '<input type="text" value="' . esc_html( $_value ) . '" id="wcrb_casenumber_label" class="form-control" name="wcrb_casenumber_label" />';
 		$setting_body .= '</label></td>';
 

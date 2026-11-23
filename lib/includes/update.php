@@ -356,9 +356,40 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 			`serial_nuumber` varchar(200) NOT NULL,
 			`pint_code` varchar(200) NOT NULL,
 			`customer_id` bigint(20) NULL,
+			`device_extra` longtext NULL,
+			`device_note` text NULL,
 			PRIMARY KEY (`device_id`)
 		) '.$charset_collate.';';	
 		dbDelta($sql);
+
+		/*
+		 * Flat index of each job's devices, so the public status lookup can match a
+		 * serial exactly instead of running a regex over the serialized
+		 * `_wc_device_data` meta. Rebuilt from that meta by wcrb_sync_job_devices().
+		 *
+		 * The device_* columns snapshot what the device looked like when the job was
+		 * saved, so a later rename or deletion of the device does not silently
+		 * rewrite the history of an old job.
+		 */
+		$computer_repair_job_devices = $wpdb->prefix.'wc_cr_job_devices';
+		$sql = 'CREATE TABLE IF NOT EXISTS '.$computer_repair_job_devices.'(
+			`index_id` bigint(20) NOT NULL AUTO_INCREMENT,
+			`job_id` bigint(20) NOT NULL,
+			`device_post_id` bigint(20) NULL,
+			`serial` varchar(200) NOT NULL DEFAULT \'\',
+			`note` text NULL,
+			`position` smallint(5) NOT NULL DEFAULT 0,
+			`device_title` varchar(255) NOT NULL DEFAULT \'\',
+			`device_brand` varchar(255) NOT NULL DEFAULT \'\',
+			`device_type` varchar(255) NOT NULL DEFAULT \'\',
+			`device_label` varchar(600) NOT NULL DEFAULT \'\',
+			PRIMARY KEY (`index_id`),
+			KEY `job_id` (`job_id`),
+			KEY `serial` (`serial`),
+			KEY `device_post_id` (`device_post_id`)
+		) '.$charset_collate.';';
+		dbDelta($sql);
+
 
 		$sql = 'CREATE TABLE IF NOT EXISTS '.$computer_repair_reminder_logs.'(
 			`log_id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -543,85 +574,65 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 		) ' . $charset_collate . ';';
 		dbDelta($sql);
 
-		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS 
-			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'inventory_count'" );
+		$row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $computer_repair_job_status . "' AND `COLUMN_NAME` = 'inventory_count'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if(empty($row)){
-			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `inventory_count` varchar(20) NOT NULL AFTER `status_description`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `inventory_count` varchar(20) NOT NULL AFTER `status_description`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 
-		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'status_email_message'" );
+		$row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $computer_repair_job_status . "' AND `COLUMN_NAME` = 'status_email_message'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if(empty($row)){
-			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_email_message` varchar(600) NOT NULL AFTER `status_description`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_email_message` varchar(600) NOT NULL AFTER `status_description`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 
-		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'invoice_label'" );
+		$row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $computer_repair_job_status . "' AND `COLUMN_NAME` = 'invoice_label'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( empty( $row ) ){
-			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `invoice_label` varchar(100) NOT NULL AFTER `status_email_message`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `invoice_label` varchar(100) NOT NULL AFTER `status_email_message`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 
-		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'status_email_subject'" );
+		$row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $computer_repair_job_status . "' AND `COLUMN_NAME` = 'status_email_subject'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( empty( $row ) ){
-			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_email_subject` varchar(255) NOT NULL AFTER `inventory_count`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_email_subject` varchar(255) NOT NULL AFTER `inventory_count`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 
-		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'status_email_footer'" );
+		$row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $computer_repair_job_status . "' AND `COLUMN_NAME` = 'status_email_footer'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( empty( $row ) ){
-			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_email_footer` longtext NOT NULL AFTER `status_email_subject`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_email_footer` longtext NOT NULL AFTER `status_email_subject`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 
-		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'status_sms_message'" );
+		$row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $computer_repair_job_status . "' AND `COLUMN_NAME` = 'status_sms_message'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( empty( $row ) ){
-			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_sms_message` longtext NOT NULL AFTER `status_email_footer`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_sms_message` longtext NOT NULL AFTER `status_email_footer`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 
-		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'signature_request_status'" );
+		$row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $computer_repair_job_status . "' AND `COLUMN_NAME` = 'signature_request_status'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( empty( $row ) ){
-			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `signature_request_status` varchar(20) NOT NULL AFTER `status_sms_message`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `signature_request_status` varchar(20) NOT NULL AFTER `status_sms_message`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 
-		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'signature_request_title'" );
+		$row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $computer_repair_job_status . "' AND `COLUMN_NAME` = 'signature_request_title'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( empty( $row ) ){
-			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `signature_request_title` varchar(250) NOT NULL AFTER `signature_request_status`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `signature_request_title` varchar(250) NOT NULL AFTER `signature_request_status`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 
-		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'status_notification'" );
+		$row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $computer_repair_job_status . "' AND `COLUMN_NAME` = 'status_notification'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( empty( $row ) ){
-			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_notification` varchar(40) NOT NULL AFTER `signature_request_title`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `status_notification` varchar(40) NOT NULL AFTER `signature_request_title`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 
 		//Job status table > Repair Flow stage
-		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-			WHERE `TABLE_NAME` = '".$computer_repair_job_status."' AND `COLUMN_NAME` = 'stage'" );
+		$row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $computer_repair_job_status . "' AND `COLUMN_NAME` = 'stage'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( empty( $row ) ){
-			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `stage` varchar(50) NOT NULL DEFAULT 'inprocess' AFTER `status_status`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query("ALTER TABLE `".$computer_repair_job_status."` ADD `stage` varchar(50) NOT NULL DEFAULT 'inprocess' AFTER `status_status`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 
 		/*
@@ -637,21 +648,17 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 		wcrb_backfill_repair_flow_stages();
 
 		//Payment table > Transaction ID
-		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-			WHERE `TABLE_NAME` = '".$computer_repair_payments."' AND `COLUMN_NAME` = 'transaction_id'" );
+		$row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $computer_repair_payments . "' AND `COLUMN_NAME` = 'transaction_id'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( empty( $row ) ){
-			$wpdb->query("ALTER TABLE `" . $computer_repair_payments . "` ADD `transaction_id` varchar(200) NULL AFTER `identifier`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query("ALTER TABLE `" . $computer_repair_payments . "` ADD `transaction_id` varchar(200) NULL AFTER `identifier`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 
 		//Payment table > Currency
-		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-			WHERE `TABLE_NAME` = '".$computer_repair_payments."' AND `COLUMN_NAME` = 'currency'" );
+		$row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $computer_repair_payments . "' AND `COLUMN_NAME` = 'currency'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( empty( $row ) ){
-			$wpdb->query("ALTER TABLE `" . $computer_repair_payments . "` ADD `currency` varchar(30) NULL AFTER `discount`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query("ALTER TABLE `" . $computer_repair_payments . "` ADD `currency` varchar(30) NULL AFTER `discount`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 
 		/*
@@ -660,13 +667,11 @@ if ( ! function_exists( "wc_computer_repair_shop_update" ) ) :
 		 * One value per appointment (replaced on every status update, never
 		 * appended) and only shown while the status is "rescheduled".
 		 */
-		$computer_repair_appointments = $wpdb->prefix . 'wc_cr_appointments';
-		$row = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-			WHERE `TABLE_NAME` = '".$computer_repair_appointments."' AND `COLUMN_NAME` = 'status_note'" );
+		$computer_repair_appointments = $wpdb->prefix . 'wc_cr_appointments'; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$row = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $computer_repair_appointments . "' AND `COLUMN_NAME` = 'status_note'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( empty( $row ) ){
-			$wpdb->query("ALTER TABLE `" . $computer_repair_appointments . "` ADD `status_note` TEXT NULL AFTER `notes`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query("ALTER TABLE `" . $computer_repair_appointments . "` ADD `status_note` TEXT NULL AFTER `notes`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 
 		$payment_methods = get_option( 'wc_rb_payment_methods_active' );
@@ -909,26 +914,212 @@ if ( ! function_exists( 'wcrb_backfill_repair_flow_stages' ) ) :
 			return;
 		}
 
-		$has_column = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-			WHERE `TABLE_NAME` = '".$table."' AND `COLUMN_NAME` = 'stage'" );
+		$has_column = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $table . "' AND `COLUMN_NAME` = 'stage'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( empty( $has_column ) ) {
-			$wpdb->query( "ALTER TABLE `".$table."` ADD `stage` varchar(50) NOT NULL DEFAULT 'inprocess' AFTER `status_status`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query( "ALTER TABLE `".$table."` ADD `stage` varchar(50) NOT NULL DEFAULT 'inprocess' AFTER `status_status`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 		}
 
-		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"UPDATE `".$table."` SET `stage` = CASE
+		$stage_query = "UPDATE `" . $table . "` SET `stage` = CASE
 				WHEN `status_slug` IN ( 'new', 'neworder', 'quote' ) THEN 'todo'
 				WHEN `status_slug` = 'ready_complete' THEN 'review'
 				WHEN `status_slug` IN ( 'delivered', 'shiped', 'shipped' ) THEN 'done'
 				WHEN `status_slug` = 'cancelled' THEN 'cancelled'
 				ELSE 'inprocess' END
 			WHERE `stage` = 'inprocess'
-			AND `status_slug` IN ( 'new', 'neworder', 'quote', 'ready_complete', 'delivered', 'shiped', 'shipped', 'cancelled' )"
-		);
+			AND `status_slug` IN ( 'new', 'neworder', 'quote', 'ready_complete', 'delivered', 'shiped', 'shipped', 'cancelled' )";
+		$wpdb->query( $stage_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		update_option( 'wcrb_repair_flow_stage_backfill', WC_CR_SHOP_VERSION );
 	}
 	add_action( 'init', 'wcrb_backfill_repair_flow_stages', 20 );
+endif;
+
+/**
+ * Fill in the extra fields on customers' saved devices.
+ *
+ * Older bookings stored a device's extra fields only on the job, never on the
+ * customer's device record, so "Select customer model" could not pre-fill them.
+ * This walks each customer's jobs and copies the extras onto the device record,
+ * taking the **most recent** job that has them for that device + serial.
+ *
+ * Only customer-device rows are written. Saved jobs are never modified.
+ *
+ * @since 4.1238
+ */
+if ( ! function_exists( 'wcrb_backfill_customer_device_extras' ) ) :
+	function wcrb_backfill_customer_device_extras() {
+		if ( get_option( 'wcrb_customer_device_extras_backfill' ) === WC_CR_SHOP_VERSION ) {
+			return;
+		}
+
+		global $wpdb;
+
+		$table = $wpdb->prefix . 'wc_cr_customer_devices';
+
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) {
+			return;
+		}
+
+		// The column is added by the updater; do nothing until it exists.
+		$has_column = $wpdb->get_results( "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE `TABLE_NAME` = '" . $table . "' AND `COLUMN_NAME` = 'device_extra'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
+
+		if ( empty( $has_column ) ) {
+			return;
+		}
+
+		$batch = 200;
+
+		/*
+		 * Rows still missing extras. `device_extra` is written as a JSON object, so
+		 * a row that was already examined and has nothing to copy is marked with
+		 * '{}' below — otherwise the same rows would be re-selected every run and
+		 * the backlog would never be considered finished.
+		 */
+		$rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare(
+				"SELECT `device_id`, `device_post_id`, `serial_nuumber`, `customer_id`
+				FROM `{$table}`
+				WHERE `device_extra` IS NULL
+					AND `device_post_id` > 0
+				ORDER BY `device_id` ASC
+				LIMIT %d",
+				$batch
+			)
+		);
+
+		foreach ( (array) $rows as $row ) {
+			$found = wcrb_find_device_details_for_customer( (int) $row->customer_id, (int) $row->device_post_id, (string) $row->serial_nuumber );
+			$extras = $found['extras'];
+
+			/*
+			 * Always write a value: the extras when we found any, otherwise '{}' to
+			 * record that this row has been checked. Saved jobs are untouched.
+			 */
+			$update = array( 'device_extra' => empty( $extras ) ? '{}' : wp_json_encode( $extras ) );
+
+			// Fill the note from the same job, when the row has none yet.
+			if ( ( ! isset( $row->device_note ) || '' === trim( (string) $row->device_note ) ) && '' !== $found['note'] ) {
+				$update['device_note'] = $found['note'];
+			}
+
+			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$table,
+				$update,
+				array( 'device_id' => (int) $row->device_id )
+			);
+		}
+
+		// Fewer than a full batch means the backlog is done.
+		if ( count( (array) $rows ) < $batch ) {
+			update_option( 'wcrb_customer_device_extras_backfill', WC_CR_SHOP_VERSION );
+		}
+	}
+
+	add_action( 'init', 'wcrb_backfill_customer_device_extras', 20 );
+endif;
+
+if ( ! function_exists( 'wcrb_find_device_details_for_customer' ) ) :
+	/**
+	 * The note and extra fields for one customer's device, from their most recent job.
+	 *
+	 * Matches on device post ID + serial so two of the same model stay distinct.
+	 * Jobs are read only; nothing is written back to them.
+	 *
+	 * @param int    $customer_id    Customer user ID.
+	 * @param int    $device_post_id Device post ID.
+	 * @param string $serial         Serial number.
+	 * @return array{note:string,extras:array}
+	 */
+	function wcrb_find_device_details_for_customer( $customer_id, $device_post_id, $serial ) {
+		$empty = array(
+			'note'   => '',
+			'extras' => array(),
+		);
+
+		if ( ! $customer_id || ! $device_post_id ) {
+			return $empty;
+		}
+
+		// Most recent first: the newest job wins.
+		$job_ids = get_posts(
+			array(
+				'post_type'      => 'rep_jobs',
+				'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
+				'posts_per_page' => 50,
+				'fields'         => 'ids',
+				'orderby'        => 'date',
+				'order'          => 'DESC',
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+					array(
+						'key'   => '_customer',
+						'value' => (int) $customer_id,
+					),
+				),
+			)
+		);
+
+		foreach ( (array) $job_ids as $job_id ) {
+			$devices = get_post_meta( (int) $job_id, '_wc_device_data', true );
+
+			if ( ! is_array( $devices ) ) {
+				continue;
+			}
+
+			foreach ( $devices as $device ) {
+				if ( ! is_array( $device ) ) {
+					continue;
+				}
+
+				$device_pid    = isset( $device['device_post_id'] ) ? (int) $device['device_post_id'] : 0;
+				$device_serial = isset( $device['device_id'] ) ? trim( (string) $device['device_id'] ) : '';
+
+				if ( $device_pid !== (int) $device_post_id || $device_serial !== trim( (string) $serial ) ) {
+					continue;
+				}
+
+				// Everything except the core device keys is an "extra".
+				$extras = array();
+				$core   = array( 'device_post_id', 'device_id', 'device_login', 'device_note' );
+
+				foreach ( $device as $key => $value ) {
+					if ( in_array( $key, $core, true ) ) {
+						continue;
+					}
+
+					$extras[ $key ] = is_scalar( $value ) ? (string) $value : '';
+				}
+
+				$note = isset( $device['device_note'] ) ? trim( (string) $device['device_note'] ) : '';
+
+				// Keep looking if this job has neither a note nor any extras.
+				if ( '' === $note && empty( array_filter( $extras, 'strlen' ) ) ) {
+					continue;
+				}
+
+				return array(
+					'note'   => $note,
+					'extras' => array_filter( $extras, 'strlen' ),
+				);
+			}
+		}
+
+		return $empty;
+	}
+endif;
+
+if ( ! function_exists( 'wcrb_find_device_extras_for_customer' ) ) :
+	/**
+	 * Back-compat wrapper: just the extra fields.
+	 *
+	 * @param int    $customer_id    Customer user ID.
+	 * @param int    $device_post_id Device post ID.
+	 * @param string $serial         Serial number.
+	 * @return array
+	 */
+	function wcrb_find_device_extras_for_customer( $customer_id, $device_post_id, $serial ) {
+		$details = wcrb_find_device_details_for_customer( $customer_id, $device_post_id, $serial );
+
+		return $details['extras'];
+	}
 endif;

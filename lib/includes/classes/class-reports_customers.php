@@ -305,6 +305,7 @@ class REPORT_CUSTOMERS {
 
         // Build the base query with customer filter
         $sql = $this->build_jobs_query_sql( $from_date, $to_date, $job_status_include, $payment_status_include, $selected_date_fields, $customer_id );
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $job_ids = $wpdb->get_col( $sql );
 
         if ( empty( $job_ids ) ) {
@@ -382,6 +383,7 @@ class REPORT_CUSTOMERS {
 
         // Build query without customer filter (to get all jobs)
         $sql = $this->build_jobs_query_sql( $from_date, $to_date, $job_status_include, $payment_status_include, $selected_date_fields, 0 );
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $job_ids = $wpdb->get_col( $sql );
 
         if ( empty( $job_ids ) ) {

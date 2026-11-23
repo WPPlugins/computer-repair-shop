@@ -1,5 +1,9 @@
 <?php
-	function wc_comp_rep_shop_technicians() {
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Prevent direct access.
+}
+
+function wc_comp_rep_shop_technicians() {
 		if (!current_user_can('delete_posts')) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'computer-repair-shop' ) );
 		}

@@ -171,7 +171,7 @@
                     </div>
                     <h6 class="card-title mb-1 text-white-50"><?php esc_html_e('Total Appointments', 'computer-repair-shop'); ?></h6>
                     <h3 class="mb-0"><?php echo esc_html($stats['totals']->total_count ?? 0); ?></h3>
-                    <small class="d-block mt-1 opacity-75"><?php echo sprintf(__('%d Completed', 'computer-repair-shop'), $stats['totals']->completed_count ?? 0); ?></small>
+                    <small class="d-block mt-1 opacity-75"><?php echo esc_html( sprintf( /* translators: %d: number of completed appointments */ __( '%d Completed', 'computer-repair-shop' ), $stats['totals']->completed_count ?? 0 ) ); ?></small>
                 </div>
             </div>
         </div>
@@ -474,7 +474,7 @@
                                         <strong>#<?php echo esc_html($appointment->appointment_number); ?></strong>
                                     </td>
                                     <td>
-                                        <div class="fw-bold"><?php echo date_i18n(get_option('date_format'), strtotime($appointment->appointment_date)); ?></div>
+                                        <div class="fw-bold"><?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( $appointment->appointment_date ) ) ); ?></div>
                                         <div class="text-muted small"><?php echo esc_html($appointment->appointment_time); ?></div>
                                     </td>
                                     <td>
@@ -521,7 +521,7 @@
                                         <?php endif; ?>
                                     </td>
                                     <td class="wcrb-appt-status-cell">
-                                        <span class="badge bg-<?php echo $status_class[$appointment->status] ?? 'secondary'; ?> wcrb-appt-status-badge">
+                                        <span class="badge bg-<?php echo esc_attr( $status_class[$appointment->status] ?? 'secondary' ); ?> wcrb-appt-status-badge">
                                             <?php echo esc_html($appointment_statuses[$appointment->status] ?? $appointment->status); ?>
                                         </span>
                                     </td>
@@ -531,7 +531,7 @@
                                     <td>
                                         <?php echo esc_html($appointment->created_by_name); ?>
                                         <div class="text-muted small">
-                                            <?php echo date_i18n(get_option('date_format'), strtotime($appointment->created_at)); ?>
+                                            <?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( $appointment->created_at ) ) ); ?>
                                         </div>
                                     </td>
                                     <td class="text-end pe-4">
@@ -554,10 +554,11 @@
             <div class="card-footer">
                 <div class="d-flex justify-content-between align-items-center">
                     <div class="text-muted">
-                        <?php echo sprintf(__('Showing %d to %d of %d appointments', 'computer-repair-shop'), 
-                            $offset + 1, 
-                            min($offset + $limit, $total_appointments), 
-                            $total_appointments); ?>
+                        <?php echo esc_html( sprintf( /* translators: 1: index of the first appointment shown, 2: index of the last appointment shown, 3: total number of appointments */ __( 'Showing %1$d to %2$d of %3$d appointments', 'computer-repair-shop' ),
+                            $offset + 1,
+                            min( $offset + $limit, $total_appointments ),
+                            $total_appointments
+                        ) ); ?>
                     </div>
                     <ul class="pagination mb-0">
                         <?php if ($page > 1): ?>
@@ -579,8 +580,8 @@
                             <?php if ($i == 1 || $i == $total_pages || ($i >= $page - 2 && $i <= $page + 2)): ?>
                                 <li class="page-item <?php echo $i == $page ? 'active' : ''; ?>">
                                     <a class="page-link" 
-                                       href="<?php echo esc_url(add_query_arg('appointments_page', $i)); ?>">
-                                        <?php echo $i; ?>
+                                       href="<?php echo esc_url( add_query_arg( 'appointments_page', $i ) ); ?>">
+                                        <?php echo (int) $i; ?>
                                     </a>
                                 </li>
                             <?php elseif ($i == $page - 3 || $i == $page + 3): ?>
@@ -625,7 +626,7 @@
             <?php endif; ?>
                 <form id="addAppointmentForm" data-async method="post">
                     <input type="hidden" name="action" value="wcrb_add_appointment">
-                    <input type="hidden" name="nonce" value="<?php echo wp_create_nonce('wcrb_appointment_nonce'); ?>">
+                    <input type="hidden" name="nonce" value="<?php echo esc_attr( wp_create_nonce( 'wcrb_appointment_nonce' ) ); ?>">
                     
                     <div class="row g-3">
                         <?php
@@ -686,7 +687,7 @@
                                 <?php esc_html_e('Date *', 'computer-repair-shop'); ?>
                             </label>
                             <input type="date" class="form-control" id="appointment_date" 
-                                   name="appointment_date" value="<?php echo $appointment_manager->current_date('Y-m-d'); ?>" required>
+                                   name="appointment_date" value="<?php echo esc_attr( $appointment_manager->current_date( 'Y-m-d' ) ); ?>" required>
                         </div>
                         
                         <div class="col-md-6">
@@ -784,8 +785,8 @@ if ( class_exists( 'WCRB_APPOINTMENT_ACTIONS' ) ) {
 <!-- JavaScript for dynamic functionality -->
 <script>
 jQuery(document).ready(function($) {
-    var ajax_url = '<?php echo admin_url("admin-ajax.php"); ?>';
-    var appointment_nonce = '<?php echo wp_create_nonce("wcrb_appointment_nonce"); ?>';
+    var ajax_url = '<?php echo esc_js( admin_url( 'admin-ajax.php' ) ); ?>';
+    var appointment_nonce = '<?php echo esc_js( wp_create_nonce( 'wcrb_appointment_nonce' ) ); ?>';
 
     // Global Select2 initialization for modals.
     //

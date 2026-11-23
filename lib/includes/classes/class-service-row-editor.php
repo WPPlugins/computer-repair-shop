@@ -106,6 +106,8 @@ if ( ! class_exists( 'WCRB_SERVICE_ROW_EDITOR' ) ) :
 			$output .= '<button class="close-button" data-close aria-label="' . esc_attr__( 'Close', 'computer-repair-shop' ) . '" type="button"><span aria-hidden="true">&times;</span></button>';
 			$output .= '</div>';
 
+			// $output is assembled from escaped parts above, so it is already safe HTML.
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo $output;
 			$this->print_script();
 		}

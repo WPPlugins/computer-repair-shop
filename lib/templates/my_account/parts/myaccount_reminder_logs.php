@@ -63,13 +63,13 @@ $where_sql = implode( ' AND ', $where );
 
 $count_sql  = "SELECT COUNT(*) FROM `{$logs_table}` WHERE {$where_sql}";
 $total_rows = $params
-	? (int) $wpdb->get_var( $wpdb->prepare( $count_sql, $params ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	: (int) $wpdb->get_var( $count_sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	? (int) $wpdb->get_var( $wpdb->prepare( $count_sql, $params ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
+	: (int) $wpdb->get_var( $count_sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 $total_pages = ( $total_rows > 0 ) ? (int) ceil( $total_rows / $per_page ) : 1;
 
 $rows_sql = "SELECT * FROM `{$logs_table}` WHERE {$where_sql} ORDER BY `log_id` DESC LIMIT %d OFFSET %d";
-$logs     = $wpdb->get_results( $wpdb->prepare( $rows_sql, array_merge( $params, array( $per_page, $offset ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+$logs     = $wpdb->get_results( $wpdb->prepare( $rows_sql, array_merge( $params, array( $per_page, $offset ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 /* -------------------------------------------------------------------------
  * Headline figures + filter options
@@ -93,10 +93,10 @@ $status_options = $wpdb->get_col( "SELECT DISTINCT `status` FROM `{$logs_table}`
 				<p class="text-muted mb-0"><?php esc_html_e( 'Every reminder the system has sent, and the two reminders you can set up.', 'computer-repair-shop' ); ?></p>
 			</div>
 			<div class="d-flex flex-wrap gap-2">
-				<a class="btn btn-primary" target="_blank" rel="noopener" href="<?php echo esc_url( $maintenance_setup_url ); ?>">
+				<a class="btn btn-primary" rel="noopener" href="<?php echo esc_url( $maintenance_setup_url ); ?>">
 					<i class="bi bi-tools me-1"></i><?php esc_html_e( 'Setup Maintenance Reminder', 'computer-repair-shop' ); ?>
 				</a>
-				<a class="btn btn-primary" target="_blank" rel="noopener" href="<?php echo esc_url( $next_service_setup_url ); ?>">
+				<a class="btn btn-primary" rel="noopener" href="<?php echo esc_url( $next_service_setup_url ); ?>">
 					<i class="bi bi-calendar-check me-1"></i><?php esc_html_e( 'Setup Next Service Date Reminder', 'computer-repair-shop' ); ?>
 				</a>
 			</div>
@@ -204,7 +204,7 @@ $status_options = $wpdb->get_col( "SELECT DISTINCT `status` FROM `{$logs_table}`
 					/* translators: 1: shown rows, 2: total rows */
 					esc_html__( 'Showing %1$d of %2$d', 'computer-repair-shop' ),
 					count( $logs ),
-					$total_rows
+					(int) $total_rows
 				);
 				?>
 			</span>

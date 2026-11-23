@@ -62,7 +62,7 @@ class WC_CR_Appointments_Manager {
         global $wpdb;
         $table_name = $wpdb->prefix . 'wc_cr_appointments';
 
-        $year = date( 'Y', $this->current_timestamp() );
+        $year = wp_date( 'Y', $this->current_timestamp() );
 
         // Pull every reference for this year and take the highest sequence.
         // The suffix is 4+ digits, so a plain string sort would be wrong once the
@@ -206,7 +206,7 @@ class WC_CR_Appointments_Manager {
         }
         
         $timestamp_utc  = strtotime( $date . ' 00:00:00 UTC' );
-        $day_of_week    = strtolower( date( 'l', $timestamp_utc ) );
+        $day_of_week    = strtolower( wp_date( 'l', $timestamp_utc ) );
         $working_hours  = $this->get_working_hours($day_of_week);
         
         return $working_hours['enabled'];
@@ -218,7 +218,7 @@ class WC_CR_Appointments_Manager {
     
     $date_timestamp = $this->date_to_timestamp($date);
     
-    $day_of_week    = strtolower(date('l', $date_timestamp));
+    $day_of_week    = strtolower( wp_date( 'l', $date_timestamp ) );
     $working_hours  = $this->get_working_hours($day_of_week);
     
     if ( ! $working_hours['enabled'] ) {
@@ -289,8 +289,12 @@ class WC_CR_Appointments_Manager {
             $appointment_parts = explode( ' - ', $appointment->appointment_time );
             if (count($appointment_parts) >= 1) {
                 $appointment_start_str  = trim($appointment_parts[0]);
-                $appointment_start_time = date('H:i', strtotime($appointment_start_str));
-                
+                // Stored appointment_time is a wall-clock string ("07:30 - 08:00").
+                // strtotime() reads it as UTC, so gmdate() is required here: wp_date()
+                // added the site offset and the comparison then never matched, so
+                // already-booked slots were offered again.
+                $appointment_start_time = gmdate( 'H:i', strtotime( $appointment_start_str ) );
+
                 if ($slot['start'] === $appointment_start_time) {
                     $is_booked = true;
                     break;
@@ -377,7 +381,7 @@ class WC_CR_Appointments_Manager {
 
         if ( $_jobid != 0 ) {
             $appointment_msg = sprintf(
-                __( 'Appointment added %s for date %s for time %s', 'computer-repair-shop' ),
+                /* translators: 1: appointment number, 2: appointment date, 3: appointment time */ __( 'Appointment added %1$s for date %2$s for time %3$s', 'computer-repair-shop' ),
                 $data['appointment_number'],
                 $data['appointment_date'],
                 $data['appointment_time']
@@ -453,15 +457,15 @@ class WC_CR_Appointments_Manager {
             $statuses     = $this->get_appointment_statuses();
             $status_label = isset( $statuses[ $new_status ] ) ? $statuses[ $new_status ] : $new_status;
 
-            $detail = sprintf( __( 'Status changed to: %s', 'computer-repair-shop' ), $status_label );
+            $detail = sprintf( /* translators: %s: appointment status label */ __( 'Status changed to: %s', 'computer-repair-shop' ), $status_label );
 
             if ( '' !== $status_note ) {
-                $detail .= "\n" . sprintf( __( 'Note: %s', 'computer-repair-shop' ), $status_note );
+                $detail .= "\n" . sprintf( /* translators: %s: status change note */ __( 'Note: %s', 'computer-repair-shop' ), $status_note );
             }
 
             $history_data = array(
                 "job_id"        => $appointment->job_id,
-                "name"          => sprintf( __( 'Appointment status updated: %s', 'computer-repair-shop' ), $appointment->appointment_number ),
+                "name"          => sprintf( /* translators: %s: appointment number */ __( 'Appointment status updated: %s', 'computer-repair-shop' ), $appointment->appointment_number ),
                 "type"          => 'private',
                 "field"         => '_wc_appointment_data',
                 "change_detail" => $detail
@@ -646,16 +650,40 @@ class WC_CR_Appointments_Manager {
         }
         
         $where_clause = implode(' AND ', $where);
-        
+
+        // ORDER BY cannot be a placeholder, so the column and direction are checked
+        // against fixed lists. Anything else falls back to the default ordering.
+        $orderby_allowed = array(
+            'appointment_id'       => 'appointment_id',
+            'appointment_number'   => 'appointment_number',
+            'appointment_date'     => 'appointment_date',
+            'appointment_time'     => 'appointment_time',
+            'appointment_datetime' => 'appointment_datetime',
+            'appointment_type'     => 'appointment_type',
+            'status'               => 'status',
+            'customer_id'          => 'customer_id',
+            'technician_id'        => 'technician_id',
+            'job_id'               => 'job_id',
+            'created_at'           => 'created_at',
+        );
+        $orderby_sql = isset( $orderby_allowed[ $args['orderby'] ] )
+            ? $orderby_allowed[ $args['orderby'] ]
+            : $orderby_allowed['appointment_datetime'];
+        $order_sql = ( 'DESC' === strtoupper( (string) $args['order'] ) ) ? 'DESC' : 'ASC';
+
         // Get total count
         $count_query = "SELECT COUNT(*) FROM $table_name a
                     LEFT JOIN $users_table u ON a.customer_id = u.ID
                     WHERE $where_clause";
         
         if (!empty($params)) {
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
             $count_query = $wpdb->prepare($count_query, $params);
         }
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $total = $wpdb->get_var($count_query);
         
         // Get data
@@ -671,7 +699,7 @@ class WC_CR_Appointments_Manager {
                 LEFT JOIN {$wpdb->prefix}posts p ON a.job_id = p.ID
                 LEFT JOIN $users_table c ON a.created_by = c.ID
                 WHERE $where_clause
-                ORDER BY a.{$args['orderby']} {$args['order']}";
+                ORDER BY a.$orderby_sql $order_sql";
         
         // Add LIMIT and OFFSET if limit > 0
         if ($args['limit'] > 0) {
@@ -680,11 +708,14 @@ class WC_CR_Appointments_Manager {
             $params[] = $args['offset'];
         }
         
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         // Prepare and execute the query
         if (!empty($params)) {
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
             $query = $wpdb->prepare($query, $params);
         }
         
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $appointments = $wpdb->get_results($query);
         
         return array(
@@ -747,10 +778,13 @@ class WC_CR_Appointments_Manager {
                 WHERE $where_clause
                 ORDER BY a.appointment_date, a.appointment_time";
         
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         if (!empty($params)) {
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
             $query = $wpdb->prepare($query, $params);
         }
         
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         return $wpdb->get_results($query);
     }
     
@@ -773,7 +807,7 @@ class WC_CR_Appointments_Manager {
         // Log to job history if job_id exists
         if ($result && $appointment && $appointment->job_id && class_exists('WCRB_JOB_HISTORY_LOGS')) {
             $appointment_msg = sprintf(
-                __( 'Appointment deleted %s for date %s for time %s', 'computer-repair-shop' ),
+                /* translators: 1: appointment number, 2: appointment date, 3: appointment time */ __( 'Appointment deleted %1$s for date %2$s for time %3$s', 'computer-repair-shop' ),
                 $appointment->appointment_number,
                 $appointment->appointment_date,
                 $appointment->appointment_time
@@ -857,12 +891,15 @@ class WC_CR_Appointments_Manager {
             $where_sql";
         
         if ($params) {
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
             $totals_query = $wpdb->prepare($totals_query, $params);
         }
         
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $totals = $wpdb->get_row($totals_query);
         
         // Get type breakdown
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $type_query = "SELECT 
                 appointment_type,
                 COUNT(*) as count
@@ -871,10 +908,13 @@ class WC_CR_Appointments_Manager {
             GROUP BY appointment_type";
         
         if ($params) {
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
             $type_query = $wpdb->prepare($type_query, $params);
         }
         
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $types = $wpdb->get_results($type_query);
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         
         // Get status breakdown
         $status_query = "SELECT 
@@ -885,9 +925,11 @@ class WC_CR_Appointments_Manager {
             GROUP BY status";
         
         if ($params) {
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
             $status_query = $wpdb->prepare($status_query, $params);
         }
         
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $statuses = $wpdb->get_results($status_query);
         
         return array(
@@ -920,6 +962,7 @@ class WC_CR_Appointments_Manager {
             $params[] = $exclude_appointment_id;
         }
         
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $result = $wpdb->get_row($wpdb->prepare($query, $params));
         
         return $result->conflict_count > 0;
@@ -969,7 +1012,7 @@ function wcrb_user_is_appointment_manager() {
         return false;
     }
 
-    return (bool) array_intersect( (array) wp_get_current_user()->roles, array( 'administrator', 'store_manager' ) );
+    return wcrb_user_is_manager();
 }
 
 /**
@@ -1090,7 +1133,7 @@ function wcrb_get_available_time_slots_ajax() {
     
     wp_send_json_success(array(
         'time_slots' => $time_slots,
-        'message' => sprintf(__('%d time slots available', 'computer-repair-shop'), count($time_slots))
+        'message' => sprintf( /* translators: %d: number of available time slots */ __( '%d time slots available', 'computer-repair-shop'), count($time_slots))
     ));
 }
 
@@ -1585,7 +1628,7 @@ function wcrb_appointments_pdf_html( $appointments, $manager ) {
 
     $html .= '<h1>' . esc_html__( 'Appointments', 'computer-repair-shop' ) . '</h1>';
     $html .= '<div class="meta">';
-    $html .= esc_html( sprintf( __( '%d record(s) generated on %s', 'computer-repair-shop' ), count( $appointments ), date_i18n( $date_format . ' ' . $time_format ) ) );
+    $html .= esc_html( sprintf( /* translators: 1: number of records generated, 2: date and time generated */ __( '%1$d record(s) generated on %2$s', 'computer-repair-shop' ), count( $appointments ), date_i18n( $date_format . ' ' . $time_format ) ) );
     $html .= '</div>';
 
     $html .= '<table><thead><tr>';
@@ -2258,6 +2301,6 @@ function wcrb_get_customer_jobs_ajax() {
     wp_send_json_success(array(
         'jobs' => $job_options,
         'total' => count($job_options),
-        'message' => sprintf(__('%d jobs found', 'computer-repair-shop'), count($job_options))
+        'message' => sprintf( /* translators: %d: number of jobs found */ __( '%d jobs found', 'computer-repair-shop'), count($job_options))
     ));
 }

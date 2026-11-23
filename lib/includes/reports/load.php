@@ -1,4 +1,8 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Prevent direct access.
+}
+
 if ( ! defined('WC_CR_SHOP_VERSION' ) ) {
 	esc_html_e( 'Something is wrong with your submission!', 'computer-repair-shop' );
 	exit();

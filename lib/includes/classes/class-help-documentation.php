@@ -28,7 +28,7 @@ class WCRB_SUPPORT_DOCS {
         $content .= '<img src="'. esc_url( WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/icons/video-help.png' ) .'" />';
         $content .= '</a>';
 
-        $allowedHTML = wc_return_allowed_tags(); 
+        $allowedHTML = wc_return_allowed_tags_with_styles(); 
         echo wp_kses( $content, $allowedHTML );
     }
 
@@ -39,7 +39,8 @@ class WCRB_SUPPORT_DOCS {
         $content .= '<img src="'. esc_url( WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/icons/video-help.png' ) .'" />';
         $content .= '</a>';
 
-        $allowedHTML = wc_return_allowed_tags(); 
+        // This block carries its own inline stylesheet.
+        $allowedHTML = wc_return_allowed_tags_with_styles(); 
         return wp_kses( $content, $allowedHTML );
     }
 
@@ -60,7 +61,8 @@ class WCRB_SUPPORT_DOCS {
         $content .= '<img src="'. esc_url( WC_COMPUTER_REPAIR_DIR_URL . '/assets/admin/images/icons/video-help.png' ) .'" />';
         $content .= '</a>';
 
-        $allowedHTML = wc_return_allowed_tags(); 
+        // This block carries its own inline stylesheet.
+        $allowedHTML = wc_return_allowed_tags_with_styles(); 
         return wp_kses( $content, $allowedHTML );
     }
 

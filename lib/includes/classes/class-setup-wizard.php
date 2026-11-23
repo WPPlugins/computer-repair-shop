@@ -395,31 +395,31 @@ class WCRB_SETUP_WIZARD {
         <div class="main-container computer-repair padding-twentyfive" style="max-width: 950px; margin: 30px auto;">
             <div class="thewhitebg rounded shadow padding-twentyfive">
                 <div class="text-center margin-bottom-twenty">
-                    <h2 style="font-weight: 700; color: #2271b1;"><?php _e( 'RepairBuddy Setup Wizard', 'computer-repair-shop' ); ?></h2>
-                    <p><?php _e( 'Follow these steps to customize RepairBuddy for your shop.', 'computer-repair-shop' ); ?></p>
+                    <h2 style="font-weight: 700; color: #2271b1;"><?php esc_html_e( 'RepairBuddy Setup Wizard', 'computer-repair-shop' ); ?></h2>
+                    <p><?php esc_html_e( 'Follow these steps to customize RepairBuddy for your shop.', 'computer-repair-shop' ); ?></p>
                 </div>
 
                 <form id="wcrb-setup-form">
                     <?php wp_nonce_field( 'wcrb_wizard_nonce', 'security' ); ?>
                     
                     <div class="wizard-step">
-                        <h4 style="border-bottom: 2px solid #eee; padding-bottom: 10px;"><?php _e( '1. Business Information', 'computer-repair-shop' ); ?></h4>
+                        <h4 style="border-bottom: 2px solid #eee; padding-bottom: 10px;"><?php esc_html_e( '1. Business Information', 'computer-repair-shop' ); ?></h4>
                         <div class="grid-x grid-padding-x topmargin-ten">
-                            <div class="large-12 cell"><label><?php _e( 'Business Name', 'computer-repair-shop' ); ?><input type="text" name="wc_rb_business_name" required value="<?php echo esc_attr(get_option('wc_rb_business_name')); ?>"></label></div>
-                            <div class="medium-6 cell"><label><?php _e( 'Business Phone', 'computer-repair-shop' ); ?><input type="text" name="wc_rb_business_phone" value="<?php echo esc_attr(get_option('wc_rb_business_phone')); ?>"></label></div>
-                            <div class="medium-6 cell"><label><?php _e( 'Admin Email', 'computer-repair-shop' ); ?><input type="email" name="computer_repair_email" required value="<?php echo esc_attr(get_option('admin_email')); ?>"></label></div>
-                            <div class="large-12 cell"><label><?php _e( 'Business Address', 'computer-repair-shop' ); ?><textarea name="wc_rb_business_address" rows="2" placeholder="<?php _e( 'Street, City, Zip, Country', 'computer-repair-shop' ); ?>"><?php echo esc_textarea(get_option('wc_rb_business_address')); ?></textarea></label></div>
+                            <div class="large-12 cell"><label><?php esc_html_e( 'Business Name', 'computer-repair-shop' ); ?><input type="text" name="wc_rb_business_name" required value="<?php echo esc_attr(get_option('wc_rb_business_name')); ?>"></label></div>
+                            <div class="medium-6 cell"><label><?php esc_html_e( 'Business Phone', 'computer-repair-shop' ); ?><input type="text" name="wc_rb_business_phone" value="<?php echo esc_attr(get_option('wc_rb_business_phone')); ?>"></label></div>
+                            <div class="medium-6 cell"><label><?php esc_html_e( 'Admin Email', 'computer-repair-shop' ); ?><input type="email" name="computer_repair_email" required value="<?php echo esc_attr(get_option('admin_email')); ?>"></label></div>
+                            <div class="large-12 cell"><label><?php esc_html_e( 'Business Address', 'computer-repair-shop' ); ?><textarea name="wc_rb_business_address" rows="2" placeholder="<?php esc_html_e( 'Street, City, Zip, Country', 'computer-repair-shop' ); ?>"><?php echo esc_textarea(get_option('wc_rb_business_address')); ?></textarea></label></div>
                         </div>
                     </div>
 
                     <div class="wizard-step topmargin-twenty">
-                        <h4 style="border-bottom: 2px solid #eee; padding-bottom: 10px;"><?php _e( '2. Select Your Industry', 'computer-repair-shop' ); ?></h4>
+                        <h4 style="border-bottom: 2px solid #eee; padding-bottom: 10px;"><?php esc_html_e( '2. Select Your Industry', 'computer-repair-shop' ); ?></h4>
                         <div class="grid-x grid-padding-x topmargin-ten" style="max-height: 400px; overflow-y: auto; border: 1px solid #eee; padding: 15px; border-radius: 8px; background: #fcfcfc;">
                             <?php foreach ( $configs as $key => $data ) : ?>
                                 <div class="large-4 medium-6 cell">
                                     <label class="industry-card">
-                                        <input type="radio" name="industry_type" value="<?php echo $key; ?>" <?php checked($key, 'default'); ?>>
-                                        <div style="font-weight: 600; font-size: 13px;"><?php echo $data['demo-label']; ?></div>
+                                        <input type="radio" name="industry_type" value="<?php echo esc_attr( $key ); ?>" <?php checked( $key, 'default' ); ?>>
+                                        <div style="font-weight: 600; font-size: 13px;"><?php echo esc_html( $data['demo-label'] ); ?></div>
                                     </label>
                                 </div>
                             <?php endforeach; ?>
@@ -427,10 +427,10 @@ class WCRB_SETUP_WIZARD {
                     </div>
 
                     <div class="topmargin-twentyfive text-center">
-                        <button type="submit" class="button primary expanded large" id="wizard-submit"><?php _e( 'Complete Setup & Install Demo Data', 'computer-repair-shop' ); ?></button>
+                        <button type="submit" class="button primary expanded large" id="wizard-submit"><?php esc_html_e( 'Complete Setup & Install Demo Data', 'computer-repair-shop' ); ?></button>
                         <div class="callout secondary small topmargin-twenty" style="border: none; background: #f9f9f9; color: #666; font-size: 13px; text-align: left;">
                             <i class="fas fa-shield-alt"></i> 
-                            <?php _e( 'RepairBuddy stores data within its own tables and post types. It’s safe to import demo data; it won’t affect your standard pages or posts.', 'computer-repair-shop' ); ?>
+                            <?php esc_html_e( 'RepairBuddy stores data within its own tables and post types. It’s safe to import demo data; it won’t affect your standard pages or posts.', 'computer-repair-shop' ); ?>
                         </div>
                     </div>
                 </form>
@@ -467,10 +467,10 @@ class WCRB_SETUP_WIZARD {
             });
 
             function fetchDemoRows() {
-                updateUI('<?php _e("Loading Industry Data...", "computer-repair-shop"); ?>', 5);
-                $.post(ajaxurl, { action: 'wcrb_wizard_get_local_rows', industry: selectedIndustry, type: 'devices', security: '<?php echo wp_create_nonce("wcrb_wizard_nonce"); ?>' }, function(dR) {
+                updateUI('<?php esc_html_e("Loading Industry Data...", "computer-repair-shop"); ?>', 5);
+                $.post(ajaxurl, { action: 'wcrb_wizard_get_local_rows', industry: selectedIndustry, type: 'devices', security: '<?php echo esc_js( wp_create_nonce( 'wcrb_wizard_nonce' ) ); ?>' }, function(dR) {
                     dRows = dR.success ? dR.data.rows : [];
-                    $.post(ajaxurl, { action: 'wcrb_wizard_get_local_rows', industry: selectedIndustry, type: 'services', security: '<?php echo wp_create_nonce("wcrb_wizard_nonce"); ?>' }, function(sR) {
+                    $.post(ajaxurl, { action: 'wcrb_wizard_get_local_rows', industry: selectedIndustry, type: 'services', security: '<?php echo esc_js( wp_create_nonce( 'wcrb_wizard_nonce' ) ); ?>' }, function(sR) {
                         sRows = sR.success ? sR.data.rows : []; total = dRows.length + sRows.length; startImport();
                     });
                 });
@@ -481,7 +481,7 @@ class WCRB_SETUP_WIZARD {
             function process(type, index) {
                 var cur = (type === 'devices') ? dRows : sRows;
                 var action = (type === 'devices') ? 'crs_import_process_row' : 'crs_import_services_process_row';
-                var text = (type === 'devices') ? '<?php _e("Importing Industry Models...", "computer-repair-shop"); ?>' : '<?php _e("Configuring Services...", "computer-repair-shop"); ?>';
+                var text = (type === 'devices') ? '<?php esc_html_e("Importing Industry Models...", "computer-repair-shop"); ?>' : '<?php esc_html_e("Configuring Services...", "computer-repair-shop"); ?>';
 
                 if (index >= cur.length) {
                     if (type === 'devices' && sRows.length > 0) process('services', 0);
@@ -489,14 +489,14 @@ class WCRB_SETUP_WIZARD {
                     return;
                 }
 
-                $.post(ajaxurl, { action: action, row: cur[index], nonce: '<?php echo wp_create_nonce("crs_import_nonce"); ?>' }, function() {
+                $.post(ajaxurl, { action: action, row: cur[index], nonce: '<?php echo esc_js( wp_create_nonce( 'crs_import_nonce' ) ); ?>' }, function() {
                     done++; updateUI(text, Math.round((done / total) * 100)); process(type, index + 1);
                 });
             }
 
             function finish() {
-                updateUI('<?php _e("Installation Complete!", "computer-repair-shop"); ?>', 100);
-                setTimeout(function() { window.location.href = '<?php echo admin_url("admin.php?page=wcrb_manage_devices_services"); ?>'; }, 1200);
+                updateUI('<?php esc_html_e("Installation Complete!", "computer-repair-shop"); ?>', 100);
+                setTimeout(function() { window.location.href = '<?php echo esc_url( admin_url( "admin.php?page=wcrb_manage_devices_services" ) ); ?>'; }, 1200);
             }
         });
         </script>
@@ -507,10 +507,28 @@ class WCRB_SETUP_WIZARD {
         check_ajax_referer( 'wcrb_wizard_nonce', 'security' );
         $ind = sanitize_key($_POST['industry']); $type = sanitize_key($_POST['type']);
         $configs = $this->get_industry_configs();
+
+        // Reject an unknown industry / type instead of reading undefined array keys.
+        if ( ! isset( $configs[ $ind ] ) || ! in_array( $type, array( 'devices', 'services' ), true ) ) {
+            wp_send_json_error( array( 'message' => __( 'Unknown industry or type.', 'computer-repair-shop' ) ) );
+        }
+
         $filename = ($type === 'devices') ? $configs[$ind]['devices'] : $configs[$ind]['services'];
         $path = WC_COMPUTER_REPAIR_SHOP_DIR . 'assets' . DS . 'demodata' . DS . $filename;
-        $rows = []; if (file_exists($path) && ($handle = fopen($path, "r")) !== FALSE) { fgetcsv($handle); while (($data = fgetcsv($handle)) !== FALSE) { $rows[] = $data; } fclose($handle); }
-        wp_send_json_success(array('rows' => $rows));
+        $rows = array();
+
+        if ( file_exists( $path ) ) {
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- reading a bundled read-only demo CSV; WP_Filesystem is not required for a local template read.
+            if ( ( $handle = fopen( $path, 'r' ) ) !== false ) {
+                fgetcsv( $handle );
+                while ( ( $data = fgetcsv( $handle ) ) !== false ) {
+                    $rows[] = $data;
+                }
+                fclose( $handle );
+            }
+        }
+
+        wp_send_json_success( array( 'rows' => $rows ) );
     }
 
     public function save_wizard_data() {

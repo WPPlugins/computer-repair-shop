@@ -975,7 +975,7 @@ input.customer_phone_ol {
 
 /* "Included" marker for services rendered without a price. */
 .wcrb_container .service-label::after {
-    content: 'Included';
+    content: '';
     align-self: flex-start;
     margin-top: 2px;
     padding: 2px 8px;

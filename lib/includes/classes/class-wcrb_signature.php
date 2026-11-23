@@ -276,7 +276,8 @@ class WCRB_SIGNATURE_WORKFLOW {
 
 		$setting_body .= '</div><!-- Tabs Panel /-->';
 
-		$allowedHTML = ( function_exists( 'wc_return_allowed_tags' ) ) ? wc_return_allowed_tags() : '';
+		// The tutorial button above carries its own inline stylesheet.
+		$allowedHTML = ( function_exists( 'wc_return_allowed_tags_with_styles' ) ) ? wc_return_allowed_tags_with_styles() : ( function_exists( 'wc_return_allowed_tags' ) ? wc_return_allowed_tags() : '' );
 		echo wp_kses( $setting_body, $allowedHTML );
     }
 
@@ -645,7 +646,7 @@ Thank you,
 		}
 
 		if ( ! empty( $mailto ) ) {
-			$subject       = sprintf( esc_html__( 'Signature Required: %s', 'computer-repair-shop' ), $signature_label ) . ' | ' . esc_html( get_option( 'blogname' ) );
+			$subject       = sprintf( /* translators: %s: signature request title */ esc_html__( 'Signature Required: %s', 'computer-repair-shop' ), $signature_label ) . ' | ' . esc_html( get_option( 'blogname' ) );
 			$email_message = $this->get_custom_signature_email_template();
 			$email_message = $replace_signature_keywords( $email_message );
 			$email_message = str_replace( '{{signature_url}}', $signature_url, $email_message );
@@ -703,7 +704,7 @@ Thank you,
 		$required_params = array('order_id', 'job_case_number', 'signature_label');
 		foreach ($required_params as $param) {
 			if (!isset($_POST[$param]) || empty($_POST[$param])) {
-				$response['error'] = sprintf( esc_html__("Missing required parameter: %s", "computer-repair-shop"), $param );
+				$response['error'] = sprintf( /* translators: %s: name of the missing parameter */ esc_html__( "Missing required parameter: %s", "computer-repair-shop"), $param );
 				wp_send_json($response);
 				wp_die();
 			}
@@ -836,7 +837,7 @@ Thank you,
 		$user_agent = $_SERVER['HTTP_USER_AGENT'] ?? '';
 		
 		$description = sprintf(
-			esc_html__('Customer left signature, From IP: %s, User Agent: %s', 'computer-repair-shop'),
+			/* translators: 1: visitor IP address, 2: browser user agent */ esc_html__('Customer left signature, From IP: %1$s, User Agent: %2$s', 'computer-repair-shop'),
 			$ip_address,
 			substr($user_agent, 0, 100) // Store first 100 chars only
 		);
@@ -876,7 +877,7 @@ Thank you,
 		
 		$email_body = '';
 		$menu_name_p = get_option('blogname');
-		$subject    = sprintf(esc_html__('Verified Signature Received on Case # %s', 'computer-repair-shop'), $job_case_number) . '! | ' . $menu_name_p;
+		$subject    = sprintf( /* translators: %s: case number */ esc_html__( 'Verified Signature Received on Case # %s', 'computer-repair-shop'), $job_case_number) . '! | ' . $menu_name_p;
 		$admin_email = wcrb_admin_email( '' );
 		
 		$email_body = 'Hello,
@@ -1179,7 +1180,7 @@ Thank you!';
 
 		$args = array(
 			"job_id"        => $_job_id, 
-			"name"          => sprintf( esc_html__( '%s signature url generated', 'computer-repair-shop' ), $_signature_label ), 
+			"name"          => sprintf( /* translators: %s: signature request title */ esc_html__( '%s signature url generated', 'computer-repair-shop' ), $_signature_label ), 
 			"type"          => 'public', 
 			"field"         => '_signature_url_generated', 
 			"change_detail" => $short_url

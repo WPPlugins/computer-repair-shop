@@ -1,4 +1,8 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Prevent direct access.
+}
+
 //List Products shortcode
 //Used to display Products on a page.
 //Linked to single product pages. 

@@ -144,6 +144,7 @@ function wc_computer_repair_print_functionality( $return = false ) {
 			} else {
 				$argus = array_map( 'sanitize_text_field', $_GET );
 				if ( ! wc_rs_license_state() ) :
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wcrb_pro_required_notice() returns escaped markup.
 					echo wcrb_pro_required_notice();
 				else :
 					wc_generate_sale_report( $argus );
@@ -158,6 +159,7 @@ function wc_computer_repair_print_functionality( $return = false ) {
 			} else {
 				$argus = array_map( 'sanitize_text_field', $_GET );
 				if ( ! wc_rs_license_state() ) :
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wcrb_pro_required_notice() returns escaped markup.
 					echo wcrb_pro_required_notice();
 				else :
 					$REPORTS_TECHNICIANS->wc_generate_technician_report( $argus );
@@ -172,6 +174,7 @@ function wc_computer_repair_print_functionality( $return = false ) {
 			} else {
 				$argus = array_map( 'sanitize_text_field', $_GET );
 				if ( ! wc_rs_license_state() ) :
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wcrb_pro_required_notice() returns escaped markup.
 					echo wcrb_pro_required_notice();
 				else :
 					$REPORTS_TECHNICIANS->wc_generate_technicians_summary( $argus );
@@ -186,6 +189,7 @@ function wc_computer_repair_print_functionality( $return = false ) {
 			} else {
 				$argus = array_map( 'sanitize_text_field', $_GET );
 				if ( ! wc_rs_license_state() ) :
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wcrb_pro_required_notice() returns escaped markup.
 					echo wcrb_pro_required_notice();
 				else :
 					$REPORTS_CUSTOMERS->wc_generate_customer_report( $argus );
@@ -200,6 +204,7 @@ function wc_computer_repair_print_functionality( $return = false ) {
 			} else {
 				$argus = array_map( 'sanitize_text_field', $_GET );
 				if ( ! wc_rs_license_state() ) :
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wcrb_pro_required_notice() returns escaped markup.
 					echo wcrb_pro_required_notice();
 				else :
 					$REPORTS_CUSTOMERS->wc_generate_customers_summary( $argus );
@@ -448,7 +453,7 @@ function wc_print_evaluation_report( $job_id, $_printing = true ) {
 				'type'          => 'public',
 				'field'         => '_evaluation_update_email',
 				'change_detail' => sprintf(
-					esc_html__( 'Email sent to %s', 'computer-repair-shop' ),
+					/* translators: %s: recipient email address */ esc_html__( 'Email sent to %s', 'computer-repair-shop' ),
 					sanitize_email( $user_email ) // Added email sanitization
 				)
 			);

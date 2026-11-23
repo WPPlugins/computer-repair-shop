@@ -579,7 +579,7 @@ class WCRB_PDF_MAKER {
             exit;
 
         } catch ( Exception $e ) {
-            wp_die( 'PDF generation failed: ' . $e->getMessage() );
+            wp_die( esc_html( 'PDF generation failed: ' . $e->getMessage() ) );
         }
     }
 

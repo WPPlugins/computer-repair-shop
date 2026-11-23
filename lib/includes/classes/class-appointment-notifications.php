@@ -428,7 +428,7 @@ Add this appointment to your calendar:
 		// Remove the temporary calendar file.
 		foreach ( $attachments as $attachment ) {
 			if ( file_exists( $attachment ) ) {
-				@unlink( $attachment ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				wp_delete_file( $attachment );
 			}
 		}
 

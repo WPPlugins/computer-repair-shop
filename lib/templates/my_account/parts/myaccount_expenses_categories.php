@@ -70,7 +70,7 @@
                                             </span>
                                             <?php if ( $category->taxable ): ?>
                                                 <span class="badge bg-info">
-                                                    <?php echo sprintf( esc_html__( 'Tax: %s%%', 'computer-repair-shop' ), $category->tax_rate ); ?>
+                                                    <?php echo esc_html( sprintf( /* translators: %s: tax rate percentage */ esc_html__( 'Tax: %s%%', 'computer-repair-shop' ), $category->tax_rate ) ); ?>
                                                 </span>
                                             <?php endif; ?>
                                         </div>

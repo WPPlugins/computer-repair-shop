@@ -49,6 +49,13 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
 
         $my_account_page = ( isset( $_GET['my_account'] ) && $_GET['my_account'] == 'yes' ) ? 'YES' : 'NO';
 
+        /*
+         * A status lookup that matched on the device serial (rather than the case
+         * number) has not proven ownership, so this invoice must not disclose the
+         * customer's personal details, the case number or the download link.
+         */
+        $wcrb_limited_view = ( 'status_check' === $post_type && function_exists( 'wcrb_status_view_is_limited' ) && wcrb_status_view_is_limited() );
+
         // "Print by <Device>" — device group key this invoice is limited to ('' = all).
         $print_device = ( isset( $_GET['print_device'] ) ) ? sanitize_text_field( wp_unslash( $_GET['print_device'] ) ) : '';
 
@@ -105,7 +112,7 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                             <td class="invoice_headers">
                                 '. $invoice_html .'
                                 ' . wcrb_print_label_value( esc_html__( 'Order', 'computer-repair-shop' ) . ' #', $_job_id ) . '<br>
-                                ' . wcrb_print_label_value( wcrb_get_label( 'casenumber', 'first' ), get_post_meta( $order_id, '_case_number', true ) ) . '<br>
+                                ' . wcrb_print_label_value( wcrb_get_label( 'casenumber', 'first' ), $wcrb_limited_view ? wcrb_mask_case_number( get_post_meta( $order_id, '_case_number', true ) ) : get_post_meta( $order_id, '_case_number', true ) ) . '<br>
                                 ' . wcrb_print_dates_invoice( $order_id ) . '
                                 ' . wcrb_print_label_value( esc_html__( 'Payment status', 'computer-repair-shop' ), get_post_meta( $order_id, '_wc_payment_status_label', true ) ) . '<br>
                                 ' . wcrb_print_label_value( esc_html__( 'Order status', 'computer-repair-shop' ), get_post_meta( $order_id, '_wc_order_status_label', true ) ) . '
@@ -162,6 +169,14 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                                 
                                 $content .= ( ! empty( $customer_company ) ) ? wcrb_print_label_value( esc_html__( 'Company', 'computer-repair-shop' ), $customer_company ) . '<br>' : '';
                                 $content .= ( ! empty( $billing_tax ) ) ? wcrb_print_label_value( esc_html__( 'Tax ID', 'computer-repair-shop' ), $billing_tax ) . '<br>' : '';
+
+                                /*
+                                 * Serial-only lookups get no personal details: the visitor
+                                 * has shown they know a serial, not that they own the job.
+                                 */
+                                if ( $wcrb_limited_view ) {
+                                    $content .= esc_html__( 'Details are hidden. Log in or check by case number to see them.', 'computer-repair-shop' );
+                                } else {
                                 $content .= ( ! empty( $customerLabel ) ) ? $customerLabel : '';
 
 
@@ -186,6 +201,7 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                                 if ( ! empty( $user_email ) ) {
                                     $content .= '<br>' . wcrb_print_label_value( esc_html__( 'Email', 'computer-repair-shop' ), $user_email );
                                 }
+                                } // end $wcrb_limited_view
                         $content .= '
                             </td>
                         </tr>
@@ -195,7 +211,7 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
 
             if ( ( isset( $post_type ) && $post_type == 'status_check' ) || ( isset( $post_type ) && $post_type == 'pdf' ) || ( isset( $post_type ) && $post_type == 'email' ) || $my_account_page == 'YES' ) {
                 $wc_job_extra_items = get_post_meta( $order_id, 'wc_job_extra_items', true );
-                $wc_job_extra_items = unserialize( $wc_job_extra_items );
+                $wc_job_extra_items = wcrb_safe_unserialize( $wc_job_extra_items );
 
                 //Get File option
                 $counter = 0;
@@ -306,6 +322,14 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
         if ( ! empty( $current_devices )  && is_array( $current_devices ) ) {
             $wc_pin_code_show_inv = get_option( 'wc_pin_code_show_inv' );
 
+            /*
+             * The device passcode is never shown on a serial-only status lookup.
+             * It is the value an attacker would most want out of this page.
+             */
+            if ( $wcrb_limited_view ) {
+                $wc_pin_code_show_inv = 'off';
+            }
+
             $content .= '<table class="mb-twenty">';
             
             $content .= '<tr class="heading special_head">';
@@ -327,9 +351,24 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                 $device_post_id = ( isset( $device_data['device_post_id'] ) ) ? $device_data['device_post_id'] : '';
                 $device_id      = ( isset( $device_data['device_id'] ) ) ? $device_data['device_id'] : '';
 
+                /*
+                 * Prefer the name saved when the job was written, so a renamed or
+                 * deleted device does not rewrite this job's history (and a deleted one
+                 * no longer renders as a blank cell). Falls back to the live device.
+                 */
+                $device_name_html = return_device_label( $device_post_id );
+
+                if ( function_exists( 'wcrb_job_device_snapshot_by_serial' ) ) {
+                    $wcrb_saved = wcrb_job_device_snapshot_by_serial( $order_id, $device_id );
+
+                    if ( ! empty( $wcrb_saved['device_label'] ) ) {
+                        $device_name_html = $wcrb_saved['device_label'];
+                    }
+                }
+
                 $content .= '<tr class="item-row">';
-                $content .= '<td>' . return_device_label( $device_post_id ) . '</td>';
-                $content .= '<td>' . $device_id . '</td>';
+                $content .= '<td>' . esc_html( $device_name_html ) . '</td>';
+                $content .= '<td>' . esc_html( $device_id ) . '</td>';
                 
                 if ( $wc_pin_code_show_inv == 'on' ) {
                     $device_login = ( isset( $device_data['device_login'] ) ) ? $device_data['device_login'] : '';
@@ -405,7 +444,12 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
             $content .= $PAYMENT_STATUS_OBJ->wcrb_return_invoice_payments_table( $order_id );
         }
 
-        if ( get_option( 'wcrb_add_invoice_qr_code' ) == 'on' ) {
+        if ( get_option( 'wcrb_add_invoice_qr_code' ) == 'on' && ! $wcrb_limited_view ) {
+            /*
+             * The QR code encodes the status-check link, which carries the case
+             * number. On a serial-only lookup that would hand the secret back, so
+             * it is skipped there.
+             */
             $status_check_link = wc_rb_return_status_check_link( $order_id );
 
             if ( ! empty( $status_check_link ) ) {
@@ -541,9 +585,14 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                 }
             }
         } elseif ( ( isset( $post_type ) && $post_type == 'status_check' ) || $my_account_page == 'YES' ) {
-            $dl_link = wcrb_download_pdf_link( $order_id );
-           
-            $content .= '<a href="'. esc_url( $dl_link ) .'" target="_blank" class="hidden-print btn btn-primary button button-primary wcrb_ml-5">' . esc_html__( 'Download PDF', 'computer-repair-shop' ) . '</a>';
+            if ( $wcrb_limited_view ) {
+                // No invoice download for a serial-only match (see $wcrb_limited_view above).
+                $content .= '<p class="wcrb_status_hint hidden-print">' . esc_html__( 'Log in or check by case number to download the invoice.', 'computer-repair-shop' ) . '</p>';
+            } else {
+                $dl_link = wcrb_download_pdf_link( $order_id );
+
+                $content .= '<a href="'. esc_url( $dl_link ) .'" target="_blank" class="hidden-print btn btn-primary button button-primary wcrb_ml-5">' . esc_html__( 'Download PDF', 'computer-repair-shop' ) . '</a>';
+            }
         }
         $content .= '</div>';
         
@@ -572,7 +621,7 @@ function wcrb_get_order_items_by_device( $order_id ) {
 
     $computer_repair_items = $wpdb->prefix . 'wc_cr_order_items';
     $select_items_query    = $wpdb->prepare( "SELECT * FROM `{$computer_repair_items}` WHERE `order_id`= %d", $order_id );
-    $items_result          = $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+    $items_result          = $wpdb->get_results( $select_items_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
     $_devices = $_parts = $_services = $_products = $_extras = array();
     foreach ( $items_result as $item ) {
@@ -722,7 +771,7 @@ function rb_return_order_items_by_device( $order_id, $only_device = '' ) {
             // Keep the device heading when printing a single device too, so the
             // customer can see which device this invoice belongs to.
             $content .= ( count( $_devices ) > 1 || $single_device ) ? '<tr class="heading special_head device_head">
-                        <td>' . esc_html__( $deviceLabel ) . '</td>
+                        <td>' . esc_html( $deviceLabel ) . '</td>
                         <td class="emptyhead" colspan="' . esc_attr( $colspan ) . '">&nbsp;</td>
                         </tr>' : '';
         else :
@@ -1256,7 +1305,7 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
 
             if ( ( isset( $post_type ) && $post_type == 'status_check' ) || ( isset( $post_type ) && $post_type == 'pdf' ) || ( isset( $post_type ) && $post_type == 'email' ) || $my_account_page == 'YES' ) {
                 $wc_job_extra_items = get_post_meta( $order_id, 'wc_job_extra_items', true );
-                $wc_job_extra_items = unserialize( $wc_job_extra_items );
+                $wc_job_extra_items = wcrb_safe_unserialize( $wc_job_extra_items );
 
                 //Get File option
                 $counter = 0;

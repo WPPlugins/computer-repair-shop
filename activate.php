@@ -18,7 +18,7 @@ if ( ! function_exists( 'wc_computer_repair_shop_default_status_data' ) ) :
 		 */
 		$computer_repair_job_status = $wpdb->prefix . 'wc_cr_job_status';
 
-		$result = $wpdb->get_results( "SELECT `status_id` from `" . $computer_repair_job_status . "` WHERE `status_id` IS NOT NULL" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$result = $wpdb->get_results( "SELECT `status_id` from `" . $computer_repair_job_status . "` WHERE `status_id` IS NOT NULL" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( count( $result ) == 0 ) {
 			$order_status = array(
@@ -194,7 +194,7 @@ if ( ! function_exists( 'wc_computer_repair_shop_default_payment_data' ) ):
 		 */
 		$computer_repair_payment_status = $wpdb->prefix.'wc_cr_payment_status';
 
-		$result = $wpdb->get_results("SELECT `status_id` from `".$computer_repair_payment_status."` WHERE `status_id` IS NOT NULL"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$result = $wpdb->get_results("SELECT `status_id` from `".$computer_repair_payment_status."` WHERE `status_id` IS NOT NULL"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if(count($result) == 0) {
 			$payment_status = array(
@@ -551,8 +551,38 @@ endif;
 			`serial_nuumber` varchar(200) NOT NULL,
 			`pint_code` varchar(200) NOT NULL,
 			`customer_id` bigint(20) NULL,
+			`device_extra` longtext NULL,
+			`device_note` text NULL,
 			PRIMARY KEY (`device_id`)
 		) '.$charset_collate.';';	
+		dbDelta($sql);
+
+		/*
+		 * Flat index of each job's devices, so the public status lookup can match a
+		 * serial exactly instead of running a regex over the serialized
+		 * `_wc_device_data` meta. Rebuilt from that meta by wcrb_sync_job_devices().
+		 *
+		 * The device_* columns snapshot what the device looked like when the job was
+		 * saved, so a later rename or deletion of the device does not silently
+		 * rewrite the history of an old job.
+		 */
+		$computer_repair_job_devices = $wpdb->prefix.'wc_cr_job_devices';
+		$sql = 'CREATE TABLE IF NOT EXISTS '.$computer_repair_job_devices.'(
+			`index_id` bigint(20) NOT NULL AUTO_INCREMENT,
+			`job_id` bigint(20) NOT NULL,
+			`device_post_id` bigint(20) NULL,
+			`serial` varchar(200) NOT NULL DEFAULT \'\',
+			`note` text NULL,
+			`position` smallint(5) NOT NULL DEFAULT 0,
+			`device_title` varchar(255) NOT NULL DEFAULT \'\',
+			`device_brand` varchar(255) NOT NULL DEFAULT \'\',
+			`device_type` varchar(255) NOT NULL DEFAULT \'\',
+			`device_label` varchar(600) NOT NULL DEFAULT \'\',
+			PRIMARY KEY (`index_id`),
+			KEY `job_id` (`job_id`),
+			KEY `serial` (`serial`),
+			KEY `device_post_id` (`device_post_id`)
+		) '.$charset_collate.';';
 		dbDelta($sql);
 
 		$sql = 'CREATE TABLE IF NOT EXISTS ' . $computer_repair_time_logs . '(
@@ -768,6 +798,20 @@ endif;
 		update_option( 'wcrb_attach_pdf_in_customer_emails', 'on' );
 		update_option( 'wcrb_next_service_date', 'on' );
 		update_option( 'show_pickupdate', 'show' );
+
+		/*
+		 * Weekly analytics report: on by default, and queued immediately so the
+		 * first Friday email does not wait for someone to open wp-admin.
+		 *
+		 * add_option() rather than update_option(): re-activating the plugin on
+		 * an existing install must not undo an explicit opt-out.
+		 */
+		add_option( 'wcrb_weekly_report_email', 'on' );
+
+		if ( function_exists( 'wcrb_weekly_report_sync_cron' ) ) {
+			wcrb_weekly_report_sync_cron();
+		}
+
 		wc_capability_store_manager();
 		wc_computer_repair_shop_default_status_data();
 		wc_computer_repair_shop_default_payment_data();

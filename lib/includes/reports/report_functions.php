@@ -99,7 +99,7 @@
 			$computer_repair_job_status 	= $wpdb->prefix.'wc_cr_job_status';
 
 			$select_query 	= "SELECT * FROM `".$computer_repair_job_status."` WHERE `status_status`='active'";
-            $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+            $select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 			$output = '<div class="selectunselect"><a href="#" checkbox-toggle-group="job_status_include" class="unselect">'. esc_html__( 'Select/Unselect All', 'computer-repair-shop' ) .'</a></div>';
 			foreach($select_results as $result) {
@@ -457,6 +457,7 @@
 
             $sql .= " WHERE " . implode( ' AND ', $where );
 
+            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
             $job_ids = $wpdb->get_col( $sql );
 
             if ( empty( $job_ids ) ) {

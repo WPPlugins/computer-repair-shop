@@ -59,7 +59,8 @@ function wcrb_manage_hourly_rates() {
         </p>
 
         <?php if ( ! $is_active ) : ?>
-            <?php echo wcrb_pro_required_notice(); ?>
+            <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wcrb_pro_required_notice() returns escaped markup.
+            echo wcrb_pro_required_notice();  ?>
         <?php endif; ?>
 
         <br class="clear" />

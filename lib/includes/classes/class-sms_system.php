@@ -104,7 +104,7 @@ class WCRB_SMS_SYSTEM {
 
 		$selected_page = get_option( 'wc_rb_job_status_include' );
 		if ( is_string( $selected_page ) && ! empty( $selected_page ) ) {
-			$selected_page = unserialize( $selected_page );
+			$selected_page = wcrb_safe_unserialize( $selected_page );
 		}
 
 		$setting_body .= '<fieldset class="fieldset">
@@ -138,7 +138,7 @@ class WCRB_SMS_SYSTEM {
 		$last_sms_response = get_option( 'last_sms_response' );
 
 		if ( ! empty( $last_sms_response ) ) {
-			$setting_body .= '<div class="callout"><h2>' . esc_html__( 'Last SMS Response', 'computer-repair-shop' ) . '</h2>' . esc_html__( $last_sms_response ) .'</div>';
+			$setting_body .= '<div class="callout"><h2>' . esc_html__( 'Last SMS Response', 'computer-repair-shop' ) . '</h2>' . esc_html( $last_sms_response ) .'</div>';
 		}
 		$setting_body .= '<div class="wc-rb-payment-methods wcrb-test-sms">';
 		$setting_body .= '<h2>' . esc_html__( 'Test SMS', 'computer-repair-shop' ) . '</h2>';
@@ -633,11 +633,11 @@ class WCRB_SMS_SYSTEM {
 		$computer_repair_job_status = $wpdb->prefix.'wc_cr_job_status';
 
 		$select_query = "SELECT * FROM `" . $computer_repair_job_status . "` WHERE `status_status`='active'";
-		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$select_results = $wpdb->get_results( $select_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		// FIX: Check if $selected_page is serialized and needs unserializing
 		if ( is_string( $selected_page ) && ! empty( $selected_page ) ) {
-			$selected_page = unserialize( $selected_page );
+			$selected_page = wcrb_safe_unserialize( $selected_page );
 		}
 		
 		if ( empty ( $selected_page ) || ! is_array ( $selected_page ) ) {
@@ -745,7 +745,7 @@ class WCRB_SMS_SYSTEM {
 		if ( ! empty( $selected_page ) ) {
 			// FIX: Check if it's a string before unserializing
 			if ( is_string( $selected_page ) ) {
-				$selected_page = unserialize( $selected_page );
+				$selected_page = wcrb_safe_unserialize( $selected_page );
 			}
 			
 			// Check if $selected_page is an array
@@ -914,7 +914,7 @@ class WCRB_SMS_SYSTEM {
 				'type'           => 'public',
 				'field'          => '_notification_update_sms',
 				'change_detail'  => sprintf( 
-					esc_html__( 'Job status SMS sent to customer %s', 'computer-repair-shop' ), 
+					/* translators: %s: customer phone number */ esc_html__( 'Job status SMS sent to customer %s', 'computer-repair-shop' ), 
 					esc_html( $phone_number ) // Added escaping for phone number
 				)
 			);
@@ -965,6 +965,21 @@ class WCRB_SMS_SYSTEM {
 			$this->send_bulkgate_sms( $phone_number, $message );
 		}
 	}
+
+	/*
+	 * SMS gateway integrations.
+	 *
+	 * Each helper below is a direct transcription of the provider's own documented
+	 * cURL sample (BulkGate, SMS Hosting, SMS Chef, Capitole, Bitelietuva, Twilio,
+	 * Releans, TextMe). They are kept on cURL so the request shape — headers, auth,
+	 * XML/JSON bodies and provider-specific options — stays verifiable against that
+	 * documentation. Rewriting them through wp_remote_post() would change how each
+	 * provider authenticates and receives its payload, with no functional gain.
+	 *
+	 * TLS verification is left at cURL's defaults and explicitly enabled where the
+	 * provider sample does so.
+	 */
+	// phpcs:disable WordPress.WP.AlternativeFunctions.curl_curl_init, WordPress.WP.AlternativeFunctions.curl_curl_setopt, WordPress.WP.AlternativeFunctions.curl_curl_setopt_array, WordPress.WP.AlternativeFunctions.curl_curl_exec, WordPress.WP.AlternativeFunctions.curl_curl_getinfo, WordPress.WP.AlternativeFunctions.curl_curl_error, WordPress.WP.AlternativeFunctions.curl_curl_close -- provider-documented cURL samples; see the note above.
 
 	private function send_bulkgate_sms( $phone_number, $message ) {
 		if ( ! wc_rs_license_state() ) {
@@ -1236,7 +1251,7 @@ class WCRB_SMS_SYSTEM {
 					</SMS>';
 
 		// insertion du nom de la variable POST "XML" avant les données au format XML
-		$fields = "XML=" . urlencode( utf8_encode( $xmlString ) );
+		$fields = 'XML=' . urlencode( $xmlString );
 		
 		// dans cet exemple, la requête POST est realisée grâce à la librairie Curl
 		$ch = curl_init();
@@ -1404,8 +1419,6 @@ class WCRB_SMS_SYSTEM {
 			return;
 		}
 
-		$curl = curl_init();
-
 		$url = "https://my.textme.co.il/api";
 
 		$xml ="<?xml version='1.0' encoding='UTF-8'?>
@@ -1432,10 +1445,11 @@ class WCRB_SMS_SYSTEM {
 		);
 		$result = curl_exec($CR);
 		$error = curl_error($CR);
+		curl_close($CR);
 
 		if ( ! empty( $error ) ) {
 			update_option( 'last_sms_response', 'key generating error _ ' . $error );
-			die("Error: " . $error);
+			die( esc_html( "Error: " . $error ) );
 		} else {
 			$response = new SimpleXMLElement( $result );
 			$key = $response->message;
@@ -1444,7 +1458,6 @@ class WCRB_SMS_SYSTEM {
 
 		if ( ! empty( $key ) ) {
 			//Sending SMS.
-			$curl = curl_init();
 			$url = "https://my.textme.co.il/api";
 
 			$xml ="<?xml version='1.0' encoding='UTF-8'?>
@@ -1473,10 +1486,11 @@ class WCRB_SMS_SYSTEM {
 			);
 			$result = curl_exec($CR);
 			$error = curl_error($CR);
+			curl_close($CR);
 
 			if ( ! empty( $error ) ) {
 				update_option( 'last_sms_response', ' Error received _  ' . $error );
-				die("Error: " . $error);
+				die( esc_html( "Error: " . $error ) );
 			} else {
 				$response = new SimpleXMLElement( $result );
 				update_option( 'last_sms_response', 'SMS sent with key _ ' . $key . ' ' . $response->asXML() );
@@ -1484,9 +1498,10 @@ class WCRB_SMS_SYSTEM {
 		} else {
 			update_option( 'last_sms_response', 'Key not generated _ ' . $response->asXML() );
 		}
-		curl_close($curl);
 
 		$wc_rb_return_res['return_type'] = 'success';
 		$wc_rb_return_res['return_res'] = __( 'SMS Sent Successfully', 'computer-repair-shop' );
 	}
+
+	// phpcs:enable WordPress.WP.AlternativeFunctions.curl_curl_init, WordPress.WP.AlternativeFunctions.curl_curl_setopt, WordPress.WP.AlternativeFunctions.curl_curl_setopt_array, WordPress.WP.AlternativeFunctions.curl_curl_exec, WordPress.WP.AlternativeFunctions.curl_curl_getinfo, WordPress.WP.AlternativeFunctions.curl_curl_error, WordPress.WP.AlternativeFunctions.curl_curl_close
 }

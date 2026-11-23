@@ -166,7 +166,7 @@
                         <div class="card">
                             <div class="card-header d-flex justify-content-between align-items-center">
                                 <h5 class="card-title mb-0"><?php echo esc_html__( 'My Jobs', 'computer-repair-shop' ); ?></h5>
-                                <a href="<?php echo add_query_arg(array('screen' => 'jobs'), get_permalink()); ?>" class="btn btn-sm btn-outline-primary">
+                                <a href="<?php echo esc_url( add_query_arg( array( 'screen' => 'jobs' ), get_permalink() ) ); ?>" class="btn btn-sm btn-outline-primary">
                                     <?php echo esc_html__( 'View All', 'computer-repair-shop' ); ?>
                                 </a>
                             </div>
@@ -270,7 +270,7 @@
                         <div class="card">
                             <div class="card-header d-flex justify-content-between align-items-center">
                                 <h5 class="card-title mb-0"><?php echo esc_html__( 'My Estimates', 'computer-repair-shop' ); ?></h5>
-                                <a href="<?php echo add_query_arg(array('screen' => 'estimates'), get_permalink()); ?>" class="btn btn-sm btn-outline-primary">
+                                <a href="<?php echo esc_url( add_query_arg( array( 'screen' => 'estimates' ), get_permalink() ) ); ?>" class="btn btn-sm btn-outline-primary">
                                     <?php echo esc_html__( 'View All', 'computer-repair-shop' ); ?>
                                 </a>
                             </div>
@@ -420,6 +420,7 @@
                                 ORDER BY h.datetime DESC 
                                 LIMIT 20";
                         
+                        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                         $activities = $wpdb->get_results($query);
                         
                     } elseif ($is_technician) {
@@ -437,6 +438,7 @@
                             $user_id,
                             '%' . $wpdb->esc_like($user_id) . '%'
                         );
+                        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                         $activities = $wpdb->get_results($query);
                         
                     } elseif ($is_customer) {
@@ -456,6 +458,7 @@
                             $user_id
                         );
                         
+                        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                         $activities = $wpdb->get_results($query);
                     }
                     ?>
@@ -549,7 +552,7 @@
                                                                 $_editlink = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $job_id ), get_the_permalink( $_mainpage ) );
                                                             }
                                                         ?>
-                                                        <a href="<?php echo esc_url( $_editlink ); ?>" target="_blank" class="text-decoration-none">
+                                                        <a href="<?php echo esc_url( $_editlink ); ?>" class="text-decoration-none">
                                                             <?php echo esc_html( $name ); ?>
                                                         </a>
                                                     </h6>
@@ -804,7 +807,7 @@
                                                                 $_editlink = add_query_arg( array( 'screen' => 'edit-job', 'job_id' => $job_id ), get_the_permalink( $_mainpage ) );
                                                             }
                                                         ?>
-                                                        <a href="<?php echo esc_url( $_editlink ); ?>" target="_blank" class="text-decoration-none text-truncate d-block" title="<?php echo esc_attr($device_name); ?>">
+                                                        <a href="<?php echo esc_url( $_editlink ); ?>" class="text-decoration-none text-truncate d-block" title="<?php echo esc_attr($device_name); ?>">
                                                             <?php echo esc_html($device_display); ?>
                                                         </a>
                                                     </h6>
@@ -850,11 +853,11 @@
                                         <div class="text-center text-muted p-3">
                                             <small class="wcrb-meta-text">
                                                 <i class="bi bi-check-circle me-1"></i>
-                                                <?php 
-                                                echo sprintf(
-                                                    esc_html__('%d priority job(s)', 'computer-repair-shop'),
-                                                    $priority_count
-                                                );
+                                                <?php
+                                                echo esc_html( sprintf(
+                                                    /* translators: %d: number of priority jobs */ esc_html__( '%d priority job(s)', 'computer-repair-shop' ),
+                                                    (int) $priority_count
+                                                ) );
                                                 ?>
                                             </small>
                                         </div>
@@ -877,11 +880,11 @@
                                           $_mainpageurl = add_query_arg( array( 'screen' => 'jobs', 'wc_job_priority' => 'urgent' ), $_mainpageurl ); ?>
                                     <a href="<?php echo esc_url( $_mainpageurl ); ?>" class="btn btn-sm btn-outline-danger">
                                         <i class="bi bi-list-ul me-1"></i>
-                                        <?php 
-                                        echo sprintf(
-                                            esc_html__('View All (%d)', 'computer-repair-shop'),
-                                            $priority_jobs_query->found_posts
-                                        );
+                                        <?php
+                                        echo esc_html( sprintf(
+                                            /* translators: %d: number of priority jobs */ esc_html__( 'View All (%d)', 'computer-repair-shop' ),
+                                            (int) $priority_jobs_query->found_posts
+                                        ) );
                                         ?>
                                     </a>
                                 </div>
@@ -1169,7 +1172,7 @@
                                                         <div class="customer-address mb-2">
                                                             <small class="text-muted d-flex align-items-start">
                                                                 <i class="bi bi-geo-alt me-1 mt-1" aria-hidden="true"></i>
-                                                                <span><?php echo $display_address; ?></span>
+                                                                <span><?php echo esc_html( $display_address ); ?></span>
                                                             </small>
                                                         </div>
                                                     <?php endif; ?>
@@ -1255,7 +1258,7 @@
                                         ? add_query_arg( array( 'screen' => 'edit-job' ), get_the_permalink( $_mainpage ) )
                                         : add_query_arg( array( 'screen' => 'book-my-device' ), get_the_permalink( $_mainpage ) );
                                 ?>
-                                <a class="btn btn-primary btn-sm" href="<?php echo esc_url( $_jobURL ); ?>" target="_blank">
+                                <a class="btn btn-primary btn-sm" href="<?php echo esc_url( $_jobURL ); ?>">
                                     <i class="bi bi-plus-circle me-2"></i>
                                     <?php echo esc_html__( 'New Job', 'computer-repair-shop' ); ?>
                                 </a>
@@ -1264,11 +1267,11 @@
                                     <?php echo esc_html__( 'Schedule Appointment', 'computer-repair-shop' ); ?>
                                 </a>
                                 <?php if ( $role == 'administrator' || $role == 'store_manager' || $role == 'technician' ) : ?>
-                                <a class="btn btn-outline-success btn-sm" href="<?php echo esc_url( add_query_arg( array( 'screen' => 'edit-estimate' ), get_the_permalink( $_mainpage ) ) ); ?>" target="_blank">
+                                <a class="btn btn-outline-success btn-sm" href="<?php echo esc_url( add_query_arg( array( 'screen' => 'edit-estimate' ), get_the_permalink( $_mainpage ) ) ); ?>">
                                     <i class="bi bi-file-text me-2"></i>
                                     <?php echo esc_html__( 'Create Estimate', 'computer-repair-shop' ); ?>
                                 </a>
-                                <a class="btn btn-outline-info btn-sm" href="<?php echo esc_url( add_query_arg( array( 'screen' => 'reports' ), get_the_permalink( $_mainpage ) ) ); ?>" target="_blank">
+                                <a class="btn btn-outline-info btn-sm" href="<?php echo esc_url( add_query_arg( array( 'screen' => 'reports' ), get_the_permalink( $_mainpage ) ) ); ?>">
                                     <i class="bi bi-graph-up me-2"></i>
                                     <?php echo esc_html__( 'Generate Report', 'computer-repair-shop' ); ?>
                                 </a>

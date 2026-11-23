@@ -315,6 +315,7 @@ class REPORT_TECHNICIANS {
 
         // Build the base query
         $sql = $this->build_jobs_query_sql( $from_date, $to_date, $job_status_include, $payment_status_include, $selected_date_fields, $technician_id );
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $job_ids = $wpdb->get_col( $sql );
 
         if ( empty( $job_ids ) ) {
@@ -392,6 +393,7 @@ class REPORT_TECHNICIANS {
 
         // Build query without technician filter (to get all jobs)
         $sql = $this->build_jobs_query_sql( $from_date, $to_date, $job_status_include, $payment_status_include, $selected_date_fields, 0 );
+        /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
         $job_ids = $wpdb->get_col( $sql );
 
         if ( empty( $job_ids ) ) {

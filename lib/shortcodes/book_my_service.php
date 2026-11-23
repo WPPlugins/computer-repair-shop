@@ -443,6 +443,18 @@ if( ! function_exists( 'wc_rb_submit_booking_form' ) ):
         // CUSTOMER HANDLING - USING NEW MANAGER
         // ============================================
         $customer_manager = WCRB_CUSTOMERS_MANAGEMENT::getInstance();
+
+        // Guest booking with an e-mail that already has an account: the booking is
+        // filed, but the saved profile is deliberately left untouched. Remember that
+        // so the confirmation can say so.
+        $wcrb_existing_account_untouched = false;
+        if ( ! is_user_logged_in() ) {
+            $wcrb_posted_email = isset( $_POST['userEmail'] ) ? sanitize_email( $_POST['userEmail'] ) : '';
+            if ( $wcrb_posted_email && is_email( $wcrb_posted_email ) && email_exists( $wcrb_posted_email ) ) {
+                $wcrb_existing_account_untouched = true;
+            }
+        }
+
         $theUserId = $customer_manager->create_or_update_customer( $_POST );
 
         if ( is_wp_error( $theUserId ) ) {
@@ -474,7 +486,7 @@ if( ! function_exists( 'wc_rb_submit_booking_form' ) ):
 
         // Get pickup date (creation date)
         $pickup_date = isset( $post_data['post_date'] ) ? $post_data['post_date'] : current_time('mysql');
-        $pickup_date_formatted = date( 'Y-m-d', strtotime( $pickup_date ) );
+        $pickup_date_formatted = wp_date( 'Y-m-d', strtotime( $pickup_date ) );
 
         update_post_meta( $post_id, '_wc_prices_inclu_exclu', $wc_prices_inclu_exclu );
         update_post_meta( $post_id, '_case_number', $case_number );
@@ -545,13 +557,22 @@ if( ! function_exists( 'wc_rb_submit_booking_form' ) ):
                             "device_note"    => $device_note_h,
                         );
 
-                        $WCRB_MANAGE_DEVICES->add_customer_device( $device_post_id_h, $device_serial_id_h, $device_login_h, $customer_id );
-
                         if ( is_array( $body_arr ) ) {
                             foreach ( $body_arr as $body_item ) {
                                 $device_array[ $body_item ] = isset( $_POST[ $body_item . '_html' ][ $i ] ) ? sanitize_text_field( $_POST[ $body_item . '_html' ][ $i ] ) : '';
                             }
                         }
+
+                        // Keep the customer's saved device record complete, including extras.
+                        $wcrb_device_extras = array();
+                        if ( is_array( $body_arr ) ) {
+                            foreach ( $body_arr as $body_item ) {
+                                $wcrb_device_extras[ $body_item ] = isset( $device_array[ $body_item ] ) ? $device_array[ $body_item ] : '';
+                            }
+                        }
+
+                        $WCRB_MANAGE_DEVICES->add_customer_device( $device_post_id_h, $device_serial_id_h, $device_login_h, $customer_id, $wcrb_device_extras, $device_note_h );
+
                         $array_devices[] = $device_array;
                     }
 
@@ -573,11 +594,13 @@ if( ! function_exists( 'wc_rb_submit_booking_form' ) ):
                             );
 
                             $insert_query = "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'extras', %s)";
+                            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                             $wpdb->query( $wpdb->prepare( $insert_query, $wc_extra_name, $post_id ) );
                             $order_item_id = $wpdb->insert_id;
 
                             foreach ( $process_extra_array as $key => $value ) {
                                 $extra_insert_query = "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
+                                /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                                 $wpdb->query( $wpdb->prepare( $extra_insert_query, $order_item_id, $key, $value ) );
                             }
                         } else {
@@ -613,11 +636,13 @@ if( ! function_exists( 'wc_rb_submit_booking_form' ) ):
                             }
 
                             $insert_query = "INSERT INTO `{$computer_repair_items}` VALUES(NULL, %s, 'services', %s)";
+                            /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                             $wpdb->query( $wpdb->prepare( $insert_query, $wc_service_name, $post_id ) );
                             $order_item_id = $wpdb->insert_id;
 
                             foreach ( $process_service_array as $key => $value ) {
                                 $service_insert_query = "INSERT INTO `{$computer_repair_items_meta}` VALUES(NULL, %s, %s, %s)";
+                                /* phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table and column names cannot be bound as placeholders; values are escaped via $wpdb->prepare(). */
                                 $wpdb->query( $wpdb->prepare( $service_insert_query, $order_item_id, $key, $value ) );
                             }
                         }
@@ -672,7 +697,19 @@ if( ! function_exists( 'wc_rb_submit_booking_form' ) ):
 
         // Prepare success message
         $message = esc_html__( "We have received your quote request we would get back to you asap! Thanks. Refresh the page to book more devices. ", "computer-repair-shop" );
-        $message .= '<br>' . sprintf( esc_html__( "Your %s is ", "computer-repair-shop" ), wcrb_get_label( 'casenumber', 'none' ) ) . ' { ' . esc_html( $case_number ) . ' } ';
+        $message .= '<br>' . sprintf( /* translators: %s: case number label from Settings */ esc_html__( "Your %s is ", "computer-repair-shop" ), wcrb_get_label( 'casenumber', 'none' ) ) . ' { ' . esc_html( $case_number ) . ' } ';
+
+        // Existing account, guest caller: explain why nothing on the account changed.
+        // Returned separately so the front-end renders it as its own notice.
+        $wcrb_customer_account_notice = '';
+        if ( ! empty( $wcrb_existing_account_untouched ) ) {
+            $wcrb_account_page_id = get_option( 'wc_rb_my_account_page_id' );
+            $wcrb_login_url = ( ! empty( $wcrb_account_page_id ) && (int) $wcrb_account_page_id > 0 )
+                ? get_permalink( (int) $wcrb_account_page_id )
+                : wp_login_url();
+
+            $wcrb_customer_account_notice = '<strong>' . esc_html__( 'Already a customer?', 'computer-repair-shop' ) . '</strong><br>' . esc_html__( 'An account already exists with this email address. Your booking is confirmed, but we did not change the details saved to that account because you were not logged in.', 'computer-repair-shop' ) . ' <a href="' . esc_url( $wcrb_login_url ) . '">' . esc_html__( 'Log in to update your details', 'computer-repair-shop' ) . '</a>.';
+        }
 
         // Send emails
         $computer_repair_email = wcrb_admin_email( '' );
@@ -687,6 +724,7 @@ if( ! function_exists( 'wc_rb_submit_booking_form' ) ):
         wp_send_json( array(
             'success' => 'YES',
             'message' => $message,
+            'account_notice' => $wcrb_customer_account_notice,
         ) );
 
         wp_die();
@@ -737,7 +775,7 @@ if ( ! function_exists( 'rb_add_booking_device_row' ) ) :
         }
 
         // ... rest of your function unchanged ...
-        $uniquerowID = uniqid( rand() );
+        $uniquerowID = uniqid( (string) wp_rand() );
 
         // Build the HTML output (same as before)
         $content = '<div class="device-booking-row SdisplayNone">';

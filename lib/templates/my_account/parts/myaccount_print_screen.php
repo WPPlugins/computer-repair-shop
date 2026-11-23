@@ -1033,6 +1033,7 @@ html[dir="rtl"] .invoice-box .wcrb-lv-list {
 <?php
         $clean_zip     = isset( $_GET['clean_zip'] )     ? sanitize_text_field( $_GET['clean_zip'] )     : '';
         $clean_address = isset( $_GET['clean_address'] ) ? sanitize_text_field( $_GET['clean_address'] ) : '';
+        $tags_job_id   = isset( $_GET['job_id'] )        ? absint( $_GET['job_id'] )                     : 0;
 
         // Use the configured labels so the tags match the rest of the plugin.
         $wc_device_label       = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
@@ -1044,22 +1045,100 @@ html[dir="rtl"] .invoice-box .wcrb-lv-list {
             ? wcrb_pro_required_notice( esc_html__( 'Pro Feature Plugin Activation Required', 'computer-repair-shop' ) )
             : '';
 
-        if ( ! empty( $clean_zip ) && ! empty( $clean_address ) ) {
+        /*
+         * Opened from a job: work out what is missing and say so, instead of printing
+         * a blank tag. The job screen keeps a single, always-visible button.
+         */
+        $wcrb_tags_finished = false;
+
+        if ( $tags_job_id ) {
+            $wcrb_ns_problem = wcrb_next_service_tags_problem( $tags_job_id );
+
+            if ( '' !== $wcrb_ns_problem ) {
+                $my_account_page_id = get_option( 'wc_rb_my_account_page_id' );
+                $my_account_url     = $my_account_page_id ? get_permalink( $my_account_page_id ) : home_url();
+
+                $repair_label_url = add_query_arg(
+                    array(
+                        'rbtemplate'    => 'print_label',
+                        'screen'        => 'print-screen',
+                        'data-security' => wp_create_nonce( 'wcrb_nonce_printscreen' ),
+                        'job_id'        => $tags_job_id,
+                    ),
+                    $my_account_url
+                );
+
+                echo '<div class="wcrb_tags_problem" style="max-width:620px;margin:40px auto;padding:24px;border:1px solid #f0c36d;background:#fff8e5;border-radius:8px;text-align:left;">';
+                echo '<h2 style="margin-top:0;">' . esc_html( sprintf( /* translators: %s: next service date label from Settings (lowercase) */ __( 'Cannot print %s tags', 'computer-repair-shop' ), strtolower( $next_service_label ) ) ) . '</h2>';
+                echo '<p style="font-size:15px;line-height:1.6;">' . esc_html( $wcrb_ns_problem ) . '</p>';
+                echo '<p><a class="button button-primary" href="' . esc_url( $repair_label_url ) . '" target="_blank">' . esc_html__( 'Print Repair Label instead', 'computer-repair-shop' ) . '</a></p>';
+                echo '</div>';
+
+                /*
+                 * A `return` in an included template only leaves the include, so mark
+                 * the render as finished and skip the tag markup below explicitly.
+                 */
+                $wcrb_tags_finished = true;
+            }
+
+            if ( empty( $wcrb_tags_finished ) ) {
+                // Valid: use this job's customer directly, no address lookup needed.
+                $ns_customer = (int) get_post_meta( $tags_job_id, '_customer', true );
+                if ( $ns_customer ) {
+                    $customers = array( $ns_customer );
+                    // Keep the QR/link args populated when the details exist.
+                    $clean_zip     = (string) get_user_meta( $ns_customer, 'billing_postcode', true );
+                    $clean_address = (string) get_user_meta( $ns_customer, 'billing_address_1', true );
+                }
+            }
+        }
+
+        // Opened from a job: the customer is already known.
+        if ( $tags_job_id && empty( $customers ) && ! empty( $ns_customer ) ) {
+            $customers = array( (int) $ns_customer );
+        }
+
+        if ( empty( $wcrb_tags_finished ) && ( ! empty( $customers ) || ( ! empty( $clean_zip ) && ! empty( $clean_address ) ) ) ) {
 
             // Build the base URL for the QR code
             $my_account_page_id = get_option( 'wc_rb_my_account_page_id' );
             $my_account_url     = $my_account_page_id ? get_permalink( $my_account_page_id ) : home_url();
 
-            $qr_base_url = add_query_arg(
-                array(
-                    'clean_zip'     => $clean_zip,
-                    'clean_address' => $clean_address,
-                ),
-                $my_account_url
-            );
+            /*
+             * QR code target: link back to the public search tab with the details
+             * the shop actually asks for. Only the enabled fields are included, so
+             * the link matches the My Account settings instead of the old
+             * zip + address behaviour.
+             */
+            $qr_args       = array( 'next_service' => 'yes' );
+            $ns_fields_cfg = function_exists( 'wcrb_next_service_search_fields' ) ? wcrb_next_service_search_fields() : array();
+            $ns_cust       = ! empty( $customers ) ? (int) $customers[0] : 0;
 
-            // Find customers matching zip + address
-            $customers = wcrb_find_customers_by_zip_address( $clean_zip, $clean_address );
+            if ( $ns_cust ) {
+                $ns_user  = get_userdata( $ns_cust );
+                $ns_email = $ns_user ? (string) $ns_user->user_email : '';
+                $ns_phone = (string) get_user_meta( $ns_cust, 'billing_phone', true );
+
+                if ( 'yes' === ( $ns_fields_cfg['email'] ?? 'no' ) && '' !== $ns_email ) {
+                    $qr_args['clean_email'] = $ns_email;
+                }
+                if ( 'yes' === ( $ns_fields_cfg['phone'] ?? 'no' ) && '' !== $ns_phone ) {
+                    $qr_args['clean_phone'] = $ns_phone;
+                }
+                if ( 'yes' === ( $ns_fields_cfg['address'] ?? 'no' ) ) {
+                    $qr_args['clean_address'] = (string) get_user_meta( $ns_cust, 'billing_address_1', true );
+                }
+                if ( 'yes' === ( $ns_fields_cfg['zip'] ?? 'no' ) ) {
+                    $qr_args['clean_zip'] = (string) get_user_meta( $ns_cust, 'billing_postcode', true );
+                }
+            }
+
+            $qr_base_url = add_query_arg( $qr_args, $my_account_url );
+
+            // Only look up by address when the page was opened without a job.
+            if ( empty( $customers ) ) {
+                $customers = wcrb_find_customers_by_zip_address( $clean_zip, $clean_address );
+            }
 
             if ( empty( $customers ) ) {
                 echo '<h2 class="text-center">' . esc_html__( 'No customers found for this address.', 'computer-repair-shop' ) . '</h2>';
@@ -1186,7 +1265,7 @@ html[dir="rtl"] .invoice-box .wcrb-lv-list {
                             }
 
                             $tags_html .= '<div class="wcrb_tag_header">';
-                            $tags_html .= '<div class="wcrb_tag_title">' . esc_html( sprintf( __( '%s Reminder', 'computer-repair-shop' ), $next_service_label ) ) . '</div>';
+                            $tags_html .= '<div class="wcrb_tag_title">' . esc_html( sprintf( /* translators: %s: next service date label from Settings */ __( '%s Reminder', 'computer-repair-shop' ), $next_service_label ) ) . '</div>';
                             $tags_html .= '<div class="wcrb_tag_jobid">' . esc_html( $formatted_job_id ) . '</div>';
                             $tags_html .= '</div>';
 
@@ -1249,10 +1328,15 @@ html[dir="rtl"] .invoice-box .wcrb-lv-list {
 
                     echo '</div>';
                 } else {
-                    echo '<h2 class="text-center">' . esc_html( sprintf( __( 'No upcoming %s found for this address.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</h2>';
+                    echo '<h2 class="text-center">' . esc_html( sprintf( /* translators: %s: next service date label from Settings (lowercase) */ __( 'No upcoming %s found for this address.', 'computer-repair-shop' ), $next_service_label_lc ) ) . '</h2>';
                 }
             }
-        } else {
+        } elseif ( empty( $wcrb_tags_finished ) ) {
+            /*
+             * Only half-wrong input lands here: a manual visit with no job opened and
+             * no address details. When a job was opened, its own explanation above is
+             * the only message the user should see.
+             */
             echo '<h2 class="text-center">' . esc_html__( 'Missing zip code or address.', 'computer-repair-shop' ) . '</h2>';
         }
     }

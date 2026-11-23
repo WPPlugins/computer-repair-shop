@@ -180,7 +180,8 @@
 
             if ( ! $wcrb_timelog_is_pro ) : ?>
                 <div class="widget-body">
-                    <?php echo wcrb_pro_required_notice( esc_html__( 'Pro feature! Activate the plugin to start the timer and log time for your jobs.', 'computer-repair-shop' ) ); ?>
+                    <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wcrb_pro_required_notice() returns escaped markup.
+                    echo wcrb_pro_required_notice( esc_html__( 'Pro feature! Activate the plugin to start the timer and log time for your jobs.', 'computer-repair-shop' ) );  ?>
                 </div>
             <?php elseif ( isset( $_job_id ) && ! empty( $_job_id ) ) :
                 $_case_number = get_the_title( $_job_id );
@@ -247,7 +248,7 @@
             <?php else: ?>
                 <div class="widget-body">
                     <div class="alert alert-info mb-0">
-                        <?php echo sprintf( esc_html__( 'Please select a job or device to start logging time.', 'computer-repair-shop' ), $dashboard->_device_label ); ?>
+                        <?php echo esc_html( sprintf( esc_html__( 'Please select a job or device to start logging time.', 'computer-repair-shop' ), $dashboard->_device_label ) ); ?>
                         <a href="https://youtu.be/6AwbX7fbFPA" target="_blank" id="wcrbtop" class="btn btn-primary btn-sm">
                             <i class="bi bi-play-circle me-1"></i>
                             <span><?php echo esc_html__( "Tutorial", "computer-repair-shop" ); ?></span>
@@ -267,7 +268,8 @@
             </div>
             <?php if ( ! $wcrb_timelog_is_pro ) : ?>
                 <div class="widget-body">
-                    <?php echo wcrb_pro_required_notice( esc_html__( 'Pro feature! Activate the plugin to add manual time entries.', 'computer-repair-shop' ) ); ?>
+                    <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wcrb_pro_required_notice() returns escaped markup.
+                    echo wcrb_pro_required_notice( esc_html__( 'Pro feature! Activate the plugin to add manual time entries.', 'computer-repair-shop' ) );  ?>
                 </div>
             <?php elseif ( isset( $_job_id ) && ! empty( $_job_id ) ) : ?>
             <div class="widget-body">
@@ -314,7 +316,7 @@
             <?php else: ?>
                 <div class="widget-body">
                     <div class="alert alert-info mb-0">
-                        <?php echo sprintf( esc_html__( 'Please select a job or device to start logging time.', 'computer-repair-shop' ), $dashboard->_device_label ); ?>
+                        <?php echo esc_html( sprintf( esc_html__( 'Please select a job or device to start logging time.', 'computer-repair-shop' ), $dashboard->_device_label ) ); ?>
                         <a href="https://youtu.be/6AwbX7fbFPA" target="_blank" id="wcrbtop" class="btn btn-primary btn-sm">
                             <i class="bi bi-play-circle me-1"></i>
                             <span><?php echo esc_html__( "Tutorial", "computer-repair-shop" ); ?></span>

@@ -362,7 +362,7 @@ function wc_add_comp_rep_pages() {
 		__( 'Print Screen', 'computer-repair-shop' ), 'edit_rep_job', 
 		'wc_computer_repair_print', 'wc_computer_repair_print_functionality', 1500 );
 
-	$_deviceservices = sprintf( esc_html__( '%s and Services', 'computer-repair-shop' ), $wc_device_label_plural );
+	$_deviceservices = sprintf( /* translators: %s: plural device label from Settings (e.g. "Models") */ esc_html__( '%s and Services', 'computer-repair-shop' ), $wc_device_label_plural );
 
 	$WCRB_DEVICE_SERVICE_MANAGER = WCRB_DEVICE_SERVICE_MANAGER::getInstance();
 	add_submenu_page( 

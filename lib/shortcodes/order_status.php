@@ -1,5 +1,9 @@
 <?php
-	//List Services shortcode
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Prevent direct access.
+}
+
+//List Services shortcode
 	//Used to display Services on a page.
 	//Linked to single service pages. 
 
@@ -61,7 +65,7 @@
 			
 			$content .= '<div class="wc_order_status_form">';
 			$content .= '<h2>'.esc_html__("Check your job status!", "computer-repair-shop").'</h2>';
-			$content .= '<p>'. sprintf( esc_html__("Please enter your %s which you may received in email or from our outlet.", "computer-repair-shop"), wcrb_get_label( 'casenumber', 'none' ) ) .'</p>';
+			$content .= '<p>'. sprintf( /* translators: %s: case number label from Settings */ esc_html__( "Please enter your %s which you may received in email or from our outlet.", "computer-repair-shop"), wcrb_get_label( 'casenumber', 'none' ) ) .'</p>';
 			
 			$the_case_id = '';
 			if ( isset( $_GET['case_id'] ) && ! empty( $_GET['case_id'] ) ) {
@@ -72,7 +76,7 @@
 			$_serial_label = ( empty( get_option( 'wc_device_id_imei_label' ) ) ) ? esc_html__( 'ID/IMEI', 'computer-repair-shop' ) : get_option( 'wc_device_id_imei_label' );
 			$_device_label = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 
-			$theplaceholder = ( wcrb_status_check_by_serial() ) ? sprintf( esc_html__( "Your %s or %s %s", "computer-repair-shop" ), wcrb_get_label( 'casenumber', 'none' ), $_device_label, $_serial_label ) : sprintf( esc_html__( "Your %s", "computer-repair-shop" ), wcrb_get_label( 'casenumber', 'none' ) );
+			$theplaceholder = ( wcrb_status_check_by_serial() ) ? sprintf( esc_html__( "Your %1\$s or %2\$s %3\$s", "computer-repair-shop" ), wcrb_get_label( 'casenumber', 'none' ), $_device_label, $_serial_label ) : sprintf( /* translators: %s: case number label from Settings */ esc_html__( "Your %s", "computer-repair-shop" ), wcrb_get_label( 'casenumber', 'none' ) );
 			$theplaceholder .= ' ...';
 
 			$content .= '<form data-async="" method="post">';
@@ -108,59 +112,68 @@
 			}
 
 			if (!isset( $_POST['wc_job_status_nonce'] ) 
-				|| ! wp_verify_nonce( $_POST['wc_job_status_nonce'], 'wc_computer_repair_nonce' )) :
+				|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wc_job_status_nonce'] ) ), 'wc_computer_repair_nonce' )) :
 					$values['message'] = esc_html__("Something is wrong with your submission!", "computer-repair-shop");
 					$values['success'] = "YES";
 			else:
 				//Register User
-				$wcCasaeNumber 	  = sanitize_text_field( $_POST["wc_case_number"] );
+				$wcCasaeNumber 	  = isset( $_POST['wc_case_number'] ) ? sanitize_text_field( wp_unslash( $_POST['wc_case_number'] ) ) : '';
 				$available_action = do_action( 'wc_rb_before_status_check_result' );
 
 				if ( ! empty( $wcCasaeNumber ) ) {
-					$wc_cr_args = array(
-						'posts_per_page'   => 1,
-						'post_type'        => 'rep_jobs',
-						'meta_key'         => '_case_number',
-						'meta_value'       => $wcCasaeNumber
+					/*
+					 * Resolve the job in two steps so we know HOW it was found. Only a
+					 * case-number match proves the caller holds the job's secret; a
+					 * serial match just means they typed a serial that exists.
+					 */
+					$matched_by   = '';
+					$matched_post = 0;
+
+					// 1. The case number is the bearer secret — exact comparison.
+					$case_args = array(
+						'posts_per_page' => 1,
+						'post_type'      => 'rep_jobs',
+						'meta_key'       => '_case_number',
+						'meta_value'     => $wcCasaeNumber,
 					);
-					if ( wcrb_status_check_by_serial() ) {
-					$wc_cr_args = array(
-										'posts_per_page'   => 1,
-										'post_type'        => 'rep_jobs',
-										'meta_query' => array(
-																'relation' => 'OR',
-																array(
-																	'key' 		=> '_case_number',
-																	'value' 	=> $wcCasaeNumber,
-																	'compare' 	=> '=',
-																),
-																array(
-																	'key' 		=> '_wc_device_data',
-																	'value' 	=> sprintf( ':"%s";', $wcCasaeNumber ),
-																	'compare' 	=> 'RLIKE',
-																	'type'    	=> 'CHAR',
-																),
-															),
-										);
+
+					$case_query = new WP_Query( $case_args );
+
+					if ( $case_query->have_posts() ) {
+						$matched_by   = 'case_number';
+						$matched_post = $case_query->posts[0]->ID;
+					} elseif ( wcrb_status_check_by_serial() ) {
+						/*
+						 * 2. Falls back to the device serial. Compared exactly against the
+						 * flat index table — never a regex and never a substring match on
+						 * the serialized `_wc_device_data` meta, which also holds the
+						 * device passcode. A visitor who enters `.*` simply matches
+						 * nothing.
+						 */
+						$serial_job_ids = wcrb_find_jobs_by_device_serial( $wcCasaeNumber );
+
+						if ( ! empty( $serial_job_ids ) ) {
+							$matched_by   = 'serial';
+							$matched_post = (int) $serial_job_ids[0];
+						}
 					}
-					$wc_cr_query = new WP_Query( $wc_cr_args );
 
-					if ( $wc_cr_query->have_posts() ) : 
+					wp_reset_postdata();
 
-						while ( $wc_cr_query->have_posts() ) : 
-							$wc_cr_query->the_post();
+					if ( $matched_post ) {
+						$order_id    = $matched_post;
 
-							$order_id = get_the_ID();
-							$post_output = wcrb_return_job_history( $order_id );
+						// Tells the invoice renderer to withhold PII, the case number
+						// and the download link when the job was reached by serial.
+						wcrb_status_view_set_limited( 'serial' === $matched_by );
 
-							$post_output .= wc_print_order_invoice( $order_id, "status_check" );
-						endwhile;
+						$post_output = wcrb_return_job_history( $order_id, $matched_by );
+						$post_output .= wc_print_order_invoice( $order_id, "status_check" );
 
 						$values['message'] = $available_action . $post_output;
-					else: 
+					} else {
 						$values['message'] = esc_html__( "We haven't found any job with the given details!", "computer-repair-shop" );
-					endif;
-					wp_reset_postdata();
+					}
 				}
 				$values['success'] = "YES";
 			endif;
@@ -172,10 +185,23 @@
 	endif;
 
 	if ( ! function_exists( 'wcrb_return_job_history' ) ) :
-		function wcrb_return_job_history( $order_id ) {
+		/**
+		 * Job history + the "add a message" box, as shown on the public status page.
+		 *
+		 * @param int    $order_id   Job post ID.
+		 * @param string $matched_by What the visitor typed to reach this job:
+		 *                           'case_number' or 'serial'. A serial match only
+		 *                           proves they know a serial, not that they own the
+		 *                           job, so the message box (and the per-job nonce it
+		 *                           would hand out) is withheld.
+		 * @return string
+		 */
+		function wcrb_return_job_history( $order_id, $matched_by = 'case_number' ) {
 			if ( empty( $order_id ) ) {
 				return;
 			}
+
+			$found_by_serial = ( 'serial' === $matched_by );
 
 			$generatedHTML = '<a href="#" class="wcCrJobHistoryHideShowBtn"><span class="text-left">' . esc_html__("Add a message/attach files", "computer-repair-shop") . '</span>';
 			$generatedHTML .= '<span class="text-right">' . esc_html__("Job history show/hide", "computer-repair-shop") . '</span>';
@@ -183,25 +209,36 @@
 
 			$generatedHTML .= '<div class="wcCrShowHideHistory">';
 			
-			$generatedHTML .= '<div class="wcrb_post_message_by_customer_status row"><div class="grid-x grid-padding-x"><div class="medium-12 cell">';
-			$generatedHTML .= '<h2>' . esc_html__( 'Add a message', 'computer-repair-shop' ) . '</h2>';
-			$generatedHTML .= '<form id="wcrb_post_customer_msg" class="needs-validation" method="post">
-							<label><textarea name="wcrb_message_on_status" required="" class="form-control login-field" 
-							placeholder="' . esc_html__( 'Add a message for technician or owner', 'computer-repair-shop' ) . '"></textarea></label>';
+			if ( ! $found_by_serial ) {
+				$generatedHTML .= '<div class="wcrb_post_message_by_customer_status row"><div class="grid-x grid-padding-x"><div class="medium-12 cell">';
+				$generatedHTML .= '<h2>' . esc_html__( 'Add a message', 'computer-repair-shop' ) . '</h2>';
+				$generatedHTML .= '<form id="wcrb_post_customer_msg" class="needs-validation" method="post">
+								<label><textarea name="wcrb_message_on_status" required="" class="form-control login-field" 
+								placeholder="' . esc_html__( 'Add a message for technician or owner', 'computer-repair-shop' ) . '"></textarea></label>';
 
-			$generatedHTML .= '<div class="attachmentserror"></div><div class="jobAttachments displayNone" id="jobAttachments"></div>';
-			$generatedHTML .= '<label for="reciepetAttachment" class="button button-primary">' . esc_html__( 'Attach Files', 'computer-repair-shop' ) . '</label>
-						<input type="file" id="reciepetAttachment" name="reciepetAttachment" data-security="'. esc_attr( wp_create_nonce( 'file_security' ) ) .'" class="show-for-sr">';
+				$generatedHTML .= '<div class="attachmentserror"></div><div class="jobAttachments displayNone" id="jobAttachments"></div>';
+				$generatedHTML .= '<label for="reciepetAttachment" class="button button-primary">' . esc_html__( 'Attach Files', 'computer-repair-shop' ) . '</label>
+							<input type="file" id="reciepetAttachment" name="reciepetAttachment" data-security="'. esc_attr( wp_create_nonce( 'file_security' ) ) .'" class="show-for-sr">';
 			
-			// The nonce action is bound to this job so a token minted for one job
-			// cannot be replayed against another.
-			$generatedHTML .= wp_nonce_field( 'wcrb_customer_msg_post_action_' . $order_id, 'wcrb_customer_msg_post_action_field', true, false );
+				// The nonce action is bound to this job so a token minted for one job
+				// cannot be replayed against another.
+				$generatedHTML .= wp_nonce_field( 'wcrb_customer_msg_post_action_' . $order_id, 'wcrb_customer_msg_post_action_field', true, false );
 
-			$generatedHTML .=	'<input type="hidden" name="order_id" value="' . esc_attr( $order_id ) . '" />';
-			$generatedHTML .=	'<input type="hidden" name="wc_case_number" value="' . esc_attr( get_post_meta( $order_id, '_case_number', true ) ) . '" />';
-			$generatedHTML .=	'<input type="submit" class="button button-primary primary" value="' . esc_html__( 'Post message', 'computer-repair-shop' ) . '">
-				<div class="client_msg_post_reply"></div><!-- AjaX Return /-->
-			</form></div></div></div>';
+				$generatedHTML .=	'<input type="hidden" name="order_id" value="' . esc_attr( $order_id ) . '" />';
+				$generatedHTML .=	'<input type="hidden" name="wc_case_number" value="' . esc_attr( get_post_meta( $order_id, '_case_number', true ) ) . '" />';
+				$generatedHTML .=	'<input type="submit" class="button button-primary primary" value="' . esc_html__( 'Post message', 'computer-repair-shop' ) . '">
+					<div class="client_msg_post_reply"></div><!-- AjaX Return /-->
+				</form></div></div></div>';
+			} else {
+				/*
+				 * Found by serial only: no per-job nonce, no case number, and nothing
+				 * the visitor could use to act as the customer. They are pointed at the
+				 * two ways to prove ownership instead.
+				 */
+				$generatedHTML .= '<div class="wcrb_status_hint callout secondary">'
+					. esc_html__( 'You are viewing this job by device serial. To add messages, download the invoice or see full details, log in to your account or check the status using your case number.', 'computer-repair-shop' )
+					. '</div>';
+			}
 
 			$generatedHTML .= '<ul class="order_notes">';
 
@@ -324,7 +361,9 @@
 								<ul>
 								<?php
 									$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
-									echo $WCRB_JOB_HISTORY_LOGS->wc_list_job_history( $order_id, "public" );
+									// wc_list_job_history() returns markup it has already escaped.
+// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+echo $WCRB_JOB_HISTORY_LOGS->wc_list_job_history( $order_id, 'public' );
 								?>
 								</ul>
 							</div>
@@ -436,7 +475,7 @@
 
 					if ( ! empty( $admin_email ) ) {
 						$subject = esc_html__( 'Customer posted message: ', 'computer-repair-shop' ) . esc_html__( 'Job ID', 'computer-repair-shop' ) . ' | ' . esc_html( $job_id );
-						$wcrb_message_on_status .= $wcrb_message_on_status . '<br><br><br>' . sprintf( esc_html__( 'Message posted to %s', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) . get_the_title( $job_id );
+						$wcrb_message_on_status .= $wcrb_message_on_status . '<br><br><br>' . sprintf( /* translators: %s: case number label from Settings */ esc_html__( 'Message posted to %s', 'computer-repair-shop' ), wcrb_get_label( 'casenumber', 'none' ) ) . get_the_title( $job_id );
 						$email_body = wp_kses_post( $wcrb_message_on_status );
 						$WCRB_EMAILS->send_email( $admin_email, $subject, $email_body, '' );
 					}

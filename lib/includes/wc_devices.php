@@ -94,10 +94,10 @@ function wcrb_device_variations_meta_box_callback($post) {
             <ul>
             <?php foreach ($variations as $variation) : ?>
                 <li>
-                    <a href="<?php echo get_edit_post_link($variation->ID); ?>" target="_blank">
-                        <?php echo esc_html($variation->post_title); ?>
+                    <a href="<?php echo esc_url( get_edit_post_link( $variation->ID ) ); ?>" target="_blank">
+                        <?php echo esc_html( $variation->post_title ); ?>
                     </a>
-                    <span class="wcrb-remove-variation" data-id="<?php echo $variation->ID; ?>">×</span>
+                    <span class="wcrb-remove-variation" data-id="<?php echo esc_attr( $variation->ID ); ?>">×</span>
                 </li>
             <?php endforeach; ?>
             </ul>
@@ -142,36 +142,36 @@ function wcrb_device_variations_meta_box_callback($post) {
             
             var variations = $('#wcrb_variations_list').val().split(',');
             if (variations.length === 0 || (variations.length === 1 && variations[0].trim() === '')) {
-                alert('<?php echo esc_js(__('Please enter at least one variation.', 'computer-repair-shop')); ?>');
+                alert('<?php echo esc_js( __( 'Please enter at least one variation.', 'computer-repair-shop')); ?>');
                 return;
             }
             
             // Show loading indicator
-            $(this).text('<?php echo esc_js(__('Creating...', 'computer-repair-shop')); ?>').prop('disabled', true);
+            $(this).text('<?php echo esc_js( __( 'Creating...', 'computer-repair-shop')); ?>').prop('disabled', true);
             
             // Send AJAX request
             $.post(ajaxurl, {
                 action: 'wcrb_create_variations',
-                post_id: '<?php echo $post->ID; ?>',
+                post_id: '<?php echo esc_js( $post->ID ); ?>',
                 variations: variations,
-                security: '<?php echo wp_create_nonce('wcrb_create_variations'); ?>'
+                security: '<?php echo esc_js( wp_create_nonce( 'wcrb_create_variations' ) ); ?>'
             }, function(response) {
                 if (response.success) {
                     // Reload the page to see new variations
                     location.reload();
                 } else {
-                    alert('<?php echo esc_js(__('Error creating variations: ', 'computer-repair-shop')); ?>' + response.data);
-                    $('#wcrb_add_variations').text('<?php echo esc_js(__('Create Variations', 'computer-repair-shop')); ?>').prop('disabled', false);
+                    alert('<?php echo esc_js( __( 'Error creating variations: ', 'computer-repair-shop')); ?>' + response.data);
+                    $('#wcrb_add_variations').text('<?php echo esc_js( __( 'Create Variations', 'computer-repair-shop')); ?>').prop('disabled', false);
                 }
             }).fail(function() {
-                alert('<?php echo esc_js(__('An error occurred. Please try again.', 'computer-repair-shop')); ?>');
-                $('#wcrb_add_variations').text('<?php echo esc_js(__('Create Variations', 'computer-repair-shop')); ?>').prop('disabled', false);
+                alert('<?php echo esc_js( __( 'An error occurred. Please try again.', 'computer-repair-shop')); ?>');
+                $('#wcrb_add_variations').text('<?php echo esc_js( __( 'Create Variations', 'computer-repair-shop')); ?>').prop('disabled', false);
             });
         });
         
         // Remove variation
         $('.wcrb-remove-variation').click(function() {
-            if (!confirm('<?php echo esc_js(__('Are you sure you want to delete this variation?', 'computer-repair-shop')); ?>')) {
+            if (!confirm('<?php echo esc_js( __( 'Are you sure you want to delete this variation?', 'computer-repair-shop')); ?>')) {
                 return;
             }
             
@@ -182,15 +182,15 @@ function wcrb_device_variations_meta_box_callback($post) {
             $.post(ajaxurl, {
                 action: 'wcrb_delete_variation',
                 variation_id: variationId,
-                security: '<?php echo wp_create_nonce('wcrb_delete_variation'); ?>'
+                security: '<?php echo esc_js( wp_create_nonce( 'wcrb_delete_variation' ) ); ?>'
             }, function(response) {
                 if (response.success) {
                     $listItem.remove();
                 } else {
-                    alert('<?php echo esc_js(__('Error deleting variation: ', 'computer-repair-shop')); ?>' + response.data);
+                    alert('<?php echo esc_js( __( 'Error deleting variation: ', 'computer-repair-shop')); ?>' + response.data);
                 }
             }).fail(function() {
-                alert('<?php echo esc_js(__('An error occurred. Please try again.', 'computer-repair-shop')); ?>');
+                alert('<?php echo esc_js( __( 'An error occurred. Please try again.', 'computer-repair-shop')); ?>');
             });
         });
     });
@@ -210,12 +210,12 @@ function wcrb_create_variations_ajax() {
     $variations = $_POST['variations'];
     
     if (empty($post_id) || empty($variations)) {
-        wp_send_json_error(__('Missing required parameters.', 'computer-repair-shop'));
+        wp_send_json_error( __( 'Missing required parameters.', 'computer-repair-shop'));
     }
     
     $parent_post = get_post($post_id);
     if (!$parent_post || $parent_post->post_type !== 'rep_devices') {
-        wp_send_json_error(__('Invalid parent device.', 'computer-repair-shop'));
+        wp_send_json_error( __( 'Invalid parent device.', 'computer-repair-shop'));
     }
     
     // Get parent post taxonomies and featured image
@@ -247,7 +247,7 @@ function wcrb_create_variations_ajax() {
         ));
         
         if ($existing) {
-            $errors[] = sprintf(__('Variation "%s" already exists.', 'computer-repair-shop'), $variation);
+            $errors[] = sprintf( /* translators: %s: variation name */ __( 'Variation "%s" already exists.', 'computer-repair-shop'), $variation);
             continue;
         }
         
@@ -263,7 +263,7 @@ function wcrb_create_variations_ajax() {
         $variation_id = wp_insert_post($variation_post);
         
         if (is_wp_error($variation_id)) {
-            $errors[] = sprintf(__('Error creating "%s": %s', 'computer-repair-shop'), $variation, $variation_id->get_error_message());
+            $errors[] = sprintf( /* translators: 1: variation name, 2: error message */ __( 'Error creating "%1$s": %2$s', 'computer-repair-shop'), $variation, $variation_id->get_error_message());
             continue;
         }
         
@@ -283,7 +283,7 @@ function wcrb_create_variations_ajax() {
     }
     
     if ($created > 0) {
-        wp_send_json_success(sprintf(_n('Created %d variation.', 'Created %d variations.', $created, 'computer-repair-shop'), $created));
+        wp_send_json_success(sprintf( /* translators: %d: number of variations created */ _n( 'Created %d variation.', 'Created %d variations.', $created, 'computer-repair-shop'), $created));
     } else {
         $error_message = !empty($errors) ? implode('<br>', $errors) : __('No variations were created.', 'computer-repair-shop');
         wp_send_json_error($error_message);
@@ -302,15 +302,15 @@ function wcrb_delete_variation_ajax() {
     $variation_id = intval($_POST['variation_id']);
     
     if (empty($variation_id)) {
-        wp_send_json_error(__('Missing variation ID.', 'computer-repair-shop'));
+        wp_send_json_error( __( 'Missing variation ID.', 'computer-repair-shop'));
     }
     
     $result = wp_delete_post($variation_id, true);
     
     if ($result) {
-        wp_send_json_success(__('Variation deleted successfully.', 'computer-repair-shop'));
+        wp_send_json_success( __( 'Variation deleted successfully.', 'computer-repair-shop'));
     } else {
-        wp_send_json_error(__('Error deleting variation.', 'computer-repair-shop'));
+        wp_send_json_error( __( 'Error deleting variation.', 'computer-repair-shop'));
     }
 }
 add_action('wp_ajax_wcrb_delete_variation', 'wcrb_delete_variation_ajax');
@@ -345,7 +345,7 @@ add_action('wp_ajax_wcrb_delete_variation', 'wcrb_delete_variation_ajax');
 			
 			$disableinbooking = ( get_post_meta( $post->ID, '_disable_in_booking_form', true ) == 'yes' ) ? 'checked' : '';
 	
-			echo '<tr><td scope="row" style="width:250px;"><label for="disable_in_booking_form">' . sprintf( esc_html__( 'Disable this %s in booking forms', 'computer-repair-shop' ), esc_html( $wc_device_label )  ) . '</label></td><td>';
+			echo '<tr><td scope="row" style="width:250px;"><label for="disable_in_booking_form">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Disable this %s in booking forms', 'computer-repair-shop' ), esc_html( $wc_device_label )  ) . '</label></td><td>';
 			echo '<input type="checkbox" name="disable_in_booking_form" id="disable_in_booking_form" value="yes" ' . esc_attr( $disableinbooking ) . ' />';
 			echo '</td></tr>';
 
