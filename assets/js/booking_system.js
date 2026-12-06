@@ -1791,6 +1791,22 @@ $document.off('click', '.wcrbmovetoservices').on('click', '.wcrbmovetoservices',
             id: typeId,
             name: typeName
         };
+
+        // "Other <type>" → straight to the device information form, the same way
+        // "Other <brand>" and "Other <device>" do, instead of listing brands.
+        if (typeId === 'type_other') {
+            updateBookingSummary();
+            loadDeviceFieldsForOther('', 'type_other', {
+                id: 'other',
+                name: 'Custom Device',
+                brand: '',
+                type: typeName,
+                uniqueId: 'device_' + Date.now(),
+                typeId: 'type_other',
+                brandId: ''
+            });
+            return;
+        }
         
         updateBookingSummary();
         loadBrandsByType(typeId);

@@ -834,12 +834,22 @@ Thank you,
 		
 		// 10. Save all signature data to order
 		$ip_address = $_SERVER['REMOTE_ADDR'] ?? '';
-		$user_agent = $_SERVER['HTTP_USER_AGENT'] ?? '';
+
+		/*
+		 * The User-Agent is fully attacker-controlled. It is only ever displayed,
+		 * but it is stored inside a serialized array, so strip the characters that
+		 * matter to a serialized payload (backslashes, quotes, control bytes)
+		 * before it is persisted.
+		 */
+		// $_SERVER is never run through wp_magic_quotes(), so no wp_unslash() here.
+		$user_agent = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( $_SERVER['HTTP_USER_AGENT'] ) : '';
+		$user_agent = str_replace( array( '\\', "\0", '"', "'" ), '', $user_agent );
+		$user_agent = substr( $user_agent, 0, 100 ); // Store first 100 chars only
 		
 		$description = sprintf(
 			/* translators: 1: visitor IP address, 2: browser user agent */ esc_html__('Customer left signature, From IP: %1$s, User Agent: %2$s', 'computer-repair-shop'),
 			$ip_address,
-			substr($user_agent, 0, 100) // Store first 100 chars only
+			$user_agent
 		);
 		
 		$customer_id = get_post_meta($order_id, '_customer', true);

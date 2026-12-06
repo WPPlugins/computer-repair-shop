@@ -93,6 +93,13 @@ class WCRB_ADVANCED_REPORTS {
 				'desc'  => __( 'Where the money went: totals, average bill and share of spending per category and expense type.', 'computer-repair-shop' ),
 				'args'  => array( 'start_date', 'end_date' ),
 			),
+			'discounts'              => array(
+				'group' => __( 'Sales Reports', 'computer-repair-shop' ),
+				'label' => __( 'Discounts Given', 'computer-repair-shop' ),
+				'icon'  => 'bi bi-tag',
+				'desc'  => __( 'Every discounted job in the period: the discount, the bill before it, how much of the bill was discounted, and the totals for the period.', 'computer-repair-shop' ),
+				'args'  => array( 'start_date', 'end_date' ),
+			),
 		);
 	}
 
@@ -225,6 +232,9 @@ class WCRB_ADVANCED_REPORTS {
 				break;
 			case 'expenses_by_category':
 				$this->render_expenses_by_category( $args );
+				break;
+			case 'discounts':
+				$this->render_discounts( $args );
 				break;
 		}
 	}
@@ -1589,6 +1599,170 @@ class WCRB_ADVANCED_REPORTS {
 					</tbody>
 				</table>
 			<?php endif; ?>
+		<?php endif; ?>
+
+		<?php
+		$this->close_report();
+	}
+
+	/* ---------------------------------------------------------------------
+	 * 8. Discounts given
+	 * ------------------------------------------------------------------ */
+
+	/**
+	 * Every job in the period that carries a discount, with what the bill was,
+	 * what the discount took off, and how much of the bill that represents.
+	 *
+	 * The discount lives in two meta keys (`_wc_job_discount`,
+	 * `_wc_job_discount_type`) and is applied through wc_order_grand_total(), so
+	 * the figures here always match the invoices and the editor.
+	 */
+	private function render_discounts( $args ) {
+		global $wpdb;
+
+		$range = $this->range( $args );
+
+		// Discounted jobs AND estimates whose creation date falls inside the period.
+		$rows = $wpdb->get_results( $wpdb->prepare(
+			"SELECT p.ID, p.post_type, p.post_date, p.post_title,
+			        MAX(CASE WHEN pm.meta_key = '_wc_job_discount' THEN pm.meta_value END) AS discount_raw,
+			        MAX(CASE WHEN pm.meta_key = '_wc_job_discount_type' THEN pm.meta_value END) AS discount_type,
+			        MAX(CASE WHEN pm.meta_key = '_customer' THEN pm.meta_value END) AS customer_id,
+			        MAX(CASE WHEN pm.meta_key IN ('_wc_order_status_label','_wc_estimate_status') THEN pm.meta_value END) AS status_label
+			 FROM {$wpdb->posts} p
+			 INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID
+			 WHERE p.post_type IN ('rep_jobs','rep_estimates')
+			   AND DATE(p.post_date) >= %s AND DATE(p.post_date) <= %s
+			   AND pm.meta_key IN ('_wc_job_discount','_wc_job_discount_type','_customer','_wc_order_status_label','_wc_estimate_status')
+			 GROUP BY p.ID, p.post_type, p.post_date, p.post_title
+			 HAVING discount_raw IS NOT NULL AND discount_raw > 0
+			 ORDER BY p.post_date DESC",
+			$range['start'],
+			$range['end']
+		) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		$count       = 0;
+		$sum_discount = 0;
+		$sum_before   = 0;
+		$sum_after    = 0;
+
+		$lines = array();
+		foreach ( (array) $rows as $row ) {
+			$job_id    = (int) $row->ID;
+			$discount  = (float) wc_order_grand_total( $job_id, 'discount_total' );
+			if ( $discount <= 0 ) {
+				continue; // Meta says discounted, but the bill does not: skip.
+			}
+
+			$after     = (float) wc_order_grand_total( $job_id, 'grand_total' );
+			$before    = $after + $discount;
+			$type      = ( 'percent' === $row->discount_type )
+				? rtrim( rtrim( number_format( (float) $row->discount_raw, 2, '.', '' ), '0' ), '.' ) . '%'
+				: __( 'Fixed', 'computer-repair-shop' );
+
+			$customer  = '';
+			if ( ! empty( $row->customer_id ) ) {
+				$user = get_userdata( (int) $row->customer_id );
+				if ( $user ) {
+					$customer = trim( $user->first_name . ' ' . $user->last_name );
+					if ( '' === $customer ) {
+						$customer = $user->display_name;
+					}
+				}
+			}
+
+			$lines[] = array(
+				'id'       => $job_id,
+				'date'     => date_i18n( get_option( 'date_format' ), strtotime( $row->post_date ) ),
+				'case'     => $row->post_title,
+				'customer' => $customer,
+				'status'   => $row->status_label,
+				'is_estimate' => ( 'rep_estimates' === $row->post_type ),
+				'type'     => $type,
+				'discount' => $discount,
+				'before'   => $before,
+				'after'    => $after,
+			);
+
+			$count++;
+			$sum_discount += $discount;
+			$sum_before   += $before;
+			$sum_after    += $after;
+		}
+
+		$this->open_report(
+			__( 'Discounts Given', 'computer-repair-shop' ),
+			sprintf(
+				/* translators: 1: from, 2: to */
+				__( '%1$s - %2$s', 'computer-repair-shop' ),
+				$range['start'],
+				$range['end']
+			)
+		);
+		?>
+
+		<?php if ( empty( $lines ) ) : ?>
+			<p class="text-muted"><?php esc_html_e( 'No discounts were given in this period.', 'computer-repair-shop' ); ?></p>
+		<?php else : ?>
+			<table class="invoice-items">
+				<thead>
+					<tr class="heading special_head">
+						<td><?php esc_html_e( 'Date', 'computer-repair-shop' ); ?></td>
+						<td><?php esc_html_e( 'Job / Customer', 'computer-repair-shop' ); ?></td>
+						<td><?php esc_html_e( 'Status', 'computer-repair-shop' ); ?></td>
+						<td><?php esc_html_e( 'Type', 'computer-repair-shop' ); ?></td>
+						<td class="text-end"><?php esc_html_e( 'Bill before', 'computer-repair-shop' ); ?></td>
+						<td class="text-end"><?php esc_html_e( 'Discount', 'computer-repair-shop' ); ?></td>
+						<td class="text-end"><?php esc_html_e( 'Bill after', 'computer-repair-shop' ); ?></td>
+						<td class="text-end"><?php esc_html_e( 'Off', 'computer-repair-shop' ); ?></td>
+					</tr>
+				</thead>
+				<tbody>
+					<?php foreach ( $lines as $line ) : ?>
+						<tr class="item-row">
+							<td><?php echo esc_html( $line['date'] ); ?></td>
+							<td><?php echo esc_html( $line['customer'] ); ?><br><small><?php echo esc_html( $line['case'] ); ?><?php echo $line['is_estimate'] ? ' &middot; ' . esc_html__( 'Estimate', 'computer-repair-shop' ) : ''; ?></small></td>
+							<td><?php echo esc_html( $line['status'] ); ?></td>
+							<td><?php echo esc_html( $line['type'] ); ?></td>
+							<td class="text-end"><?php echo esc_html( $this->fmt( $line['before'] ) ); ?></td>
+							<td class="text-end"><strong>-<?php echo esc_html( $this->fmt( $line['discount'] ) ); ?></strong></td>
+							<td class="text-end"><?php echo esc_html( $this->fmt( $line['after'] ) ); ?></td>
+							<td class="text-end"><?php echo esc_html( $this->pct( $line['discount'], $line['before'] ) ); ?></td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+
+			<div class="invoice_totals">
+				<table>
+					<tbody>
+						<tr>
+							<th><?php esc_html_e( 'Discounted jobs', 'computer-repair-shop' ); ?></th>
+							<td><?php echo esc_html( $count ); ?></td>
+						</tr>
+						<tr>
+							<th><?php esc_html_e( 'Billed before discounts', 'computer-repair-shop' ); ?></th>
+							<td><?php echo esc_html( $this->fmt( $sum_before ) ); ?></td>
+						</tr>
+						<tr>
+							<th><?php esc_html_e( 'Discounts given', 'computer-repair-shop' ); ?></th>
+							<td><strong>-<?php echo esc_html( $this->fmt( $sum_discount ) ); ?></strong></td>
+						</tr>
+						<tr>
+							<th><?php esc_html_e( 'Billed after discounts', 'computer-repair-shop' ); ?></th>
+							<td><?php echo esc_html( $this->fmt( $sum_after ) ); ?></td>
+						</tr>
+						<tr>
+							<th><?php esc_html_e( 'Average discount', 'computer-repair-shop' ); ?></th>
+							<td><?php echo esc_html( $this->fmt( $count ? $sum_discount / $count : 0 ) ); ?></td>
+						</tr>
+						<tr>
+							<th><?php esc_html_e( 'Share of bill discounted', 'computer-repair-shop' ); ?></th>
+							<td><?php echo esc_html( $this->pct( $sum_discount, $sum_before ) ); ?></td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
 		<?php endif; ?>
 
 		<?php

@@ -501,12 +501,9 @@ class WCRB_PAYMENT_METHODS {
 		$receive_array = $this->wc_return_payment_methods_array();
 		$defaultMethods = get_option( 'wc_rb_payment_methods_active' );
 		
-		// Should be replaced with:
 		if ( is_string( $defaultMethods ) ) {
-			$defaultMethodsC = @unserialize( $defaultMethods );
-			if ( $defaultMethodsC === false && $defaultMethods !== serialize(false) ) {
-				$defaultMethodsC = array();
-			}
+			// Reading without allowing objects: the option is a plain list of method slugs.
+			$defaultMethodsC = wcrb_safe_unserialize( $defaultMethods );
 		} else {
 			$defaultMethodsC = $defaultMethods;
 		}

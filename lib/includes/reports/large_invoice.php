@@ -239,12 +239,12 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
                 
                             $content .= '<tr class="item-row">';
                             $content .= '<td class="deleteextrafield">' . esc_html( $dateTime ) . '</td>';
-                            $content .= '<td>' . $label . '</td>';
+                            $content .= '<td>' . esc_html( $label ) . '</td>';
                             if ( $type == 'file' ) {
                                 $detail = '<a href="' . esc_url( $detail ) . '" target="_blank">' . esc_html__( 'Attachment', 'computer-repair-shop' ) . '</a>';
                             }
-                            $content .= '<td>' . $description . '</td>';
-                            $content .= '<td class="textleft">' . $detail . '</td>';
+                            $content .= '<td>' . esc_html( $description ) . '</td>';
+                            $content .= '<td class="textleft">' . esc_html( $detail ) . '</td>';
                             $content .= '</tr>';
                 
                             $counter++;
@@ -427,6 +427,10 @@ if ( ! function_exists( 'wc_print_order_invoice' ) ) :
         $theGrandTotal  = wc_order_grand_total( $order_id, 'grand_total' );
         $theBalance     = $theGrandTotal-$receiving;
 
+        $theGenericDiscount = wc_order_grand_total( $order_id, 'discount_total' );
+        if ( $theGenericDiscount > 0 ) {
+            $content .= '<tr><th>'.esc_html__("Discount", "computer-repair-shop").'</th><td>-' . wc_cr_currency_format( $theGenericDiscount ) . '</td></tr>';
+        }
         $content .= '<tr><th>'.esc_html__("Grand Total", "computer-repair-shop").'</th><td>' . wc_cr_currency_format( $theGrandTotal ) . '</td></tr>';
 
         if ( $postType != 'rep_estimates' ) {
@@ -1333,12 +1337,12 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
                 
                             $content .= '<tr class="item-row">';
                             $content .= '<td class="deleteextrafield">' . esc_html( $dateTime ) . '</td>';
-                            $content .= '<td>' . $label . '</td>';
+                            $content .= '<td>' . esc_html( $label ) . '</td>';
                             if ( $type == 'file' ) {
                                 $detail = '<a href="' . esc_url( $detail ) . '" target="_blank">' . esc_html__( 'Attachment', 'computer-repair-shop' ) . '</a>';
                             }
-                            $content .= '<td>' . $description . '</td>';
-                            $content .= '<td class="textleft">' . $detail . '</td>';
+                            $content .= '<td>' . esc_html( $description ) . '</td>';
+                            $content .= '<td class="textleft">' . esc_html( $detail ) . '</td>';
                             $content .= '</tr>';
                 
                             $counter++;
@@ -1442,6 +1446,14 @@ if ( ! function_exists( 'wcrb_print_large_work_order' ) ) :
         $receiving      = $PAYMENT_STATUS_OBJ->wc_return_receivings_total( $order_id );
         $theGrandTotal  = wc_order_grand_total( $order_id, 'grand_total' );
         $theBalance     = $theGrandTotal-$receiving;
+
+        $theWorkOrderDiscount = wc_order_grand_total( $order_id, 'discount_total' );
+        if ( $theWorkOrderDiscount > 0 ) {
+            $content .= '<tr><th>' . esc_html__( 'Discount', 'computer-repair-shop' ) . '</th><td>-' . wc_cr_currency_format( $theWorkOrderDiscount ) . '</td></tr>';
+        }
+        $content .= '<tr><th>' . esc_html__( 'Grand Total', 'computer-repair-shop' ) . '</th><td>' . wc_cr_currency_format( $theGrandTotal ) . '</td></tr>';
+        $content .= '<tr><th>' . esc_html__( 'Received', 'computer-repair-shop' ) . '</th><td>' . wc_cr_currency_format( $receiving ) . '</td></tr>';
+        $content .= '<tr><th>' . esc_html__( 'Balance', 'computer-repair-shop' ) . '</th><td>' . wc_cr_currency_format( $theBalance ) . '</td></tr>';
 
         $content .= '</table></div>';
 
@@ -1833,7 +1845,15 @@ if ( ! function_exists( 'wc_print_thermal_invoice' ) ) :
         $content .= '</tbody></table>';
 
         // ========== TAX BREAKDOWN (only if non-zero) ==========
-        $tax_lines = array();
+        // Use the same per-type tax the editor and every other invoice show, so a
+        // discount that reduced the tax is reflected here too.
+        $tax_lines    = array();
+        $tax_by_type  = array(
+            'parts'    => (float) wc_order_grand_total( $order_id, 'parts_tax' ),
+            'products' => (float) wc_order_grand_total( $order_id, 'products_tax' ),
+            'services' => (float) wc_order_grand_total( $order_id, 'services_tax' ),
+            'extras'   => (float) wc_order_grand_total( $order_id, 'extras_tax' ),
+        );
         if ( $tax_by_type['parts'] > 0 ) {
             $tax_lines[] = array( 'label' => esc_html__( 'Parts Tax', 'computer-repair-shop' ), 'amount' => $tax_by_type['parts'] );
         }
@@ -1863,6 +1883,10 @@ if ( ! function_exists( 'wc_print_thermal_invoice' ) ) :
         }
 
         // Standard financial rows
+        $discount_total = wc_order_grand_total( $order_id, 'discount_total' );
+        if ( $discount_total > 0 ) {
+            $content .= '<tr><th>' . esc_html__( 'Discount', 'computer-repair-shop' ) . ':</th><td>-' . wc_cr_currency_format( $discount_total ) . '</td></tr>';
+        }
         $content .= '<tr><th>' . esc_html__( 'Grand Total', 'computer-repair-shop' ) . ':</th><td>' . wc_cr_currency_format( $grand_total ) . '</td></tr>';
         $content .= '<tr><th>' . esc_html__( 'Received', 'computer-repair-shop' ) . ':</th><td>' . wc_cr_currency_format( $receiving ) . '</td></tr>';
         $content .= '<tr><th>' . esc_html__( 'Balance Due', 'computer-repair-shop' ) . ':</th><td>' . wc_cr_currency_format( $balance ) . '</td></tr>';

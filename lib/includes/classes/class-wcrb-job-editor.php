@@ -104,6 +104,8 @@ class WCRB_JOB_EDITOR {
 
         // Payments tab: refresh the payments list (after validity toggle / payment link).
         add_action( 'wp_ajax_wcrb_job_editor_get_payments', array( $this, 'ajax_get_payments' ) );
+        // Discount save (Pro): updates the job total, footer pills and sidebar in one call.
+        add_action( 'wp_ajax_wcrb_job_editor_save_discount', array( $this, 'ajax_save_discount' ) );
 
         // Footer totals + Job History refresh (after payments / items / notes change).
         add_action( 'wp_ajax_wcrb_job_editor_get_totals', array( $this, 'ajax_get_totals' ) );
@@ -2978,6 +2980,29 @@ class WCRB_JOB_EDITOR {
             return function_exists( 'wc_cr_currency_format' ) ? wc_cr_currency_format( $v ) : $v;
         };
 
+        // Job / estimate discount. Shown on estimates too, using the same mechanism.
+        $is_estimate    = $this->is_estimate( $job_id );
+        $discount       = function_exists( 'wc_order_grand_total' ) ? wc_order_grand_total( $job_id, 'discount_total' ) : 0;
+        $discount_value = (float) get_post_meta( $job_id, '_wc_job_discount', true );
+        $discount_type  = get_post_meta( $job_id, '_wc_job_discount_type', true ) ?: 'fixed';
+        $discount_tax_mode = get_post_meta( $job_id, '_wc_job_discount_tax_mode', true );
+        $discount_tax_mode = ( 'after_tax' === $discount_tax_mode ) ? 'after_tax' : 'before_tax';
+
+        // The bill before the discount: grand total + the discount that was given.
+        $subtotal_before_discount = $grand + $discount;
+
+        // The browser recomputes the discount from these figures while lines are edited.
+        // Raw (pre-tax) breakdown, matching what the JS sums from the item rows.
+        $breakdown = function_exists( 'wcrb_calculate_order_totals' ) ? wcrb_calculate_order_totals( $job_id ) : array();
+        $items_sum = (float) ( isset( $breakdown['products_total'] ) ? $breakdown['products_total'] : 0 )
+                   + (float) ( isset( $breakdown['parts_total'] ) ? $breakdown['parts_total'] : 0 )
+                   + (float) ( isset( $breakdown['services_total'] ) ? $breakdown['services_total'] : 0 )
+                   + (float) ( isset( $breakdown['extras_total'] ) ? $breakdown['extras_total'] : 0 );
+        $tax_sum = (float) ( isset( $breakdown['products_tax'] ) ? $breakdown['products_tax'] : 0 )
+                 + (float) ( isset( $breakdown['part_tax'] ) ? $breakdown['part_tax'] : 0 )
+                 + (float) ( isset( $breakdown['service_tax'] ) ? $breakdown['service_tax'] : 0 )
+                 + (float) ( isset( $breakdown['extra_tax'] ) ? $breakdown['extra_tax'] : 0 );
+
         // Job Expenses is admin/store_manager only, exactly like the backend —
         // and estimates do not have that row at all.
         $expenses = null;
@@ -2992,7 +3017,11 @@ class WCRB_JOB_EDITOR {
              data-inclusive="<?php echo $inclusive ? '1' : '0'; ?>"
              data-currency="<?php echo esc_attr( $currency ); ?>"
              data-server-grand="<?php echo esc_attr( $grand ); ?>"
-             data-server-balance="<?php echo esc_attr( $balance ); ?>">
+             data-server-balance="<?php echo esc_attr( $balance ); ?>"
+             data-server-subtotal="<?php echo esc_attr( $items_sum ); ?>"
+             data-server-tax="<?php echo esc_attr( $tax_sum ); ?>"
+             data-server-discount="<?php echo esc_attr( $discount ); ?>"
+             data-server-taxmode="<?php echo esc_attr( $discount_tax_mode ); ?>">
             <div class="widget-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="bi bi-calculator me-2 text-primary"></i><?php esc_html_e( 'Totals', 'computer-repair-shop' ); ?></h5>
                 <?php if ( $use_taxes ) : ?>
@@ -3029,6 +3058,88 @@ class WCRB_JOB_EDITOR {
                         <li class="d-flex justify-content-between"><span><?php esc_html_e( 'Services Tax', 'computer-repair-shop' ); ?></span><strong data-total="services_tax">0</strong></li>
                         <li class="d-flex justify-content-between"><span><?php esc_html_e( 'Extras Tax', 'computer-repair-shop' ); ?></span><strong data-total="extras_tax">0</strong></li>
                     <?php endif; ?>
+
+                    <?php // The discount is a bill-level adjustment: type totals above keep showing what was sold. ?>
+                    <li class="d-flex justify-content-between border-top pt-2 mt-2 wcrb-subtotal-row">
+                        <span><?php esc_html_e( 'Subtotal', 'computer-repair-shop' ); ?></span>
+                        <strong data-total="subtotal"><?php echo esc_html( $fmt( $subtotal_before_discount ) ); ?></strong>
+                    </li>
+                        <li class="d-flex justify-content-between align-items-center wcrb-discount-row" data-discount-row>
+                            <span>
+                                <?php esc_html_e( 'Discount', 'computer-repair-shop' ); ?>
+                            </span>
+                            <span class="d-flex align-items-center gap-2">
+                                <strong class="text-danger" data-total="discount"><?php echo esc_html( $fmt( $discount ) ); ?></strong>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary wcrb-discount-edit<?php echo $this->has_pro() ? '' : ' wcrb-pro-gated'; ?>"
+                                        title="<?php esc_attr_e( 'Edit discount', 'computer-repair-shop' ); ?>"
+                                        aria-label="<?php esc_attr_e( 'Edit discount', 'computer-repair-shop' ); ?>"
+                                        <?php if ( ! $this->has_pro() ) : ?>data-wcrb-notice="#wcrbDiscountProNotice"<?php endif; ?>>
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                            </span>
+                        </li>
+                        <li class="wcrb-discount-editor d-none" data-discount-editor>
+                            <div class="wcrb-discount-editor-inner">
+                                <div class="d-flex gap-2 align-items-center flex-wrap">
+                                    <input type="number" step="any" min="0" class="form-control form-control-sm wcrb-discount-input"
+                                           value="<?php echo esc_attr( $discount_value ); ?>"
+                                           aria-label="<?php esc_attr_e( 'Discount', 'computer-repair-shop' ); ?>">
+                                    <select class="form-select form-select-sm wcrb-discount-type"
+                                            aria-label="<?php esc_attr_e( 'Discount type', 'computer-repair-shop' ); ?>">
+                                        <option value="fixed" <?php selected( 'fixed', $discount_type ); ?>><?php esc_html_e( 'Fixed', 'computer-repair-shop' ); ?></option>
+                                        <option value="percent" <?php selected( 'percent', $discount_type ); ?>><?php esc_html_e( 'Percent', 'computer-repair-shop' ); ?></option>
+                                    </select>
+                                </div>
+
+                                <?php if ( $use_taxes ) : ?>
+                                    <?php
+                                    /*
+                                     * Only meaningful when tax is on. With no tax the two modes
+                                     * are identical, so the choice is hidden rather than shown
+                                     * as a no-op.
+                                     *
+                                     * Each copy of the card needs its own radio group: two cards
+                                     * sharing one name inside the same form are merged into a
+                                     * single group by the browser, which would clear the default.
+                                     */
+                                    $taxmode_group = 'wcrb_discount_tax_mode_' . $job_id . '_' . ( $is_rail ? 'rail' : 'main' );
+                                    ?>
+                                    <div class="wcrb-discount-taxmode mt-2">
+                                        <div class="form-check form-check-sm">
+                                            <input class="form-check-input wcrb-discount-taxmode-input" type="radio" name="<?php echo esc_attr( $taxmode_group ); ?>"
+                                                   id="<?php echo esc_attr( $taxmode_group . '_before' ); ?>" value="before_tax"
+                                                   <?php checked( 'before_tax', $discount_tax_mode ); ?>>
+                                            <label class="form-check-label small" for="<?php echo esc_attr( $taxmode_group . '_before' ); ?>">
+                                                <?php esc_html_e( 'Discount the prices (tax goes down)', 'computer-repair-shop' ); ?>
+                                            </label>
+                                        </div>
+                                        <div class="form-check form-check-sm">
+                                            <input class="form-check-input wcrb-discount-taxmode-input" type="radio" name="<?php echo esc_attr( $taxmode_group ); ?>"
+                                                   id="<?php echo esc_attr( $taxmode_group . '_after' ); ?>" value="after_tax"
+                                                   <?php checked( 'after_tax', $discount_tax_mode ); ?>>
+                                            <label class="form-check-label small" for="<?php echo esc_attr( $taxmode_group . '_after' ); ?>">
+                                                <?php esc_html_e( 'Credit against the bill (tax unchanged)', 'computer-repair-shop' ); ?>
+                                            </label>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+
+                                <div class="d-flex gap-2 align-items-center mt-2">
+                                    <button type="button" class="btn btn-sm btn-primary wcrb-discount-save">
+                                        <i class="bi bi-check-lg me-1"></i><?php esc_html_e( 'Apply', 'computer-repair-shop' ); ?>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary wcrb-discount-cancel">
+                                        <?php esc_html_e( 'Cancel', 'computer-repair-shop' ); ?>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-link text-danger ms-auto wcrb-discount-clear">
+                                        <?php esc_html_e( 'Remove', 'computer-repair-shop' ); ?>
+                                    </button>
+                                </div>
+                                <div class="wcrb-discount-msg small mt-2" aria-live="polite"></div>
+                            </div>
+                        </li>
+                        <?php echo $this->pro_notice_block( false, 'wcrbDiscountProNotice' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped markup from the helper. ?>
 
                     <li class="d-flex justify-content-between border-top pt-2 mt-2"><span class="fs-5"><?php esc_html_e( 'Grand Total', 'computer-repair-shop' ); ?></span><strong class="fs-5 text-primary" data-total="grand"><?php echo esc_html( $fmt( $grand ) ); ?></strong></li>
                     <li class="d-flex justify-content-between"><span><?php esc_html_e( 'Received', 'computer-repair-shop' ); ?></span><strong class="text-success" data-total="received"><?php echo esc_html( $fmt( $received ) ); ?></strong></li>
@@ -4580,6 +4691,141 @@ class WCRB_JOB_EDITOR {
     }
 
     /**
+     * AJAX: save the job discount and return the refreshed totals.
+     *
+     * The discount is job-level data (not a payment row): it changes the price,
+     * so it belongs with the line items, not with money received.
+     */
+    public function ajax_save_discount() {
+        if ( ! is_user_logged_in() ) {
+            wp_send_json_error( array( 'message' => __( 'You are not logged in.', 'computer-repair-shop' ) ) );
+        }
+
+        if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wcrb_job_editor_totals_nonce' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Security verification failed.', 'computer-repair-shop' ) ) );
+        }
+
+        $job_id = isset( $_POST['job_id'] ) ? intval( $_POST['job_id'] ) : 0;
+        if ( ! $this->order_is_editable( $job_id ) ) {
+            wp_send_json_error( array( 'message' => __( 'You do not have permission to edit this job.', 'computer-repair-shop' ) ) );
+        }
+
+        // Discounts are a Pro feature, same gate as the rest of the editor.
+        if ( ! $this->has_pro() ) {
+            wp_send_json_error( array( 'message' => __( 'Pro feature! Plugin activation required.', 'computer-repair-shop' ) ) );
+        }
+
+        $discount_value = isset( $_POST['discount'] ) ? round( (float) wp_unslash( $_POST['discount'] ), 3 ) : 0;
+        $discount_type  = isset( $_POST['discount_type'] ) ? sanitize_text_field( wp_unslash( $_POST['discount_type'] ) ) : 'fixed';
+        $discount_type  = ( 'percent' === $discount_type ) ? 'percent' : 'fixed';
+
+        // Only meaningful with tax enabled; otherwise the two modes are identical.
+        $discount_tax_mode = isset( $_POST['discount_tax_mode'] ) ? sanitize_text_field( wp_unslash( $_POST['discount_tax_mode'] ) ) : 'before_tax';
+        $discount_tax_mode = ( 'after_tax' === $discount_tax_mode ) ? 'after_tax' : 'before_tax';
+        if ( 'on' !== get_option( 'wc_use_taxes' ) ) {
+            $discount_tax_mode = 'before_tax';
+        }
+
+        // Clamp: never negative, never over 100%, never more than the goods value.
+        $discount_value = max( $discount_value, 0 );
+
+        // The clamp reads totals; make sure it does not read this request's stale copy.
+        if ( function_exists( 'wcrb_flush_order_totals_cache' ) ) {
+            wcrb_flush_order_totals_cache( $job_id );
+        }
+
+        if ( 'percent' === $discount_type ) {
+            $discount_value = min( $discount_value, 100 );
+        } else {
+            $stored = get_post_meta( $job_id, '_wc_job_discount', true );
+            update_post_meta( $job_id, '_wc_job_discount', 0 );
+            $breakdown = function_exists( 'wcrb_calculate_order_totals' ) ? wcrb_calculate_order_totals( $job_id ) : array();
+            update_post_meta( $job_id, '_wc_job_discount', $stored );
+
+            $subtotal = (float) ( isset( $breakdown['products_total'] ) ? $breakdown['products_total'] : 0 )
+                      + (float) ( isset( $breakdown['parts_total'] ) ? $breakdown['parts_total'] : 0 )
+                      + (float) ( isset( $breakdown['services_total'] ) ? $breakdown['services_total'] : 0 )
+                      + (float) ( isset( $breakdown['extras_total'] ) ? $breakdown['extras_total'] : 0 );
+
+            $discount_value = $subtotal > 0 ? min( $discount_value, $subtotal ) : 0;
+        }
+
+        /*
+         * A fixed discount can never exceed the bill. In after-tax mode that means the
+         * full grand total (goods + tax); in before-tax mode the goods alone already
+         * cover it, since tax is recalculated on what is left.
+         */
+        if ( 'fixed' === $discount_type ) {
+            $stored = get_post_meta( $job_id, '_wc_job_discount', true );
+            $old_mode = get_post_meta( $job_id, '_wc_job_discount_tax_mode', true );
+
+            update_post_meta( $job_id, '_wc_job_discount', 0 );
+            update_post_meta( $job_id, '_wc_job_discount_tax_mode', 'before_tax' );
+            $undiscounted_grand = (float) wc_order_grand_total( $job_id, 'grand_total' );
+            update_post_meta( $job_id, '_wc_job_discount', $stored );
+            update_post_meta( $job_id, '_wc_job_discount_tax_mode', $old_mode );
+
+            $discount_value = min( $discount_value, $undiscounted_grand );
+        }
+
+        $old_value = (float) get_post_meta( $job_id, '_wc_job_discount', true );
+        $old_type  = get_post_meta( $job_id, '_wc_job_discount_type', true );
+        $old_mode  = get_post_meta( $job_id, '_wc_job_discount_tax_mode', true );
+
+        update_post_meta( $job_id, '_wc_job_discount', $discount_value );
+        update_post_meta( $job_id, '_wc_job_discount_type', $discount_type );
+        update_post_meta( $job_id, '_wc_job_discount_tax_mode', $discount_tax_mode );
+
+        // The discount changes the bill: every later read must recompute.
+        if ( function_exists( 'wcrb_flush_order_totals_cache' ) ) {
+            wcrb_flush_order_totals_cache( $job_id );
+        }
+
+        if ( (float) $old_value !== (float) $discount_value || $old_type !== $discount_type || $old_mode !== $discount_tax_mode ) {
+            $WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+            $discount_label = ( 'percent' === $discount_type )
+                ? $discount_value . '%'
+                : ( function_exists( 'wc_cr_currency_format' ) ? wc_cr_currency_format( $discount_value ) : $discount_value );
+
+            if ( 'on' === get_option( 'wc_use_taxes' ) && $discount_value > 0 ) {
+                $discount_label .= ' (' . ( 'after_tax' === $discount_tax_mode
+                    ? esc_html__( 'credit after tax', 'computer-repair-shop' )
+                    : esc_html__( 'before tax', 'computer-repair-shop' ) ) . ')';
+            }
+
+            $WCRB_JOB_HISTORY_LOGS->wc_record_job_history( array(
+                'job_id'        => $job_id,
+                'name'          => esc_html__( 'Discount updated', 'computer-repair-shop' ),
+                'type'          => 'public',
+                'field'         => '_wc_job_discount',
+                'change_detail' => ( $discount_value > 0 ? $discount_label : esc_html__( 'No discount', 'computer-repair-shop' ) ),
+                'user_id'       => get_current_user_id(),
+            ) );
+        }
+
+        wp_send_json_success( array(
+            'discount'     => (float) wc_order_grand_total( $job_id, 'discount_total' ),
+            'discount_raw' => (float) $discount_value,
+            'discount_type'=> $discount_type,
+            'discount_tax_mode' => $discount_tax_mode,
+            'grand'        => (float) wc_order_grand_total( $job_id, 'grand_total' ),
+            'balance'      => (float) wc_order_grand_total( $job_id, 'balance' ),
+            'formatted'    => array(
+                'discount' => function_exists( 'wc_cr_currency_format' ) ? wc_cr_currency_format( wc_order_grand_total( $job_id, 'discount_total' ) ) : '',
+                'grand'    => function_exists( 'wc_cr_currency_format' ) ? wc_cr_currency_format( wc_order_grand_total( $job_id, 'grand_total' ) ) : '',
+                'balance'  => function_exists( 'wc_cr_currency_format' ) ? wc_cr_currency_format( wc_order_grand_total( $job_id, 'balance' ) ) : '',
+                // Tax rows after the discount, so the browser never has to recompute them.
+                'taxes'    => array(
+                    'products_tax' => function_exists( 'wc_cr_currency_format' ) ? wc_cr_currency_format( wc_order_grand_total( $job_id, 'products_tax' ) ) : '',
+                    'parts_tax'    => function_exists( 'wc_cr_currency_format' ) ? wc_cr_currency_format( wc_order_grand_total( $job_id, 'parts_tax' ) ) : '',
+                    'services_tax' => function_exists( 'wc_cr_currency_format' ) ? wc_cr_currency_format( wc_order_grand_total( $job_id, 'services_tax' ) ) : '',
+                    'extras_tax'   => function_exists( 'wc_cr_currency_format' ) ? wc_cr_currency_format( wc_order_grand_total( $job_id, 'extras_tax' ) ) : '',
+                ),
+            ),
+        ) );
+    }
+
+    /**
      * AJAX: return the fresh grand total / balance for the footer + items totals.
      */
     public function ajax_get_totals() {
@@ -4599,6 +4845,7 @@ class WCRB_JOB_EDITOR {
         wp_send_json_success( array(
             'grand'   => function_exists( 'wc_order_grand_total' ) ? (float) wc_order_grand_total( $job_id, 'grand_total' ) : 0,
             'balance' => function_exists( 'wc_order_grand_total' ) ? (float) wc_order_grand_total( $job_id, 'balance' ) : 0,
+            'discount' => function_exists( 'wc_order_grand_total' ) ? (float) wc_order_grand_total( $job_id, 'discount_total' ) : 0,
         ) );
     }
 

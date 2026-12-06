@@ -250,6 +250,10 @@
 					</tr>';
 		endif;
 
+		// Discount row, shared by jobs and estimates so the wp-admin box matches the
+		// front-end editor. Values start from the saved meta; the JS keeps it live.
+		$content .= wcrb_admin_discount_row_html( $post->ID );
+
 		$content .= '<tr class="grand_total_row color-blue">
 						<th>'.esc_html__("Grand Total", "computer-repair-shop").'</th>
 						<td class="wc_grandtotal"><span class="amount">0.00</span></td>
@@ -279,7 +283,7 @@
 		$content .= '</table>';
 		
 		$content .= '<div class="two-equal-buttons">';
-		$content .= '<a class="button expanded button-primary button-small" style="width:100%;margin-top:10px" recordid="' . $post->ID . '" target="wcrb_add_discount">';
+		$content .= '<a class="button expanded button-primary button-small wcrb_admin_discount_open" style="width:100%;margin-top:10px">';
 		$content .= esc_html__( 'Add Discount', 'computer-repair-shop' );
 		$content .= '</a></div>';
 
@@ -674,14 +678,14 @@
 				$content .= '<tr>';
 				$content .= '<td class="deleteextrafield">
 							<a class="delme delmeextrafield" data-value="'. esc_attr( $post->ID ) .'" recordid="'. esc_attr( $counter ) .'" href="#" title="Remove row">
-							<span class="dashicons dashicons-trash"></span></a>' . $dateTime . '</td>';
-				$content .= '<td>' . $label . '</td>';
+							<span class="dashicons dashicons-trash"></span></a>' . esc_html( $dateTime ) . '</td>';
+				$content .= '<td>' . esc_html( $label ) . '</td>';
 				if ( $type == 'file' || $type == 'signature' ) {
-					$detail = '<a href="' . esc_url( $detail ) . '" target="_blank">' . $detail . '</a>';
+					$detail = '<a href="' . esc_url( $detail ) . '" target="_blank">' . esc_html( $detail ) . '</a>';
 				}
-				$content .= '<td>' . $description . '</td>';
-				$content .= '<td>' . $detail . '</td>';
-				$content .= '<td>' . $visibility . '</td>';
+				$content .= '<td>' . esc_html( $description ) . '</td>';
+				$content .= '<td>' . esc_html( $detail ) . '</td>';
+				$content .= '<td>' . esc_html( $visibility ) . '</td>';
 				$content .= '</tr>';
 
 				$counter++;
@@ -1085,6 +1089,168 @@
 		wp_send_json( $values );
 	}
 	add_action( 'wp_ajax_wcrb_admin_save_job_devices', 'wc_jobs_save_devices_ajax' );
+
+	if ( ! function_exists( 'wcrb_admin_discount_row_html' ) ) :
+		/**
+		 * Discount row for the wp-admin job / estimate totals box.
+		 *
+		 * Shared by both screens so the backend matches the front-end editor:
+		 * same meta keys, same tax modes, same clamps.
+		 *
+		 * @param int  $post_id      Job or estimate ID.
+		 * @param bool $with_balance Unused; kept for call-site clarity.
+		 * @return string
+		 */
+		function wcrb_admin_discount_row_html( $post_id ) {
+			$discount      = (float) get_post_meta( $post_id, '_wc_job_discount', true );
+			$discount_type = get_post_meta( $post_id, '_wc_job_discount_type', true );
+			$discount_type = ( 'percent' === $discount_type ) ? 'percent' : 'fixed';
+			$tax_mode      = get_post_meta( $post_id, '_wc_job_discount_tax_mode', true );
+			$tax_mode      = ( 'after_tax' === $tax_mode ) ? 'after_tax' : 'before_tax';
+			$discount_amt  = function_exists( 'wc_order_grand_total' ) ? (float) wc_order_grand_total( $post_id, 'discount_total' ) : 0;
+			$tax_group     = 'wcrb_admin_discount_taxmode_' . $post_id;
+
+			$html  = '<tr class="wcrb_admin_discount_row" data-discount="' . esc_attr( $discount_amt ) . '" data-discount-mode="' . esc_attr( $tax_mode ) . '">';
+			$html .= '<th>' . esc_html__( 'Discount', 'computer-repair-shop' ) . '</th>';
+			$html .= '<td class="wcrb_admin_discount_cell">';
+			$html .= '<span class="wc_discount_total amount">-' . esc_html( wc_cr_currency_format( $discount_amt, false, true ) ) . '</span> ';
+			$html .= '<a href="#" class="wcrb_admin_discount_toggle">' . esc_html__( 'Edit', 'computer-repair-shop' ) . '</a>';
+
+			$html .= '<div class="wcrb_admin_discount_editor" style="display:none;">';
+			$html .= '<input type="number" step="any" min="0" class="wcrb_admin_discount_input" value="' . esc_attr( $discount ) . '" /> ';
+			$html .= '<select class="wcrb_admin_discount_type">';
+			$html .= '<option value="fixed"' . selected( 'fixed', $discount_type, false ) . '>' . esc_html__( 'Fixed', 'computer-repair-shop' ) . '</option>';
+			$html .= '<option value="percent"' . selected( 'percent', $discount_type, false ) . '>' . esc_html__( 'Percent', 'computer-repair-shop' ) . '</option>';
+			$html .= '</select>';
+
+			if ( 'on' === get_option( 'wc_use_taxes' ) ) {
+				$html .= '<br><label class="wcrb_admin_discount_mode"><input type="radio" class="wcrb_admin_discount_taxmode" name="' . esc_attr( $tax_group ) . '" value="before_tax"' . checked( $tax_mode, 'before_tax', false ) . ' /> ';
+				$html .= esc_html__( 'Discount prices (tax down)', 'computer-repair-shop' ) . '</label> ';
+				$html .= '<label class="wcrb_admin_discount_mode"><input type="radio" class="wcrb_admin_discount_taxmode" name="' . esc_attr( $tax_group ) . '" value="after_tax"' . checked( $tax_mode, 'after_tax', false ) . ' /> ';
+				$html .= esc_html__( 'Credit (tax same)', 'computer-repair-shop' ) . '</label>';
+			}
+
+			$html .= '<br><button type="button" class="button button-primary button-small wcrb_admin_discount_save" data-post-id="' . esc_attr( $post_id ) . '">' . esc_html__( 'Apply', 'computer-repair-shop' ) . '</button> ';
+			$html .= '<button type="button" class="button button-small wcrb_admin_discount_cancel">' . esc_html__( 'Cancel', 'computer-repair-shop' ) . '</button>';
+			$html .= '<span class="wcrb_admin_discount_msg"></span>';
+			$html .= '</div>';
+			$html .= '</td></tr>';
+
+			return $html;
+		}
+	endif;
+
+	/**
+	 * AJAX: save the job/estimate discount from the wp-admin edit screen.
+	 *
+	 * Mirrors WCRB_JOB_EDITOR::ajax_save_discount() so the backend box and the
+	 * front-end editor behave identically (same meta, same clamps, same tax modes).
+	 */
+	if ( ! function_exists( 'wcrb_admin_save_discount_ajax' ) ) :
+		function wcrb_admin_save_discount_ajax() {
+			if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wcrb_admin_discount_nonce' ) ) {
+				wp_send_json_error( array( 'message' => esc_html__( 'Security verification failed.', 'computer-repair-shop' ) ) );
+			}
+
+			$post_id = isset( $_POST['post_id'] ) ? intval( $_POST['post_id'] ) : 0;
+			$post    = $post_id ? get_post( $post_id ) : null;
+
+			if ( ! $post || ! in_array( $post->post_type, array( 'rep_jobs', 'rep_estimates' ), true ) ) {
+				wp_send_json_error( array( 'message' => esc_html__( 'Unknown job.', 'computer-repair-shop' ) ) );
+			}
+
+			if ( ! current_user_can( 'edit_post', $post_id ) ) {
+				wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to edit this job.', 'computer-repair-shop' ) ) );
+			}
+
+			$discount_value = isset( $_POST['discount'] ) ? round( (float) wp_unslash( $_POST['discount'] ), 3 ) : 0;
+			$discount_type  = isset( $_POST['discount_type'] ) ? sanitize_text_field( wp_unslash( $_POST['discount_type'] ) ) : 'fixed';
+			$discount_type  = ( 'percent' === $discount_type ) ? 'percent' : 'fixed';
+
+			$tax_mode = isset( $_POST['tax_mode'] ) ? sanitize_text_field( wp_unslash( $_POST['tax_mode'] ) ) : 'before_tax';
+			$tax_mode = ( 'after_tax' === $tax_mode ) ? 'after_tax' : 'before_tax';
+			if ( 'on' !== get_option( 'wc_use_taxes' ) ) {
+				$tax_mode = 'before_tax';
+			}
+
+			$discount_value = max( $discount_value, 0 );
+
+			// Every clamp below reads totals: never let this request read a stale copy.
+			if ( function_exists( 'wcrb_flush_order_totals_cache' ) ) {
+				wcrb_flush_order_totals_cache( $post_id );
+			}
+
+			if ( 'percent' === $discount_type ) {
+				$discount_value = min( $discount_value, 100 );
+			} else {
+				// Cap against the undiscounted goods value.
+				$stored = get_post_meta( $post_id, '_wc_job_discount', true );
+				$mode   = get_post_meta( $post_id, '_wc_job_discount_tax_mode', true );
+
+				update_post_meta( $post_id, '_wc_job_discount', 0 );
+				update_post_meta( $post_id, '_wc_job_discount_tax_mode', 'before_tax' );
+				$breakdown = function_exists( 'wcrb_calculate_order_totals' ) ? wcrb_calculate_order_totals( $post_id ) : array();
+				update_post_meta( $post_id, '_wc_job_discount', $stored );
+				update_post_meta( $post_id, '_wc_job_discount_tax_mode', $mode );
+
+				$subtotal = (float) ( isset( $breakdown['products_total'] ) ? $breakdown['products_total'] : 0 )
+						  + (float) ( isset( $breakdown['parts_total'] ) ? $breakdown['parts_total'] : 0 )
+						  + (float) ( isset( $breakdown['services_total'] ) ? $breakdown['services_total'] : 0 )
+						  + (float) ( isset( $breakdown['extras_total'] ) ? $breakdown['extras_total'] : 0 );
+
+				$discount_value = $subtotal > 0 ? min( $discount_value, $subtotal ) : 0;
+			}
+
+			$old_value = (float) get_post_meta( $post_id, '_wc_job_discount', true );
+
+			update_post_meta( $post_id, '_wc_job_discount', $discount_value );
+			update_post_meta( $post_id, '_wc_job_discount_type', $discount_type );
+			update_post_meta( $post_id, '_wc_job_discount_tax_mode', $tax_mode );
+
+			if ( function_exists( 'wcrb_flush_order_totals_cache' ) ) {
+				wcrb_flush_order_totals_cache( $post_id );
+			}
+
+			if ( (float) $old_value !== (float) $discount_value ) {
+				$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+				$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( array(
+					'job_id'        => $post_id,
+					'name'          => esc_html__( 'Discount updated', 'computer-repair-shop' ),
+					'type'          => 'public',
+					'field'         => '_wc_job_discount',
+					'change_detail' => ( $discount_value > 0
+						? ( 'percent' === $discount_type ? $discount_value . '%' : wc_cr_currency_format( $discount_value ) )
+						: esc_html__( 'No discount', 'computer-repair-shop' ) ),
+					'user_id'       => get_current_user_id(),
+				) );
+			}
+
+			wp_send_json_success( array(
+				'discount' => (float) wc_order_grand_total( $post_id, 'discount_total' ),
+				'grand'    => (float) wc_order_grand_total( $post_id, 'grand_total' ),
+				'balance'  => (float) wc_order_grand_total( $post_id, 'balance' ),
+				'taxes'    => array(
+					'parts'    => (float) wc_order_grand_total( $post_id, 'parts_tax' ),
+					'products' => (float) wc_order_grand_total( $post_id, 'products_tax' ),
+					'services' => (float) wc_order_grand_total( $post_id, 'services_tax' ),
+					'extras'   => (float) wc_order_grand_total( $post_id, 'extras_tax' ),
+				),
+			) );
+		}
+	endif;
+	add_action( 'wp_ajax_wcrb_admin_save_discount', 'wcrb_admin_save_discount_ajax' );
+
+	/**
+	 * Make the discount nonce available to the admin totals script.
+	 */
+	if ( ! function_exists( 'wcrb_admin_discount_script_data' ) ) :
+		function wcrb_admin_discount_script_data() {
+			return array(
+				'ajax_url' => admin_url( 'admin-ajax.php' ),
+				'nonce'    => wp_create_nonce( 'wcrb_admin_discount_nonce' ),
+			);
+		}
+	endif;
 
 	/**
 	 * Publish a job/estimate the first time it is actually saved.
@@ -1540,6 +1706,64 @@
 		update_post_meta( $post_id, '_wc_order_status_label', $order_status );
 		
 		update_post_meta( $post_id, '_wc_payment_status_label', wc_return_payment_status( sanitize_text_field( $_POST["wc_payment_status"] ) ) );
+
+		// Job discount. Only staff with access to this job can save it (checked above),
+		// so administrators, store managers and the assigned technician can all apply one.
+		if ( isset( $_POST['wcrb_discount'] ) ) {
+			$wcrb_discount = round( (float) sanitize_text_field( wp_unslash( $_POST['wcrb_discount'] ) ), 3 );
+			$wcrb_discount = max( $wcrb_discount, 0 );
+
+			$wcrb_discount_type = isset( $_POST['wcrb_discount_type'] ) ? sanitize_text_field( wp_unslash( $_POST['wcrb_discount_type'] ) ) : 'fixed';
+			$wcrb_discount_type = ( 'percent' === $wcrb_discount_type ) ? 'percent' : 'fixed';
+
+			// A percentage can never exceed 100, and a fixed discount never exceeds the goods value.
+			if ( 'percent' === $wcrb_discount_type ) {
+				$wcrb_discount = min( $wcrb_discount, 100 );
+			} else {
+				/*
+				 * Cap against the undiscounted line subtotal. The breakdown helper reads the
+				 * saved discount, so ask it with the discount temporarily cleared, then put
+				 * the stored value back before anything else reads it.
+				 */
+				$wcrb_stored_discount = get_post_meta( $post_id, '_wc_job_discount', true );
+				update_post_meta( $post_id, '_wc_job_discount', 0 );
+
+				$wcrb_breakdown = function_exists( 'wcrb_calculate_order_totals' ) ? wcrb_calculate_order_totals( $post_id ) : array();
+
+				update_post_meta( $post_id, '_wc_job_discount', $wcrb_stored_discount );
+
+				$wcrb_subtotal = (float) ( isset( $wcrb_breakdown['products_total'] ) ? $wcrb_breakdown['products_total'] : 0 )
+								+ (float) ( isset( $wcrb_breakdown['parts_total'] ) ? $wcrb_breakdown['parts_total'] : 0 )
+								+ (float) ( isset( $wcrb_breakdown['services_total'] ) ? $wcrb_breakdown['services_total'] : 0 )
+								+ (float) ( isset( $wcrb_breakdown['extras_total'] ) ? $wcrb_breakdown['extras_total'] : 0 );
+				$wcrb_discount  = $wcrb_subtotal > 0 ? min( $wcrb_discount, $wcrb_subtotal ) : 0;
+			}
+
+			$old_discount = (float) get_post_meta( $post_id, '_wc_job_discount', true );
+
+			update_post_meta( $post_id, '_wc_job_discount', $wcrb_discount );
+			update_post_meta( $post_id, '_wc_job_discount_type', $wcrb_discount_type );
+
+			// The discount changes the bill: every later read must recompute.
+			if ( function_exists( 'wcrb_flush_order_totals_cache' ) ) {
+				wcrb_flush_order_totals_cache( $post_id );
+			}
+
+			if ( (float) $old_discount !== (float) $wcrb_discount ) {
+				$WCRB_JOB_HISTORY_LOGS = WCRB_JOB_HISTORY_LOGS::getInstance();
+				$discount_label        = ( 'percent' === $wcrb_discount_type )
+					? $wcrb_discount . '%'
+					: wc_cr_currency_format( $wcrb_discount );
+				$WCRB_JOB_HISTORY_LOGS->wc_record_job_history( array(
+					'job_id'        => $post_id,
+					'name'          => esc_html__( 'Discount updated', 'computer-repair-shop' ),
+					'type'          => 'public',
+					'field'         => '_wc_job_discount',
+					'change_detail' => $discount_label,
+					'user_id'       => get_current_user_id(),
+				) );
+			}
+		}
 		
 		//Let's save the data
 		

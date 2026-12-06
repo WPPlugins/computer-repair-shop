@@ -292,7 +292,38 @@
 		} else {
 			var grand_total = parseFloat(products_grand_total)+parseFloat(service_grand_total)+parseFloat(parts_grand_total)+parseFloat(extra_grand_total)+parseFloat(parts_tax_total)+parseFloat(paroducts_tax_total)+parseFloat(service_tax_total)+parseFloat(extra_tax_total);
 		}
+
+		/*
+		 * Discount, mirroring the server: it reduces the bill only. The type totals
+		 * stay as they are; in before-tax mode the tax falls with the bill, in
+		 * after-tax mode the tax is untouched.
+		 */
+		var wcrbDiscountRaw  = parseFloat( $('.wcrb_admin_discount_row').data('discount') );
+		var wcrbDiscountMode = $('.wcrb_admin_discount_row').data('discount-mode') || 'before_tax';
+		if (isNaN(wcrbDiscountRaw)) { wcrbDiscountRaw = 0; }
+
+		var itemsSum = parseFloat(products_grand_total)+parseFloat(service_grand_total)+parseFloat(parts_grand_total)+parseFloat(extra_grand_total);
+		var discount = 0;
+		if (wcrbDiscountRaw > 0 && itemsSum > 0) {
+			discount = Math.min(wcrbDiscountRaw, itemsSum);
+		}
+
+		if (discount > 0 && wcrbDiscountMode !== 'after_tax') {
+			var ratio = discount / itemsSum;
+			parts_tax_total    = parts_tax_total * (1 - ratio);
+			paroducts_tax_total = paroducts_tax_total * (1 - ratio);
+			service_tax_total  = service_tax_total * (1 - ratio);
+			extra_tax_total    = extra_tax_total * (1 - ratio);
+		}
+
+		var itemsAfterDiscount = itemsSum - discount;
+		var taxSum = parseFloat(parts_tax_total)+parseFloat(paroducts_tax_total)+parseFloat(service_tax_total)+parseFloat(extra_tax_total);
+		grand_total = ( $tax_exc_type == 'inclusive' ) ? itemsAfterDiscount : itemsAfterDiscount + taxSum;
+		if (grand_total < 0) { grand_total = 0; }
+
 		var $theBalance = parseFloat(grand_total).toFixed(2)-parseFloat(payment_grand_total).toFixed(2);
+
+		$(".wcrb_admin_discount_row .wc_discount_total").html(discount > 0 ? '-' + wc_rb_format_currency( discount, "NO" ) : wc_rb_format_currency( 0, "NO" ));
 
 		$(".wc_products_grandtotal .amount").html(wc_rb_format_currency( products_grand_total, "NO" ));
 		$(".wc_parts_grandtotal .amount").html(wc_rb_format_currency( parts_grand_total, "NO" ));
@@ -322,6 +353,77 @@
 
 		$(".wc_job_expense_total .amount").html(wc_rb_format_currency( expense_grand_total, "YES" ));
 	}
+
+	/*
+	 * Job / estimate discount in the wp-admin totals box.
+	 *
+	 * Applying saves over AJAX and re-renders the money rows from the server, so
+	 * the backend always agrees with the front-end editor and the invoices.
+	 */
+	$(document).on('click', '.wcrb_admin_discount_toggle, .wcrb_admin_discount_open', function (e) {
+		e.preventDefault();
+		$('.wcrb_admin_discount_editor').slideToggle(120);
+	});
+
+	$(document).on('click', '.wcrb_admin_discount_cancel', function (e) {
+		e.preventDefault();
+		$('.wcrb_admin_discount_editor').slideUp(120);
+	});
+
+	$(document).on('click', '.wcrb_admin_discount_save', function (e) {
+		e.preventDefault();
+
+		var $btn   = $(this);
+		var $row   = $btn.closest('.wcrb_admin_discount_row');
+		var $msg   = $row.find('.wcrb_admin_discount_msg');
+		var postId = $btn.data('post-id');
+		var value  = parseFloat( $row.find('.wcrb_admin_discount_input').val() );
+		var type   = $row.find('.wcrb_admin_discount_type').val() || 'fixed';
+		var mode   = $row.find('.wcrb_admin_discount_taxmode:checked').val() || 'before_tax';
+
+		if (isNaN(value) || value < 0) { value = 0; }
+
+		$btn.prop('disabled', true);
+		$msg.text('');
+
+		$.post(ajax_obj.ajax_url, {
+			action: 'wcrb_admin_save_discount',
+			nonce: ajax_obj.discount_nonce,
+			post_id: postId,
+			discount: value,
+			discount_type: type,
+			tax_mode: mode
+		}, null, 'json').done(function (res) {
+			$btn.prop('disabled', false);
+
+			if (!res || !res.success || !res.data) {
+				$msg.text((res && res.data && res.data.message) || 'Error');
+				return;
+			}
+
+			var d = res.data;
+
+			// Drive the shared calculator from the saved figures.
+			$row.attr('data-discount', d.discount).attr('data-discount-mode', mode);
+			$row.find('.wcrb_admin_discount_input').val(value);
+			$row.find('.wcrb_admin_discount_type').val(type);
+
+			$('.wc_part_tax_price').length   && $('.wc_parts_tax_total .amount').html(wc_rb_format_currency(d.taxes.parts, 'NO'));
+			$('.wc_product_tax_price').length && $('.wc_products_tax_total .amount').html(wc_rb_format_currency(d.taxes.products, 'NO'));
+			$('.wc_service_tax_price').length && $('.wc_services_tax_total .amount').html(wc_rb_format_currency(d.taxes.services, 'NO'));
+			$('.wc_extra_tax_price').length   && $('.wc_extras_tax_total .amount').html(wc_rb_format_currency(d.taxes.extras, 'NO'));
+
+			$('.wc_grandtotal .amount').html(wc_rb_format_currency(d.grand, 'YES'));
+			$('.wc_grandtotal_balance .amount').html(wc_rb_format_currency(d.balance, 'YES'));
+			$row.find('.wc_discount_total').html(d.discount > 0 ? '-' + wc_rb_format_currency(d.discount, 'NO') : wc_rb_format_currency(0, 'NO'));
+
+			$('.wcrb_admin_discount_editor').slideUp(120);
+		}).fail(function () {
+			$btn.prop('disabled', false);
+			$msg.text('Error');
+		});
+	});
+
 
 	function wc_update_payment_mode( grand_total ) {
 		$(".wcrb_amount_payable_value").val(grand_total);

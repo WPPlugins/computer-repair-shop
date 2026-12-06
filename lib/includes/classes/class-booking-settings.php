@@ -208,6 +208,27 @@ Job Details are listed below.
 		$setting_body .= esc_html__( 'Turn off other option for devices and brands ', 'computer-repair-shop' );
 		$setting_body .= '</label></td></tr>';
 
+		//Other type option
+		$wcrb_device_type_label = ( empty( get_option( 'wc_device_type_label' ) ) ) ? esc_html__( 'Device Type', 'computer-repair-shop' ) : get_option( 'wc_device_type_label' );
+
+		$setting_body .= '<tr>
+							<th scope="row">
+								<label for="wcrb_turn_off_other_device_type">
+									' . esc_html( $wcrb_device_type_label ) . '
+								</label>
+							</th>';
+		$setting_body .= '<td>';
+
+		$wcrb_turn_off_other_device_type = get_option( 'wcrb_turn_off_other_device_type' );
+		$wcrb_turn_off_other_device_type = ( $wcrb_turn_off_other_device_type == 'on' ) ? 'checked="checked"' : '';
+
+		$setting_body .= '<input type="checkbox" ' . esc_html( $wcrb_turn_off_other_device_type ) . ' name="wcrb_turn_off_other_device_type" id="wcrb_turn_off_other_device_type_b" />';
+
+		$setting_body .= '<label for="wcrb_turn_off_other_device_type_b">';
+		$setting_body .= esc_html__( 'Turn off other option for types in booking page', 'computer-repair-shop' );
+		$setting_body .= '</label></td></tr>';
+		//Other type option ends
+
 		//Other service option
 		$setting_body .= '<tr>
 		<th scope="row">
@@ -349,6 +370,7 @@ Job Details are listed below.
 			$booking_email_body_to_admin	   = ( ! isset( $_POST['booking_email_body_to_admin'] ) || empty( $_POST['booking_email_body_to_admin'] ) ) ? '' : sanitize_textarea_field( $_POST['booking_email_body_to_admin'] );
 			$wcrb_turn_booking_forms_to_jobs   = ( ! isset( $_POST['wcrb_turn_booking_forms_to_jobs'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_booking_forms_to_jobs'] );
 			$wcrb_turn_off_other_device_brands = ( ! isset( $_POST['wcrb_turn_off_other_device_brands'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_off_other_device_brands'] );
+			$wcrb_turn_off_other_device_type   = ( ! isset( $_POST['wcrb_turn_off_other_device_type'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_off_other_device_type'] );
 			$wcrb_turn_off_other_service 	   = ( ! isset( $_POST['wcrb_turn_off_other_service'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_off_other_service'] );
 			$wcrb_turn_off_service_price 	   = ( ! isset( $_POST['wcrb_turn_off_service_price'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_off_service_price'] );
 			$wcrb_turn_off_idimei_booking 	   = ( ! isset( $_POST['wcrb_turn_off_idimei_booking'] ) ) ? '' : sanitize_text_field( $_POST['wcrb_turn_off_idimei_booking'] );
@@ -362,6 +384,7 @@ Job Details are listed below.
 			update_option( 'wcrb_turn_off_booking_attachment', $wcrb_turn_off_booking_attachment );
 			update_option( 'wcrb_turn_booking_forms_to_jobs', 	$wcrb_turn_booking_forms_to_jobs );
 			update_option( 'wcrb_turn_off_other_device_brands', $wcrb_turn_off_other_device_brands );
+			update_option( 'wcrb_turn_off_other_device_type', $wcrb_turn_off_other_device_type );
 			update_option( 'wcrb_turn_off_idimei_booking', 		$wcrb_turn_off_idimei_booking );
 			update_option( 'wcrb_turn_off_captcha', 			$wcrb_turn_off_captcha );
 			update_option( 'wcrb_turn_off_service_price', 		$wcrb_turn_off_service_price );

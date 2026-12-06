@@ -155,6 +155,14 @@ defined( 'ABSPATH' ) || exit;
                     }
 
                     $theGrandTotal = wc_order_grand_total( $order_id, 'grand_total' );
+                    $theOrderDiscount = wc_order_grand_total( $order_id, 'discount_total' );
+
+                    if ( $theOrderDiscount > 0 ) {
+                        $content .= '<tr>
+                                        <td><strong>'.esc_html__("Discount", "computer-repair-shop").':</strong></td>
+                                        <td class="price">-' . wc_cr_currency_format( $theOrderDiscount ) . '</td>
+                                    </tr>';
+                    }
 
                     $content .= '<tr>
                                     <td><strong>'.esc_html__("Cost", "computer-repair-shop").':</strong></td>

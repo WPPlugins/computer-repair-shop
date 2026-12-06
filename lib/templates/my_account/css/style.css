@@ -1933,6 +1933,31 @@ table.wcrb_payment_table tr td {
     top: 3.5rem;
 }
 
+/* Discount row in the totals card.
+   The button must carry its own size: some themes never load the Bootstrap Icons
+   font, which leaves an icon-only button 0x0 and impossible to click. */
+.wcrb-discount-edit {
+    line-height: 1;
+    padding: 0.15rem 0.4rem;
+}
+
+.wcrb-discount-edit i::before {
+    display: inline-block;
+    min-width: 1em;
+    font-family: "bootstrap-icons", sans-serif;
+    font-style: normal;
+    font-weight: normal;
+    line-height: 1;
+}
+
+.wcrb-discount-editor-inner {
+    padding: 0.5rem 0 0.75rem;
+}
+
+.wcrb-discount-msg:empty {
+    display: none;
+}
+
 /* Job Actions — keep addon/admin buttons visible on the front end
    (addon markup often carries WP-admin classes + inline white text). */
 /* Addon buttons (e.g. Next Service date tags) sit in the same row as the .btn

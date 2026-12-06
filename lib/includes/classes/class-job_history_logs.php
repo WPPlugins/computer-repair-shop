@@ -186,8 +186,12 @@ class WCRB_JOB_HISTORY_LOGS {
             }
         } elseif ( $field == '_wc_job_extra_items' ) {
             if ( ! empty( $change_detail ) ) {
-                $change_details = unserialize( $change_detail );
+                $change_details = wcrb_safe_unserialize( $change_detail );
                 $change_detail = '';
+
+                if ( ! is_array( $change_details ) ) {
+                    $change_details = array();
+                }
 
                 foreach ( $change_details as $change_detail ) {
                     $Hformated_date =  ( isset( $change_detail['date'] ) ) ? wcrb_format_local_date( $date_format, $change_detail['date'] ) : '';

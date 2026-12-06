@@ -865,12 +865,21 @@ class WCRB_STYLING {
 				color: <?php echo esc_attr( $p['primary'] ); ?>;
 			}
 
-			/* Printed documents (work order, ticket, report sheets). */
-			#invoice-box .special_head,
-			#invoice-box tr.heading td,
-			#invoice-box tr.heading th {
-				background-color: <?php echo esc_attr( $p['print_header'] ); ?> !important;
-				color: <?php echo esc_attr( self::contrast_text( $p['print_header'] ) ); ?> !important;
+			/*
+			 * Printed documents (work order, ticket, report sheets).
+			 *
+			 * Scoped to actual print, not the on-screen preview: the wp-admin print
+			 * screen shows the neutral grey from the base invoice stylesheet, and the
+			 * front end must match it. Screen colours come from the primary/secondary
+			 * palette, which should never bleed into an invoice.
+			 */
+			@media print {
+				#invoice-box .special_head,
+				#invoice-box tr.heading td,
+				#invoice-box tr.heading th {
+					background-color: <?php echo esc_attr( $p['print_header'] ); ?> !important;
+					color: <?php echo esc_attr( self::contrast_text( $p['print_header'] ) ); ?> !important;
+				}
 			}
 		</style>
 		<?php

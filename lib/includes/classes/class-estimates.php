@@ -466,6 +466,11 @@ Thank you!';
 				 </tr>';
 		endif;
 	
+		// Same discount row as the job screen, so estimates behave identically.
+		if ( function_exists( 'wcrb_admin_discount_row_html' ) ) {
+			$content .= wcrb_admin_discount_row_html( $post->ID );
+		}
+
 		$content .= '<tr class="grand_total_row color-blue">
 						 <th>'.esc_html__("Grand Total", "computer-repair-shop").'</th>
 						 <td class="wc_grandtotal"><span class="amount">0.00</span></td>
@@ -874,14 +879,14 @@ Thank you!';
 			$dateTime    = date_i18n( $date_format, strtotime( $dateTime ) );
 
 			$content .= '<tr>';
-			$content .= '<td>' . $dateTime . '</td>';
-			$content .= '<td>' . $label . '</td>';
+			$content .= '<td>' . esc_html( $dateTime ) . '</td>';
+			$content .= '<td>' . esc_html( $label ) . '</td>';
 			if ( $type == 'file' ) {
-				$detail = '<a href="' . esc_url( $detail ) . '" target="_blank">' . $detail . '</a>';
+				$detail = '<a href="' . esc_url( $detail ) . '" target="_blank">' . esc_html( $detail ) . '</a>';
 			}
-			$content .= '<td>' . $description . '</td>';
-			$content .= '<td>' . $detail . '</td>';
-			$content .= '<td>' . $visibility . '</td>';
+			$content .= '<td>' . esc_html( $description ) . '</td>';
+			$content .= '<td>' . esc_html( $detail ) . '</td>';
+			$content .= '<td>' . esc_html( $visibility ) . '</td>';
 			$content .= '</tr>';
 		}
 		

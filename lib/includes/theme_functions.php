@@ -3551,6 +3551,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 		}
 	endif;
 
+	if ( ! function_exists( 'wcrb_flush_order_totals_cache' ) ) :
+		/**
+		 * Drop the per-request totals cache for one order (or every order).
+		 *
+		 * wc_order_grand_total() memoises each order's breakdown for the life of the
+		 * request. Anything that changes the bill (line items, discount, tax mode)
+		 * must call this, or later reads in the same request return stale figures.
+		 *
+		 * @param int|null $order_id Order to invalidate, or null for every order.
+		 */
+		function wcrb_flush_order_totals_cache( $order_id = null ) {
+			$GLOBALS['wcrb_flush_totals_for'] = ( null === $order_id ) ? 'all' : (int) $order_id;
+		}
+	endif;
+
 	if ( ! function_exists( 'wc_order_grand_total' ) ):
 		function wc_order_grand_total( $post_id, $term ) {
 			global $wpdb, $PAYMENT_STATUS_OBJ;
@@ -3567,6 +3582,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 			if ( null === $totals_cache ) {
 				$totals_cache = array();
 			}
+
+			// A saved discount (or any bill change) signals that cached figures are stale.
+			if ( ! empty( $GLOBALS['wcrb_flush_totals_for'] ) ) {
+				if ( 'all' === $GLOBALS['wcrb_flush_totals_for'] ) {
+					$totals_cache = array();
+				} else {
+					unset( $totals_cache[ (int) $GLOBALS['wcrb_flush_totals_for'] ] );
+				}
+				$GLOBALS['wcrb_flush_totals_for'] = null;
+			}
+
 			if ( isset( $totals_cache[ $order_id ] ) ) {
 				$cached = $totals_cache[ $order_id ];
 			} else {
@@ -3604,6 +3630,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 				return round( $service_tax, 3 );
 			} elseif($term == "extras_tax") {
 				return round( $extra_tax, 3 );
+			} elseif ( $term == "discount_total" ) {
+				return round( isset( $cached['discount_total'] ) ? $cached['discount_total'] : 0, 3 );
 			} elseif ( $term == "balance" ) {
 				$receiving      = $PAYMENT_STATUS_OBJ->wc_return_receivings_total( $post_id );
 				$theBalance     = $grand_total-$receiving;
@@ -3737,6 +3765,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			$items_sum = $totals['products_total'] + $totals['parts_total'] + $totals['services_total'] + $totals['extras_total'];
 
+			// Undiscounted grand total, from the untouched type totals.
 			if ( $prices_inclu_exclu == 'inclusive' ) {
 				$totals['grand_total'] = $items_sum;
 			} else {
@@ -3745,6 +3774,99 @@ if ( ! defined( 'ABSPATH' ) ) {
 					+ $totals['part_tax']
 					+ $totals['service_tax']
 					+ $totals['extra_tax'];
+			}
+
+			/*
+			 * Job discount.
+			 *
+			 * The discount applies to the BILL ONLY: the Parts / Services / Extras
+			 * totals keep showing what was actually sold, and the discount is its own
+			 * negative row. The grand total is what moves.
+			 *
+			 * Two modes, because a discount can mean two different things:
+			 *
+			 *  - 'before_tax' (default): a real price reduction. The taxable amount
+			 *    falls, so the tax charged falls with it and the customer saves
+			 *    discount + its tax.
+			 *  - 'after_tax': a credit against an agreed bill. Tax was already due on
+			 *    the full amount, so it is untouched and the discount is a plain
+			 *    subtraction from the grand total.
+			 *
+			 * With taxes disabled the two modes are identical, so the mode is simply
+			 * ignored there.
+			 */
+			$totals['discount_total'] = 0;
+			$totals['discount_tax_mode'] = 'before_tax';
+			$totals['subtotal_before_discount'] = $totals['grand_total'];
+
+			$wcrb_taxes_on = ( 'on' === get_option( 'wc_use_taxes' ) );
+
+			/*
+			 * Estimates use the same mechanism as jobs: an estimate is a quote, but a
+			 * discounted quote is still a quote. The Editor already restricts the
+			 * discount UI on estimates, so this only matters when one is set.
+			 */
+			if ( $totals['grand_total'] > 0 ) {
+				$discount_raw  = (float) get_post_meta( $order_id, '_wc_job_discount', true );
+				$discount_type = get_post_meta( $order_id, '_wc_job_discount_type', true );
+				$discount_type = ( 'percent' === $discount_type ) ? 'percent' : 'fixed';
+
+				$discount_tax_mode = get_post_meta( $order_id, '_wc_job_discount_tax_mode', true );
+				$discount_tax_mode = ( 'after_tax' === $discount_tax_mode ) ? 'after_tax' : 'before_tax';
+
+				// Without tax there is no distinction: reduce the price.
+				if ( ! $wcrb_taxes_on ) {
+					$discount_tax_mode = 'before_tax';
+				}
+
+				$totals['discount_tax_mode'] = $discount_tax_mode;
+
+				$discount_amount = 0;
+				if ( $discount_raw > 0 ) {
+					// Percent is a percentage of the goods (untaxed) in both modes.
+					$discount_amount = ( 'percent' === $discount_type )
+						? $items_sum * min( $discount_raw, 100 ) / 100
+						: $discount_raw;
+				}
+
+				// Never more than the bill is worth.
+				$discount_amount = min( $discount_amount, $totals['grand_total'] );
+
+				if ( $discount_amount > 0 ) {
+					$totals['discount_total'] = round( $discount_amount, 3 );
+
+					if ( 'after_tax' === $discount_tax_mode && $wcrb_taxes_on ) {
+						// Credit against the bill: tax stays as it was.
+						$totals['grand_total'] = $totals['grand_total'] - $discount_amount;
+					} else {
+						/*
+						 * Price reduction: scale the tax keys down (they are used for
+						 * display and reporting) and rebuild the grand total from the
+						 * discounted goods plus the reduced tax. The `*_total` keys are
+						 * left alone so the type rows still report the sale value.
+						 */
+						$ratio = $items_sum > 0 ? ( $discount_amount / $items_sum ) : 0;
+
+						$type_tax_map = array(
+							'products' => 'products_tax',
+							'parts'    => 'part_tax',
+							'services' => 'service_tax',
+							'extras'   => 'extra_tax',
+						);
+
+						foreach ( $type_tax_map as $tax_key ) {
+							if ( isset( $totals[ $tax_key ] ) ) {
+								$totals[ $tax_key ] = $totals[ $tax_key ] * ( 1 - $ratio );
+							}
+						}
+
+						$discounted_tax_sum = $totals['products_tax'] + $totals['part_tax'] + $totals['service_tax'] + $totals['extra_tax'];
+
+						$totals['grand_total'] = ( $prices_inclu_exclu == 'inclusive' )
+							? $items_sum - $discount_amount
+							: ( $items_sum - $discount_amount ) + $discounted_tax_sum;
+					}
+				}
 			}
 
 			return $totals;
@@ -5644,7 +5766,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			}
 
 			$selected_methods = get_option( 'wc_rb_payment_methods_active' );
-			$selected_array   = ( ! empty( $selected_methods ) ) ? unserialize( $selected_methods ) : '';
+			$selected_array   = ( ! empty( $selected_methods ) ) ? wcrb_safe_unserialize( $selected_methods ) : '';
 
 			if ( is_array( $selected_array ) ) {
 				if ( in_array( 'woocommerce', $selected_array ) ) {
@@ -8000,7 +8122,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					if ( $type != 'signature' ) {
 						continue;
 					}
-					$signature .= '<td>'. $label . ': <br><img src="' . esc_url( $detail ) . '"  /></td>';
+					$signature .= '<td>'. esc_html( $label ) . ': <br><img src="' . esc_url( $detail ) . '"  /></td>';
 				}
 
 				if ( ! empty( $signature ) ) {

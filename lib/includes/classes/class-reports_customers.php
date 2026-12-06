@@ -158,13 +158,13 @@ class REPORT_CUSTOMERS {
         $content .= '<tr class="heading special_head">
                         <td>' . esc_html__( "Date", "computer-repair-shop" ) . '</td>
                         <td>' . esc_html__( "Customer", "computer-repair-shop" ) . '/' . $wc_device_label . '/' . esc_html__( "Tech", "computer-repair-shop" ) . '</td>
-                        <td>' . esc_html__( "Delivery", "computer-repair-shop" ) . '</td>
                         <td>' . esc_html__( "Status", "computer-repair-shop" ) . '</td>
                         <td>' . esc_html__( "Payment", "computer-repair-shop" ) . '</td>
                         <td>' . esc_html__( "Parts", "computer-repair-shop" ) . '</td>
                         <td>' . esc_html__( "Services", "computer-repair-shop" ) . '</td>
                         <td>' . esc_html__( "Extras", "computer-repair-shop" ) . '</td>
                         <td>' . esc_html__( "Tax", "computer-repair-shop" ) . '</td>
+                        <td>' . esc_html__( "Discount", "computer-repair-shop" ) . '</td>
                         <td>' . esc_html__( "Total", "computer-repair-shop" ) . '</td>
                     </tr></thead><tbody>';
 
@@ -179,6 +179,7 @@ class REPORT_CUSTOMERS {
                                 <tr><th>' . esc_html__( "Services Total", "computer-repair-shop" ) . '</th><td>' . wc_cr_currency_format( $job_data['services_total'], false, true ) . '</td></tr>
                                 <tr><th>' . esc_html__( "Extras Total", "computer-repair-shop" ) . '</th><td>' . wc_cr_currency_format( $job_data['extras_total'], false, true ) . '</td></tr>
                                 <tr><th>' . esc_html__( "Taxes Total", "computer-repair-shop" ) . '</th><td>' . wc_cr_currency_format( $job_data['tax_total'], false, true ) . '</td></tr>
+                                <tr><th>' . esc_html__( "Discounts Total", "computer-repair-shop" ) . '</th><td>' . ( (float) $job_data['discount_total'] > 0 ? '-' : '' ) . wc_cr_currency_format( $job_data['discount_total'], false, true ) . '</td></tr>
                                 <tr><th>' . esc_html__( "Grand Total", "computer-repair-shop" ) . '</th><td>' . wc_cr_currency_format( $job_data['grand_total'], true, true ) . '</td></tr>
                             </tbody>
                         </table>
@@ -241,6 +242,7 @@ class REPORT_CUSTOMERS {
                         <td>' . esc_html__( "Services", "computer-repair-shop" ) . '</td>
                         <td>' . esc_html__( "Extras", "computer-repair-shop" ) . '</td>
                         <td>' . esc_html__( "Tax", "computer-repair-shop" ) . '</td>
+                        <td>' . esc_html__( "Discount", "computer-repair-shop" ) . '</td>
                         <td>' . esc_html__( "Total", "computer-repair-shop" ) . '</td>
                     </tr></thead><tbody>';
 
@@ -253,12 +255,13 @@ class REPORT_CUSTOMERS {
                 $cust_name = ( $cust_id === 'empty' ) ? esc_html__( 'Unassigned', 'computer-repair-shop' ) : $this->get_user_name( $cust_id );
                 $job_count = count( $jobs );
 
-                $parts_total = $services_total = $extras_total = $tax_total = $grand_total = 0;
+                $parts_total = $services_total = $extras_total = $tax_total = $discount_total = $grand_total = 0;
                 foreach ( $jobs as $job ) {
                     $parts_total    += (float) $job['parts_grand'];
                     $services_total += (float) $job['services_total'];
                     $extras_total   += (float) $job['extras_total'];
                     $tax_total      += (float) $job['tax_total'];
+                    $discount_total += (float) $job['discount_total'];
                     $grand_total    += (float) $job['order_total'];
                 }
 
@@ -270,6 +273,7 @@ class REPORT_CUSTOMERS {
                 $content .= '<td>' . wc_cr_currency_format( $services_total, false, true ) . '</td>';
                 $content .= '<td>' . wc_cr_currency_format( $extras_total, false, true ) . '</td>';
                 $content .= '<td>' . wc_cr_currency_format( $tax_total, false, true ) . '</td>';
+                $content .= '<td>' . ( $discount_total > 0 ? '-' : '' ) . wc_cr_currency_format( $discount_total, false, true ) . '</td>';
                 $content .= '<td>' . wc_cr_currency_format( $grand_total, true, true ) . '</td>';
                 $content .= '</tr>';
             }
@@ -300,6 +304,7 @@ class REPORT_CUSTOMERS {
             'services_total' => 0,
             'extras_total'   => 0,
             'tax_total'      => 0,
+            'discount_total' => 0,
             'grand_total'    => 0,
         );
 
@@ -346,6 +351,7 @@ class REPORT_CUSTOMERS {
             $services_grand = $services_total - $services_tax;
             $extras_grand   = $extras_total - $extras_tax;
             $tax_total      = $parts_tax + $products_tax + $services_tax + $extras_tax;
+            $job_discount   = (float) wc_order_grand_total( $job_id, 'discount_total' );
             $order_total    = (float) wc_order_grand_total( $job_id, 'grand_total' );
 
             // Accumulate totals for footer
@@ -353,19 +359,20 @@ class REPORT_CUSTOMERS {
             $results['services_total'] += $services_grand;
             $results['extras_total']   += $extras_grand;
             $results['tax_total']      += $tax_total;
+            $results['discount_total'] += $job_discount;
             $results['grand_total']    += $order_total;
 
             // Build row
             $row = '<tr class="item-row">';
             $row .= '<td>' . date_i18n( get_option( 'date_format' ), strtotime( $job->post_date ) ) . '</td>';
             $row .= '<td>' . esc_html( $customer_name ) . '<br>' . esc_html( $device_label ) . '<br>Tech: ' . $this->get_technician_names( $job_id ) . '</td>';
-            $row .= '<td>' . esc_html( get_post_meta( $job_id, '_delivery_date', true ) ) . '</td>';
             $row .= '<td>' . esc_html( $order_status_label ) . '</td>';
             $row .= '<td>' . esc_html( $payment_status_label ) . '</td>';
             $row .= '<td>' . wc_cr_currency_format( $parts_grand ) . '</td>';
             $row .= '<td>' . wc_cr_currency_format( $services_grand ) . '</td>';
             $row .= '<td>' . wc_cr_currency_format( $extras_grand ) . '</td>';
             $row .= '<td>' . wc_cr_currency_format( $tax_total ) . '</td>';
+            $row .= '<td>' . ( $job_discount > 0 ? '-' . wc_cr_currency_format( $job_discount ) : wc_cr_currency_format( 0 ) ) . '</td>';
             $row .= '<td>' . wc_cr_currency_format( $order_total ) . '</td>';
             $row .= '</tr>';
 
@@ -408,6 +415,7 @@ class REPORT_CUSTOMERS {
             $services_grand = $services_total - $services_tax;
             $extras_grand   = $extras_total - $extras_tax;
             $tax_total      = $parts_tax + $products_tax + $services_tax + $extras_tax;
+            $job_discount   = (float) wc_order_grand_total( $job_id, 'discount_total' );
             $order_total    = (float) wc_order_grand_total( $job_id, 'grand_total' );
 
             $job_data = array(
@@ -421,6 +429,7 @@ class REPORT_CUSTOMERS {
                 'services_total' => $services_grand,
                 'extras_total'   => $extras_grand,
                 'tax_total'      => $tax_total,
+                'discount_total' => $job_discount,
                 'order_total'    => $order_total,
             );
 

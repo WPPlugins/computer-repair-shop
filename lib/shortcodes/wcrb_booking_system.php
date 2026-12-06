@@ -337,7 +337,9 @@ if ( ! function_exists( 'wcrb_booking_system' ) ) {
                 'hide_empty' => true
             ) );
 
-            $_arguments = array( 'default_brand' => $defaultBrand, 'booking_type' => 'ungrouped', 'visibility' => 'visible', 'hideother' => 'YES', 'loading' => 'type' );
+            // No "hideother" here: the "Other" type card is controlled by the
+            // "Other Type" booking setting (off by default).
+            $_arguments = array( 'default_brand' => $defaultBrand, 'booking_type' => 'ungrouped', 'visibility' => 'visible', 'loading' => 'type' );
             $_thetypes .= '<div class="rb-categories sectiontypes" data-section="types">';
             $_thetypes .= '<div class="section-header sectionheader">
                             <p>'. esc_html__( 'Select a', 'computer-repair-shop' ) .' <strong>'. esc_html( $_device_type_label ) .'</strong></p>
@@ -949,11 +951,11 @@ if ( ! function_exists( 'wcrb_generate_devices_html' ) ) :
         wp_reset_postdata();
         
         // Add "Other" device option at the end
-        $_devicelabel = get_option( 'wcrb_device_label', esc_html__( 'Device', 'computer-repair-shop' ) );
+        $_devicelabel = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
 
         $content .= '<div class="device-card other-device-option" data-device-id="other">';
         $content .= '<div class="device-model" style="font-weight: 600; color: #666;">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Other %s', 'computer-repair-shop' ), $_devicelabel ) . '</div>';
-        $content .= '<div class="device-description">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( "Can't find your %s? Click here to add a custom one.", 'computer-repair-shop' ), $_devicelabel ) . '</div>';
+        $content .= '<div class="device-description">' . sprintf( /* translators: 1: device label from Settings, 2: device label from Settings */ esc_html__( "Can't find your %1\$s? Click here to add a custom %2\$s.", 'computer-repair-shop' ), $_devicelabel, $_devicelabel ) . '</div>';
         $content .= '</div>';
 
         return $content;
@@ -1134,6 +1136,51 @@ if ( ! function_exists( 'wcrb_is_device_enabled_for_booking' ) ) :
     }
 endif;
 
+if ( ! function_exists( 'wcrb_get_other_category_card_html' ) ) : 
+    /**
+     * Shared markup for the "Other" cards on the type and brand steps, so both
+     * match the "Other <device>" card: plus icon, "Other <label>" heading and
+     * "Can't find your <label>? Click here to add a custom <device>." hint.
+     *
+     * @param string $data_attrs Attributes that identify the card (type/brand id).
+     * @param string $card_class Type or brand card class.
+     * @return string
+     */
+    function wcrb_get_other_category_card_html( $data_attrs, $card_class ) {
+        $section_label = ( $card_class == 'type-category-card' )
+            ? ( empty( get_option( 'wc_device_type_label' ) ) ? esc_html__( 'Device Type', 'computer-repair-shop' ) : get_option( 'wc_device_type_label' ) )
+            : ( empty( get_option( 'wc_device_brand_label' ) ) ? esc_html__( 'Device Brand', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label' ) );
+
+        $device_label = ( empty( get_option( 'wc_device_label' ) ) ) ? esc_html__( 'Device', 'computer-repair-shop' ) : get_option( 'wc_device_label' );
+
+        $html  = '<a href="#" class="' . esc_attr( $card_class ) . ' category-card wcrb-other-color" ' . $data_attrs . ' title="' . esc_attr__( 'Other', 'computer-repair-shop' ) . '">';
+        $html .= '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 3.75a.75.75 0 01.75.75v6.75h6.75a.75.75 0 010 1.5h-6.75v6.75a.75.75 0 01-1.5 0v-6.75H4.5a.75.75 0 010-1.5h6.75V4.5a.75.75 0 01.75-.75z" clip-rule="evenodd"/></svg></div>';
+        $html .= '<div class="category-name">' . sprintf( /* translators: %s: type or brand label from Settings, e.g. "Model" */ esc_html__( 'Other %s', 'computer-repair-shop' ), $section_label ) . '</div>';
+        $html .= '<div class="category-count">' . sprintf( /* translators: 1: type or brand label from Settings, 2: device label from Settings */ esc_html__( "Can't find your %1\$s? Click here to add a custom %2\$s.", 'computer-repair-shop' ), $section_label, $device_label ) . '</div>';
+        $html .= '</a>';
+
+        return $html;
+    }
+endif;
+
+if ( ! function_exists( 'wcrb_get_other_device_card_html' ) ) : 
+    /**
+     * Shared markup for the "Other <device>" card, so every spot that offers a
+     * custom device reads the same as the "Other" type and brand cards.
+     *
+     * @param string $device_label Device label from Settings.
+     * @return string
+     */
+    function wcrb_get_other_device_card_html( $device_label ) {
+        $html  = '<div class="device-card other-device-option" data-device-id="other">';
+        $html .= '<div class="device-model" style="font-weight: 600; color: #666;">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Other %s', 'computer-repair-shop' ), $device_label ) . '</div>';
+        $html .= '<div class="device-description">' . sprintf( /* translators: 1: device label from Settings, 2: device label from Settings */ esc_html__( "Can't find your %1\$s? Click here to add a custom %2\$s.", 'computer-repair-shop' ), $device_label, $device_label ) . '</div>';
+        $html .= '</div>';
+
+        return $html;
+    }
+endif;
+
 if ( ! function_exists( 'wcrb_booking_system_return_taxnomies' ) ) : 
     function wcrb_booking_system_return_taxnomies( $taxonomies, $_arguments ) {
         if ( empty( $taxonomies ) ) {
@@ -1220,18 +1267,20 @@ if ( ! function_exists( 'wcrb_booking_system_return_taxnomies' ) ) :
 
         if ( $wcrb_turn_off_other_device_brands != 'on' ) {
             $data_attrs = '';
+            $show_other = true;
             if ( $loadtype == 'type' ) {
                 $data_attrs = 'wcrb_device_type_id="type_other"';
-                $_device_brand_label = ( empty( get_option( 'wc_device_type_label' ) ) ) ? esc_html__( 'Device Type', 'computer-repair-shop' ) : get_option( 'wc_device_type_label' );
+
+                // The "Other" card on a type list follows its own setting, so it can be
+                // turned off while "Other" stays available for brands and devices.
+                $show_other = ( get_option( 'wcrb_turn_off_other_device_type' ) != 'on' );
             } else {
                 $data_attrs = 'wcrb_device_brand_id="brand_other"';
-                $_device_brand_label = ( empty( get_option( 'wc_device_brand_label' ) ) ) ? esc_html__( 'Device Brand', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label' );
             }
 
-            $output .= '<a href="#" class="category-card wcrb-other-color" ' . $data_attrs . ' title="' . esc_attr__( 'Other', 'computer-repair-shop' ) . '">';
-            $output .= '<div class="category-name">' . sprintf( /* translators: %s: brand label from Settings */ esc_html__( 'Other %s', 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
-            $output .= '<div class="category-count">' . sprintf( /* translators: %s: brand label from Settings */ esc_html__( "Can't find your %s? Click here to add it.", 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
-            $output .= '</a>';
+            if ( $show_other ) {
+                $output .= wcrb_get_other_category_card_html( $data_attrs, ( $loadtype == 'type' ) ? 'type-category-card' : 'brand-category-card' );
+            }
         }
 
         $output .= '</div><!-- Categories Grid ends -->';
@@ -2040,16 +2089,19 @@ if ( ! function_exists( 'wcrb_ajax_filter_brands_by_type' ) ) :
             // "Other" category only when parent_id == 0 (top level)
             if ( $parent_id == 0 ) {
                 $wcrb_turn_off_other_device_brands = get_option( 'wcrb_turn_off_other_device_brands' );
+
+                // When a type was picked, this "Other brand" card adds a custom device
+                // without a real brand, so it also follows the "Other type" setting.
+                $wcrb_turn_off_other_device_type = get_option( 'wcrb_turn_off_other_device_type' );
+                if ( $wcrb_turn_off_other_device_type == 'on' && ! empty( $device_type_id ) ) {
+                    $wcrb_turn_off_other_device_brands = 'on';
+                }
+
                 if ( $wcrb_turn_off_other_device_brands != 'on' ) {
-                    $_device_brand_label = ( empty( get_option( 'wc_device_brand_label' ) ) ) ? esc_html__( 'Device Brand', 'computer-repair-shop' ) : get_option( 'wc_device_brand_label' );
-                    $html .= '<a href="#" class="category-card wcrb-other-color" 
-                                wcrb_device_type_id="'. esc_attr( $device_type_id ) .'" 
-                                wcrb_device_brand_id="brand_other" 
-                                title="' . esc_attr__( 'Other', 'computer-repair-shop' ) . '">';
-                    $html .= '<div class="category-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 3.75a.75.75 0 01.75.75v6.75h6.75a.75.75 0 010 1.5h-6.75v6.75a.75.75 0 01-1.5 0v-6.75H4.5a.75.75 0 010-1.5h6.75V4.5a.75.75 0 01.75-.75z" clip-rule="evenodd"/></svg></div>';
-                    $html .= '<div class="category-name">' . sprintf( /* translators: %s: brand label from Settings */ esc_html__( 'Other %s', 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
-                    $html .= '<div class="category-count">' . sprintf( /* translators: %s: brand label from Settings */ esc_html__( "Can't find your %s? Click here to add it.", 'computer-repair-shop' ), $_device_brand_label ) . '</div>';
-                    $html .= '</a>';
+                    $html .= wcrb_get_other_category_card_html(
+                        'wcrb_device_type_id="' . esc_attr( $device_type_id ) . '" wcrb_device_brand_id="brand_other"',
+                        'brand-category-card'
+                    );
                 }
             }
 
@@ -2373,19 +2425,13 @@ if ( ! function_exists( 'wcrb_ajax_get_devices_by_filters' ) ) :
             }
             
             // Add "Other" device option at the end
-            $html .= '<div class="device-card other-device-option" data-device-id="other">';
-            $html .= '<div class="device-model" style="font-weight: 600; color: #666;">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Other %s', 'computer-repair-shop' ), $_devicelabel ) . '</div>';
-            $html .= '<div class="device-description">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( "Can't find your %s? Click here to add a custom one.", 'computer-repair-shop' ), $_devicelabel ) . '</div>';
-            $html .= '</div>';
+            $html .= wcrb_get_other_device_card_html( $_devicelabel );
             
             $html .= '</div>';
         } else {
             // No devices found, show "Other" option only
             $html = '<div class="devices-grid">';
-            $html .= '<div class="device-card other-device-option" data-device-id="other">';
-            $html .= '<div class="device-model" style="font-weight: 600; color: #666;">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( 'Other %s', 'computer-repair-shop' ), $_devicelabel ) . '</div>';
-            $html .= '<div class="device-description">' . sprintf( /* translators: %s: device label from Settings */ esc_html__( "Can't find your %s? Click here to add a custom one.", 'computer-repair-shop' ), $_devicelabel ) . '</div>';
-            $html .= '</div>';
+            $html .= wcrb_get_other_device_card_html( $_devicelabel );
             $html .= '</div>';
         }
         

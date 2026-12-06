@@ -677,16 +677,32 @@ if( ! function_exists( 'wc_rb_submit_booking_form' ) ):
             }
         }
 
-        // Purchase date handling (unchanged)
+        // Purchase date handling: only a real calendar date is accepted, stored as Y-m-d.
         if ( isset( $_POST['dateOfPurchase'] ) && ! empty( $_POST['dateOfPurchase'] ) ) {
-            $arguments = array(
-                'label'       => esc_html__( 'Purchase Date', 'computer-repair-shop' ),
-                'details'     => sanitize_text_field( $_POST['dateOfPurchase'] ),
-                'visibility'  => 'public',
-                'type'        => 'date_of_purchase',
-                'description' => esc_html__( 'Declared date of purchase', 'computer-repair-shop' ),
-            );
-            wc_job_extra_items_add( $arguments, $post_id );
+            $purchase_date_raw = trim( sanitize_text_field( wp_unslash( $_POST['dateOfPurchase'] ) ) );
+            $purchase_date     = '';
+
+            // Accept the formats a date picker or a typed date can produce; anything
+            // else (including markup) is rejected rather than stored.
+            $purchase_date_formats = array( 'Y-m-d', 'Y/m/d', 'd/m/Y', 'm/d/Y' );
+            foreach ( $purchase_date_formats as $purchase_date_format ) {
+                $purchase_date_obj = DateTime::createFromFormat( '!' . $purchase_date_format, $purchase_date_raw );
+                if ( $purchase_date_obj && $purchase_date_obj->format( $purchase_date_format ) === $purchase_date_raw ) {
+                    $purchase_date = $purchase_date_obj->format( 'Y-m-d' );
+                    break;
+                }
+            }
+
+            if ( '' !== $purchase_date ) {
+                $arguments = array(
+                    'label'       => esc_html__( 'Purchase Date', 'computer-repair-shop' ),
+                    'details'     => $purchase_date,
+                    'visibility'  => 'public',
+                    'type'        => 'date_of_purchase',
+                    'description' => esc_html__( 'Declared date of purchase', 'computer-repair-shop' ),
+                );
+                wc_job_extra_items_add( $arguments, $post_id );
+            }
         }
 
         // Update post title with case number

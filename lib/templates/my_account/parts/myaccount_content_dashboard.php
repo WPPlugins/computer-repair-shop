@@ -644,17 +644,15 @@
                                     )
                                 );
                                 
-                                // Build user-specific conditions
-                                $user_meta_query = array();
-                                
-                                if ($is_customer) {
-                                    // Customer only sees their own priority jobs
-                                    $user_meta_query[] = array(
-                                        'key' => '_customer',
-                                        'value' => $user_id,
-                                        'compare' => '=',
-                                        'type' => 'NUMERIC'
-                                    );
+                                // Build user-specific conditions.
+                                // Fail closed: only the four known roles see the card, and
+                                // only administrator / store manager see every job. Any other
+                                // role (e.g. subscriber) gets no rows.
+                                $user_meta_query   = array();
+                                $show_priority_jobs = true;
+
+                                if ($is_administrator || $is_store_manager) {
+                                    // Admin and Store Manager see all priority jobs.
                                 } elseif ($is_technician) {
                                     // Technician sees priority jobs assigned to them
                                     $user_meta_query[] = array(
@@ -671,8 +669,18 @@
                                             'compare' => 'LIKE'
                                         )
                                     );
+                                } elseif ($is_customer) {
+                                    // Customer only sees their own priority jobs
+                                    $user_meta_query[] = array(
+                                        'key' => '_customer',
+                                        'value' => $user_id,
+                                        'compare' => '=',
+                                        'type' => 'NUMERIC'
+                                    );
+                                } else {
+                                    // Unknown role: never fall through to the all-jobs scope.
+                                    $show_priority_jobs = false;
                                 }
-                                // Admin and Store Manager see all priority jobs
                                 
                                 // Exclude cancelled and delivered jobs
                                 $status_meta_query = array(
@@ -706,12 +714,13 @@
                                     )
                                 );
                                 
-                                // Add user-specific conditions if not admin/store manager
-                                if (!empty($user_meta_query) && !$is_administrator && !$is_store_manager) {
+                                // Add user-specific conditions for every non-staff role.
+                                if ( ! empty( $user_meta_query ) ) {
                                     $args['meta_query'][] = $user_meta_query;
                                 }
                                 
-                                $priority_jobs_query = new WP_Query($args);
+                                // Roles outside the allow-list get no rows at all.
+                                $priority_jobs_query = $show_priority_jobs ? new WP_Query($args) : new WP_Query( array( 'post_type' => 'rep_jobs', 'post__in' => array( 0 ) ) );
                                 
                                 if ($priority_jobs_query->have_posts()) :
                                     $priority_count = 0;

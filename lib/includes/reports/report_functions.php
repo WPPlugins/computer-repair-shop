@@ -198,13 +198,13 @@
             $content .= '<tr class="heading special_head">
                             <td>' . esc_html__( "Date", "computer-repair-shop" ) . '</td>
                             <td>' . esc_html__( "Customer", "computer-repair-shop" ) . '/' . $wc_device_label . '/' . esc_html__( "Tech", "computer-repair-shop" ) . '</td>
-                            <td>' . esc_html__( "Delivery", "computer-repair-shop" ) . '</td>
                             <td>' . esc_html__( "Status", "computer-repair-shop" ) . '</td>
                             <td>' . esc_html__( "Payment", "computer-repair-shop" ) . '</td>
                             <td>' . esc_html__( "Parts", "computer-repair-shop" ) . '</td>
                             <td>' . esc_html__( "Services", "computer-repair-shop" ) . '</td>
                             <td>' . esc_html__( "Extras", "computer-repair-shop" ) . '</td>
                             <td>' . esc_html__( "Tax", "computer-repair-shop" ) . '</td>
+                            <td>' . esc_html__( "Discount", "computer-repair-shop" ) . '</td>
                             <td>' . esc_html__( "Total", "computer-repair-shop" ) . '</td>
                         </tr></thead><tbody>';
 
@@ -219,6 +219,7 @@
                                     <tr><th>' . esc_html__( "Services Total", "computer-repair-shop" ) . '</th><td>' . wc_cr_currency_format( $get_job_data["services_grand_total"], false, true ) . '</td></tr>
                                     <tr><th>' . esc_html__( "Extras Total", "computer-repair-shop" ) . '</th><td>' . wc_cr_currency_format( $get_job_data["extras_grand_total"], false, true ) . '</td></tr>
                                     <tr><th>' . esc_html__( "Taxes Total", "computer-repair-shop" ) . '</th><td>' . wc_cr_currency_format( $get_job_data["taxes_grand_total"], false, true ) . '</td></tr>
+                                    <tr><th>' . esc_html__( "Discounts Total", "computer-repair-shop" ) . '</th><td>' . ( (float) $get_job_data["discount_grand_total"] > 0 ? '-' : '' ) . wc_cr_currency_format( $get_job_data["discount_grand_total"], false, true ) . '</td></tr>
                                     <tr><th>' . esc_html__( "Grand Total", "computer-repair-shop" ) . '</th><td>' . wc_cr_currency_format( $get_job_data["statement_grand_total"], true, true ) . '</td></tr>
                                 </tbody>
                             </table>
@@ -467,6 +468,7 @@
                     "services_grand_total"  => "0.00",
                     "extras_grand_total"    => "0.00",
                     "taxes_grand_total"     => "0.00",
+                    "discount_grand_total"  => "0.00",
                     "statement_grand_total" => "0.00"
                 );
             }
@@ -477,6 +479,7 @@
             $services_grand_total = 0;
             $extras_grand_total = 0;
             $taxes_grand_total  = 0;
+            $discount_grand_total = 0;
             $statement_grand_total = 0;
 
             foreach ( $job_ids as $job_id ) {
@@ -501,6 +504,7 @@
                 $products_tax   = (float) wc_order_grand_total( $job_id, "products_tax" );
                 $services_tax   = (float) wc_order_grand_total( $job_id, "services_tax" );
                 $extras_tax     = (float) wc_order_grand_total( $job_id, "extras_tax" );
+                $job_discount   = (float) wc_order_grand_total( $job_id, "discount_total" );
 
                 $parts_grand    = $parts_total + $products_total - $parts_tax - $products_tax;
                 $services_grand = $services_total - $services_tax;
@@ -511,12 +515,49 @@
                 $services_grand_total   += $services_grand;
                 $extras_grand_total     += $extras_grand;
                 $taxes_grand_total      += $tax_total;
+                $discount_grand_total   += $job_discount;
                 $statement_grand_total  += $order_total;
 
-                // Delivery date
-                $delivery_date = get_post_meta( $job_id, '_delivery_date', true );
+                /*
+                 * Creation, pickup, delivery and next-service dates share the Date
+                 * column, prefixed C: / P: / D: / N: exactly like the Jobs screen.
+                 * Each line is kept on one line (nowrap) so a narrow column never
+                 * splits the prefix from its date.
+                 */
+                $delivery_date     = get_post_meta( $job_id, '_delivery_date', true );
+                $pickup_date       = get_post_meta( $job_id, '_pickup_date', true );
+                $next_service_date = get_post_meta( $job_id, '_next_service_date', true );
+
+                $delivery_date     = ! empty( $delivery_date ) ? date_i18n( get_option( 'date_format', 'F j, Y' ), strtotime( $delivery_date ) ) : '';
+                $pickup_date       = ! empty( $pickup_date ) ? date_i18n( get_option( 'date_format', 'F j, Y' ), strtotime( $pickup_date ) ) : '';
+                $next_service_date = ! empty( $next_service_date ) ? date_i18n( get_option( 'date_format', 'F j, Y' ), strtotime( $next_service_date ) ) : '';
+
+                $wcrb_nowrap        = ' style="white-space:nowrap;"';
+
+                /*
+                 * Up to four dates would crowd the column, so the creation date is
+                 * only shown when there is nothing else to show: as soon as a pickup
+                 * or delivery date exists, those two tell the story on their own.
+                 */
+                $has_travel_dates = ( ! empty( $pickup_date ) || ! empty( $delivery_date ) );
+
+                $date_cell = '';
+                if ( ! $has_travel_dates ) {
+                    $date_cell .= '<span' . $wcrb_nowrap . ' title="' . esc_attr__( 'Creation date', 'computer-repair-shop' ) . '"><strong>' . esc_html__( 'C', 'computer-repair-shop' ) . '</strong>: ' . esc_html( $order_date ) . '</span>';
+                }
+                if ( ! empty( $pickup_date ) ) {
+                    $date_cell .= ( '' === $date_cell ? '' : '<br>' ) . '<span' . $wcrb_nowrap . ' title="' . esc_attr__( 'Pickup date', 'computer-repair-shop' ) . '"><strong>' . esc_html__( 'P', 'computer-repair-shop' ) . '</strong>: ' . esc_html( $pickup_date ) . '</span>';
+                }
                 if ( ! empty( $delivery_date ) ) {
-                    $delivery_date = date_i18n( get_option( 'date_format', 'F j, Y' ), strtotime( $delivery_date ) );
+                    $date_cell .= ( '' === $date_cell ? '' : '<br>' ) . '<span' . $wcrb_nowrap . ' title="' . esc_attr__( 'Delivery date', 'computer-repair-shop' ) . '"><strong>' . esc_html__( 'D', 'computer-repair-shop' ) . '</strong>: ' . esc_html( $delivery_date ) . '</span>';
+                }
+                if ( ! empty( $next_service_date ) ) {
+                    $date_cell .= ( '' === $date_cell ? '' : '<br>' ) . '<span' . $wcrb_nowrap . ' title="' . esc_attr__( 'Next service date', 'computer-repair-shop' ) . '"><strong>' . esc_html__( 'N', 'computer-repair-shop' ) . '</strong>: ' . esc_html( $next_service_date ) . '</span>';
+                }
+
+                // Nothing at all? Fall back to the creation date so the cell is never blank.
+                if ( '' === $date_cell ) {
+                    $date_cell = '<span' . $wcrb_nowrap . '>' . esc_html( $order_date ) . '</span>';
                 }
 
                 // Technician names
@@ -566,15 +607,15 @@
 
                 // Build the row
                 $content .= '<tr class="item-row wc_extra_row">';
-                $content .= '<td>' . esc_html( $order_date ) . '</td>';
+                $content .= '<td>' . $date_cell . '</td>';
                 $content .= '<td>' . esc_html( $customer_name ) . '<br>' . esc_html( $device_label ) . '<br>' . esc_html( $case_number ) . ( $tech_names ? '<br>Tech: ' . esc_html( $tech_names ) : '' ) . '</td>';
-                $content .= '<td>' . esc_html( $delivery_date ) . '</td>';
                 $content .= '<td>' . esc_html( $job_status ) . '</td>';
                 $content .= '<td>' . esc_html( $payment_status ) . '</td>';
                 $content .= '<td>' . wc_cr_currency_format( $parts_grand, false ) . '</td>';
                 $content .= '<td>' . wc_cr_currency_format( $services_grand, false ) . '</td>';
                 $content .= '<td>' . wc_cr_currency_format( $extras_grand, false ) . '</td>';
                 $content .= '<td>' . wc_cr_currency_format( $tax_total, false ) . '</td>';
+                $content .= '<td>' . ( $job_discount > 0 ? '-' . wc_cr_currency_format( $job_discount, false ) : wc_cr_currency_format( 0, false ) ) . '</td>';
                 $content .= '<td>' . wc_cr_currency_format( $order_total, false ) . '</td>';
                 $content .= '</tr>';
             }
@@ -585,6 +626,7 @@
                 "services_grand_total"  => $services_grand_total,
                 "extras_grand_total"    => $extras_grand_total,
                 "taxes_grand_total"     => $taxes_grand_total,
+                "discount_grand_total"  => $discount_grand_total,
                 "statement_grand_total" => $statement_grand_total
             );
         }
